@@ -155,9 +155,16 @@ test('installing the terrain kits copies the GLSL tools into the project', () =>
   assert.ok(files.includes('Tools/gam3/glsl-studies/studies/02_dune_sea.glsl'));
   assert.ok(files.includes('Assets/Editor/Gam3/Gam3Heightmap.cs'));
   applyPlan(plan);
-  const r = spawnSync(process.execPath, [path.join(unity, 'Tools', 'gam3', 'glsl-studies', 'cli.mjs'), 'sample', '--study', 'dune-sea', '--x', '0', '--z', '0'], { encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const installed = path.join(unity, 'Tools', 'gam3', 'glsl-studies', 'cli.mjs');
+  const r = spawnSync(process.execPath, [installed, 'sample', '--study', 'dune-sea', '--x', '0', '--z', '0'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, `status=${r.status} stderr=${r.stderr} stdout=${r.stdout}`);
   assert.match(r.stdout, /GAM3GLSL: sample/);
+  // macOS tmp is /var -> /private/var; argv[1] must still count as this file.
+  const link = path.join(tmp, 'cli-link.mjs');
+  fs.symlinkSync(installed, link);
+  const viaLink = spawnSync(process.execPath, [link, 'sample', '--study', 'dune-sea', '--x', '0', '--z', '0'], { encoding: 'utf8' });
+  assert.equal(viaLink.status, 0, viaLink.stderr + viaLink.stdout);
+  assert.match(viaLink.stdout, /GAM3GLSL: sample/);
 });
 
 test('Unreal layout.py still has a pure-Python height, and HEIGHTMAP samples the generated grid', (t) => {

@@ -114,8 +114,12 @@ export async function main(argv = process.argv.slice(2)) {
   return typeof result === 'number' ? result : 0;
 }
 
+function sameFile(a, b) {
+  try { return fs.realpathSync(a) === fs.realpathSync(b); } catch { return path.resolve(a) === path.resolve(b); }
+}
+
 const self = fileURLToPath(import.meta.url);
-if (process.argv[1] && path.resolve(process.argv[1]) === self) {
+if (process.argv[1] && sameFile(process.argv[1], self)) {
   main().then((code) => process.exit(code), (e) => {
     console.log(`GAM3GLSL: FAILED ${String(e?.message || e).trim()}`);
     process.exit(1);
