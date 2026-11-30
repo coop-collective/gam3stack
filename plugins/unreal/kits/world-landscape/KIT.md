@@ -7,6 +7,11 @@ and clearings, PCG for everything scattered on it.
     node Tools/gam3/world/build.mjs              # build, wait for the scatter, save
     # -> GAM3WORLD: ok map=L_Gam3World actors=... scatter_instances=... saved=true
 
+    # GLSL studies (gokayfem/glsl-studies): sample a terrain height() onto a grid, then point layout.py at it
+    node Tools/gam3/glsl-studies/cli.mjs generate --study prairie-potholes --res 253 --extent 252 --sharpen 0.35 --out Tools/gam3/world/glsl-height
+    # set HEIGHTMAP = "glsl-height.json" in Tools/gam3/world/layout.py, then build.mjs again
+    node Tools/gam3/glsl-studies/cli.mjs sharpen --in Shots/world.png --out Shots/world-sharp.png --amount 0.4
+
 ## The idea
 
 `Tools/gam3/world/layout.py` holds the world as plain Python: `height(x, y)` and one weight function per paint
@@ -19,7 +24,9 @@ the road" is one filter on `Road`, not custom code.
 
 ## Adapting
 
-1. Set `MAP` and `ROOT`, then replace the example functions with your world.
+1. Set `MAP` and `ROOT`, then replace the example functions with your world. To use a GLSL study instead of
+   the sine `height()`, generate a map (command above) and set `HEIGHTMAP = "glsl-height.json"`. JSON units are
+   metres; `layout.py` is centimetres. Match `--res` to `RES` and `--extent` to the landscape width in metres.
 2. Put real meshes in `SCATTER`. The example uses an engine cone so it runs in an empty project. Scanned grass
    is small (clumps around 30 cm): scale it up 2.5 to 4 times and expect to narrow it.
 3. Swap the plain-colour ground material for textures. Set each texture sampler's type to match its texture, or the
@@ -35,3 +42,5 @@ the road" is one filter on `Road`, not custom code.
 - Scatter generation is asynchronous; `build.mjs` waits until the instance count stops changing. Hundreds of
   thousands of instances are possible, but frame rate is yours to measure.
 - No roads as splines, no water, no biomes: one landscape, painted from functions.
+- The GLSL height sampler is Node, not the GPU: it evaluates `height(vec2)` from a small GLSL subset. Five
+  studies are vendored under `Tools/gam3/glsl-studies/` (MIT, Gökay Aydoğan), not the whole collection.

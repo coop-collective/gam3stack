@@ -1,0 +1,48 @@
+{
+  "upstream": "https://github.com/gokayfem/glsl-studies",
+  "commit": "bda440a49f1601735a5247e66304b60281463c2d",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2026 Gökay Aydoğan",
+  "studies": [
+    {
+      "id": "glacial-trough",
+      "aliases": ["01", "01_glacial_trough", "glacial"],
+      "file": "01_glacial_trough.glsl",
+      "title": "Glacial trough",
+      "extent": 800,
+      "notes": "Alpine U-shaped valley in metres. The sample 256 m layouts crop a patch; raise --extent for the hanging wall."
+    },
+    {
+      "id": "dune-sea",
+      "aliases": ["02", "02_dune_sea", "dune", "dunes"],
+      "file": "02_dune_sea.glsl",
+      "title": "Dune sea",
+      "extent": 256,
+      "notes": "Asymmetric barchan/transverse dunes with sharp slip faces. Default extent matches the Unity sample terrain."
+    },
+    {
+      "id": "clay-badlands",
+      "aliases": ["04", "04_clay_badlands", "badlands", "clay"],
+      "file": "04_clay_badlands.glsl",
+      "title": "Clay badlands",
+      "extent": 256,
+      "notes": "Dendritic wash and rills in bentonite clay."
+    },
+    {
+      "id": "chalk-coombes",
+      "aliases": ["21", "21_chalk_coombes", "chalk", "coombes"],
+      "file": "21_chalk_coombes.glsl",
+      "title": "Chalk coombes",
+      "extent": 400,
+      "notes": "English chalk downs with dry valleys. Playable rolling ground."
+    },
+    {
+      "id": "prairie-potholes",
+      "aliases": ["22", "22_prairie_potholes", "prairie", "potholes"],
+      "file": "22_prairie_potholes.glsl",
+      "title": "Prairie potholes",
+      "extent": 256,
+      "notes": "Glacial kettle basins and till knolls. Gentle relief, a good first game landscape."
+    }
+  ]
+}

@@ -5,8 +5,16 @@ entry in LAYERS. Change a road point here and the ground, the paint and the scat
 
 This file is the example: a rolling plain, a dirt road, two trodden clearings. Replace it with your world.
 Units are centimetres. The landscape is centred on the origin.
+
+To use a gokayfem/glsl-studies height function, generate a map next to this file and set HEIGHTMAP:
+
+    node Tools/gam3/glsl-studies/cli.mjs generate --study prairie-potholes --res 253 --extent 252 --out Tools/gam3/world/glsl-height
+    # then HEIGHTMAP = "glsl-height.json"
 """
+import json
 import math
+import os
+import struct
 
 MAP = "/Game/Maps/L_Gam3World"      # the level this builds (created if missing)
 ROOT = "/Game/Gam3World"            # where its material, layer infos and scatter graph are saved
@@ -21,6 +29,10 @@ ROAD = [(-12000, -6000), (-6000, -3500), (-1500, -500), (2500, 1200), (7000, 200
 ROAD_HALF = 220.0      # full-strength half width
 ROAD_FADE = 260.0      # the verge fades back to grass over this distance
 CLEARINGS = [(-1500, -500, 900.0), (5200, 4200, 1100.0)]      # (x, y, radius)
+
+# JSON written by Tools/gam3/glsl-studies/cli.mjs generate (metres). None: the sine height() below.
+# Match --res to RES and --extent to the landscape width in metres ((RES-1)*QUAD/100).
+HEIGHTMAP = None  # e.g. "glsl-height.json"
 
 
 def _smooth(a, b, v):
@@ -49,14 +61,68 @@ def clear_w(x, y):
     return w
 
 
+_hm = None  # False: no map. dict: loaded. None: not tried yet.
+
+
+def _load_heightmap():
+    global _hm
+    if not HEIGHTMAP:
+        _hm = False
+        return
+    path = HEIGHTMAP if os.path.isabs(HEIGHTMAP) else os.path.join(os.path.dirname(os.path.abspath(__file__)), HEIGHTMAP)
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"HEIGHTMAP not found: {path} (run Tools/gam3/glsl-studies/cli.mjs generate)")
+    with open(path, encoding="utf-8") as f:
+        meta = json.load(f)
+    raw_path = os.path.join(os.path.dirname(path), meta["raw"])
+    with open(raw_path, "rb") as f:
+        blob = f.read()
+    n = int(meta["res"])
+    if len(blob) != n * n * 2:
+        raise ValueError(f"{raw_path} length {len(blob)} != {n * n * 2}")
+    lo, hi = float(meta["min"]), float(meta["max"])
+    rng = max(1e-6, hi - lo)
+    metres = [lo + struct.unpack_from("<H", blob, i * 2)[0] / 65535.0 * rng for i in range(n * n)]
+    _hm = {"n": n, "originX": float(meta["originX"]), "originZ": float(meta["originZ"]),
+           "extent": float(meta["extent"]), "metres": metres, "study": meta.get("study")}
+
+
+def _sample_glsl_cm(x, y):
+    """Sample the heightmap (JSON in metres) and return centimetres."""
+    if _hm is None:
+        _load_heightmap()
+    if _hm is False:
+        return None
+    mx, mz = x / 100.0, y / 100.0
+    n = _hm["n"]
+    u = (mx - _hm["originX"]) / _hm["extent"] * (n - 1)
+    v = (mz - _hm["originZ"]) / _hm["extent"] * (n - 1)
+    x0 = max(0, min(n - 1, int(math.floor(u))))
+    z0 = max(0, min(n - 1, int(math.floor(v))))
+    x1 = min(n - 1, x0 + 1)
+    z1 = min(n - 1, z0 + 1)
+    tx = min(1.0, max(0.0, u - x0))
+    tz = min(1.0, max(0.0, v - z0))
+    a = _hm["metres"][z0 * n + x0]
+    b = _hm["metres"][z0 * n + x1]
+    c = _hm["metres"][z1 * n + x0]
+    d = _hm["metres"][z1 * n + x1]
+    h = (a * (1.0 - tx) + b * tx) * (1.0 - tz) + (c * (1.0 - tx) + d * tx) * tz
+    return h * 100.0
+
+
 def height(x, y):
-    """Ground height in cm."""
-    h = 420.0 * math.sin(x / 4100.0 + 0.7) * math.cos(y / 3300.0 - 0.3)
-    h += 160.0 * math.sin((x + y) / 1700.0 + 0.4)
-    h += 60.0 * math.sin(x / 700.0 + 1.3) * math.sin(y / 830.0 + 0.2)
-    edge = max(abs(x), abs(y)) / HALF                       # hills rise toward the border, so the world has an edge
-    if edge > 0.7:
-        h += ((edge - 0.7) / 0.3) ** 2 * 2600.0
+    """Ground height in cm. Uses HEIGHTMAP when set, otherwise the sine example."""
+    sampled = _sample_glsl_cm(x, y)
+    if sampled is None:
+        h = 420.0 * math.sin(x / 4100.0 + 0.7) * math.cos(y / 3300.0 - 0.3)
+        h += 160.0 * math.sin((x + y) / 1700.0 + 0.4)
+        h += 60.0 * math.sin(x / 700.0 + 1.3) * math.sin(y / 830.0 + 0.2)
+        edge = max(abs(x), abs(y)) / HALF                       # hills rise toward the border, so the world has an edge
+        if edge > 0.7:
+            h += ((edge - 0.7) / 0.3) ** 2 * 2600.0
+    else:
+        h = sampled
     return h - 25.0 * road_w(x, y)                          # the road is worn a little into the ground
 
 
