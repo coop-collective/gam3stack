@@ -12,11 +12,17 @@ Needs the `world-landscape` kit (see `gam3stack-unreal-kits`). The whole level i
     node Tools/gam3/world/build.mjs                     # -> GAM3WORLD: ok ... saved=true
     node Tools/gam3/ue_game.mjs --map <MAP> --shots 6 --quit 8 --cam X,Y,Z,Pitch,Yaw
 
+    # optional: GLSL studies height instead of the sine function in layout.py
+    node Tools/gam3/glsl-studies/cli.mjs generate --study prairie-potholes --res 253 --extent 252 --sharpen 0.35 --out Tools/gam3/world/glsl-height
+    # set HEIGHTMAP = "glsl-height.json" in Tools/gam3/world/layout.py, then build.mjs again
+
 ## Method
 
 1. **Write the layout as functions.** `height(x, y)`, and one weight function per paint layer (`road_w`,
    `clear_w`): 1 where the layer is, 0 where it is not, smooth in between. Keep them pure Python so they can be
    checked without the editor. Everything else reads these, so one edit moves terrain, paint and scatter together.
+   `height()` can sample a gokayfem/glsl-studies map when `HEIGHTMAP` points at the JSON from
+   `Tools/gam3/glsl-studies/cli.mjs generate`.
 2. **Let the layers drive the scatter.** Landscape paint layers reach every PCG point as an attribute named after
    the layer. A `where` range on a layer is one filter node: grass where `Road` is under 0.25, short grass where
    `Clear` is high, nothing on the road.

@@ -159,7 +159,7 @@ a Codex session still sees the rule in the skill's description.
 | [`perf-pass`](plugins/unreal/kits/perf-pass/KIT.md) | Test rooms, fly-bys and labelled play runs against a frame budget and a baseline; game code that prewarms what is spawned during play |
 | [`walk-bot`](plugins/unreal/kits/walk-bot/KIT.md) | A bot that plays the player's pawn on a seed or a route and reports stuck spots, falls, sliding, impossible speed and a camera inside geometry; failures replay exactly, with pictures |
 | [`local-envs`](plugins/unreal/kits/local-envs/KIT.md) | Optional: copy-on-write copies of the project for several agents on one machine |
-| [`world-landscape`](plugins/unreal/kits/world-landscape/KIT.md) | A level from one data file: Landscape terrain, paint layers, PCG scatter, lighting; one command rebuilds it |
+| [`world-landscape`](plugins/unreal/kits/world-landscape/KIT.md) | A level from one data file: Landscape terrain, paint layers, PCG scatter, lighting; one command rebuilds it. Heights can come from a [gokayfem/glsl-studies](https://github.com/gokayfem/glsl-studies) `height()` sampled by `Tools/gam3/glsl-studies/cli.mjs` |
 
 ### Unity kits
 
@@ -170,7 +170,7 @@ a Codex session still sees the rule in the skill's description.
 | [`shot-capture`](plugins/unity/kits/shot-capture/KIT.md) | Render a scene's camera to a PNG in batch mode, once the scene is ready |
 | [`perf-pass`](plugins/unity/kits/perf-pass/KIT.md) | Test rooms, fly-bys and a self-playing run measured against a frame budget and a baseline; a prewarm helper so nothing hitches on first use |
 | [`local-envs`](plugins/unity/kits/local-envs/KIT.md) | Optional: copy-on-write copies of the project for several agents on one machine |
-| [`terrain-from-data`](plugins/unity/kits/terrain-from-data/KIT.md) | A Terrain built from a height function and paint layers defined as data |
+| [`terrain-from-data`](plugins/unity/kits/terrain-from-data/KIT.md) | A Terrain built from a height function and paint layers defined as data, or from a [gokayfem/glsl-studies](https://github.com/gokayfem/glsl-studies) `height()` sampled onto the same grid |
 
 ## What was tested
 
@@ -194,6 +194,10 @@ long as they come from a working game and say what they were tested on.
 git clone https://github.com/coop-collective/gam3stack.git
 cd gam3stack
 npm run check        # sync check, validation, tests (no install needed: there are no dependencies)
+
+# GLSL terrain studies (no engine): sample a height() and optionally sharpen it
+node core/glsl-studies/cli.mjs list
+node core/glsl-studies/cli.mjs generate --study dune-sea --res 65 --sharpen 0.35 --out /tmp/dune
 ```
 
 `core/` holds the kit installer, the command line and the MCP server, plus the core rules (`core/rules/`) and the

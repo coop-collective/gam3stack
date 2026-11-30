@@ -3,7 +3,8 @@
 //
 // Height, RoadWeight and ClearWeight are plain functions. The builder samples them at every terrain vertex and
 // writes the heights and the paint layers, so moving a road point moves the worn track, the paint and anything
-// else that asks the layout (markers, scatter rules you add later).
+// else that asks the layout (markers, scatter rules you add later). To replace Height with a gokayfem/glsl-studies
+// terrain, generate a map (Tools/gam3/glsl-studies/cli.mjs) and pass -gam3Height to the builder.
 using UnityEngine;
 
 namespace Gam3

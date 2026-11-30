@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Copy core/*.mjs into each plugin's scripts/lib/, core/rules/ and core/hooks/ into each plugin's rules/ and hooks/, and core/kit-shared/*.mjs into each plugin's driver kit. A plugin is installed on its own (the agent copies just its
-// directory), so it cannot import from the repository root. `--check` fails when a copy is stale; CI runs that.
+// Copy core/*.mjs into each plugin's scripts/lib/, core/rules/ and core/hooks/ into each plugin's rules/ and hooks/,
+// core/kit-shared/*.mjs into each plugin's driver kit, and core/glsl-studies/ into the Unity and Unreal terrain kits.
+// A plugin is installed on its own (the agent copies just its directory), so it cannot import from the repository
+// root. `--check` fails when a copy is stale; CI runs that.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,6 +70,41 @@ for (const plugin of plugins) {
     stale++;
     if (check) console.error(`stale: plugins/${plugin}/kits/${kit}/files/Tools/gam3/${f} (run: npm run sync)`);
     else { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, want); }
+  }
+}
+// Terrain kits share the vendored gokayfem/glsl-studies height sampler (core/glsl-studies/).
+const GLSL_KITS = { unity: 'terrain-from-data', unreal: 'world-landscape' };
+function walkFiles(dir, base = dir) {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...walkFiles(p, base));
+    else out.push(path.relative(base, p).split(path.sep).join('/'));
+  }
+  return out;
+}
+const glslSrc = path.join(root, 'core', 'glsl-studies');
+const glslFiles = walkFiles(glslSrc);
+for (const plugin of plugins) {
+  const kit = GLSL_KITS[plugin];
+  if (!kit) continue;
+  const destRoot = path.join(root, 'plugins', plugin, 'kits', kit, 'files', 'Tools', 'gam3', 'glsl-studies');
+  for (const rel of glslFiles) {
+    const want = fs.readFileSync(path.join(glslSrc, rel));
+    const dest = path.join(destRoot, rel);
+    const have = fs.existsSync(dest) ? fs.readFileSync(dest) : null;
+    if (have && have.equals(want)) continue;
+    stale++;
+    if (check) console.error(`stale: plugins/${plugin}/kits/${kit}/files/Tools/gam3/glsl-studies/${rel} (run: npm run sync)`);
+    else { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, want); }
+  }
+  if (fs.existsSync(destRoot)) {
+    for (const rel of walkFiles(destRoot)) {
+      if (glslFiles.includes(rel)) continue;
+      stale++;
+      if (check) console.error(`unexpected: plugins/${plugin}/kits/${kit}/files/Tools/gam3/glsl-studies/${rel}`);
+      else fs.rmSync(path.join(destRoot, rel));
+    }
   }
 }
 if (check && stale) process.exit(1);

@@ -9,8 +9,8 @@ Write the level as functions and lists, generate the Terrain from them, capture 
 the data, repeat. One round takes about fifteen seconds. Hand-painting in the editor is slower, cannot be
 reviewed in a diff and is lost on the next rebuild.
 
-Kits: `unity-driver` (run the editor), `terrain-from-data` (the builder), `shot-capture` (the picture).
-Install the ones that are missing with the `gam3stack-unity-kits` skill.
+Kits: `unity-driver` (run the editor), `terrain-from-data` (the builder, including optional GLSL height studies),
+`shot-capture` (the picture). Install the ones that are missing with the `gam3stack-unity-kits` skill.
 
 Profiles: the build needs no graphics, so run it with `--profile blind`. Capture with `--profile agent` while
 you are shaping the level (640x360, lowest quality: enough to see hills, the road and the markers) and with
@@ -21,7 +21,10 @@ must say `ready=ok`; see the `unity-readiness` skill.
 
 ```sh
 # 1. edit Assets/Editor/Gam3/Gam3Layout.cs
+#    or sample a gokayfem/glsl-studies height() (dune-sea, prairie-potholes, …):
+#    node Tools/gam3/glsl-studies/cli.mjs generate --study dune-sea --res 513 --extent 256 --sharpen 0.35 --out Tools/gam3/world/glsl-height
 node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build
+#    with a GLSL map: add -- -gam3Height Tools/gam3/world/glsl-height.json
 node Tools/gam3/unity_run.mjs exec Gam3.Shot.Capture -- -gam3Scene Assets/Gam3World/World.unity -gam3Out Shots/world.png
 node Tools/gam3/unity_run.mjs exec Gam3.Shot.Capture -- -gam3Scene Assets/Gam3World/World.unity \
     -gam3Out Shots/overview.png -gam3Pos -95,45,-95 -gam3Rot 22,45,0 -gam3Fov 55
