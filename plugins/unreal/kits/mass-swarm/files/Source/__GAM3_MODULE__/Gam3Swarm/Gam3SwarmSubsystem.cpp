@@ -16,8 +16,9 @@
 
 bool UGam3SwarmSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
 {
-	// The editor world too: agents spawn and measure swarms in the level they are building.
-	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE || WorldType == EWorldType::Editor;
+	// Game and PIE worlds only: Mass processing phases (and so these processors) do not run in the editor
+	// world, so entities spawned there would exist but never be drawn (measured on UE 5.9).
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
 }
 
 void UGam3SwarmSubsystem::Deinitialize()
@@ -100,7 +101,7 @@ static FAutoConsoleCommandWithWorldAndArgs Gam3SwarmSpawn(
 		UGam3SwarmSubsystem* Swarm = World ? World->GetSubsystem<UGam3SwarmSubsystem>() : nullptr;
 		if (!Swarm)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("GAM3SWARM: no world"));
+			UE_LOG(LogTemp, Warning, TEXT("GAM3SWARM: no game or PIE world (Mass processors do not run in the editor world); start PIE or a game"));
 			return;
 		}
 		const int32 Count = Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 1000;
@@ -129,6 +130,7 @@ static FAutoConsoleCommandWithWorldAndArgs Gam3SwarmStats(
 	{
 		World = Gam3SwarmPickWorld(World);
 		const UGam3SwarmSubsystem* Swarm = World ? World->GetSubsystem<UGam3SwarmSubsystem>() : nullptr;
-		UE_LOG(LogTemp, Display, TEXT("GAM3SWARM: entities=%d instances=%d render_ms=%.3f"),
-			Swarm ? Swarm->Num() : 0, UGam3SwarmRenderProcessor::LastInstanceCount, UGam3SwarmRenderProcessor::LastExecuteMs);
+		UE_LOG(LogTemp, Display, TEXT("GAM3SWARM: entities=%d instances=%d render_ms=%.3f sim_ms=%.3f"),
+			Swarm ? Swarm->Num() : 0, UGam3SwarmRenderProcessor::LastInstanceCount, UGam3SwarmRenderProcessor::LastExecuteMs,
+			UGam3SwarmDriftProcessor::LastExecuteMs);
 	}));

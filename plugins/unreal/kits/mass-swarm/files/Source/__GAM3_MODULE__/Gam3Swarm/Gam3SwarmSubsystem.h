@@ -10,7 +10,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
-#include "MassEntityTypes.h"
+#include "Mass/EntityHandle.h"   // FMassEntityHandle (MassCore, UE 5.9)
 #include "Gam3SwarmSubsystem.generated.h"
 
 UCLASS()

@@ -11,6 +11,7 @@
 #include "MassExecutionContext.h"
 #include "Mass/EntityFragments.h"   // FTransformFragment (MassCore)
 #include "Gam3SwarmFragments.h"
+#include "HAL/PlatformTime.h"
 #include "Gam3SwarmDriftProcessor.generated.h"
 
 UCLASS()
@@ -34,6 +35,7 @@ protected:
 
 	virtual void Execute(FMassEntityManager& EntityManager, FMassExecutionContext& Context) override
 	{
+		const double Start = FPlatformTime::Seconds();
 		Query.ForEachEntityChunk(Context, [](FMassExecutionContext& Chunk)
 		{
 			const float Dt = Chunk.GetDeltaTimeSeconds();
@@ -45,7 +47,12 @@ protected:
 				Xf.AddToTranslation(Drift[i].Velocity * Dt);
 			}
 		});
+		LastExecuteMs = (FPlatformTime::Seconds() - Start) * 1000.0;
 	}
+
+public:
+	/** Milliseconds the last Execute took (the simulation half), for perf runs. */
+	static inline double LastExecuteMs = 0.0;
 
 private:
 	FMassEntityQuery Query;
