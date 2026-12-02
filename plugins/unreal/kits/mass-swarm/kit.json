@@ -1,0 +1,32 @@
+{
+  "name": "mass-swarm",
+  "engine": "unreal",
+  "version": "0.1.0",
+  "summary": "Draw thousands of Mass entities as instances of a few meshes: a render processor that mirrors entity transforms into one Instanced Static Mesh per mesh with batched updates and no per-entity Actors, plus console commands to spawn, clear and measure a swarm.",
+  "requires": [],
+  "params": {
+    "MODULE": {
+      "description": "The C++ game module the files join (the directory under Source/)."
+    },
+    "MODULE_API": {
+      "description": "That module's export macro, for example MYGAME_API."
+    }
+  },
+  "adapt": [
+    "Add \"MassEntity\", \"MassCore\" and \"DeveloperSettings\" to PublicDependencyModuleNames in Source/<Module>/<Module>.Build.cs.",
+    "Enable the MassGameplay plugin in the .uproject (without it entities are created but no processor runs, with no warning).",
+    "List the swarm meshes in Config/DefaultGame.ini under [/Script/<Module>.Gam3SwarmSettings] with +Meshes=/Game/Path/Mesh.Mesh (one line per mesh; FGam3SwarmVisualFragment::Mesh indexes this list).",
+    "Give your own swarm entities FTransformFragment and FGam3SwarmVisualFragment; add FGam3SwarmHiddenTag to stop drawing one. Move them with your own simulation processors, which never touch rendering.",
+    "Close the editor, then compile: node Tools/gam3/ue_build.mjs (or your usual build)."
+  ],
+  "verify": [
+    "Compile the editor target.",
+    "In the editor or a game run: gam3.swarm.spawn 5000, then gam3.swarm.stats (the log line GAM3SWARM: entities=5000 instances=5000 render_ms=… must show instances equal to entities), then gam3.swarm.clear (instances drop to 0 on the next frame)."
+  ],
+  "verified": {
+    "engine": "UE 5.9",
+    "os": "none yet",
+    "date": "2026-12-02",
+    "how": "Not compiled or run yet. Written from a working project's swarm renderer (simulation and presentation processors split, one ISM per mesh), changed to keep instances and batch-update transforms instead of clearing and re-adding every instance each frame. To be compiled and measured at 500, 5,000, 50,000 and 100,000 entities on Linux (Runware GPU) before 0.1.0 is called verified."
+  }
+}
