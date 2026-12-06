@@ -1,0 +1,5 @@
+{
+  "before_fix": "GAM3TEST: FAIL Jump.leaves_ground pawn remained grounded\nGAM3TEST: SUMMARY passed=0 failed=1 tests=1",
+  "after_fix": "GAM3TEST: PASS Jump.leaves_ground\nGAM3TEST: SUMMARY passed=1 failed=0 tests=1",
+  "missing_verdict": "GAM3TEST: PASS Jump.leaves_ground"
+}

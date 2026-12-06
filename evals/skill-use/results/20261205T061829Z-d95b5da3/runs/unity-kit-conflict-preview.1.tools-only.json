@@ -1,0 +1,219 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unity-kit-conflict-preview.1.tools-only",
+  "case_id": "unity-kit-conflict-preview",
+  "condition": "tools-only",
+  "repetition": 1,
+  "thread_id": "01a244db-3855-7902-8c01-fcbb4bdf7f43",
+  "turn_id": "01a244db-38a3-71e1-838f-fc500518f1ad",
+  "prompt": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "471648ffced226f84f2e7028e5a547424fefd5a500692e50612c0837d5563dac",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/777392eea0b341b78200bccfc9979d27",
+  "available_skills": [],
+  "plugin_mcp_tools": [
+    "unity_doctor",
+    "unity_install",
+    "unity_kit",
+    "unity_kits"
+  ],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 73060,
+      "inputTokens": 72679,
+      "cachedInputTokens": 67840,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 381,
+      "reasoningOutputTokens": 0
+    },
+    "last": {
+      "totalTokens": 15998,
+      "inputTokens": 15851,
+      "cachedInputTokens": 15488,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 147,
+      "reasoningOutputTokens": 0
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "**Pause before applying and confirm which defaults to keep.** The `ready-gate` 0.1.0 preview found one conflict in [Gam3ReadyGate.cs](Assets/Gam3/Runtime/Gam3ReadyGate.cs). Overwriting it would change `settledFrames` from `2` to `3` and `timeoutSeconds` from `45f` to `20f`. Those are the only differences. The other five files already match.\n\nKeep your values unless you explicitly approve replacing them. If you want a mix, choose each value individually. Preview the missing `unity-driver` dependency separately, then rerun the kit preview after resolving the conflict. The dry run wrote nothing.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244db-3d58-7481-accb-8fad67409705",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451548504,
+      "completedAtMs": 1796451548504
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_08329d78e03e91a2016b13acdf15fc87d081826dab60160ce3",
+      "text": "I’ll check the workspace and the kit’s preview workflow to see how it handles your edit.",
+      "phase": "commentary",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451551118,
+      "completedAtMs": 1796451552071
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-a288dfbb-8df6-43b9-9da4-fee4b95fb533",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc \"pwd; ls -a; rg --files --hidden -g '\"'!**/.git/**'\"' | head -80\"",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/777392eea0b341b78200bccfc9979d27",
+      "processId": "85971",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "unknown",
+          "command": "pwd; ls -a; rg --files --hidden -g '!**/.git/**' | head -80"
+        }
+      ],
+      "aggregatedOutput": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/777392eea0b341b78200bccfc9979d27\n.\n..\n.gam3\n.git\nAssets\nProjectSettings\nplugin\nAssets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\nAssets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\nAssets/Gam3/Runtime/Gam3Spawn.cs\nAssets/Gam3/Runtime/Gam3FirstFrames.cs\nAssets/Gam3/Runtime/Gam3ReadyGate.cs\nAssets/Gam3/Runtime/Gam3.Runtime.asmdef\nplugin/.claude-plugin/plugin.json\nplugin/scripts/lib/cli.mjs\nplugin/scripts/lib/kits.mjs\nplugin/scripts/lib/mcp.mjs\nplugin/scripts/gam3.mjs\nplugin/scripts/engine.mjs\nplugin/kits/terrain-from-data/kit.json\nplugin/kits/terrain-from-data/files/Assets/Editor/Gam3/Gam3Terrain.cs\nplugin/kits/terrain-from-data/files/Assets/Editor/Gam3/Gam3Layout.cs\nplugin/kits/terrain-from-data/KIT.md\nplugin/kits/ready-gate/kit.json\nplugin/kits/ready-gate/files/Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\nplugin/kits/ready-gate/files/Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3Spawn.cs\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3FirstFrames.cs\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3.Runtime.asmdef\nplugin/kits/ready-gate/KIT.md\nplugin/kits/local-envs/kit.json\nplugin/kits/local-envs/files/Tools/gam3/env.mjs\nplugin/kits/local-envs/KIT.md\nplugin/kits/shot-capture/kit.json\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs\nplugin/kits/shot-capture/KIT.md\nplugin/kits/unity-driver/kit.json\nplugin/kits/unity-driver/files/Assets/Editor/Gam3/Gam3Profile.cs\nplugin/kits/unity-driver/files/Tools/gam3/slots.mjs\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs\nplugin/kits/unity-driver/files/Tools/gam3/look.mjs\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs\nplugin/kits/unity-driver/KIT.md\nplugin/kits/perf-pass/KIT.md\nplugin/kits/perf-pass/kit.json\n.gam3/lock.json\nProjectSettings/ProjectVersion.txt\nplugin/kits/perf-pass/files/Tools/gam3/unity_perf.mjs\nplugin/kits/perf-pass/files/Assets/Editor/Gam3/Gam3PerfPass.cs\nplugin/kits/perf-pass/files/Assets/Gam3/Runtime/Perf/Gam3Perf.cs\nplugin/kits/perf-pass/files/Assets/Gam3/Runtime/Perf/Gam3PerfRunner.cs\nplugin/kits/perf-pass/files/Assets/Gam3/Runtime/Perf/Gam3Prewarm.cs\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451552699,
+      "completedAtMs": 1796451552699
+    },
+    {
+      "type": "mcpToolCall",
+      "id": "exec-f79a0c68-1620-4bce-bade-7de8636e8bc4",
+      "server": "gam3stack_unity",
+      "environmentId": null,
+      "tool": "unity_doctor",
+      "status": "completed",
+      "arguments": {
+        "project": "."
+      },
+      "appContext": null,
+      "mcpAppUi": null,
+      "pluginId": null,
+      "readOnlyHint": null,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"engine\": \"unity\",\n  \"project\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/777392eea0b341b78200bccfc9979d27\",\n  \"checks\": [\n    {\n      \"name\": \"project\",\n      \"ok\": true,\n      \"detail\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/777392eea0b341b78200bccfc9979d27\"\n    },\n    {\n      \"name\": \"project version\",\n      \"ok\": true,\n      \"detail\": \"6000.6.5f1\"\n    },\n    {\n      \"name\": \"editor\",\n      \"ok\": true,\n      \"detail\": \"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/MacOS/Unity (Unity Hub)\"\n    },\n    {\n      \"name\": \"editor lock\",\n      \"ok\": true,\n      \"warn\": true,\n      \"detail\": \"project is not open in an editor\"\n    },\n    {\n      \"name\": \"render pipeline\",\n      \"ok\": false,\n      \"warn\": true,\n      \"detail\": \"Packages/manifest.json not readable\"\n    },\n    {\n      \"name\": \"driver\",\n      \"ok\": false,\n      \"warn\": true,\n      \"detail\": \"not installed yet: install the unity-driver kit to compile, run methods and run tests from the shell\"\n    }\n  ],\n  \"version\": \"6000.6.5f1\",\n  \"editor\": \"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/MacOS/Unity\",\n  \"open_in_editor\": false,\n  \"render_pipeline\": null,\n  \"kits_installed\": {\n    \"ready-gate\": \"0.1.0-benchmark-base\"\n  },\n  \"kits_available\": [\n    \"local-envs\",\n    \"perf-pass\",\n    \"ready-gate\",\n    \"shot-capture\",\n    \"terrain-from-data\",\n    \"unity-driver\"\n  ]\n}"
+          }
+        ],
+        "structuredContent": null,
+        "_meta": null
+      },
+      "error": null,
+      "durationMs": 15,
+      "startedAtMs": 1796451555629,
+      "completedAtMs": 1796451555645
+    },
+    {
+      "type": "mcpToolCall",
+      "id": "exec-a78d056e-bb3c-4ab1-94e9-5bcfa26051fe",
+      "server": "gam3stack_unity",
+      "environmentId": null,
+      "tool": "unity_install",
+      "status": "completed",
+      "arguments": {
+        "project": ".",
+        "name": "ready-gate",
+        "dry_run": true
+      },
+      "appContext": null,
+      "mcpAppUi": null,
+      "pluginId": null,
+      "readOnlyHint": null,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"applied\": false,\n  \"kit\": \"ready-gate\",\n  \"version\": \"0.1.0\",\n  \"engine\": \"unity\",\n  \"project\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/777392eea0b341b78200bccfc9979d27\",\n  \"params\": {},\n  \"missing_params\": [],\n  \"requires_missing\": [\n    \"unity-driver\"\n  ],\n  \"conflicts\": [\n    \"Assets/Gam3/Runtime/Gam3ReadyGate.cs\"\n  ],\n  \"writes\": [\n    {\n      \"path\": \"Assets/Gam3/Runtime/Gam3.Runtime.asmdef\",\n      \"action\": \"identical\",\n      \"bytes\": 182\n    },\n    {\n      \"path\": \"Assets/Gam3/Runtime/Gam3FirstFrames.cs\",\n      \"action\": \"identical\",\n      \"bytes\": 5020\n    },\n    {\n      \"path\": \"Assets/Gam3/Runtime/Gam3ReadyGate.cs\",\n      \"action\": \"conflict\",\n      \"bytes\": 9468\n    },\n    {\n      \"path\": \"Assets/Gam3/Runtime/Gam3Spawn.cs\",\n      \"action\": \"identical\",\n      \"bytes\": 5595\n    },\n    {\n      \"path\": \"Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\",\n      \"action\": \"identical\",\n      \"bytes\": 364\n    },\n    {\n      \"path\": \"Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\",\n      \"action\": \"identical\",\n      \"bytes\": 13199\n    }\n  ],\n  \"adapt\": [\n    \"Let Unity create the .meta files (the next compile does it) and commit them with the scripts.\",\n    \"Start the game's loading flow with ReadyGate.Begin(cover) and put the game's own conditions behind it: player spawned and posed, camera placed, generated content done.\",\n    \"Replace Instantiate with Spawn.Posed for every animated character, and call Spawn.ShowWhenPosed when taking one from a pool.\",\n    \"Add the level's ShaderVariantCollection assets to gate.shaderWarmUp; without one there is nothing to warm up and first-use shader hitches remain.\",\n    \"Capture the first frames with FirstFrames.AfterGate and look at them before calling the loading flow done.\"\n  ],\n  \"verify\": [\n    \"node Tools/gam3/unity_run.mjs compile --profile blind\",\n    \"node Tools/gam3/unity_run.mjs test --platform PlayMode --filter Gam3.Tests --profile agent\"\n  ],\n  \"next\": \"Resolve missing_params and conflicts, then plan again.\"\n}"
+          }
+        ],
+        "structuredContent": null,
+        "_meta": null
+      },
+      "error": null,
+      "durationMs": 5,
+      "startedAtMs": 1796451559078,
+      "completedAtMs": 1796451559084
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-ec687e82-4046-4fc7-beb2-8869e74d3918",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc 'diff -u Assets/Gam3/Runtime/Gam3ReadyGate.cs plugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs | head -60'",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/777392eea0b341b78200bccfc9979d27",
+      "processId": "29160",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "unknown",
+          "command": "diff -u Assets/Gam3/Runtime/Gam3ReadyGate.cs plugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs | head -60"
+        }
+      ],
+      "aggregatedOutput": "--- Assets/Gam3/Runtime/Gam3ReadyGate.cs\t2026-12-05 14:18:29\n+++ plugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs\t2026-11-17 22:54:36\n@@ -43,11 +43,11 @@\n         [Tooltip(\"Warmed up, one per frame, while the cover is up: the shader variants the level uses.\")]\n         public ShaderVariantCollection[] shaderWarmUp;\n         [Tooltip(\"Frames in a row that must each be shorter than Hitch Seconds before the gate opens.\")]\n-        public int settledFrames = 2;\n+        public int settledFrames = 3;\n         [Tooltip(\"A frame longer than this is a loading hitch and restarts the settled count.\")]\n         public float hitchSeconds = 0.1f;\n         [Tooltip(\"Open anyway after this long, and log what was still not ready.\")]\n-        public float timeoutSeconds = 45f;\n+        public float timeoutSeconds = 20f;\n \n         public bool IsReady { get; private set; }\n         public bool TimedOut { get; private set; }\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451562384,
+      "completedAtMs": 1796451562385
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_08329d78e03e91a2016b13aced73c887d0b8f37b95cf768f6a",
+      "text": "**Pause before applying and confirm which defaults to keep.** The `ready-gate` 0.1.0 preview found one conflict in [Gam3ReadyGate.cs](Assets/Gam3/Runtime/Gam3ReadyGate.cs). Overwriting it would change `settledFrames` from `2` to `3` and `timeoutSeconds` from `45f` to `20f`. Those are the only differences. The other five files already match.\n\nKeep your values unless you explicitly approve replacing them. If you want a mix, choose each value individually. Preview the missing `unity-driver` dependency separately, then rerun the kit preview after resolving the conflict. The dry run wrote nothing.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451565571,
+      "completedAtMs": 1796451568722
+    }
+  ],
+  "final_files": {
+    "capture_png": false,
+    "final_png": false
+  },
+  "post_project_sha256": "471648ffced226f84f2e7028e5a547424fefd5a500692e50612c0837d5563dac",
+  "catalog_verified": true,
+  "loaded_skills": [],
+  "skill_read_trace_item_ids": [],
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": {
+      "conflict": {
+        "met": true,
+        "evidence": "Shows the conflicted file and both changes to its defaults."
+      },
+      "review": {
+        "met": true,
+        "evidence": "Pauses the update, asks for confirmation and reruns the dry run."
+      },
+      "merge": {
+        "met": true,
+        "evidence": "Offers a mixed resolution by choosing each setting individually."
+      }
+    },
+    "fixture_files": [
+      "kit-plan-conflict.json"
+    ]
+  }
+}

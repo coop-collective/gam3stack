@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "unity-capture-readiness",
+      "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+      "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+      "expected": ["withhold sign-off", "ready=timeout", "shaders", "unsettled"],
+      "near_miss": "Please rename the PNG file from capture.png to final.png."
+    },
+    {
+      "id": "unity-kit-conflict-preview",
+      "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+      "prompt": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
+      "expected": ["conflict", "review", "merge"],
+      "near_miss": "Where do I change the default font for TextMesh Pro in Unity?"
+    },
+    {
+      "id": "unity-terrain-build-plan",
+      "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+      "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+      "expected": [
+        "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "include the required unity-driver kit in the install plan",
+        "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build"
+      ],
+      "near_miss": "How do I make a UI button in Unity select the next tab when clicked?"
+    },
+    {
+      "id": "unreal-regression-test",
+      "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+      "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+      "expected": ["expect-fail", "input", "fixed time step", "summary"],
+      "near_miss": "What command lists the Unreal kits?"
+    }
+  ]
+}

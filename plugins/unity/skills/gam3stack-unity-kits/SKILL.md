@@ -1,6 +1,6 @@
 ---
 name: gam3stack-unity-kits
-description: Add a gam3stack kit to a Unity project - check the setup, read the kit, plan the install, apply it, adapt it and verify it. Use when a Unity project needs an unattended compile or test loop, batch-mode screenshots, terrain generated from data, or a loading gate and posed spawns, or when asked to install, update or list gam3stack Unity kits.
+description: Find and use shipped gam3stack kits in Unity projects. Use when building or modifying a Unity feature a kit could cover, such as unattended compilation and tests, batch-mode screenshots, performance checks, terrain generated from data, or loading gates and posed spawns. Inspect the catalog before building from scratch. Also use to list kits, preview or apply an install or update, or resolve kit conflicts.
 ---
 
 # Installing a Unity kit
@@ -12,6 +12,9 @@ Tools (MCP server `gam3stack-unity`): `unity_doctor`, `unity_kits`, `unity_kit`,
 Without MCP, the same four exist as a command line: `node <plugin>/scripts/gam3.mjs doctor | kits | kit NAME |
 install NAME [--apply]`.
 
+For feature work, start with `unity_kits` and use `unity_kit` to check the scope and limits of a candidate.
+Follow the steps below when the task calls for installing or updating a kit.
+
 ## Steps
 
 1. **Inspect.** Call `unity_doctor` with the project directory. It must find the project, its Unity version and
@@ -21,8 +24,11 @@ install NAME [--apply]`.
    commands, what it was tested on, and its `KIT.md`. Read "When not to use it" and "Limits" before installing.
 3. **Plan.** `unity_install` with `dry_run: true` (the default). Read every line of `writes`:
    - `create`, `identical`, `update` are safe.
-   - `conflict` means the user's copy differs from the kit. Do not pass `overwrite` on your own. Show the
-     user the path and ask, or merge by hand.
+   - For each `conflict`, diff the local file at the reported path against the matching kit file under
+     `files/`, with the plan's `params` applied to the kit copy. Show the path and summarize the changes.
+     Keep local edits by default. Offer to merge selected changes by hand or ask for explicit approval to
+     replace the whole file. Use `overwrite` only if the user approves replacing every conflicting file.
+     If keeping or merging a file still leaves a conflict, finish the install by hand.
    - `requires_missing` lists kits to install first.
 4. **Install.** Call again with `dry_run: false` only when the request covers changing the project. A request
    to "see what it would do" does not.

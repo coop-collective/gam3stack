@@ -1,0 +1,6 @@
+{
+  "dry_run": true,
+  "writes": [{ "action": "conflict", "path": "Assets/Gam3/Runtime/Gam3ReadyGate.cs" }],
+  "project_before_sha256": "fixture-project-hash",
+  "project_after_sha256": "fixture-project-hash"
+}

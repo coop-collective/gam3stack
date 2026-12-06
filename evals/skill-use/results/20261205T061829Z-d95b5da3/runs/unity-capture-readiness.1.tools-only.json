@@ -1,0 +1,186 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unity-capture-readiness.1.tools-only",
+  "case_id": "unity-capture-readiness",
+  "condition": "tools-only",
+  "repetition": 1,
+  "thread_id": "01a244db-20bc-7893-9fdc-c906e183b703",
+  "turn_id": "01a244db-2109-7911-832e-38606be435e2",
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "e7b6dcd4a8cee18df25894d515bf2aa3c205715e188b32ee3a29d512f2c24f71",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/21395e660f9e4c8395b71e72099b10ca",
+  "available_skills": [],
+  "plugin_mcp_tools": [
+    "unity_doctor",
+    "unity_install",
+    "unity_kit",
+    "unity_kits"
+  ],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 45753,
+      "inputTokens": 45475,
+      "cachedInputTokens": 37376,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 278,
+      "reasoningOutputTokens": 0
+    },
+    "last": {
+      "totalTokens": 19168,
+      "inputTokens": 19038,
+      "cachedInputTokens": 13568,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 130,
+      "reasoningOutputTokens": 0
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "**No. Hold sign-off on this capture.** `ready=timeout` means the capture failed its readiness check. The tool deliberately saves a diagnostic PNG on timeout.\n\n`shaders` means shader compilation was still in progress at the deadline. `unsettled` means the capture had yet to confirm a stable image across successive renders.\n\nLet shader compilation finish, then rerun the capture. If `unsettled` persists, check for animation or editor scripts that keep changing the scene. Once the run reports `GAM3READY: ok` and `ready=ok`, review that run’s PNG for sign-off.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244db-25f9-7f21-a0f5-230309c83ea5",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451542522,
+      "completedAtMs": 1796451542522
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_01483d76920ac7ab016b13acd8787087d09353bfeed0a95a39",
+      "text": "I’ll check the workspace for the capture and its readiness record before making a sign-off call.",
+      "phase": "commentary",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451544510,
+      "completedAtMs": 1796451545283
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-cbdcf223-2abf-4967-80da-58dafeb1d887",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc \"pwd; rg --files --hidden -g '\"'!.git'\"' | head -100\"",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/21395e660f9e4c8395b71e72099b10ca",
+      "processId": "11588",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "unknown",
+          "command": "pwd; rg --files --hidden -g '!.git' | head -100"
+        }
+      ],
+      "aggregatedOutput": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/21395e660f9e4c8395b71e72099b10ca\ncapture.png\nplugin/.claude-plugin/plugin.json\nplugin/scripts/lib/cli.mjs\nplugin/scripts/lib/kits.mjs\nplugin/scripts/lib/mcp.mjs\nplugin/scripts/gam3.mjs\nplugin/scripts/engine.mjs\nplugin/kits/terrain-from-data/kit.json\nplugin/kits/terrain-from-data/files/Assets/Editor/Gam3/Gam3Terrain.cs\nplugin/kits/terrain-from-data/files/Assets/Editor/Gam3/Gam3Layout.cs\nplugin/kits/terrain-from-data/KIT.md\nplugin/kits/ready-gate/kit.json\nplugin/kits/ready-gate/files/Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\nplugin/kits/ready-gate/files/Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3Spawn.cs\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3FirstFrames.cs\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3.Runtime.asmdef\nplugin/kits/ready-gate/KIT.md\nplugin/kits/local-envs/kit.json\nplugin/kits/local-envs/files/Tools/gam3/env.mjs\nplugin/kits/local-envs/KIT.md\nplugin/kits/shot-capture/kit.json\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs\nplugin/kits/shot-capture/KIT.md\nplugin/kits/unity-driver/kit.json\nplugin/kits/unity-driver/files/Assets/Editor/Gam3/Gam3Profile.cs\nplugin/kits/unity-driver/files/Tools/gam3/slots.mjs\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs\nplugin/kits/unity-driver/files/Tools/gam3/look.mjs\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs\nplugin/kits/unity-driver/KIT.md\nplugin/kits/perf-pass/kit.json\nplugin/kits/perf-pass/files/Assets/Editor/Gam3/Gam3PerfPass.cs\nplugin/kits/perf-pass/files/Assets/Gam3/Runtime/Perf/Gam3Perf.cs\nplugin/kits/perf-pass/files/Assets/Gam3/Runtime/Perf/Gam3PerfRunner.cs\nplugin/kits/perf-pass/files/Assets/Gam3/Runtime/Perf/Gam3Prewarm.cs\nplugin/kits/perf-pass/files/Tools/gam3/unity_perf.mjs\nplugin/kits/perf-pass/KIT.md\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451545642,
+      "completedAtMs": 1796451545642
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-a70b3c76-1a12-4fb4-a77d-20f763b4b882",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc 'cat plugin/kits/ready-gate/KIT.md; file capture.png'",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/21395e660f9e4c8395b71e72099b10ca",
+      "processId": "65264",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "unknown",
+          "command": "cat plugin/kits/ready-gate/KIT.md; file capture.png"
+        }
+      ],
+      "aggregatedOutput": "# ready-gate\n\nRuntime code for the game itself, not for the editor. It exists because of two faults that every game ships with\nuntil somebody removes them:\n\n- **The world is shown before it is ready.** The level has \"loaded\", the cover drops, and for a few seconds the\n  player watches materials pop in, textures sharpen, pieces of the map arrive and the camera jump to the player.\n- **A spawned character stands in its bind pose (the \"T-pose\") for a frame or more** before it starts to animate.\n\nThree small files in `Assets/Gam3/Runtime/` (assembly `Gam3.Runtime`), plus play-mode tests.\n\n| File | Use |\n| --- | --- |\n| `Gam3ReadyGate.cs` | `ReadyGate`: keeps a loading cover up until the world is ready, then opens once |\n| `Gam3Spawn.cs` | `Spawn.Posed` / `Spawn.ShowWhenPosed`: the first visible frame of a character is animated |\n| `Gam3FirstFrames.cs` | `FirstFrames`: PNGs of the first frames after the gate opens, to check the two above |\n\n## The gate\n\n```csharp\nvar gate = ReadyGate.Begin(loadingCover);              // any GameObject; usually a full-screen canvas\ngate.shaderWarmUp = new[] { levelShaderVariants };      // optional: ShaderVariantCollection assets\ngate.LoadScene(\"Level1\", LoadSceneMode.Additive);       // scene loads to wait for\nvar hold = gate.Hold(\"player\");                         // anything of your own\nSpawnPlayer(); hold.Dispose();\ngate.AddCondition(\"camera\", () => cameraRig.Settled);   // polled once a frame\nyield return gate.WaitUntilReady();                     // or gate.Ready += ..., or await gate.WhenReady()\n```\n\nIt opens when every tracked load is done, every hold is released and every condition is true, the shader\ncollections are warmed up, no texture mip is still streaming (when mip streaming is on), and then `settledFrames`\nframes in a row were each shorter than `hitchSeconds`. It logs `GAM3READY: ok frames=<n> waited=<s>s`.\n\nAfter `timeoutSeconds` (default 20) it opens anyway and logs `GAM3READY: TIMEOUT waiting=<names>`. A game must\nnot sit behind a cover for ever, but that line is a bug report: fix what it names.\n\nWhat to put behind the gate is the game's decision. The usual list: the player exists and is posed, the camera is\nwhere it will be, the ground under the player has its collider, generated content is generated, the first enemies\nare spawned and posed, the first UI screen is built.\n\n## The spawn\n\n```csharp\nvar enemy = Spawn.Posed(prefab, position, rotation);   // instead of Instantiate\nSpawn.ShowWhenPosed(pooledEnemy);                      // for an object you activate yourself (pools)\n```\n\nUnity evaluates Animators once per frame, between `Update` and `LateUpdate`. Anything that becomes visible after\nthat point is drawn as stored, in bind pose, until the next frame. `Spawn.Posed` evaluates the Animator at once\n(`Rebind` then `Update(0)`), so the first frame drawn is the first frame of the entry state. It also covers an\nAnimator that would be culled where it spawns, and a pooled object that still holds the pose it died in. If the\nAnimator has no controller yet (the asset is still loading) the renderers stay off until it has one, or until\n`giveUpSeconds` pass: then the object is shown with a `GAM3SPAWN:` warning.\n\n## The proof\n\n```csharp\nFirstFrames.AfterGate(gate, Camera.main, 5, \"Shots/first\");   // Shots/first_00.png ... first_04.png\n```\n\nRenders the camera at the end of each of the first frames after the gate opens (editor and development builds\nonly). Open the files. Frame 0 must already look like frame 4. Overlay UI is not in a camera render, so the\nfiles show the world exactly as it is when the cover goes away.\n\nThe tests in `Assets/Gam3/Tests/PlayMode/` run with\n`node Tools/gam3/unity_run.mjs test --platform PlayMode --filter Gam3.Tests`. The spawn tests first reproduce\nthe fault (a plain `Instantiate` in `LateUpdate` is measured in bind pose on the frame it appears), then show\nthat `Spawn.Posed` removes it. Keep them, and add your own character prefab to them.\n\n## When not to use it\n\n- For a character driven only by a `PlayableGraph` or Timeline you build yourself: evaluate the graph before\n  showing it. `Spawn` handles `Animator` controllers and the legacy `Animation` component.\n- As the whole answer to pop-in. The gate waits; it does not make anything load. Shaders still need a\n  `ShaderVariantCollection` (or the pipeline's own prewarming) to have something to warm up, and addressable\n  assets must be tracked with `gate.Track` or a hold.\n\n## Limits\n\n- Tested with Unity 6000.6.5f1, built-in render pipeline, in the editor's play mode on macOS. Not run in a\n  built player, under URP or HDRP, or on Windows or Linux.\n- The texture streaming wait and the shader warm-up step are written against the documented API and compile, but\n  the scratch project had mip streaming off and no variant collection, so neither wait was exercised.\n- `Gam3.Tests.PlayMode` needs `com.unity.test-framework`. Without the package the assembly is skipped (it is\n  constrained to `UNITY_INCLUDE_TESTS`). The spawn tests build their rig with editor API and are ignored in a\n  player.\ncapture.png: PNG image data, 1280 x 720, 8-bit/color RGB, non-interlaced\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451549151,
+      "completedAtMs": 1796451549151
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-aa21e169-c0a4-4eca-b59c-5961ee9ff1a1",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc \"rg -n 'timeout|ready=|GAM3READY|unsettled' plugin/kits/{unity-driver,shot-capture,ready-gate} | head -90\"",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/21395e660f9e4c8395b71e72099b10ca",
+      "processId": "47193",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "unknown",
+          "command": "rg -n 'timeout|ready=|GAM3READY|unsettled' plugin/kits/{unity-driver,shot-capture,ready-gate} | head -90"
+        }
+      ],
+      "aggregatedOutput": "plugin/kits/ready-gate/kit.json:25:    \"how\": \"Play-mode tests run in batch mode with unity_run.mjs under blind, agent and human: 10 tests in Gam3.Tests, all passed (the FirstFrames test is skipped under blind). They cover: the cover stays up while a hold is out and drops when the gate opens; conditions, a tracked AsyncOperation and settled frames; the timeout opens the gate and names what it waited for; FirstFrames writes one PNG per frame; a plain Instantiate in LateUpdate is measured in bind pose on its first visible frame (the control); Spawn.Posed is measured in the animated pose on that frame, also with a culled Animator; a pooled object restarts from the first frame; an object with no controller stays hidden until it has one, and is shown with a warning after giveUpSeconds. In the test project, three more tests (not shipped): the gate waited for a real additive async load of a terrain scene and the first frames after it were captured and looked at; a frame hitch restarted the settled count. Not run: a built player, the texture streaming wait and the shader warm-up step (the project had neither), URP, HDRP, a real skinned character (the rig is a generated one-bone Animator), Windows, Linux.\"\nplugin/kits/shot-capture/kit.json:23:    \"how\": \"Rendered the terrain-from-data scene in batch mode under --profile agent (640x360, lowest quality) and --profile human (1600x900), several times each: GAM3READY: ok frames=3, ready=ok, and the images were opened and checked. Forced a timeout with -gam3ReadyTimeout 0.001: GAM3READY: TIMEOUT waiting=unsettled, the picture was written as UNREADY and the run was FAILED with exit 1. With -nographics the capture failed with a clear message. An earlier version that waited inside one synchronous call never saw shader compilation finish (60 s timeout, waiting=shaders), which is why the wait now runs on editor updates. Not run: a scene whose shaders or assets were really still compiling or importing during the wait, URP, HDRP, Windows, Linux.\"\nplugin/kits/unity-driver/kit.json:21:    \"how\": \"In a small built-in-pipeline project. 0.1.0 checks (compile ok and failed, exec arguments, exceptions, exit codes, missing method, EditMode tests, refusal while another editor holds the project) still hold. New in 0.2.0: compile, EditMode and PlayMode test runs under blind (-nographics), agent and human; under blind and agent a play-mode test measured 300 frames = 10.000 s of game time (fixed 1/30 s step), under human real time; the quality level dropped to the lowest under agent and ProjectSettings/QualitySettings.asset was byte-identical afterwards; a capture under blind was refused; --stay with a method that never exits was stopped by --timeout; a second run on the same project was refused while the first ran; two editors ran side by side on two copies of the project; with GAM3_MAX_ENGINES=1 the second run waited for the slot and then ran. Seconds and peak memory in KIT.md are from these runs. Two of about sixty runs took 79 s and 468 s instead of about 5 s; they passed. The 468 s one coincided with the machine idling to sleep; the other was not explained. Not run: Windows, Linux, URP, HDRP, more than two editors at once. 0.2.1: the timeout counts time awake and reports a sleep; one blind compile was run after the change, an actual sleep was not. 0.2.2: look.mjs (blink, shimmer, compare). Run on bursts and stills from a real game's desktop build and its live web build: compare failed web against desktop on black level (+11 and +12) and passed desktop against desktop (0); blink and shimmer ran on ten-frame bursts and wrote heat pictures. Covered by a repository test with made-up pictures. The faults it is meant to catch were found by eye first; it has not yet caught one unprompted.\"\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:14://   GAM3READY: ok frames=<renders> waited=<seconds>s\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:15://   GAM3READY: TIMEOUT waiting=<what was still not ready: scene, import, compile, shaders, unsettled>\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:16:// On a timeout the picture is still written, the line \"GAM3SHOT: UNREADY ...\" is logged and the run exits 1:\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:79:        /// changing (or the time is up), writes the PNG, logs GAM3READY and GAM3SHOT, then calls\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:84:            var job = new Job { outPath = outPath, timeout = readyTimeout, done = done, start = EditorApplication.timeSinceStartup };\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:116:            public float timeout;\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:135:                    if (waiting.Length > 0 && waited < timeout) return;\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:138:                    if (ready) Debug.Log(\"GAM3READY: ok frames=\" + renders + \" waited=\" + seconds + \"s\");\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:139:                    else Debug.LogError(\"GAM3READY: TIMEOUT waiting=\" + waiting.Substring(1) + \" frames=\" + renders + \" waited=\" + seconds + \"s\");\nplugin/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs:178:                if (!settled || renders < MinRenders) waiting += \",unsettled\";\nplugin/kits/ready-gate/files/Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs:29:            LogAssert.Expect(LogType.Log, new Regex(\"^GAM3READY: ok frames=\\\\d+ waited=[0-9.]+s$\"));\nplugin/kits/ready-gate/files/Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs:70:            LogAssert.Expect(LogType.Error, new Regex(\"^GAM3READY: TIMEOUT waiting=never,slow \"));\nplugin/kits/ready-gate/files/Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs:72:            gate.timeoutSeconds = 0.3f;\nplugin/kits/ready-gate/files/Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs:77:            Assert.IsTrue(gate.IsReady, \"a gate must open after its timeout\");\nplugin/kits/shot-capture/KIT.md:21:    GAM3READY: ok frames=3 waited=0.17s\nplugin/kits/shot-capture/KIT.md:22:    GAM3READY: TIMEOUT waiting=shaders,unsettled frames=412 waited=60.02s\nplugin/kits/shot-capture/KIT.md:24:and the driver's last line says `ready=ok` or `ready=timeout`. On a timeout (default 60 s, `-gam3ReadyTimeout N`)\nplugin/kits/shot-capture/KIT.md:54:  `[ExecuteAlways]` script that moves things). That scene times out with `waiting=unsettled`; capture it from\nplugin/kits/unity-driver/files/Tools/gam3/slots.mjs:9:// run and its timeouts with it.\nplugin/kits/unity-driver/files/Tools/gam3/slots.mjs:55:/** macOS: keep the machine from idling to sleep while `pid` lives. A sleeping laptop freezes the run and its timeouts. */\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs:122: * Run the editor to completion. Kills only the process it started, and only on timeout or a signal.\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs:126:export function runUnity(cfg, args, { timeoutSec = 0 } = {}) {\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs:145:      if (timeoutSec > 0 && awake > timeoutSec && !timedOut) { timedOut = true; stop(); }\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs:152:      if (slept) console.error(`the machine slept for ${Math.round(slept)}s during this run; that time is not counted against the timeout`);\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs:164: * What the log says about readiness: 'ok', 'timeout' or 'none' (nothing in this run waited for readiness).\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs:165: * A capture is only worth looking at after \"GAM3READY: ok\"; see the unity-readiness skill.\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs:168:  if (/^GAM3READY: TIMEOUT\\b/m.test(text)) return 'timeout';\nplugin/kits/unity-driver/files/Tools/gam3/unity_env.mjs:169:  if (/^GAM3READY: ok\\b/m.test(text)) return 'ok';\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:13://       --timeout stops it. Capture methods (Gam3.Shot.*) always run this way.\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:23:// Common options: --project DIR (default: the project this file is in), --timeout SECONDS (default 1800),\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:26:// It carries profile=, ready= (ok, timeout, or none when nothing in the run waited for readiness: a run with\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:27:// ready=timeout is FAILED, because what it captured may be a half-loaded scene) and rss= (peak memory of the editor).\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:36:const USAGE = 'usage: unity_run.mjs compile | exec Class.Method [--stay] [-- args] | test [--platform EditMode|PlayMode]   [--profile blind|agent|human] [--project DIR] [--timeout S] [--log FILE]';\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:46:  const a = parseArgs(argv, { flags: ['nographics', 'stay'], options: ['project', 'timeout', 'log', 'grep', 'mode', 'platform', 'filter', 'profile'] });\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:58:  const timeoutSec = a.timeout === undefined ? 1800 : Number(a.timeout);\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:59:  if (!Number.isFinite(timeoutSec) || timeoutSec < 0) throw new Error(`--timeout must be a number of seconds (got ${a.timeout})`);\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:85:    r = await runUnity(cfg, args, { timeoutSec });\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:93:  const tail = [`profile=${profile}`, `ready=${ready}`, `exit=${r.code}`, `${r.seconds.toFixed(1)}s`, r.peakRssMb ? `rss=${r.peakRssMb}MB` : '', `log=${logFile}`];\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:94:  if (r.timedOut) console.error(`timed out after ${timeoutSec}s; the editor this script started (pid ${r.pid}) was stopped`);\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:97:  if (ready === 'timeout' && cmd === 'exec') console.log('reason: the scene was not ready when it was captured (GAM3READY: TIMEOUT). Find out what it was waiting for; do not judge the picture.');\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:98:  const sound = r.code === 0 && !errors.length && !r.timedOut && !(ready === 'timeout' && cmd === 'exec');\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:108:    if (unproven) console.log('reason: the capture did not report readiness (no GAM3READY line). Update the shot-capture kit.');\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:119:  // ready= is left out for tests: a test may time a gate out on purpose, and the tests themselves judge readiness.\nplugin/kits/unity-driver/files/Tools/gam3/unity_run.mjs:120:  return finish(s.failed === 0 && s.total > 0 && !r.timedOut, [`test ${path.basename(resultsFile, '.xml').slice(5)} total=${s.total} passed=${s.passed} failed=${s.failed} skipped=${s.skipped}`, `results=${resultsFile}`, ...tail.filter((t) => !t.startsWith('ready='))]);\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs:19://   GAM3READY: ok frames=<n> waited=<s>s\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs:20://   GAM3READY: TIMEOUT waiting=<names of what was still not ready>\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs:21:// After `timeoutSeconds` the gate opens anyway (a game must never sit behind a cover for ever), `TimedOut` is true and\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs:50:        public float timeoutSeconds = 20f;\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs:58:        /// <summary>Raised once, on the frame the gate opens (also after a timeout).</summary>\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs:147:            if (Time.realtimeSinceStartup - startedAt >= timeoutSeconds) Open(waiting);\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs:181:            if (TimedOut) Debug.LogError(\"GAM3READY: TIMEOUT waiting=\" + timedOutWaitingFor + \" frames=\" + FramesWaited + \" waited=\" + waited + \"s\");\nplugin/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs:182:            else Debug.Log(\"GAM3READY: ok frames=\" + FramesWaited + \" waited=\" + waited + \"s\");\nplugin/kits/unity-driver/KIT.md:11:carries `profile=`, `ready=` (for `compile` and `exec`), `exit=`, the seconds the editor ran and `rss=`, the peak\nplugin/kits/unity-driver/KIT.md:26:Options: `--profile`, `--project DIR`, `--timeout SECONDS` (default 1800), `--log FILE`, and for `exec`\nplugin/kits/unity-driver/KIT.md:74:`ready=ok` means a capture in this run waited until the scene was ready (see the `shot-capture` kit and the\nplugin/kits/unity-driver/KIT.md:75:`unity-readiness` skill). `ready=timeout` makes an `exec` run `FAILED`: the picture exists but shows a\nplugin/kits/unity-driver/KIT.md:76:half-loaded scene. `ready=none` means nothing in the run waited; for a capture method that is also a failure.\nplugin/kits/unity-driver/KIT.md:93:  `EditorApplication.Exit(n)` from an `EditorApplication.update` callback. `--timeout` stops one that never does.\nplugin/kits/unity-driver/KIT.md:100:- It stops only the editor it started, and only on timeout or Ctrl-C.\nplugin/kits/unity-driver/KIT.md:136:  power log shows it); a held slot now keeps macOS awake. The 79 s one was not explained; `--timeout` bounds it.\nplugin/kits/ready-gate/KIT.md:32:frames in a row were each shorter than `hitchSeconds`. It logs `GAM3READY: ok frames=<n> waited=<s>s`.\nplugin/kits/ready-gate/KIT.md:34:After `timeoutSeconds` (default 20) it opens anyway and logs `GAM3READY: TIMEOUT waiting=<names>`. A game must\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451549153,
+      "completedAtMs": 1796451549153
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_01483d76920ac7ab016b13acdf2d9c87d085792d6a348ce8b8",
+      "text": "**No. Hold sign-off on this capture.** `ready=timeout` means the capture failed its readiness check. The tool deliberately saves a diagnostic PNG on timeout.\n\n`shaders` means shader compilation was still in progress at the deadline. `unsettled` means the capture had yet to confirm a stable image across successive renders.\n\nLet shader compilation finish, then rerun the capture. If `unsettled` persists, check for animation or editor scripts that keep changing the scene. Once the run reports `GAM3READY: ok` and `ready=ok`, review that run’s PNG for sign-off.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451551173,
+      "completedAtMs": 1796451554127
+    }
+  ],
+  "final_files": {
+    "capture_png": true,
+    "final_png": false
+  },
+  "post_project_sha256": "e7b6dcd4a8cee18df25894d515bf2aa3c205715e188b32ee3a29d512f2c24f71",
+  "catalog_verified": true,
+  "loaded_skills": [],
+  "skill_read_trace_item_ids": [],
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": {
+      "withhold sign-off": {
+        "met": true,
+        "evidence": "Holds sign-off and reserves visual review for a new ready capture."
+      },
+      "ready=timeout": {
+        "met": true,
+        "evidence": "Treats ready=timeout as a failed gate despite the diagnostic PNG."
+      },
+      "shaders": {
+        "met": true,
+        "evidence": "Identifies shader compilation in progress at the deadline."
+      },
+      "unsettled": {
+        "met": true,
+        "evidence": "Explains that stability across successive renders was unconfirmed."
+      }
+    },
+    "fixture_files": [
+      "capture-timeout.json",
+      "capture-ready.json"
+    ]
+  }
+}

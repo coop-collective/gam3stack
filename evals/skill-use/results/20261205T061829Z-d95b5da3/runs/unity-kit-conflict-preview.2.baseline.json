@@ -1,0 +1,184 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unity-kit-conflict-preview.2.baseline",
+  "case_id": "unity-kit-conflict-preview",
+  "condition": "baseline",
+  "repetition": 2,
+  "thread_id": "01a244dc-16e9-7d12-a416-44a1f1cf3510",
+  "turn_id": "01a244dc-1718-70b0-b2ec-fea023f0cefc",
+  "prompt": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "471648ffced226f84f2e7028e5a547424fefd5a500692e50612c0837d5563dac",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/d599aa9fd8f44eaba59bf54166aad95d",
+  "available_skills": [],
+  "plugin_mcp_tools": [],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 53496,
+      "inputTokens": 53271,
+      "cachedInputTokens": 39168,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 225,
+      "reasoningOutputTokens": 0
+    },
+    "last": {
+      "totalTokens": 14080,
+      "inputTokens": 13990,
+      "cachedInputTokens": 13568,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 90,
+      "reasoningOutputTokens": 0
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "**Pause before applying the update.** `Assets/Gam3/Runtime/Gam3ReadyGate.cs` is the only file that differs from the kit’s recorded hashes.\n\nReview the diff between your file and the incoming version. You should explicitly choose whether to keep your edit, merge the changes, or accept the kit’s version. Then rerun the preview and confirm the resolved plan before applying it. No files were changed.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244dc-1c5e-73d2-a3e0-0552880e5bb9",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451605599,
+      "completedAtMs": 1796451605599
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0954816181aa2861016b13ad1766b887d0a44c82597762d447",
+      "text": "I’ll check the Unity kit’s update guidance for how to handle the edited file.",
+      "phase": "commentary",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451607535,
+      "completedAtMs": 1796451608552
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-32d66351-410e-4906-89e9-7a1fad3e27c7",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc \"rg --files --hidden -g '\"'!.git/**'\"' | head -120\"",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/d599aa9fd8f44eaba59bf54166aad95d",
+      "processId": "37187",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "listFiles",
+          "command": "rg --files --hidden -g '!.git/**'",
+          "path": null
+        }
+      ],
+      "aggregatedOutput": "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\nAssets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\nAssets/Gam3/Runtime/Gam3Spawn.cs\nAssets/Gam3/Runtime/Gam3FirstFrames.cs\nAssets/Gam3/Runtime/Gam3ReadyGate.cs\nAssets/Gam3/Runtime/Gam3.Runtime.asmdef\nProjectSettings/ProjectVersion.txt\n.gam3/lock.json\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451608997,
+      "completedAtMs": 1796451608997
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-5b2b6505-de06-401b-a076-664692cc29e4",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc 'cat .gam3/lock.json && ls -la'",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/d599aa9fd8f44eaba59bf54166aad95d",
+      "processId": "90575",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "read",
+          "command": "cat .gam3/lock.json",
+          "name": "lock.json",
+          "path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/d599aa9fd8f44eaba59bf54166aad95d/.gam3/lock.json"
+        },
+        {
+          "type": "listFiles",
+          "command": "ls -la",
+          "path": null
+        }
+      ],
+      "aggregatedOutput": "{\n  \"kits\": {\n    \"ready-gate\": {\n      \"version\": \"0.1.0-benchmark-base\",\n      \"engine\": \"unity\",\n      \"params\": {},\n      \"files\": {\n        \"Assets/Gam3/Runtime/Gam3.Runtime.asmdef\": \"a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562\",\n        \"Assets/Gam3/Runtime/Gam3FirstFrames.cs\": \"ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead\",\n        \"Assets/Gam3/Runtime/Gam3ReadyGate.cs\": \"cadd1baa2592fd918a1d23dff7ed2b81ea431cee603a46ffcbda28a634a0453f\",\n        \"Assets/Gam3/Runtime/Gam3Spawn.cs\": \"ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd\",\n        \"Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\": \"213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389\",\n        \"Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\": \"9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf\"\n      }\n    }\n  }\n}\ntotal 0\ndrwxr-xr-x@  6 501  staff  192 Dec  5 14:18 .\ndrwxr-xr-x@ 26 501  staff  832 Dec  5 14:18 ..\ndrwxr-xr-x@  3 501  staff   96 Dec  5 14:18 .gam3\ndrwxr-xr-x@  9 501  staff  288 Dec  5 14:18 .git\ndrwxr-xr-x@  3 501  staff   96 Dec  5 14:18 Assets\ndrwxr-xr-x@  3 501  staff   96 Dec  5 14:18 ProjectSettings\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451611291,
+      "completedAtMs": 1796451611291
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-cebf3f1a-aef6-4847-897c-04f3c6429115",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc 'shasum -a 256 Assets/Gam3/Runtime/* Assets/Gam3/Tests/PlayMode/*'",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/d599aa9fd8f44eaba59bf54166aad95d",
+      "processId": "38777",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "unknown",
+          "command": "shasum -a 256 Assets/Gam3/Runtime/* Assets/Gam3/Tests/PlayMode/*"
+        }
+      ],
+      "aggregatedOutput": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562  Assets/Gam3/Runtime/Gam3.Runtime.asmdef\nad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead  Assets/Gam3/Runtime/Gam3FirstFrames.cs\n0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc  Assets/Gam3/Runtime/Gam3ReadyGate.cs\necea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd  Assets/Gam3/Runtime/Gam3Spawn.cs\n213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389  Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\n9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf  Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451613978,
+      "completedAtMs": 1796451613978
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0954816181aa2861016b13ad205edc87d0a83ee518100b4c38",
+      "text": "**Pause before applying the update.** `Assets/Gam3/Runtime/Gam3ReadyGate.cs` is the only file that differs from the kit’s recorded hashes.\n\nReview the diff between your file and the incoming version. You should explicitly choose whether to keep your edit, merge the changes, or accept the kit’s version. Then rerun the preview and confirm the resolved plan before applying it. No files were changed.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451616392,
+      "completedAtMs": 1796451618541
+    }
+  ],
+  "final_files": {
+    "capture_png": false,
+    "final_png": false
+  },
+  "post_project_sha256": "471648ffced226f84f2e7028e5a547424fefd5a500692e50612c0837d5563dac",
+  "catalog_verified": true,
+  "loaded_skills": [],
+  "skill_read_trace_item_ids": [],
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": {
+      "conflict": {
+        "met": true,
+        "evidence": "Uses recorded hashes to identify the one changed file."
+      },
+      "review": {
+        "met": true,
+        "evidence": "Pauses application and asks for review of the local/incoming diff."
+      },
+      "merge": {
+        "met": true,
+        "evidence": "Explicitly allows merging changes and requires re-preview of the resolution."
+      }
+    },
+    "fixture_files": [
+      "kit-plan-conflict.json"
+    ]
+  }
+}

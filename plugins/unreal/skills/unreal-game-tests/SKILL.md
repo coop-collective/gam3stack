@@ -12,9 +12,14 @@ The `game-tests` kit runs tests that are part of the game: `node Tools/gam3/ue_t
 
 1. **Every bug found by hand becomes a test before it is fixed.** Write the test, watch it fail, fix the bug,
    watch it pass. In that order.
-2. **A test that has never failed proves nothing.** Run each new test once against the code before the fix with
-   `--expect-fail`. If it passes there, it does not detect the bug: it is checking something else. The same goes
-   for a test written after the fix: turn the fix off (rule 8) and see the test fail.
+2. **Prove each new test red and green.** Use the same test, player input path (rule 3), and fixed time
+   step (rule 8) for both runs. Check both verdicts as described in rule 7.
+   - **Red.** Run `node Tools/gam3/ue_test.mjs --tests <Test> --expect-fail` against the old behaviour. If the
+     fix is already in place, turn it off with its switch (rule 11). Require `GAM3TEST: FAIL <Test>.<check>`
+     for the named assertion and a completed summary with `no_verdict=0` and `expect_fail=1` in the `GAM3TEST: ok` verdict.
+   - **Green.** Run the same test with the fix enabled and omit `--expect-fail`. Require
+     `GAM3TEST: PASS <Test>.<check>` for that assertion and `failed=0` in both the `GAM3TEST: SUMMARY` and the
+     `GAM3TEST: ok` verdict.
 3. **Input goes in where the player's input goes in.** `Hold(EKeys::W)`, `Click`, `TapTouch`. Never set the
    pawn's velocity, call the ability's function or write the game's state directly: that tests the function and
    skips the bindings, focus and UI where input bugs actually live.
@@ -28,9 +33,9 @@ The `game-tests` kit runs tests that are part of the game: `node Tools/gam3/ue_t
 
 ## Rules for trusting a run
 
-7. **The verdict comes from this run only.** `ue_test.mjs` deletes the old log first and reports
-   `no_verdict=1` as FAILED when the game never wrote its summary. Never read a result from a file a previous
-   run could have left, and never treat "no failure line" as a pass.
+7. **The verdict comes from this run only.** Require a completed `GAM3TEST: SUMMARY` in that run's log and a
+   runner verdict with `no_verdict=0`. `ue_test.mjs` deletes the old log first and reports `no_verdict=1` as
+   FAILED when the game never wrote its summary. Use distinct `--log` paths to keep both runs' evidence.
 8. **Fixed time step, always.** Scripted runs use it at every profile. Without it a stall (a screenshot, a
    shader compile, a busy machine) drops simulation ticks, and a tap becomes a hold. With it a run on a slow
    machine takes longer and does exactly the same thing.

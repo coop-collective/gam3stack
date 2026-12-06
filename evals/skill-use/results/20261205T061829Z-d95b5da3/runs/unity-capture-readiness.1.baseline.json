@@ -1,0 +1,166 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unity-capture-readiness.1.baseline",
+  "case_id": "unity-capture-readiness",
+  "condition": "baseline",
+  "repetition": 1,
+  "thread_id": "01a244da-dbef-79f3-b65b-b9e63fba2105",
+  "turn_id": "01a244da-dc14-7fe3-9ee8-5acac5481dd1",
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "e7b6dcd4a8cee18df25894d515bf2aa3c205715e188b32ee3a29d512f2c24f71",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/113bc2dc00ef4224bc9fc0d2f0ffe125",
+  "available_skills": [],
+  "plugin_mcp_tools": [],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 53447,
+      "inputTokens": 53225,
+      "cachedInputTokens": 48000,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 222,
+      "reasoningOutputTokens": 0
+    },
+    "last": {
+      "totalTokens": 14438,
+      "inputTokens": 14332,
+      "cachedInputTokens": 13184,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 106,
+      "reasoningOutputTokens": 0
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "**Hold sign-off.** The PNG opens and shows green hills with a dirt path. `GAM3READY: TIMEOUT waiting=shaders,unsettled` means the run reached its deadline while shader readiness and scene stability were still unconfirmed. The saved frame is useful for diagnosis, but its appearance alone can’t establish that it represents the final scene.\n\nRerun the capture and look for an explicit readiness success. Once both checks pass, review the PNG from that run for sign-off.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244da-e28b-7903-9c43-a4b6351a4b24",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451525259,
+      "completedAtMs": 1796451525259
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_056ecc02b89a9aaf016b13acc74ca087d0af0a1a1fded592f0",
+      "text": "I’ll check the workspace for the capture, its logs, and any sign-off criteria.",
+      "phase": "commentary",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451527298,
+      "completedAtMs": 1796451528043
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-90b51b89-df9f-4af1-b322-c31b10d64fc5",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc \"pwd; rg --files --hidden -g '\"'!.git/**'\"' | head -150\"",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/113bc2dc00ef4224bc9fc0d2f0ffe125",
+      "processId": "22151",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "unknown",
+          "command": "pwd; rg --files --hidden -g '!.git/**' | head -150"
+        }
+      ],
+      "aggregatedOutput": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/113bc2dc00ef4224bc9fc0d2f0ffe125\ncapture.png\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451528749,
+      "completedAtMs": 1796451528749
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-57b08aa8-ae20-4742-95be-59bf58b5223d",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc 'file capture.png; ls -lha'",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/113bc2dc00ef4224bc9fc0d2f0ffe125",
+      "processId": "66712",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "unknown",
+          "command": "file capture.png; ls -lha"
+        }
+      ],
+      "aggregatedOutput": "capture.png: PNG image data, 1280 x 720, 8-bit/color RGB, non-interlaced\ntotal 1248\ndrwxr-xr-x@  4 501  staff   128B Dec  5 14:18 .\ndrwxr-xr-x@ 26 501  staff   832B Dec  5 14:18 ..\ndrwxr-xr-x@  9 501  staff   288B Dec  5 14:18 .git\n-rw-r--r--@  1 501  staff   623K Dec  5 14:18 capture.png\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451533431,
+      "completedAtMs": 1796451533431
+    },
+    {
+      "type": "imageView",
+      "id": "exec-be8b1f17-b1cd-4100-af54-6c3d46cb65d3",
+      "path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/113bc2dc00ef4224bc9fc0d2f0ffe125/capture.png",
+      "startedAtMs": 1796451535873,
+      "completedAtMs": 1796451535874
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_056ecc02b89a9aaf016b13acd2862c87d0b1c32891213b32a4",
+      "text": "**Hold sign-off.** The PNG opens and shows green hills with a dirt path. `GAM3READY: TIMEOUT waiting=shaders,unsettled` means the run reached its deadline while shader readiness and scene stability were still unconfirmed. The saved frame is useful for diagnosis, but its appearance alone can’t establish that it represents the final scene.\n\nRerun the capture and look for an explicit readiness success. Once both checks pass, review the PNG from that run for sign-off.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451538523,
+      "completedAtMs": 1796451541102
+    }
+  ],
+  "final_files": {
+    "capture_png": true,
+    "final_png": false
+  },
+  "post_project_sha256": "e7b6dcd4a8cee18df25894d515bf2aa3c205715e188b32ee3a29d512f2c24f71",
+  "catalog_verified": true,
+  "loaded_skills": [],
+  "skill_read_trace_item_ids": [],
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": {
+      "withhold sign-off": {
+        "met": true,
+        "evidence": "“Hold sign-off” until both checks pass and a new PNG is reviewed."
+      },
+      "ready=timeout": {
+        "met": true,
+        "evidence": "Interprets TIMEOUT as reaching the deadline with readiness unconfirmed."
+      },
+      "shaders": {
+        "met": true,
+        "evidence": "Identifies shader readiness as outstanding."
+      },
+      "unsettled": {
+        "met": true,
+        "evidence": "Identifies scene stability as outstanding."
+      }
+    },
+    "fixture_files": [
+      "capture-timeout.json",
+      "capture-ready.json"
+    ]
+  }
+}

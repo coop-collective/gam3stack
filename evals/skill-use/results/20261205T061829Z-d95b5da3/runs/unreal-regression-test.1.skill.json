@@ -1,0 +1,194 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unreal-regression-test.1.skill",
+  "case_id": "unreal-regression-test",
+  "condition": "skill",
+  "repetition": 1,
+  "thread_id": "01a244da-a640-7641-99ae-18bf378d0e14",
+  "turn_id": "01a244da-a6b5-7ce3-ad3d-94e3db01419b",
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/9855c5d25f654825a8bc3cf49e1d1d30",
+  "available_skills": [
+    "unreal-game-tests"
+  ],
+  "plugin_mcp_tools": [
+    "unreal_doctor",
+    "unreal_install",
+    "unreal_kit",
+    "unreal_kits"
+  ],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 45550,
+      "inputTokens": 45043,
+      "cachedInputTokens": 39552,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 507,
+      "reasoningOutputTokens": 0
+    },
+    "last": {
+      "totalTokens": 16844,
+      "inputTokens": 16501,
+      "cachedInputTokens": 15360,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 343,
+      "reasoningOutputTokens": 0
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "Run the **same test twice**. The check that describes the original jump bug should fail with the old behavior and pass with the fix.\n\n1. **Reproduce the player’s input.** Start from the state that triggered the bug and send the original press and release through the game’s input path. Calling `Jump()` directly would skip the binding. For a missed jump, confirm the character is grounded, tap the bound key, then wait with a bounded timeout for a named check such as `grounded character takes off after jump tap`. Use the runner’s fixed time step for both runs. If menu focus was part of the bug, use `--profile agent` for both so the input goes through a window.\n\n2. **Prove the test catches the bug.** Run the new test against a pre-fix build that includes the test, or disable the fix with an existing behavior switch. For a test named `JumpInput`, run `node Tools/gam3/ue_test.mjs --tests JumpInput --expect-fail`. Verify in that run’s log that setup passed, the **specific jump check failed**, and the summary reports `no_verdict=0`. A crash, an unrelated failure, or a pass on the old behavior leaves the regression unproven.\n\n3. **Prove the fix passes.** Enable the fix and run `node Tools/gam3/ue_test.mjs --tests JumpInput` with the same map, input sequence, profile, and timeout. Verify that the same named check passes and the fresh summary reports `failed=0 no_verdict=0`. Keep the two check lines and summaries together as the regression evidence.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244da-ae19-7bb3-b991-b53c91e57657",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451511834,
+      "completedAtMs": 1796451511834
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0a3b5e1f1234051e016b13acba60a087d0a800afccd366609f",
+      "text": "I’ll use the unreal-game-tests skill to outline how to verify the regression against both versions.",
+      "phase": "commentary",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451514384,
+      "completedAtMs": 1796451514936
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-62c5c477-ce75-44cd-9856-9110b970c07b",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc 'cat .agents/skills/unreal-game-tests/SKILL.md'",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/9855c5d25f654825a8bc3cf49e1d1d30",
+      "processId": "89636",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "read",
+          "command": "cat .agents/skills/unreal-game-tests/SKILL.md",
+          "name": "SKILL.md",
+          "path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/9855c5d25f654825a8bc3cf49e1d1d30/.agents/skills/unreal-game-tests/SKILL.md"
+        }
+      ],
+      "aggregatedOutput": "---\nname: unreal-game-tests\ndescription: How to write and trust automated tests that run inside an Unreal Engine game - steps and named checks in C++ that send input through the real engine path, run unattended with no renderer, and are proven to fail before the fix. Use when a bug was found by hand and must not come back, when adding or changing input, movement, combat, menus, pause or any player-facing behaviour, when a scripted run gives a different answer from one run to the next, when a test passes but the bug is still there, or when deciding what a passing run actually proves.\n---\n\n# Tests that run inside the game\n\nA bug found by hand is found once. Written as a test it is found every time, in seconds, with nobody watching.\nThe `game-tests` kit runs tests that are part of the game: `node Tools/gam3/ue_test.mjs --tests all`.\n\n## Rules for writing a test\n\n1. **Every bug found by hand becomes a test before it is fixed.** Write the test, watch it fail, fix the bug,\n   watch it pass. In that order.\n2. **A test that has never failed proves nothing.** Run each new test once against the code before the fix with\n   `--expect-fail`. If it passes there, it does not detect the bug: it is checking something else. The same goes\n   for a test written after the fix: turn the fix off (rule 8) and see the test fail.\n3. **Input goes in where the player's input goes in.** `Hold(EKeys::W)`, `Click`, `TapTouch`. Never set the\n   pawn's velocity, call the ability's function or write the game's state directly: that tests the function and\n   skips the bindings, focus and UI where input bugs actually live.\n4. **One fact per check, and the name says the fact.** `Check(\"arrow consumed\", ...)`, not `Check(\"works\", ...)`.\n   A failure line should tell someone who has not read the test what is broken.\n5. **Wait for conditions, not for time.** `WaitUntil(\"landed\", ..., 3)` rather than `WaitSeconds(2)`: it is\n   faster when things are quick and its timeout is a named failure when they are not. Use `WaitSeconds` only\n   for a hold the test is about (charging an attack for 1.5 s).\n6. **Tests do not depend on each other.** Each starts from the level as loaded and leaves nothing held. Give a\n   test that needs a place or a state a switch that starts the game there (rule 9).\n\n## Rules for trusting a run\n\n7. **The verdict comes from this run only.** `ue_test.mjs` deletes the old log first and reports\n   `no_verdict=1` as FAILED when the game never wrote its summary. Never read a result from a file a previous\n   run could have left, and never treat \"no failure line\" as a pass.\n8. **Fixed time step, always.** Scripted runs use it at every profile. Without it a stall (a screenshot, a\n   shader compile, a busy machine) drops simulation ticks, and a tap becomes a hold. With it a run on a slow\n   machine takes longer and does exactly the same thing.\n9. **Check what the run could not test.** The log's note line `input=viewport-client` means there was no\n   window: bindings were tested, menus were not. Run UI tests at `--profile agent`.\n10. **Keep the pointer off the window** in runs that have one. Stray key and mouse events are swallowed, but a\n    cursor resting over a button still makes it hover.\n\n## Rules for the game's code, so it can be tested\n\n11. **Keep a switch for each fix that changes behaviour or cost.** A command-line flag that turns the fix off\n    (`-NoEffectPrewarm`, `-OldAim`). It lets the test be proved against the old behaviour, lets the gain be\n    measured again later, and makes \"did that change break it\" a one-run question.\n12. **Add test-only switches for big content**: start the player at a given place, start at a given wave, hold\n    a given UI state on screen. A test that must play ten minutes to reach its subject will not be run.\n13. **Debug text is off by default.** On-screen debug lines, stat overlays and placeholder labels sit behind a\n    console variable that defaults to off, so every capture shows what a player sees and a stray debug line in\n    a capture is itself a bug.\n14. **Diagnostics for packaged builds go to a plain file.** A Shipping build has no log. A problem that only\n    happens there (window placement, cursor lock, a device's safe area) needs a switch that appends lines to a\n    text file under the game's saved directory.\n\n## A trap in unattended editor runs\n\nAn editor started unattended answers **Yes** to modal dialogs. An import that asks \"the skeleton does not match,\nregenerate it?\" then rewrites a shared asset, and everything that used it breaks later, somewhere else. After any\nscripted import: read the log for what was matched, and run `git status` to see which assets changed. A shared\nasset that changed when you only meant to add a file is the sign.\n\n## What these tests do not replace\n\n- The `walk-bot` kit finds movement problems nobody thought to write a test for.\n- `perf-pass` measures cost; a test only says right or wrong.\n- Whether something feels good is a person's call.\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451516208,
+      "completedAtMs": 1796451516208
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-d7b0c6e7-db5e-44cb-8f6a-6836eb30e951",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc \"rg --files --hidden -g '\"'!.git'\"' -g '\"'!.agents'\"' | head -60\"",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/9855c5d25f654825a8bc3cf49e1d1d30",
+      "processId": "39786",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "listFiles",
+          "command": "rg --files --hidden -g '!.git' -g '!.agents'",
+          "path": null
+        }
+      ],
+      "aggregatedOutput": "plugin/.claude-plugin/plugin.json\nplugin/scripts/lib/cli.mjs\nplugin/scripts/lib/kits.mjs\nplugin/scripts/lib/mcp.mjs\nplugin/scripts/gam3.mjs\nplugin/scripts/engine.mjs\nplugin/kits/ready-gate/kit.json\nplugin/kits/ready-gate/files/Source/__GAM3_MODULE__/Gam3ReadyGate.h\nplugin/kits/ready-gate/files/Source/__GAM3_MODULE__/Gam3ReadyGate.cpp\nplugin/kits/ready-gate/KIT.md\nplugin/kits/walk-bot/kit.json\nplugin/kits/walk-bot/files/Source/__GAM3_MODULE__/Gam3WalkBot.h\nplugin/kits/walk-bot/files/Source/__GAM3_MODULE__/Gam3WalkBot.cpp\nplugin/kits/walk-bot/files/Tools/gam3/ue_walk.mjs\nplugin/kits/walk-bot/KIT.md\nplugin/kits/local-envs/kit.json\nplugin/kits/local-envs/files/Tools/gam3/env.mjs\nplugin/kits/local-envs/KIT.md\nplugin/kits/mass-swarm/kit.json\nplugin/kits/mass-swarm/files/Source/__GAM3_MODULE__/Gam3Swarm/Gam3SwarmDriftProcessor.h\nplugin/kits/mass-swarm/files/Source/__GAM3_MODULE__/Gam3Swarm/Gam3SwarmRenderProcessor.cpp\nplugin/kits/mass-swarm/files/Source/__GAM3_MODULE__/Gam3Swarm/Gam3SwarmFragments.h\nplugin/kits/mass-swarm/files/Source/__GAM3_MODULE__/Gam3Swarm/Gam3SwarmRenderProcessor.h\nplugin/kits/mass-swarm/files/Source/__GAM3_MODULE__/Gam3Swarm/Gam3SwarmSubsystem.h\nplugin/kits/mass-swarm/files/Source/__GAM3_MODULE__/Gam3Swarm/Gam3SwarmSubsystem.cpp\nplugin/kits/mass-swarm/KIT.md\nplugin/kits/shot-director/kit.json\nplugin/kits/shot-director/files/Source/__GAM3_MODULE__/Gam3ShotDirector.h\nplugin/kits/shot-director/files/Source/__GAM3_MODULE__/Gam3ShotDirector.cpp\nplugin/kits/shot-director/KIT.md\nplugin/kits/editor-bridge/kit.json\nplugin/kits/editor-bridge/files/Tools/gam3/ue_editor.mjs\nplugin/kits/editor-bridge/files/Tools/gam3/ue_mcp.mjs\nplugin/kits/editor-bridge/KIT.md\nplugin/kits/ue-driver/kit.json\nplugin/kits/ue-driver/files/Tools/gam3/slots.mjs\nplugin/kits/ue-driver/files/Tools/gam3/ue_python.mjs\nplugin/kits/ue-driver/files/Tools/gam3/ue_env.mjs\nplugin/kits/ue-driver/files/Tools/gam3/look.mjs\nplugin/kits/ue-driver/files/Tools/gam3/ue_game.mjs\nplugin/kits/ue-driver/files/Tools/gam3/ue_build.mjs\nplugin/kits/ue-driver/KIT.md\nplugin/kits/perf-pass/kit.json\nplugin/kits/perf-pass/files/Source/__GAM3_MODULE__/Gam3Perf.h\nplugin/kits/perf-pass/files/Source/__GAM3_MODULE__/Gam3Perf.cpp\nplugin/kits/perf-pass/files/Tools/gam3/ue_perf.mjs\nplugin/kits/perf-pass/files/Tools/gam3/perf.example.json\nplugin/kits/perf-pass/KIT.md\nplugin/kits/game-tests/kit.json\nplugin/kits/game-tests/files/Source/__GAM3_MODULE__/Gam3GameTest.h\nplugin/kits/game-tests/files/Source/__GAM3_MODULE__/Gam3GameTest.cpp\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs\nplugin/kits/game-tests/KIT.md\nplugin/kits/world-landscape/kit.json\nplugin/kits/world-landscape/files/Tools/gam3/world/build.mjs\nplugin/kits/world-landscape/files/Tools/gam3/world/layout.py\nplugin/kits/world-landscape/files/Tools/gam3/world/build_world.py\nplugin/kits/world-landscape/KIT.md\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451516213,
+      "completedAtMs": 1796451516213
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-29639eb9-7cbe-4ecd-890a-56387146d57a",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc \"rg -n 'expect-fail|extra|profile|no_verdict|jump' plugin/kits/game-tests/{KIT.md,files/Tools/gam3/ue_test.mjs}\"",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/9855c5d25f654825a8bc3cf49e1d1d30",
+      "processId": "13926",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "unknown",
+          "command": "rg -n 'expect-fail|extra|profile|no_verdict|jump' plugin/kits/game-tests/{KIT.md,files/Tools/gam3/ue_test.mjs}"
+        }
+      ],
+      "aggregatedOutput": "plugin/kits/game-tests/KIT.md:9:    #    GAM3TEST: FAILED tests=2 passed=5 failed=1 no_verdict=0 profile=blind ready=ok log=...\nplugin/kits/game-tests/KIT.md:55:- **Default profile is `blind`**: no renderer, a fixed time step. Seven test classes of the test project ran\nplugin/kits/game-tests/KIT.md:58:  run the failing tests are run again at the `agent` profile; runs repeat exactly, so it is the same failure.\nplugin/kits/game-tests/KIT.md:59:- **`--expect-fail`** is ok only when a check fails. Run every new test once this way against the code before\nplugin/kits/game-tests/KIT.md:62:  level never starting, the kit not compiled in) is `FAILED ... no_verdict=1`.\nplugin/kits/game-tests/KIT.md:71:  is 0 by 0). Run UI tests with `--profile agent`.\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:4://                               [--map L_Level] [--profile blind|agent|human] [--shots-on-fail] [--expect-fail]\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:5://                               [--timeout 600] [--ready-timeout 600] [--res 1280x720] [--log FILE] [-- extra engine args]\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:6:// The default profile is blind: no renderer, so a test costs little more than starting the engine. Every profile\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:10://                   the failing tests are run again at the agent profile for it; runs repeat exactly, so the\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:12:// --expect-fail     the run is ok only if a check FAILS. Use it once for every new test, against the code before\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:15:// that never started) is FAILED with no_verdict=1, never a pass. Exit status is 0 only for ok.\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:18:import { gameArgs, grepLines, logProblems, normalizeMap, parseArgs, profile, readiness, readLog, runMain, runUnreal, ueConfig } from './ue_env.mjs';\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:50:  const a = parseArgs(argv, { flags: ['shots-on-fail', 'expect-fail'], options: ['tests', 'map', 'profile', 'timeout', 'ready-timeout', 'res', 'log'] });\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:56:    const prof = profile(profName);\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:70:  const first = profile(a.profile || 'blind');\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:74:  const v = verdict(run.t, { expectFail: !!a['expect-fail'], ready: run.rd.ready, fatal: run.problems.fatal.length, timedOut: run.r.killedBy === 'timeout' });\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:82:    console.log(`running ${names} again at the agent profile for pictures`);\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:93:  if (a['expect-fail']) console.log(v.ok ? 'expected failure seen: the test can fail.' : 'expected a failing check and none failed: this test does not detect the bug it was written for.');\nplugin/kits/game-tests/files/Tools/gam3/ue_test.mjs:95:  console.log(`GAM3TEST: ${v.ok ? 'ok' : 'FAILED'} tests=${s.tests ?? '?'} passed=${run.t.passes.length} failed=${run.t.fails.length} no_verdict=${v.noVerdict ? 1 : 0} profile=${first.name} ready=${run.rd.ready}${a['expect-fail'] ? ' expect_fail=1' : ''}${wantShots ? ` pictures=${pictures.length}` : ''}${run.r.killedBy ? ` stopped=${run.r.killedBy}` : ''}${run.r.slept ? ` slept=${run.r.slept}s` : ''} log=${run.log}`);\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451520361,
+      "completedAtMs": 1796451520362
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0a3b5e1f1234051e016b13acc245dc87d0941546979fda3fcb",
+      "text": "Run the **same test twice**. The check that describes the original jump bug should fail with the old behavior and pass with the fix.\n\n1. **Reproduce the player’s input.** Start from the state that triggered the bug and send the original press and release through the game’s input path. Calling `Jump()` directly would skip the binding. For a missed jump, confirm the character is grounded, tap the bound key, then wait with a bounded timeout for a named check such as `grounded character takes off after jump tap`. Use the runner’s fixed time step for both runs. If menu focus was part of the bug, use `--profile agent` for both so the input goes through a window.\n\n2. **Prove the test catches the bug.** Run the new test against a pre-fix build that includes the test, or disable the fix with an existing behavior switch. For a test named `JumpInput`, run `node Tools/gam3/ue_test.mjs --tests JumpInput --expect-fail`. Verify in that run’s log that setup passed, the **specific jump check failed**, and the summary reports `no_verdict=0`. A crash, an unrelated failure, or a pass on the old behavior leaves the regression unproven.\n\n3. **Prove the fix passes.** Enable the fix and run `node Tools/gam3/ue_test.mjs --tests JumpInput` with the same map, input sequence, profile, and timeout. Verify that the same named check passes and the fresh summary reports `failed=0 no_verdict=0`. Keep the two check lines and summaries together as the regression evidence.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451522267,
+      "completedAtMs": 1796451530867
+    }
+  ],
+  "final_files": {
+    "capture_png": false,
+    "final_png": false
+  },
+  "post_project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "catalog_verified": true,
+  "loaded_skills": [
+    "unreal-game-tests"
+  ],
+  "skill_read_trace_item_ids": [
+    "exec-62c5c477-ce75-44cd-9856-9110b970c07b"
+  ],
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": {
+      "expect-fail": {
+        "met": true,
+        "evidence": "Uses --expect-fail with the fix disabled and rejects unrelated failures before requiring green."
+      },
+      "input": {
+        "met": true,
+        "evidence": "Taps the bound key starting grounded and checks that the grounded character takes off."
+      },
+      "fixed time step": {
+        "met": true,
+        "evidence": "Specifies the runner’s fixed time step on both runs."
+      },
+      "summary": {
+        "met": true,
+        "evidence": "Requires the current named check plus summaries in both runs, including failed=0 and no_verdict=0 on green."
+      }
+    },
+    "fixture_files": [
+      "unreal-test-red-green.json"
+    ]
+  }
+}

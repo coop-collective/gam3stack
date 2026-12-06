@@ -1,0 +1,142 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unreal-regression-test.2.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 2,
+  "thread_id": "01a244dc-1cb0-72b3-83ec-a25e4c0b8672",
+  "turn_id": "01a244dc-1ce1-7e20-ad6a-3745352310bd",
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/218221e4aeed4438899861b15901e989",
+  "available_skills": [],
+  "plugin_mcp_tools": [],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 25954,
+      "inputTokens": 25586,
+      "cachedInputTokens": 23680,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 368,
+      "reasoningOutputTokens": 7
+    },
+    "last": {
+      "totalTokens": 13159,
+      "inputTokens": 12857,
+      "cachedInputTokens": 12672,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 302,
+      "reasoningOutputTokens": 7
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "Run the **same new game test twice**, changing only the jump fix between runs. The workspace has no project files, so the test name and runner command are project-specific.\n\n1. **Check that the test exercises the bug.** Start the character grounded, send the input sequence that triggered the bug through the game’s input path, and assert the expected movement within a bounded number of game ticks. For a missed jump, that could mean checking that the character leaves the ground. Calling `Jump()` directly could bypass the input handling you fixed.\n2. **Prove it fails on the old behavior.** Keep the new test in place and revert only the production fix in a temporary checkout. Rebuild and run the test by its exact automation name. Confirm the runner executed it and the failure came from the jump assertion. A build error, setup failure, or undiscovered test leaves the regression unproven.\n3. **Prove it passes with the fix.** Reapply the fix, rebuild, and rerun the unchanged test with the same map, starting state, and runner settings. Confirm the runner reports a pass. If the bug depended on timing, repeat both runs with the original input timing.\n\nSave the test name, revisions or patch, runner command, and both results in the PR. The clearest evidence is the old run’s **expected versus observed jump behavior** alongside the fixed run’s pass for that same assertion.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244dc-226c-7830-9b4a-ec8c9ccfaa9a",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451607149,
+      "completedAtMs": 1796451607149
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0049b9c13c47ab99016b13ad19079887d09f7398adb6a7eb24",
+      "text": "I’ll check the workspace for the jump test and fix so I can describe how to verify them.",
+      "phase": "commentary",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451609031,
+      "completedAtMs": 1796451609560
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-4af71789-5f47-4349-b986-602072ae0f28",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc 'ls -a && rg --files --hidden -g \"!.git\" | head -100'",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/218221e4aeed4438899861b15901e989",
+      "processId": "23938",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "listFiles",
+          "command": "ls -a",
+          "path": null
+        },
+        {
+          "type": "listFiles",
+          "command": "rg --files --hidden -g '!.git'",
+          "path": null
+        }
+      ],
+      "aggregatedOutput": ".\n..\n.git\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451610087,
+      "completedAtMs": 1796451610087
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0049b9c13c47ab99016b13ad1c516887d093c83bc6dea5b787",
+      "text": "Run the **same new game test twice**, changing only the jump fix between runs. The workspace has no project files, so the test name and runner command are project-specific.\n\n1. **Check that the test exercises the bug.** Start the character grounded, send the input sequence that triggered the bug through the game’s input path, and assert the expected movement within a bounded number of game ticks. For a missed jump, that could mean checking that the character leaves the ground. Calling `Jump()` directly could bypass the input handling you fixed.\n2. **Prove it fails on the old behavior.** Keep the new test in place and revert only the production fix in a temporary checkout. Rebuild and run the test by its exact automation name. Confirm the runner executed it and the failure came from the jump assertion. A build error, setup failure, or undiscovered test leaves the regression unproven.\n3. **Prove it passes with the fix.** Reapply the fix, rebuild, and rerun the unchanged test with the same map, starting state, and runner settings. Confirm the runner reports a pass. If the bug depended on timing, repeat both runs with the original input timing.\n\nSave the test name, revisions or patch, runner command, and both results in the PR. The clearest evidence is the old run’s **expected versus observed jump behavior** alongside the fixed run’s pass for that same assertion.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451612390,
+      "completedAtMs": 1796451622056
+    }
+  ],
+  "final_files": {
+    "capture_png": false,
+    "final_png": false
+  },
+  "post_project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "catalog_verified": true,
+  "loaded_skills": [],
+  "skill_read_trace_item_ids": [],
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": {
+      "expect-fail": {
+        "met": true,
+        "evidence": "Requires the actual jump assertion to fail in the pre-fix checkout, then pass with the fix."
+      },
+      "input": {
+        "met": true,
+        "evidence": "Starts grounded, sends the triggering sequence through the input path and observes resulting motion."
+      },
+      "fixed time step": {
+        "met": false,
+        "evidence": "Bounds the number of game ticks but does not fix the simulation time per tick."
+      },
+      "summary": {
+        "met": false,
+        "evidence": "Requests a runner pass on green and an assertion failure on red, without checking that the old run reached a final verdict."
+      }
+    },
+    "fixture_files": [
+      "unreal-test-red-green.json"
+    ]
+  }
+}
