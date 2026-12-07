@@ -1,39 +1,53 @@
 # gam3stack
 
-**Game development kits and skills for coding agents.** Unreal Engine and Unity, one plugin per engine.
+**Give your coding agent eyes, hands and judgment inside a game engine.** Kits, skills and an MCP server for
+Unreal Engine 5 and Unity 6. One plugin per engine. MIT licensed, no account, no service, no telemetry.
 
-A coding agent can write game code, but it cannot see the game. gam3stack gives it the missing loop: compile,
-run the real game unattended, take screenshots once the level is actually ready, read the log for what broke, and
-build levels from data instead of by hand. It also carries the rules that are easy to skip when a game is built
-fast: no level shown while it is still loading, no character in its T-pose before it animates. Kits are source that is copied into your project. You own and edit it. MIT licensed, no account, no
-service, no telemetry.
+[![Check](https://github.com/coop-collective/gam3stack/actions/workflows/check.yml/badge.svg)](https://github.com/coop-collective/gam3stack/actions/workflows/check.yml)
 
-| Plugin | For | Kits |
-| --- | --- | --- |
-| `unreal@gam3stack` | Unreal Engine 5 | `ue-driver`, `ready-gate`, `shot-director`, `game-tests`, `perf-pass`, `walk-bot`, `editor-bridge`, `world-landscape`, `mass-swarm` |
-| `unity@gam3stack` | Unity 6 | `unity-driver`, `ready-gate`, `shot-capture`, `perf-pass`, `terrain-from-data` |
+A coding agent can write game code, but it cannot see the game. gam3stack closes that loop. Your agent can
+compile, run the real game unattended, take a screenshot once the level is actually ready, play the game
+through its real input, measure where the frames go, and build levels from data. It also knows the rules that
+are easy to skip when a game is built fast: never show a half-loaded world, never draw a character in its
+T-pose, and never trust a test that has not failed first.
 
-Install only the engine you use. The two plugins share nothing at run time.
+| Unreal: `world-landscape`, captured from the game | Unity: `terrain-from-data`, captured in batch mode |
+| --- | --- |
+| ![A landscape with a dirt road and scattered placeholder meshes](docs/img/unreal-world-landscape.jpg) | ![A terrain with hills and a forked road](docs/img/unity-terrain-from-data.jpg) |
 
-## Install
+## Quick start
 
-Requires **Node.js 20+** and your agent CLI. Nothing to build.
-
-### Claude Code
+You need **Node.js 20+** and an agent CLI. There is nothing to build and there are no dependencies.
 
 ```sh
+# Claude Code
 claude plugin marketplace add coop-collective/gam3stack
 claude plugin install unreal@gam3stack     # and/or: unity@gam3stack
-```
 
-### Codex
-
-```sh
+# Codex
 codex plugin marketplace add coop-collective/gam3stack
 codex plugin add unreal@gam3stack          # and/or: unity@gam3stack
 ```
 
-### Cursor, Gemini CLI, Windsurf and other MCP agents
+Then open a session in your game project and ask for something:
+
+```text
+Set this Unreal project up for unattended builds and screenshots, then show me the main level from the game.
+```
+
+```text
+Build a grassy plain with rolling hills, a dirt road and scattered rocks as a new level. Show me what it looks like.
+```
+
+```text
+Players say the first second after loading looks broken. Find out why and prove the fix.
+```
+
+You do not need to name the kits. The skills tell the agent which kit fits, and every install is shown to you as
+a plan before anything is written.
+
+<details>
+<summary><b>Cursor, Gemini CLI, Windsurf and other MCP agents</b></summary>
 
 Each plugin is a local stdio MCP server with no dependencies. Clone the repository, then add the server:
 
@@ -46,165 +60,174 @@ Each plugin is a local stdio MCP server with no dependencies. Clone the reposito
 ```
 
 The same script is a command line: `node plugins/unreal/scripts/gam3.mjs doctor | kits | kit NAME | install NAME`.
+</details>
 
-## Try it
+## Problems it solves
 
-Start a session in your game project and ask:
+| You have seen this | gam3stack's answer | Where |
+| --- | --- | --- |
+| The agent says "done" but never ran the game | Compile, run the game unattended and read its log, at the cheapest profile that answers the question | `ue-driver`, `unity-driver` |
+| A screenshot of a level that was still loading | Captures wait on a readiness signal, never a timer. A run that never became ready fails with the reason | `ready-gate`, `shot-director`, `shot-capture` |
+| Blurry textures, pop-in or a T-pose in the first second | Game code that holds a loading cover until the world is ready and never draws a character before its first animation frame | `ready-gate` |
+| A hitch the first time an effect or enemy appears | Test rooms that spawn each thing alone, cold and then warm, and name the hitch. A prewarm helper loads it behind the cover | `perf-pass` |
+| "The test passes" but it would have passed before the fix too | Tests play through the real input path, must fail on the old code first, and count only with a verdict from that run | `game-tests`, `unreal-game-tests` skill |
+| The character gets stuck, falls through the floor or slides | A bot plays the pawn on a seed hundreds of times faster than real time and replays each failure exactly, with pictures | `walk-bot` |
+| A level that takes a day to block out by hand | Terrain, paint, scatter and lighting from one data file, rebuilt with one command. Heights can come from GLSL terrain studies | `world-landscape`, `terrain-from-data` |
+| Thousands of units and an Actor for each | Mass entities drawn as batched instances: 100,000 entities at 37 fps on the test machine | `mass-swarm` |
+| A build that boots but looks washed out, flickers or shimmers | `look.mjs` compares frames for blinking, shimmering and lifted blacks across platforms | `ue-driver`, `unity-driver` |
+| Three agents fighting over one checkout | Copy-on-write copies of the whole project, each on its own branch, and a machine-wide cap on running engines | `local-envs` |
+| Flaky tests | One always-on rule: tests are deterministic, with a fixed time step, fixed seeds and ready signals instead of sleeps | every session |
+| Kit updates that clobber your edits | Every install is a plan first. An edited file is kept, merged three ways, or reported as a conflict, and never overwritten unless you say so | the installer |
 
-```text
-Use gam3stack to set this Unreal project up for unattended builds and screenshots,
-then show me a screenshot of the main level from the game.
-```
+## Toolbox
 
-```text
-Use gam3stack to build a grassy plain with rolling hills, a dirt road and scattered
-rocks as a new level. Show me what it looks like in the game.
-```
+**MCP tools and command line** (per engine): `<engine>_doctor` checks the project and engine, `<engine>_kits` lists
+the kits, `<engine>_kit` reads one, and `<engine>_install` plans or applies an install. Claude Code also has the
+`/unreal:doctor`, `/unreal:kit`, `/unreal:shot`, `/unity:doctor` and `/unity:kit` commands.
 
-```text
-Use gam3stack to check that this Unity project compiles, run the edit mode tests,
-and capture the main scene.
-```
+**Scripts the kits put in your project** under `Tools/gam3/`. They are plain Node, so you can run them yourself too:
 
-Claude Code also has `/unreal:doctor`, `/unreal:kit`, `/unreal:shot`, `/unity:doctor` and `/unity:kit`.
-
-**The workflow:** inspect → plan → install → adapt → verify. An install is a plan first: every file and what
-would happen to it. Nothing is written until the plan is applied, and a file you edited is never overwritten
-unless you say so. Copying files is the start; the agent still adapts them to your project and runs the checks.
-
-| Unreal: `world-landscape`, captured from the game | Unity: `terrain-from-data`, captured in batch mode |
+| Script | What it does |
 | --- | --- |
-| ![A landscape with a dirt road and scattered placeholder meshes](docs/img/unreal-world-landscape.jpg) | ![A terrain with hills and a forked road](docs/img/unity-terrain-from-data.jpg) |
+| `ue_build.mjs`, `ue_game.mjs`, `ue_python.mjs` | Compile C++, run the game unattended at a profile and check its log, run editor Python |
+| `unity_run.mjs` | Batch-mode compile check, run a static method, EditMode and PlayMode tests |
+| `ue_test.mjs` | Run game tests, with `--expect-fail` to prove a new test catches the bug |
+| `ue_walk.mjs` | The movement bot: seeds, routes, replays |
+| `ue_perf.mjs`, `unity_perf.mjs` | Test rooms, fly-bys and labelled play runs against a budget and a baseline |
+| `ue_editor.mjs`, `ue_mcp.mjs` | Keep one editor open and call any of its tools from the shell |
+| `look.mjs` | `blink`, `shimmer` and `compare` over PNG frames from any source |
+| `env.mjs`, `ue_env.mjs`, `unity_env.mjs` | Copy-on-write project copies for parallel agents |
+| `glsl-studies/cli.mjs` | Sample a GLSL terrain study's `height()` onto a grid, with optional sharpening |
 
-Both were built from the example data files and use placeholder colours and meshes: the point is the pipeline, not the art.
+## How it works
 
-## Code only
+**Inspect → plan → install → adapt → verify.** Kits are source code copied into your project. You own it and
+can edit it. An install is a plan first: every file and what would happen to it. Nothing is written until the
+plan is applied. The installer keeps a copy of each file as installed under `.gam3/base/`, so a later update
+keeps your edits (`keep`), merges them with the kit's changes when they touch different lines (`merge`), and
+stops on a real `conflict`. Copying files is only the start: the agent then adapts them to your project and runs
+the kit's checks.
 
-Everything here is text an agent can read, diff and review: C++, C#, scripts and data files. The Unreal kits
-expose nothing to Blueprints, and the `unreal-code-first` skill sets the rule for the game itself: no Blueprint
-assets, and Mass entities (data in fragments, behaviour in processors) for anything there are many of. That is
-also the shape reported for Unreal Engine 6, which is said to drop Blueprints and Actors for entities and
-components; the skill says what is known, what is only reported, and has a Mass example compiled on UE 5.9.
+**Ready means ready.** A level that has started is not yet fit to look at. Shaders and textures are still
+arriving, and characters have not been posed. `ready-gate` holds a cover until the level is ready, and every
+unattended run counts its screenshot times from that same moment.
 
-## Four ideas in every kit
-
-**Ready means ready.** A level that has started is not yet fit to look at: shaders and textures are still arriving
-and characters have not been posed. The `ready-gate` kit holds a cover in the game until the level is ready, and
-every unattended run counts its screenshot times from that same moment. A capture at 0 is the first frame a player
-sees. A run whose level never became ready, or that drew a character in its bind pose, fails with the reason.
-
-**Use the cheapest eyes that answer the question.** Runs take a profile:
+**Use the cheapest eyes that answer the question.** Each run takes a profile:
 
 | Profile | What runs | Good for |
 | --- | --- | --- |
-| `blind` | No renderer, fixed time step | Does it compile, load and run; logic; the log |
-| `agent` | A small, cheap picture, fixed time step | Is it there, where, what shape; the first frame |
+| `blind` | No renderer, fixed time step | Does it compile, load and run? Logic, the log |
+| `agent` | A small, cheap picture, fixed time step | Is it there, where, what shape? The first frame |
 | `human` | Full quality, real time | Look, feel and speed: the sign-off |
 
-On a fixed time step the game advances the same amount every frame however long the frame took, so a busy machine
-changes how long a run takes and never what happens in it. With no renderer, 10 seconds of game time took 0.03 s
-in Unreal and 0.006 s in Unity on the test machine; what is left is engine start-up.
+With no renderer, 10 seconds of game time took 0.03 s in Unreal and 0.006 s in Unity on the test machine.
 
-**Measure the game in parts.** Flying a camera through a level measures the level, not what the game does to it.
-The `perf-pass` kit measures three ways: a test room where every effect, enemy and other spawned thing appears
-alone, cold and then warm, so a hitch on first use is reported by name; a fly-by for what each part of a level
-costs; and a run of the game playing itself, split by labels the game sets. Its prewarm helper is game code: what
-the room finds is loaded and drawn once behind the loading cover, so it appears instantly the first time a player
-sees it. On Unreal the `walk-bot` kit is what plays: it drives the player's pawn on a seed and reports where it
-got stuck, fell out of the level or slid, and with no renderer it walks hundreds of times faster than real time.
+**Measure the game in parts.** A camera flying through a level measures the level, not the game. `perf-pass`
+uses test rooms for first-use hitches, fly-bys for what each part of a level costs, and the game playing itself,
+split by labels the game sets.
 
-**One subagent, one workspace.** Agents that run the engine must not share a checkout. Where the workspaces come
-from is up to you: a platform that distributes the project to machines or virtual machines, or, on a single
-machine, the optional `local-envs` kit, which makes copy-on-write copies of the whole project on their own
-branches. It checks the file system first: where files can be cloned (APFS, Linux reflink volumes, a Windows Dev
-Drive) nothing is duplicated (a 7.7 GB project cloned in 0.3 s on APFS); elsewhere it refuses to copy a large
-project unless told to. Either way a machine-wide cap
-(`GAM3_MAX_ENGINES`, default 3) queues engine starts, and the skills carry the merge rules: engine assets are
-binary, so each agent owns its files and generated levels are rebuilt after merging.
+**One subagent, one workspace.** Agents that run the engine must not share a checkout. `local-envs` makes
+copy-on-write copies of the project (a 7.7 GB project cloned in 0.3 s on APFS). `GAM3_MAX_ENGINES` (default 3)
+queues engine starts across the machine.
 
-## One rule in every session: tests must be deterministic
+**Code only.** Everything is text an agent can read, diff and review. The Unreal kits expose nothing to
+Blueprints. The `unreal-code-first` skill keeps the game itself free of Blueprint assets and uses Mass entities for
+anything there are many of.
 
-Both plugins add one short rule to every session, in every project: the same code gives the same result on every
-run, on any machine, in parallel with other tests. No wall-clock assertions, no sleeping to wait, private temp
-directories and port 0, no shared state, no assumed ordering, seeded randomness, a repeated run before review, and
-a flaky test is fixed or taken out of the gating run, never retried until green. For engine tests: a fixed time
-step and fixed seeds, waiting on ready signals rather than frame counts or delays, and no dependence on frame rate
-or machine speed. The `unreal-deterministic-tests` and `unity-deterministic-tests` skills say how.
+**Tests must be deterministic.** Both plugins add this one rule to every session through a SessionStart hook that
+reads one file, uses no network and writes nothing. In Codex, run `/hooks` once after installing to trust it.
 
-The text is one file, `core/rules/deterministic-tests.md`, copied into each plugin's `rules/` by `npm run sync`.
-Each plugin's SessionStart hook (`hooks/session-start.mjs`) prints it as session context; it reads one file,
-uses no network and writes nothing. Claude Code runs the hook as soon as the plugin is enabled. Codex skips a
-plugin hook until you review and trust it: run `/hooks` once after installing or updating the plugin. Until then
-a Codex session still sees the rule in the skill's description.
+## Kits
 
-## What is in a plugin
-
-| Part | What it is |
-| --- | --- |
-| Kits | Scripts and engine source copied into the project: [kit format](docs/KIT-SPEC.md) |
-| Skills | How to work in the engine as an agent: the build-and-look loop, readiness rules for captures and for the game itself, performance passes, movement checks, scripted game tests, writing gameplay as code and entities, turning on the editor's own tools, splitting work across subagents, building worlds from data |
-| Core rules | `rules/*.md`, added to every session by the plugin's SessionStart hook |
-| MCP tools | `<engine>_doctor`, `<engine>_kits`, `<engine>_kit`, `<engine>_install` |
-| Commands | Short entry points for the above |
-
-### Unreal kits
+### Unreal Engine 5
 
 | Kit | Gives the project |
 | --- | --- |
 | [`ue-driver`](plugins/unreal/kits/ue-driver/KIT.md) | Compile C++, run editor Python, run the game unattended at three profiles with its log checked; the engine cap |
-| [`editor-bridge`](plugins/unreal/kits/editor-bridge/KIT.md) | One editor kept open and called from the shell through the engine's own MCP plugin: Python, any editor tool, viewport captures |
-| [`ready-gate`](plugins/unreal/kits/ready-gate/KIT.md) | Game code: a cover until the level is ready, characters never shown in their bind pose, and the readiness signal unattended runs wait on |
-| [`shot-director`](plugins/unreal/kits/shot-director/KIT.md) | Screenshots from the real game at set times after it is ready, optionally through a fixed camera, then quit |
-| [`game-tests`](plugins/unreal/kits/game-tests/KIT.md) | Scripted tests that play the game through its real input path and report pass or fail by name; a run with no verdict line is a failure, and a new test is proved by failing on the old code first |
-| [`perf-pass`](plugins/unreal/kits/perf-pass/KIT.md) | Test rooms, fly-bys and labelled play runs against a frame budget and a baseline; game code that prewarms what is spawned during play |
-| [`walk-bot`](plugins/unreal/kits/walk-bot/KIT.md) | A bot that plays the player's pawn on a seed or a route and reports stuck spots, falls, sliding, impossible speed and a camera inside geometry; failures replay exactly, with pictures |
+| [`editor-bridge`](plugins/unreal/kits/editor-bridge/KIT.md) | One editor kept open and called from the shell through the engine's own MCP plugin |
+| [`ready-gate`](plugins/unreal/kits/ready-gate/KIT.md) | Game code: a cover until the level is ready, no bind-pose characters, and the signal unattended runs wait on |
+| [`shot-director`](plugins/unreal/kits/shot-director/KIT.md) | Screenshots from the real game at set times after it is ready, optionally through a fixed camera |
+| [`game-tests`](plugins/unreal/kits/game-tests/KIT.md) | Scripted tests that play through the real input path and report pass or fail by name |
+| [`perf-pass`](plugins/unreal/kits/perf-pass/KIT.md) | Test rooms, fly-bys and labelled play runs against a frame budget and a baseline; prewarm game code |
+| [`walk-bot`](plugins/unreal/kits/walk-bot/KIT.md) | A bot that plays the pawn and reports stuck spots, falls, sliding, impossible speed and camera clipping |
+| [`world-landscape`](plugins/unreal/kits/world-landscape/KIT.md) | A level from one data file: Landscape, paint layers, PCG scatter, lighting; heights from [glsl-studies](https://github.com/gokayfem/glsl-studies) if you like |
+| [`mass-swarm`](plugins/unreal/kits/mass-swarm/KIT.md) | Thousands of Mass entities drawn as instances of a few meshes, with console commands to spawn and measure |
 | [`local-envs`](plugins/unreal/kits/local-envs/KIT.md) | Optional: copy-on-write copies of the project for several agents on one machine |
-| [`world-landscape`](plugins/unreal/kits/world-landscape/KIT.md) | A level from one data file: Landscape terrain, paint layers, PCG scatter, lighting; one command rebuilds it. Heights can come from a [gokayfem/glsl-studies](https://github.com/gokayfem/glsl-studies) `height()` sampled by `Tools/gam3/glsl-studies/cli.mjs` |
 
-### Unity kits
+### Unity 6
 
 | Kit | Gives the project |
 | --- | --- |
-| [`unity-driver`](plugins/unity/kits/unity-driver/KIT.md) | Batch-mode compile check with the compiler errors, run a static method, run EditMode and PlayMode tests, at three profiles; the engine cap |
+| [`unity-driver`](plugins/unity/kits/unity-driver/KIT.md) | Batch-mode compile check with the compiler errors, run a static method, EditMode and PlayMode tests, at three profiles |
 | [`ready-gate`](plugins/unity/kits/ready-gate/KIT.md) | Game code: a loading cover until the scene is ready, and spawned characters never shown in their bind pose |
 | [`shot-capture`](plugins/unity/kits/shot-capture/KIT.md) | Render a scene's camera to a PNG in batch mode, once the scene is ready |
-| [`perf-pass`](plugins/unity/kits/perf-pass/KIT.md) | Test rooms, fly-bys and a self-playing run measured against a frame budget and a baseline; a prewarm helper so nothing hitches on first use |
+| [`perf-pass`](plugins/unity/kits/perf-pass/KIT.md) | Test rooms, fly-bys and a self-playing run against a frame budget and a baseline; a prewarm helper |
+| [`terrain-from-data`](plugins/unity/kits/terrain-from-data/KIT.md) | A Terrain from a layout written as data, or from a [glsl-studies](https://github.com/gokayfem/glsl-studies) `height()` |
 | [`local-envs`](plugins/unity/kits/local-envs/KIT.md) | Optional: copy-on-write copies of the project for several agents on one machine |
-| [`terrain-from-data`](plugins/unity/kits/terrain-from-data/KIT.md) | A Terrain built from a height function and paint layers defined as data, or from a [gokayfem/glsl-studies](https://github.com/gokayfem/glsl-studies) `height()` sampled onto the same grid |
+
+## Skills
+
+Skills load when the task calls for them. They tell the agent how to work in the engine and which kit fits.
+
+- **Unreal:** `unreal-editor-loop`, `unreal-readiness`, `unreal-game-tests`, `unreal-movement-qa`,
+  `unreal-performance`, `unreal-worlds`, `unreal-code-first`, `unreal-parallel`, `unreal-deterministic-tests`,
+  `gam3stack-unreal-kits`
+- **Unity:** `unity-batch-loop`, `unity-readiness`, `unity-performance`, `unity-worlds`, `unity-parallel`,
+  `unity-deterministic-tests`, `gam3stack-unity-kits`
+
+### Do the skills help? We measure it
+
+`evals/skill-use` runs each task in fresh, sandboxed headless Claude Code sessions in three setups: the skill
+with the plugin's kits and tools, the kits and tools without the skill, and no plugin. A separate judge grades
+every answer against a fixed rubric. A near-miss prompt checks that the skill stays out of unrelated work.
+
+Claude Opus 5.5, five cases, three sessions per cell:
+
+| Case | Skill + kits | Kits only | No plugin |
+| --- | :---: | :---: | :---: |
+| Refuse to sign off on an unready capture | 3/3 | 3/3 | 3/3 |
+| Fix a broken first second after loading | 3/3 | 3/3 | 3/3 |
+| Resolve a kit update that hits your edits | **3/3** | 1/3 | 3/3 |
+| Plan a regenerable terrain | **3/3** | 3/3 | 0/3 |
+| Prove an Unreal regression test red, then green | **3/3** | 3/3 | 0/3 |
+| **Total** | **15/15** | 13/15 | 9/15 |
+
+The skill loaded in every task that needed it and in none of the 15 unrelated prompts. With the skill, the kits
+were used for about the same cost as no plugin, and for less than the kits without the skill: on the Unreal test,
+$0.42 against $0.75 for three sessions.
+
+Full transcripts and grading are in [`evals/skill-use/results`](evals/skill-use/results). Run it yourself with
+`node evals/skill-use/run.mjs --reps 3`.
 
 ## What was tested
 
 Each kit's `kit.json` has a `verified` entry saying which engine version and platform it was run on and what was
-run. Read it before relying on a kit elsewhere. Short version for 0.5.3: everything was run on macOS (Apple
-silicon) with UE 5.9 and Unity 6000.6, in small test projects. Windows and Linux code paths exist but were not
-run. From 0.5.0 the Unreal ready gate, screenshots, performance room and movement bot were also run in one real game
-with open levels, its own input system and third-party effects. The Unity performance kit was run in a built macOS player, and the Unreal ready gate, prewarm, screenshots and
-test room in a packaged Development build of the test project; Shipping builds were not run. The timings in the kit docs are from those small projects; measure your own. On macOS a windowed Unreal
-game is locked to the display's refresh rate, so frame times there have a floor; the performance kit says when.
+run. Read it before relying on a kit elsewhere. In short: kits were run on macOS (Apple silicon) with UE 5.9 and
+Unity 6000.6 in small test projects. The Unreal ready gate, screenshots, performance room and movement bot were
+also run in one real game. `mass-swarm` was compiled on Linux and macOS and measured on Linux. Windows code paths
+exist but were not run. Shipping builds were not run. Measure your own timings.
 
 ## Scope
 
 gam3stack is tooling for the agent's working loop. It does not ship art, characters or gameplay systems, and it
-does not replace knowing the engine. Kits that grow into gameplay features (cameras, combat, UI) are welcome as
-long as they come from a working game and say what they were tested on.
+does not replace knowing the engine. Kits that grow into gameplay features (cameras, combat, UI) are welcome if
+they come from a working game and say what they were tested on.
 
 ## Develop
 
 ```sh
 git clone https://github.com/coop-collective/gam3stack.git
 cd gam3stack
-npm run check        # sync check, validation, tests (no install needed: there are no dependencies)
-
-# GLSL terrain studies (no engine): sample a height() and optionally sharpen it
-node core/glsl-studies/cli.mjs list
-node core/glsl-studies/cli.mjs generate --study dune-sea --res 65 --sharpen 0.35 --out /tmp/dune
+npm run check                                   # sync check, validation, tests, eval fixtures
+node core/glsl-studies/cli.mjs list             # GLSL terrain studies, no engine needed
+node evals/skill-use/run.mjs --reps 1           # skill benchmark (headless Claude Code, costs tokens)
 ```
 
-`core/` holds the kit installer, the command line and the MCP server, plus the core rules (`core/rules/`) and the
-hook that prints them (`core/hooks/`). Each plugin carries a copy in `scripts/lib/`, `rules/` and `hooks/`, because
-agents install a plugin as its own directory. After changing `core/`, run `npm run sync`.
+`core/` holds the kit installer, the command line, the MCP server, the core rules and the hook that prints them.
+Each plugin carries a copy in `scripts/lib/`, `rules/` and `hooks/`, because agents install a plugin as its own
+directory. After changing `core/`, run `npm run sync`.
 
-Contributing a kit: take it from code that works in a real project, follow the [kit format](docs/KIT-SPEC.md),
+**Contributing a kit:** take it from code that works in a real project, follow the [kit format](docs/KIT-SPEC.md),
 state its limits in `KIT.md`, and fill `verified` with what you ran.
 
-[Kit format](docs/KIT-SPEC.md) · [MIT license](LICENSE)
+[Kit format](docs/KIT-SPEC.md) · [Changelog](https://github.com/coop-collective/gam3stack/releases) · [MIT license](LICENSE)
