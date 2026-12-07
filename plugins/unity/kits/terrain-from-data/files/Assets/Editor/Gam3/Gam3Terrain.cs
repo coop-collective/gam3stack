@@ -2,6 +2,8 @@
 // a sun and a camera. Run it again after editing the layout; it rebuilds the same scene and assets in place.
 //
 //   node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build [-- -gam3Scene Assets/Gam3World/World.unity]
+//   node Tools/gam3/glsl-studies/cli.mjs generate --study dune-sea --res 513 --extent 256 --out Tools/gam3/world/glsl-height
+//   node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build -- -gam3Height Tools/gam3/world/glsl-height.json
 //
 // Writes the scene, a TerrainData asset, three TerrainLayer assets and three small colour textures next to the scene.
 // Prints "GAM3TERRAIN: ..." with the height range. Also in the menu: Tools > Gam3 > Build Terrain From Layout.
@@ -30,7 +32,14 @@ namespace Gam3
 
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
-                // ---- heights: sample the layout at every vertex
+                // Optional: a heightmap from Tools/gam3/glsl-studies/cli.mjs generate. Roads and paint still
+                // come from Layout; only the ground height is replaced.
+                Heightmap glsl = null;
+                string hmPath = Arg("-gam3Height");
+                if (!string.IsNullOrEmpty(hmPath)) glsl = Heightmap.Load(hmPath);
+                float Ground(float x, float z) => glsl != null ? glsl.Sample(x, z) : Layout.Height(x, z);
+
+                // ---- heights: sample the layout (or the GLSL heightmap) at every vertex
                 int n = Layout.HeightRes;
                 float half = Layout.Size * 0.5f;
                 var metres = new float[n, n];
@@ -41,7 +50,7 @@ namespace Gam3
                     for (int ix = 0; ix < n; ix++)
                     {
                         float x = -half + Layout.Size * ix / (n - 1);
-                        float h = Layout.Height(x, z);
+                        float h = Ground(x, z);
                         metres[iz, ix] = h;
                         if (h < lo) lo = h;
                         if (h > hi) hi = h;
@@ -105,7 +114,7 @@ namespace Gam3
                 {
                     var p = new GameObject(mk.name);
                     p.transform.SetParent(root.transform);
-                    p.transform.position = new Vector3(mk.x, Layout.Height(mk.x, mk.z), mk.z);
+                    p.transform.position = new Vector3(mk.x, Ground(mk.x, mk.z), mk.z);
                 }
 
                 // ---- a low sun from the side and a three-quarter camera on the first marker
@@ -120,7 +129,7 @@ namespace Gam3
                 if (cam != null && Layout.Markers.Length > 0)
                 {
                     var f = Layout.Markers[0];
-                    var target = new Vector3(f.x, Layout.Height(f.x, f.z), f.z);
+                    var target = new Vector3(f.x, Ground(f.x, f.z), f.z);
                     Quaternion rot = Quaternion.Euler(42f, 45f, 0f);
                     cam.transform.rotation = rot;
                     cam.transform.position = target - rot * Vector3.forward * 30f;
@@ -130,7 +139,8 @@ namespace Gam3
 
                 EditorSceneManager.SaveScene(scene, scenePath);
                 AssetDatabase.SaveAssets();
-                Debug.Log(string.Format("GAM3TERRAIN: {0} {1}x{1} vertices, {2} m across, y {3:F1}..{4:F1} m, markers {5}", scenePath, n, Layout.Size, lo, hi, Layout.Markers.Length));
+                string src = glsl != null ? " glsl=" + glsl.Meta.study : "";
+                Debug.Log(string.Format("GAM3TERRAIN: {0} {1}x{1} vertices, {2} m across, y {3:F1}..{4:F1} m, markers {5}{6}", scenePath, n, Layout.Size, lo, hi, Layout.Markers.Length, src));
             }
             catch (Exception e)
             {

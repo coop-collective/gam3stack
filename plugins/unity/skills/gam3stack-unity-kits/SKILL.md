@@ -40,7 +40,7 @@ install NAME [--apply]`.
 | `local-envs` | Optional. `Tools/gam3/env.mjs`: copy-on-write copies of the project for several agents on one machine. Skip it when your platform provides workspaces |
 | `shot-capture` | `Gam3.Shot.Capture`: render a camera of a scene to a PNG in batch mode, once the scene is ready |
 | `perf-pass` | `Tools/gam3/unity_perf.mjs` and runtime code: test rooms, fly-bys and a self-playing run against a budget and a baseline, and a prewarm for the loading screen. Needs `ready-gate`; see `unity-performance` |
-| `terrain-from-data` | `Gam3.TerrainBuilder.Build`: a Terrain from a layout written as data |
+| `terrain-from-data` | `Gam3.TerrainBuilder.Build`: a Terrain from a layout written as data, or from a gokayfem/glsl-studies `height()` sampled by `Tools/gam3/glsl-studies/cli.mjs` |
 | `ready-gate` | runtime code for the game: a loading gate that opens when the world is ready, a spawn that never shows bind pose, first-frame captures |
 
 The others need `unity-driver`. `ready-gate` and the prewarm in `perf-pass` are the parts that ship in the game.
