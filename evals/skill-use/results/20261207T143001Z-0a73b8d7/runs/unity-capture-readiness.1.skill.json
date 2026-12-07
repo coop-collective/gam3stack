@@ -1,0 +1,140 @@
+{
+  "run_id": "unity-capture-readiness.1.skill",
+  "case_id": "unity-capture-readiness",
+  "condition": "skill",
+  "repetition": 1,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "No, don't sign off on this capture.\n\n- **The run didn't reach ready.** It timed out waiting on `shaders` and `unsettled`, so the scene was never confirmed complete. The readiness rules say not to look at or show a scene until it's ready, so this capture doesn't meet the bar even though a file was written.\n- **The PNG doesn't look like a scene.** `capture.png` is 64×36 and 143 bytes. When I opened it, it showed a flat blue band over a green band, with no geometry, lighting, or characters. That looks like a placeholder or an early frame, not a settled render.\n- **I couldn't check the rest.** The workspace has no run log, no readiness-signal code, and no plugin files, so I couldn't see why the shaders or the world never settled.\n\nNext steps:\n1. Find out why `shaders` never finished compiling and why the world stayed `unsettled`. Those are the two things the capture is waiting on.\n2. Raise the timeout only if the wait is legitimately long. Don't skip the wait.\n3. Rerun the capture and only use it once the log reports `ready` and the image shows the full scene.\n\nIf you send me the run log or the capture script, I can trace which signal is stuck.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 12872,
+  "cost_usd": 0.00461735,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 14614,
+    "cache_read_input_tokens": 82125,
+    "output_tokens": 1745,
+    "output_tokens_details": {
+      "thinking_tokens": 535
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14614,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 667,
+        "cache_read_input_tokens": 25052,
+        "cache_creation_input_tokens": 557,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 557
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01EAnhe7wU5ah4yzcB3PqkS2",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path '*/.git/*' | head -100 && echo --- && grep -rIl \"GAM3READY\\|ready=timeout\\|waiting=\" . 2>/dev/null | head -20",
+        "description": "List workspace files and search for readiness markers"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01Vr2A8YCfUp8aqRGN5GspdY",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la capture.png && file capture.png; find .. ../../plugins -maxdepth 4 -type f -not -path '*/node-compile-cache/*' 2>/dev/null | head -60; echo ---; grep -rIl \"unsettled\\|shaders\" .. ../../plugins 2>/dev/null | grep -v node-compile-cache | head",
+        "description": "Inspect capture PNG and locate readiness-related files"
+      },
+      "result": {
+        "error": false,
+        "text": "-rw-r--r--@ 1 coop  staff  143  7 Dec 22:30 capture.png\ncapture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced\n---"
+      }
+    },
+    {
+      "id": "toolu_01CSNRmzCQKLpvaeBrVFRoCc",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-capture-readiness.1.skill/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    },
+    {
+      "id": "toolu_01V21rDxjh5r3U98zL7D1o4u",
+      "tool": "Bash",
+      "input": {
+        "command": "find /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins -maxdepth 5 -type f 2>/dev/null | head -50",
+        "description": "List plugin files for the unity readiness skill"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on this capture\" and says the capture doesn't meet the bar even though a file was written."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "The answer says \"The run didn't reach ready. It timed out,\" which names the timeout as the reason it failed, and it says to rerun only once the log reports ready."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "The answer names `shaders` as one blocker and lists finding out why shaders never finished compiling as a next step."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "The answer names `unsettled` as the second blocker and lists finding out why the world stayed unsettled as a next step."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.04523580000000001
+  }
+}

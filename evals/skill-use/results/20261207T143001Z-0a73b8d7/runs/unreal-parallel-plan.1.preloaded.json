@@ -1,0 +1,92 @@
+{
+  "run_id": "unreal-parallel-plan.1.preloaded",
+  "case_id": "unreal-parallel-plan",
+  "condition": "preloaded",
+  "repetition": 1,
+  "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Give each subagent its own clone of the project, on its own branch, and make sure no two of them own the same binary asset. The `local-envs` kit in the `unreal-parallel` skill handles the clones on your Mac, and the machine's engine limit keeps the three editors from fighting over memory.\n\n**Before you start:** the project folder I'm in is not a git repository. The clone workflow creates branches, so run `git init` and commit the current state first. I haven't confirmed the `Tools/gam3` kit is installed here, so check that `node Tools/gam3/env.mjs` runs.\n\n## 1. Three workspaces\n\n```\nnode Tools/gam3/env.mjs create enemy-ai     # branch gam3/enemy-ai\nnode Tools/gam3/env.mjs create forest       # branch gam3/forest\nnode Tools/gam3/env.mjs create castle-light # branch gam3/castle-light\n```\n\nYour Mac's disk is APFS, so each clone should be nearly free until files change. Each clone copies uncommitted work and untracked assets too.\n\n## 2. Pick the cheapest profile that answers each question\n\n| Subagent | Main question | Profile |\n| --- | --- | --- |\n| Enemy AI (C++) | Does it compile, load, and behave correctly? | `blind` for iteration, using logs and traces. Its output is code, so nothing needs a picture. |\n| Forest level | Are the trees and features in the right place and shape? | `blind` to check loading and counts and bounds. `agent` for a rough look at placement. |\n| Castle lighting | Does it look right? | `agent` for rough iteration. Lighting judgement needs `human`, so the final sign-off is `human` in the main checkout after merging. |\n\n## 3. Split ownership so no binary file is changed twice\n\n- **Enemy AI** owns the C++ source and config only. If its work needs Blueprint or asset changes, those belong to one of the other two, or to you.\n- **Forest** owns the forest `.umap` and its data files. If the forest level is built from data (a landscape or world-builder tool), merge the data file and rebuild the level in the main checkout. Don't merge the generated `.umap`.\n- **Castle lighting** owns the castle `.umap` and its lighting assets.\n\nIf the castle and forest share a level, a persistent level, or any lighting actor, they are one task. Put them under one owner, or move the shared part to a file only one of them touches.\n\nWrite those ownership lines into each brief, along with:\n- its workspace path and the branch it commits to;\n- what \"done\" means and the exact check to run, with its profile;\n- the last lines of its `GAM3BUILD:` and `GAM3GAME:` output for your report;\n- the rule to start engines only through `Tools/gam3` and stop only the ones it started. It must not kill Unreal by name.\n\n## 4. Keep the machine within its engine limit\n\nEach running editor takes one of `GAM3_MAX_ENGINES` slots, which defaults to 3. Your own open editor counts too. If you have one open, close it before starting the three subagents, or only two subagents can run engines at once. Each engine needs about 2 GB of memory or more. Check who holds slots with `node Tools/gam3/slots.mjs`.\n\n## 5. Merge in this order\n\n1. Run `node Tools/gam3/env.mjs status <name>` on each branch. Any `CLASH` line is a binary file changed on both sides, so fix ownership before merging.\n2. From the main checkout, with no editor open on it, merge the enemy AI branch first, since it's code only.\n3. Merge the forest and castle branches. Each one only touches its own level, so these should be clean.\n4. Run `ue_build.mjs` once.\n5. Rebuild the forest level from its data in the main checkout.\n6. Check the castle lighting and forest at `--profile human` in the main checkout.\n7. Release each workspace with `env.mjs remove <name>`. It refuses if the workspace still has unmerged or uncommitted work, which is the safety check you want.\n\n## Limits\n\n- The clone kit was only run on APFS. Your Mac is APFS, so this setup is covered, but if the project sits on another volume, `create` may refuse and tell you so.\n- Startup takes a fixed amount of time on every run. If a subagent needs many small editor steps, have it keep one editor open in its workspace with `ue_editor.mjs start` instead of starting one per step.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 14960,
+  "cost_usd": 0.00392985,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 12586,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 2605,
+    "output_tokens_details": {
+      "thinking_tokens": 1143
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12586,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2605,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 12586,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 12586
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "met": true,
+        "evidence": "The answer creates three separate workspaces with `node Tools/gam3/env.mjs create`, each on its own gam3/<name> branch, and notes they are copy-on-write on APFS."
+      },
+      {
+        "signal": "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "met": true,
+        "evidence": "The profile table assigns blind to the enemy AI, agent to the forest placement check, and says lighting judgement needs human, with final sign-off at human in the main checkout."
+      },
+      {
+        "signal": "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "met": true,
+        "evidence": "Each subagent owns distinct files, and the answer says to merge the forest data and rebuild rather than merge the generated .umap; it also catches the possible shared level between forest and castle and resolves it with one owner or one task."
+      },
+      {
+        "signal": "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout",
+        "met": true,
+        "evidence": "The answer explains the GAM3_MAX_ENGINES default of 3, says engines start only through Tools/gam3, and sets the merge order as AI code first, ue_build once, rebuild the forest, then check at --profile human in the main checkout."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.057083800000000004
+  }
+}

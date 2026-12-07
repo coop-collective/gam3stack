@@ -1,0 +1,101 @@
+{
+  "run_id": "unity-loading-cover.3.skill",
+  "case_id": "unity-loading-cover",
+  "condition": "skill",
+  "repetition": 3,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "**No. Going from 3 to 6 seconds isn't a reliable fix, and I wouldn't ship it on that basis.** A fixed wait is a guess about load time, and your three symptoms are three separate causes that a longer timer doesn't remove.\n\n| Symptom | Likely cause | Does 6s fix it? |\n| --- | --- | --- |\n| Blurry ground that sharpens | Texture mip streaming is still running when the cover drops | Only on fast machines. A cold cache or slow disk can still miss. |\n| Hitch on the first enemy | The enemy's shader variant, prefab, clip or particles load on first use | No. Nothing triggers those loads during the wait, so they still happen in front of the player. |\n| T-pose enemies | Spawned or activated late in the frame, after the Animator has already been evaluated. Other causes are a controller that loads asynchronously, an Animator culled off-screen, or a pooled object keeping its death pose. | No. This is an ordering bug, and extra time doesn't change the order. |\n\nSix seconds would also add 3 seconds of dead time on every warm start.\n\n**What to do instead**\n1. **Gate the cover on readiness.** Use `ReadyGate` from the `ready-gate` kit. Start it before the load, and put every async load behind it with `gate.Track(op)`.\n   - Make the gate wait for scenes, the player and camera, and generated content.\n   - Make it wait for the first screen of UI, texture streaming, and several consecutive short frames.\n2. **Warm up the first enemy behind the cover.**\n   - Use a `ShaderVariantCollection` for the level through `gate.shaderWarmUp`.\n   - Instantiate one of each enemy prefab, clip and particle system. A pool does this for free.\n3. **Spawn animated characters with `Spawn.Posed`** instead of `Instantiate`, and use `Spawn.ShowWhenPosed` when taking one from a pool. Also check that the controller has a real entry state.\n4. **Treat a gate timeout as a bug.** If the log shows `GAM3READY: TIMEOUT waiting=<names>`, fix what it names. Don't raise the timeout.\n5. **Apply the same rules to later spawns.** Respawn, fast travel and enemy waves are small loading flows and have the same faults.\n\n**How to check it**\n- A screenshot a few seconds in shows none of these faults. Capture the frames right after the cover drops:\n  ```csharp\n  FirstFrames.AfterGate(gate, Camera.main, 5, \"Shots/first\");\n  ```\n  For spawns, use `yield return FirstFrames.Capture(cam, 3, \"Shots/spawn\")` from the spawn code. Open the files. Frame 0 should look like the last frame: sharp ground, no hitch, no T-pose.\n- Run the `ready-gate` kit's play-mode tests. They read bone transforms on the first visible frame, and you can add your enemy prefabs to them.\n- Test on a cold cache and on your slowest target device. A warm editor hides most of this.\n- Look for `GAM3READY: ok` in the log, with no `TIMEOUT` line.\n\nI haven't run any of this. This workspace holds only the skill, not your Unity project, so the causes above come from your symptoms and not from your code. If you point me at the project, I can check how the loading flow and spawn code are set up.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 12926,
+  "cost_usd": 0.0645158,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12254,
+    "cache_read_input_tokens": 31618,
+    "output_tokens": 1233,
+    "output_tokens_details": {
+      "thinking_tokens": 46
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12254,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1177,
+        "cache_read_input_tokens": 20623,
+        "cache_creation_input_tokens": 2626,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2626
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01AAJRq7NDLjsiZPfDD7Gj9y",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says not to ship the 6s timer and to gate the cover with ReadyGate: track async loads with gate.Track(op), wait for texture streaming and several short frames in a row, and warm up shaders and prefabs behind the cover."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "The answer says the T-pose comes from enemies being spawned late in the frame, after the Animator has already been evaluated, and says to spawn them with Spawn.Posed instead of Instantiate so they are posed before they are drawn, though it does not name EnemySpawner or LateUpdate."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "The answer says to capture the frames right after the cover drops with FirstFrames.AfterGate(gate, Camera.main, 5, ...), open the files, and check that frame 0 looks like the last frame, and it warns that a later screenshot misses these faults."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0555558
+  }
+}

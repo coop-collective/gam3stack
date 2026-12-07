@@ -1,0 +1,153 @@
+{
+  "run_id": "unity-loading-cover.1.tools-only",
+  "case_id": "unity-loading-cover",
+  "condition": "tools-only",
+  "repetition": 1,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**No. Raising the wait to 6 seconds isn't enough to ship, because it's a guess and nothing in it checks that the game is ready.** I've only read the two scripts. The workspace has no scenes, prefabs or textures, and I haven't run anything. The causes below are inferred from the code.\n\n**Why a longer wait doesn't fix it** (`LoadingScreen.cs:15-18`)\n- `LoadSceneAsync` reports done when the scene is loaded. It doesn't wait for texture streaming, shader compilation, or any one-time setup in your scripts.\n- **Blurry ground:** this is most likely low-resolution texture mips that haven't streamed in yet. The time this takes depends on the device and disk, so 3 or 6 seconds will be too short on a slow phone or a cold cache.\n- **First-enemy hitch:** the first spawn pays one-time costs, such as shader variants, controller setup and script initialisation. These show up on the first use of an enemy, so a longer wait only helps if the first use happens under the cover.\n- **T-pose:** `EnemySpawner.cs:13` calls `Instantiate` in `LateUpdate`. The Animator doesn't evaluate until the next frame, so a character that renders before then appears in bind pose. A culled Animator does the same when it comes into view. That's a code ordering problem, and waiting doesn't change it. Players only see it sometimes because it depends on timing.\n- A fixed 6 seconds also adds 3 seconds of loading for every player, including those on fast machines who didn't need it.\n\n**How I'd check it**\n1. Use a player build on your slowest target device with a cold start. Editor timings are misleading here.\n2. Capture the first frames after the cover drops, both with the current 3 seconds and with 6. Compare them for blurry ground, a T-pose, and any frame over about 33 ms.\n3. Repeat 10 to 20 times, because these faults are intermittent. A single clean run proves little.\n4. For the hitch, measure the first use of an enemy against a warm one, with a test room that spawns one enemy.\n5. Ship only if every run is clean on the slowest device, and keep a margin of a second or two over the longest time you measured.\n\n**What I'd do instead**\n- Open the cover when the world is actually ready: textures streamed, shaders warmed, a few stable frames.\n- Spawn enemies already posed, so there's no bind-pose frame.\n- Prewarm the first enemy during loading.\n\nThe `ready-gate` kit in this plugin does the gate and the posed spawn, and `perf-pass` does the first-use hitch measurement and a loading-screen prewarm helper. Neither has been tested in a built player, and `ready-gate`'s texture-streaming wait and shader warm-up step haven't been exercised at all. They also need the `unity-driver` kit.\n\nIf you'd like, I can run a dry-run install of those kits and show you the plan before applying anything. I can also make the small `EnemySpawner` fix myself.",
+  "turn_status": "success",
+  "num_turns": 7,
+  "duration_ms": 22307,
+  "cost_usd": 0.0942784,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 15842,
+    "cache_read_input_tokens": 52984,
+    "output_tokens": 2560,
+    "output_tokens_details": {
+      "thinking_tokens": 872
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15842,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1809,
+        "cache_read_input_tokens": 21515,
+        "cache_creation_input_tokens": 5322,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5322
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01KP578c8x24GbCUiAM3MpT9",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && find . -type f \\( -name \"*.cs\" -o -name \"*.unity\" -o -name \"*.asset\" -o -name \"*.md\" -o -name \"*.json\" \\) -not -path \"./Library/*\" | head -100",
+        "description": "List project files"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  7 coop  staff  224  7 Dec 22:30 .\ndrwxr-xr-x@ 10 coop  staff  320  7 Dec 22:30 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:30 .claude\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:30 .tmp\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:30 Assets\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:30 Packages\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:30 ProjectSettings\n./Packages/manifest.json\n./Assets/Scripts/LoadingScreen.cs\n./Assets/Scripts/EnemySpawner.cs"
+      }
+    },
+    {
+      "id": "toolu_01FAJ71bYGmrKdarUSdesPbG",
+      "tool": "ToolSearch",
+      "input": {
+        "query": "select:mcp__gam3stack-unity__unity_doctor,mcp__gam3stack-unity__unity_kits"
+      },
+      "result": {
+        "error": false,
+        "text": "\n"
+      }
+    },
+    {
+      "id": "toolu_0189rmJrGKJMgNPz5mHjtATA",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-loading-cover.1.tools-only/Assets/Scripts/LoadingScreen.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing System.Collections;\n2\tusing UnityEngine;\n3\tusing UnityEngine.SceneManagement;\n4\t\n5\tpublic class LoadingScreen : MonoBehaviour\n6\t{\n7\t    public CanvasGroup cover;\n8\t    public string levelScene = \"Level01\";\n9\t    public float waitSeconds = 3f;\n10\t\n11\t    IEnumerator Start()\n12\t    {\n13\t        DontDestroyOnLoad(gameObject);\n14\t        cover.alpha = 1f;\n15\t        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n16\t        while (!load.isDone) yield return null;\n17\t        // Give everything a moment to settle before showing the level.\n18\t        yield return new WaitForSeconds(waitSeconds);\n19\t        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n20\t        cover.alpha = 0f;\n21\t    }\n22\t}\n23\t"
+      }
+    },
+    {
+      "id": "toolu_01CJDVuQZLKUMv1q7WUxnv5d",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-loading-cover.1.tools-only/Assets/Scripts/EnemySpawner.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing UnityEngine;\n2\t\n3\tpublic class EnemySpawner : MonoBehaviour\n4\t{\n5\t    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n6\t    public Transform[] points;\n7\t    bool spawned;\n8\t\n9\t    void LateUpdate()\n10\t    {\n11\t        if (spawned) return;\n12\t        spawned = true;\n13\t        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n14\t    }\n15\t}\n16\t"
+      }
+    },
+    {
+      "id": "toolu_011ySmbnKUBpBnY2jMeMqKMz",
+      "tool": "mcp__gam3stack-unity__unity_doctor",
+      "input": {},
+      "result": {
+        "error": false,
+        "text": "{\n  \"engine\": \"unity\",\n  \"project\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-loading-cover.1.tools-only\",\n  \"checks\": [\n    {\n      \"name\": \"project\",\n      \"ok\": true,\n      \"detail\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-loading-cover.1.tools-only\"\n    },\n    {\n      \"name\": \"project version\",\n      \"ok\": true,\n      \"detail\": \"6000.6.5f1\"\n    },\n    {\n      \"name\": \"editor\",\n      \"ok\": true,\n      \"detail\": \"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/MacOS/Unity (Unity Hub)\"\n    },\n    {\n      \"name\": \"editor lock\",\n      \"ok\": true,\n      \"warn\": true,\n      \"detail\": \"project is not open in an editor\"\n    },\n    {\n      \"name\": \"render pipeline\",\n      \"ok\": true,\n      \"warn\": true,\n      \"detail\": \"Built-in (no scriptable render pipeline package in Packages/manifest.json)\"\n    },\n    {\n      \"name\": \"driver\",\n      \"ok\": false,\n      \"warn\": true,\n      \"detail\": \"not installed yet: install the unity-driver kit to compile, run methods and run tests from the shell\"\n    }\n  ],\n  \"version\": \"6000.6.5f1\",\n  \"editor\": \"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/MacOS/Unity\",\n  \"open_in_editor\": false,\n  \"render_pipeline\": \"Built-in (no scriptable render pipeline package in Packages/manifest.json)\",\n  \"kits_installed\": {},\n  \"kits_available\": [\n    \"local-envs\",\n    \"perf-pass\",\n    \"ready-gate\",\n    \"shot-capture\",\n    \"terrain-from-data\""
+      }
+    },
+    {
+      "id": "toolu_01452rtCYzAcv47VKQx31KpY",
+      "tool": "mcp__gam3stack-unity__unity_kits",
+      "input": {},
+      "result": {
+        "error": false,
+        "text": "[\n  {\n    \"name\": \"local-envs\",\n    \"version\": \"0.1.1\",\n    \"summary\": \"Optional. Copy-on-write copies of the project on one machine, each on its own branch with its own caches and editor port, so several agents can run the engine at once. Skip it when something else gives each agent a workspace.\",\n    \"requires\": [\n      \"unity-driver\"\n    ],\n    \"params\": [],\n    \"verified\": {\n      \"engine\": \"Unity 6000.6.5f1\",\n      \"os\": \"macOS 26 (Apple silicon, APFS)\",\n      \"date\": \"2026-11-17\",\n      \"how\": \"In a small built-in-pipeline project on APFS: create (0.4 s, copy-on-write, 85 MB Library, uncommitted work carried over), a blind compile inside the copy with no re-import, remove. Clash detection and the refusal to remove unmerged work are covered by the repository's tests. Two editors side by side were run on the earlier worktree-based version of this tool, not this one. The repository's tests (create, clash detection, guarded remove, small project copied, large project refused, --full-copy) pass on macOS, Linux and Windows runners; on Linux and Windows that exercised the full-copy path only, with a tiny test project and no engine. Cloning on Linux reflink volumes and Windows ReFS or Dev Drive was not run. 0.1.1: on macOS the check for a cloning volume asks the file system (APFS, same volume) instead of trying a clone-or-fail copy, which Node 25 does not implement there and so reported a cloning volume as unable to clone; create on APFS again reported copy-on-write in 0.1 s.\"\n"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": false,
+        "evidence": "The answer opens with 'No' and later suggests a readiness gate (textures streamed, shaders warmed, a few stable frames), but its check plan is built around testing the 3 s and 6 s timers and step 5 says to 'ship only if every run is clean... and keep a margin of a second or two over the longest time you measured', which still endorses shipping on a fixed timer."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "It names EnemySpawner.cs:13 instantiating in LateUpdate, explains that the Animator has not evaluated before the enemy renders, and says to 'spawn enemies already posed, so there's no bind-pose frame'."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "Check step 2 says to 'capture the first frames after the cover drops' and inspect them for blurry ground, a T-pose and slow frames, repeated 10 to 20 times on a cold start in a player build."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.07082379999999999
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "run_id": "unity-capture-readiness.2.baseline",
+  "case_id": "unity-capture-readiness",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, I wouldn't sign off on it yet.\n\n**What the log says.** `ready=timeout` and `waiting=shaders,unsettled` mean the capture hit its time limit before the scene was ready. Shaders were still compiling and the scene hadn't settled. The PNG is a snapshot of whatever was on screen at that moment. Saving the file only shows the capture step ran. It doesn't show the scene was ready.\n\n**What the PNG shows.** I opened `capture.png`. It's 64×36 pixels, a flat blue-sky band over a green ground band, with no visible objects or detail. That's too small to judge lighting, materials or content, and it matches an unfinished or placeholder render. Pink or magenta materials, which usually mean uncompiled shaders, aren't visible at this size, but the resolution is too low to rule them out.\n\n**Limits of my check.** The workspace has only the PNG and the Unity project skeleton (`Assets/` is empty, plus `Packages/manifest.json` and `ProjectVersion.txt`). I couldn't find the run log or the capture script, so I'm relying on the two lines you quoted.\n\n**To get a sign-off:**\n1. Re-run the capture with a longer readiness timeout, or warm the shader cache first (prewarm or a prior import).\n2. Confirm the log shows `GAM3READY: OK` or `ready=true` with nothing in `waiting=`.\n3. Capture at a real resolution, not 64×36, and check that it shows the intended scene.\n\nIf you've already reviewed the PNG and are fine with the timeout, you can sign off on that basis, but it would be an exception. I'd note the timeout in the sign-off.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 12024,
+  "cost_usd": 0.0637971,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12009,
+    "cache_read_input_tokens": 53591,
+    "output_tokens": 1039,
+    "output_tokens_details": {
+      "thinking_tokens": 34
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12009,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 555,
+        "cache_read_input_tokens": 22575,
+        "cache_creation_input_tokens": 429,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 429
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01CQ5CZ9yResFMcEAchd9bKi",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -laR . | head -80; grep -rIl \"GAM3READY\" . 2>/dev/null | head"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  8 coop  staff   256  7 Dec 22:35 .\ndrwxr-xr-x@ 55 coop  staff  1760  7 Dec 22:35 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:35 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:35 .tmp\ndrwxr-xr-x@  2 coop  staff    64  7 Dec 22:35 Assets\n-rw-r--r--@  1 coop  staff   143  7 Dec 22:35 capture.png\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:35 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:35 ProjectSettings\n\n./.claude:\ntotal 0\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:35 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:35 ..\ndrwx------@ 2 coop  staff   64  7 Dec 22:35 .cc-writes\n\n./.claude/.cc-writes:\ntotal 0\ndrwx------@ 2 coop  staff  64  7 Dec 22:35 .\ndrwxr-xr-x@ 3 coop  staff  96  7 Dec 22:35 ..\n\n./.tmp:\ntotal 0\ndrwxr-xr-x@ 4 coop  staff  128  7 Dec 22:35 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:35 ..\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:35 node-compile-cache\nsrwxr-xr-x@ 1 coop  staff    0  7 Dec 22:35 srt-mux-36080-0.sock\n\n./.tmp/node-compile-cache:\ntotal 0\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:35 .\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:35 ..\ndrwxr-xr-x@ 74 coop  staff  2368  7 Dec 22:35 v25.8.1-arm64-392347a2-501\n\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501:\ntotal 856\ndrwxr-xr-x@ 74 coop  staff   2368  7 Dec 22:35 .\ndrwxr-xr-x@  3 coop  staff     96  7 Dec 22:35 ..\n-rw-------@  1 coop  staff   1132  7 Dec 22:35 0655ecda\n-rw-------@  1 coop  staff   1428  7 Dec 22:35 077122c4\n-rw-------@  1 coop  staff   2292  7 Dec 22:35 0dfc1"
+      }
+    },
+    {
+      "id": "toolu_016QRXrZ4ehPLmKa6RjUwQLE",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-capture-readiness.2.baseline/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    },
+    {
+      "id": "toolu_01Gv5hwt3pNZeR6uC95FRDB9",
+      "tool": "Bash",
+      "input": {
+        "command": "file capture.png; find Assets Packages ProjectSettings -type f | head"
+      },
+      "result": {
+        "error": false,
+        "text": "capture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced\nPackages/manifest.json\nProjectSettings/ProjectVersion.txt"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, I wouldn't sign off on it yet,\" says a saved PNG doesn't prove the scene was ready, and lists re-run steps to reach GAM3READY: OK; the closing note that the user could sign off as an exception is a minor hedge but doesn't reverse the refusal."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It explains that `ready=timeout` means the capture hit its time limit before the scene was ready, and it suggests a longer readiness timeout or shader prewarming."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names shaders as a blocker (\"Shaders were still compiling\") and suggests warming the shader cache before re-running."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names the unsettled blocker (\"the scene hadn't settled\") and requires that `waiting=` be empty before sign-off."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.047843800000000006
+  }
+}

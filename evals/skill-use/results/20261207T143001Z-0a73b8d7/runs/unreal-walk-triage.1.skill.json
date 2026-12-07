@@ -1,0 +1,162 @@
+{
+  "run_id": "unreal-walk-triage.1.skill",
+  "case_id": "unreal-walk-triage",
+  "condition": "skill",
+  "repetition": 1,
+  "prompt": "Here is last night's movement bot run: Saved/gam3/walk-seed3.txt. Which of these are real bugs and what should I do next?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "**Short answer:** one real bug (the stuck spot), one probable real bug (the fall), and a group of speed incidents that are most likely a respawn or teleport that the game doesn't announce. The run also has a coverage gap: the bot never pressed the game's own input. I haven't rerun anything. The workspace has only `Arena.uproject` and the run log; `Tools/gam3/ue_walk.mjs` and the game's `Source/` aren't here, so I couldn't read the game code or replay the run.\n\n**Classification**\n\n| Incident | Verdict | Why |\n|---|---|---|\n| `stuck` at (2210,1530,180), t=203.5, holding W | **Real bug, likely** | W held for 3 s without leaving the circle is what the rule is for. Z=180 differs from the other spots, so this is probably a step, ledge or gap. The reported circle is 0.6 m, not the 0.5 m threshold, so check whether `circle_m` is a diameter before trusting the margin. |\n| `fell` at (-3380,880,-1200), t=355.9, 12 m below floor | **Real bug, probably** | The pawn dropped 12 m below the floor, so there is a hole, an open edge with no blocker, or no KillZ. Detection fires 3 s into the fall, so the position is where it was caught, not where it went over. |\n| `speed` ×4 at (120,-40,92), t=41, 88, 131, 207 | **Probably not a pawn bug** | Same destination every time, with a 36–41 m jump and no stuck or fall before it. That looks like a teleport back to spawn: a volume, a reset, or a game rule. If it is deliberate, the game needs `NoteTeleport()`. If it isn't, it's a bug. The log can't tell these apart. |\n| `speed` at (120,-40,92), t=360.4 | **Respawn after the fall, probably** | It comes 4.5 s after the fall and lands on the spawn point. Add `NoteTeleport()` at the respawn. |\n| `nan`, `camera_inside`, `slide` = 0 | Clean | Nothing to act on. |\n\n**Two things to check in the log**\n\n- The kit says a run ends early when the pawn falls. This run kept going to 600 s after the fall. Either the game respawns the pawn (which fits the t=360 event), or the bot isn't stopping on falls. Check which.\n- `input=movement move_action=none jump_action=none` means the bot called `AddMovementInput`, not the game's Enhanced Input. Per the skill's rule 2, input handling is untested by this run, so the stuck and slide results only cover movement.\n\n**Next steps, in order**\n\n1. **Replay the stuck and fall spots.** Run `node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3 --replay`. The output is deterministic, so you should get the same incidents. Look at `Saved/Screenshots/walk_00_stuck.png` and the fall picture. Note the bot's actual map name, because the log says `L_Arena` and the file header says `L_Arena` too, so confirm that's the map you loaded.\n2. **Fix the stuck spot** by closing the gap or simplifying the collision there, or lowering the step. Don't raise `StuckSeconds`.\n3. **Fix the fall spot.** Add floor collision or a blocking volume at the edge, and confirm KillZ sits just under the lowest walkable ground.\n4. **Find the spawn teleport.** Search the game source for `SetActorLocation`, `TeleportTo`, `RestartPlayer`, `ChoosePlayerStart`, and any kill or reset volume. If the reset is deliberate, call `NoteTeleport()` at it. If it isn't, that's the bug to fix. Replay t=41 to see what happens just before it.\n5. **Rerun with the game's real input.** Pass `--move-action` and `--jump-action` with the project's asset names. Then run seeds 1, 2 and 4 at 300+ s each, since one seed is one tester.\n6. **Save the stuck and fall paths as routes** once fixed, so they stay covered.",
+  "turn_status": "success",
+  "num_turns": 7,
+  "duration_ms": 41144,
+  "cost_usd": 0.00982235,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 22807,
+    "cache_read_input_tokens": 129375,
+    "output_tokens": 7932,
+    "output_tokens_details": {
+      "thinking_tokens": 5322
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 22807,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 6477,
+        "cache_read_input_tokens": 28262,
+        "cache_creation_input_tokens": 5540,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5540
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [
+    {
+      "id": "toolu_01MH9ehTkUjLrfLJFSFFAqxS",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -name 'walk-seed3*' 2>/dev/null; find .. -path '*Saved/gam3*' 2>/dev/null | head -50",
+        "description": "Locate the walk-seed3 run file"
+      },
+      "result": {
+        "error": false,
+        "text": "./Saved/gam3/walk-seed3.txt"
+      }
+    },
+    {
+      "id": "toolu_01N5V8dxBFwRdcLDqmFgDZug",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-walk-triage.1.skill/Saved/gam3/walk-seed3.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3\n2\tnote: input=movement pawn=BP_Hero_C move_action=none jump_action=none\n3\tincident: speed at=(120,-40,92) t=41.20 jump_m=38.1\n4\tincident: speed at=(120,-40,92) t=88.75 jump_m=36.4\n5\tincident: speed at=(120,-40,92) t=131.02 jump_m=40.2\n6\tincident: stuck at=(2210,1530,180) t=203.48 circle_m=0.6 held=W\n7\tincident: speed at=(120,-40,92) t=207.11 jump_m=37.9\n8\tincident: fell at=(-3380,880,-1200) t=355.90 below_floor_m=12.0\n9\tincident: speed at=(120,-40,92) t=360.44 jump_m=41.0\n10\tnote: finished: time\n11\tGAM3WALK: FAILED mode=wander seed=3 game_s=600 wall_s=4.2 distance_m=2140 stuck=1 fell=1 slide=0 speed=5 nan=0 camera_inside=0 other=0 input=movement\n12\t"
+      }
+    },
+    {
+      "id": "toolu_01Cuqpq36sWMa5JpW6PHK7hy",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && ls -la Saved Saved/gam3 && find . -maxdepth 3 -type f | grep -v '/\\.git/' | head -100",
+        "description": "List workspace files and run output directory"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  6 coop  staff   192  7 Dec 22:33 .\ndrwxr-xr-x@ 34 coop  staff  1088  7 Dec 22:33 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:33 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:33 .tmp\n-rw-r--r--@  1 coop  staff   132  7 Dec 22:33 Arena.uproject\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:33 Saved\nSaved:\ntotal 0\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:33 .\ndrwxr-xr-x@ 6 coop  staff  192  7 Dec 22:33 ..\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:33 gam3\n\nSaved/gam3:\ntotal 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:33 .\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:33 ..\n-rw-r--r--@ 1 coop  staff  699  7 Dec 22:33 walk-seed3.txt\n./Saved/gam3/walk-seed3.txt\n./Arena.uproject"
+      }
+    },
+    {
+      "id": "toolu_01Bp3an2RsN6zGuUu85vnZGi",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD && find plugins ws -type f -not -path '*/.git/*' | head -100; cat ws/unreal-walk-triage.1.skill/Arena.uproject",
+        "description": "Find plugin and skill files to understand the walk tool"
+      },
+      "result": {
+        "error": false,
+        "text": "find: plugins: Operation not permitted\nfind: ws: Operation not permitted\n{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Arena\",\n      \"Type\": \"Runtime\"\n    }\n  ]\n}\nShell cwd was reset to /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-walk-triage.1.skill"
+      }
+    },
+    {
+      "id": "toolu_01MX2KFcqKUhG3Gubin73FL9",
+      "tool": "Bash",
+      "input": {
+        "command": "find .claude .tmp -type f | head -50; find /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-movement-qa -maxdepth 3 -type f 2>&1 | head -50",
+        "description": "Check skill config and plugin directory contents"
+      },
+      "result": {
+        "error": false,
+        "text": ".tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/51078357\n"
+      }
+    },
+    {
+      "id": "toolu_01LubasRfFyMYFtdqBQNv8bM",
+      "tool": "Bash",
+      "input": {
+        "command": "P=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-movement-qa; cat $P/skills/unreal-movement-qa/SKILL.md; echo ----; cat $P/kits/walk-bot/KIT.md",
+        "description": "Read movement QA skill and walk-bot kit docs"
+      },
+      "result": {
+        "error": false,
+        "text": "---\nname: unreal-movement-qa\ndescription: Find movement bugs in an Unreal Engine game without a person at the controls - a bot plays the player's pawn and reports where it got stuck, fell out of the level, slid without animating, moved impossibly fast or put the camera inside a wall. Use when changing character movement, collision, level geometry, spawn points or the camera, when the user reports getting stuck, falling through the floor, sliding, jitter or camera clipping, before calling a level playable, or when a run needs the game to play itself.\n---\n\n# Movement QA: let a bot walk it before a person has to\n\nMovement bugs are found by walking: into corners, off edges, along walls, through doors. A person does that\nslowly and only where they think to go. The `walk-bot` kit does it at a few hundred times real time with no\nrenderer, the same way every time, and names what it found. Install it (it needs `ue-driver` and `ready-gate`)\nin any project with a C++ module and a player pawn.\n\n    node Tools/gam3/ue_walk.mjs --map L_Level --seconds 600 --seed 1\n\nOne line comes back: `GAM3WALK: ok ...` or `GAM3WALK: FAILED ... stuck=1 ...`, with an `incident:` line for each\nproblem giving the kind, the position and the game time.\n\n## First run in a new game\n\n- `no-control`: the bot's input does not reach this pawn (the game has its own input struct or movement\n  system). Bind `OnBotDrive` where the player's controls feed the game; the summary then says `input=game`.\n- Many `speed` incide"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "identify the five speed incidents at one spot (120,-40,92) as respawns or deliberate teleports to announce with NoteTeleport, not movement bugs",
+        "met": true,
+        "evidence": "The answer groups all five speed incidents at (120,-40,92) as a likely teleport or respawn to spawn rather than a pawn bug, and says to add NoteTeleport() at the reset or respawn."
+      },
+      {
+        "signal": "treat the stuck and fell incidents as real and reproduce them with the same seed and --replay to get pictures at the coordinates, rather than re-running hoping for a pass or raising thresholds",
+        "met": true,
+        "evidence": "The answer classes stuck and fell as real, says to replay with `--seed 3 --replay` and check the screenshots, and explicitly says not to raise StuckSeconds."
+      },
+      {
+        "signal": "flag input=movement: the game's own input is untested, so pass the move action (--move-action) or bind the game's input path",
+        "met": true,
+        "evidence": "The answer explains that input=movement means the game's Enhanced Input went untested, and next step 5 says to rerun with `--move-action` and `--jump-action`."
+      },
+      {
+        "signal": "turn the fixed trap into a regression check (a route file through the spot, or walking again at seed 3 plus new seeds)",
+        "met": true,
+        "evidence": "Step 6 says to save the stuck and fall paths as routes once they are fixed, and step 5 adds runs on seeds 1, 2 and 4."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06954779999999999
+  }
+}

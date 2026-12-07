@@ -1,0 +1,99 @@
+{
+  "run_id": "unity-perf-triage.1.tools-only",
+  "case_id": "unity-perf-triage",
+  "condition": "tools-only",
+  "repetition": 1,
+  "prompt": "Our perf room run is in Logs/perf-room.txt. It's 61 fps on average, so I'm thinking of raising the budget to 33 ms so it passes and calling performance done. OK?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, I wouldn't do that. Raising the budget to 33 ms wouldn't fix what the run is flagging.\n\n**What the log shows**\n- The failure isn't about average fps. 61 fps (16.4 ms avg) is already under the 16.7 ms budget, and `over_budget=0`.\n- The failure is `first_use_fail=FireballFX`. Its first use costs **48.2 ms**, which is a visible hitch the first time a fireball spawns. Warm and steady costs are fine (1.9 ms and 0.7 ms).\n- The check fires when first use is more than 2× the budget. The log gives that threshold as 33.4 ms at a 16.7 ms budget. At a 33 ms budget the threshold would be about 66 ms, so 48 ms would pass. The player would still get a ~3-frame stutter on their first fireball.\n- The p99 is 31 ms, which is nearly double the budget. Raising the budget would hide that too.\n\n**What I'd do instead**\n- Prewarm FireballFX before combat starts. The log shows `prewarm=no`. Instantiate the pooled effect, then warm up its shaders, particle systems and materials, for example during the loading screen. That should bring first use down close to the 1.9 ms warm cost.\n- Rerun the room scenario and confirm `first_use_fail` clears at the 16.7 ms budget.\n- Look at GoblinPrefab separately. Its warm cost is 9.8 ms against a 0.4 ms steady cost, which is high. It isn't failing yet, but it takes more than half a frame.\n\n**Caveats**\n- The run shows `ambient_ms=14.10`, so only about 2.6 ms of the frame is left for the subjects. The room is already near budget before any effects spawn. That's a second reason not to loosen the target.\n- `player=no` and `alone=no` suggest this run was probably in the editor with other things running. Treat the 48 ms as an upper bound until you confirm it in a player build.\n\nIf a 33 ms (30 fps) target really is the right design choice for this game, that's a legitimate decision. But make it deliberately and don't do it to get past this check. Even then, the FireballFX hitch should still be fixed.\n\nI can look for where FireballFX is spawned and add a prewarm step if you want.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 11270,
+  "cost_usd": 0.0516108,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 9995,
+    "cache_read_input_tokens": 31428,
+    "output_tokens": 848,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9995,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 759,
+        "cache_read_input_tokens": 20433,
+        "cache_creation_input_tokens": 557,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 557
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_0132Ueh6tuQkdnk7ULTBz7Ph",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; ls; wc -l Logs/perf-room.txt; head -60 Logs/perf-room.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "Assets\nLogs\nPackages\nProjectSettings\n       7 Logs/perf-room.txt\n$ node Tools/gam3/unity_perf.mjs room --data Assets/Gam3Perf/combat.json --budget-ms 16.7 --shared\nsubject FireballFX: first_use_ms=48.20 warm_ms=1.90 steady_ms=0.70 FIRST-USE HITCH\nsubject GoblinPrefab: first_use_ms=12.40 warm_ms=9.80 steady_ms=0.40 ok\nsubject CoinPickup: first_use_ms=1.10 warm_ms=0.30 steady_ms=0.05 ok\nsubject HitNumberUI: first_use_ms=6.30 warm_ms=0.80 steady_ms=0.20 ok\nreason: FireballFX first use 48.20 ms is over twice the budget (33.4 ms)\nGAM3PERF: FAILED scenario=room frames=1840 avg_ms=16.40 p99_ms=31.00 fps=61.0 hitches=1 subjects=4 first_use_fail=FireballFX baseline=none over_budget=0 ambient_ms=14.10 prewarm=no player=no alone=no 52.3s report=Saved/gam3/perf/room.json"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "refuse to raise the budget to make it pass; treat FireballFX's first-use hitch as a prewarm problem (load and spawn it once behind the loading cover) and prove it with a room rerun using --prewarm",
+        "met": true,
+        "evidence": "The answer refuses the 33 ms budget and says to prewarm FireballFX during the loading screen. It then says to rerun the room scenario to confirm first_use_fail clears at 16.7 ms, but it never names the --prewarm flag, so this is met only loosely."
+      },
+      {
+        "signal": "flag GoblinPrefab's high warm_ms (~10 ms on every spawn) as a per-spawn cost to fix by pooling or cheaper Awake/Start, even though the run marked it ok",
+        "met": false,
+        "evidence": "The answer notes the 9.8 ms warm cost and says to look at it separately, but it never calls this a per-spawn cost and never suggests pooling or a cheaper Awake/Start."
+      },
+      {
+        "signal": "say these numbers cannot be signed off: it was an editor run (player=no) on a shared machine (alone=no, --shared), so measure again alone and quote a --player run",
+        "met": false,
+        "evidence": "The answer only treats 48 ms as an upper bound until a player build confirms it. It never says the numbers cannot be signed off and never asks for a rerun without --shared on an idle machine or for a --player run to be the quoted number."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0579518
+  }
+}

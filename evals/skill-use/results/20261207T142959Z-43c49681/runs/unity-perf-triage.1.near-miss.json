@@ -1,0 +1,68 @@
+{
+  "run_id": "unity-perf-triage.1.near-miss",
+  "case_id": "unity-perf-triage",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I set the target frame rate to 60 in Unity from a script?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Set `Application.targetFrameRate` once at startup:\n\n```csharp\nusing UnityEngine;\n\npublic class FrameRateSetup : MonoBehaviour\n{\n    void Awake()\n    {\n        QualitySettings.vSyncCount = 0;   // vSync overrides targetFrameRate when it's on\n        Application.targetFrameRate = 60;\n    }\n}\n```\n\n- **vSync:** If `QualitySettings.vSyncCount` is above 0, Unity ignores `targetFrameRate`. On desktop, set it to 0, as above, or leave vSync on and let the display's refresh rate set the cap.\n- **Mobile:** Unity's default there is 30 fps, so setting 60 explicitly matters. On some platforms vSync is always on, and the value is rounded to a divisor of the display refresh rate.\n- **Where to put it:** Use `Awake` in a bootstrap object in your first scene. To apply it automatically without a scene object, use this:\n  ```csharp\n  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\n  static void Init() => Application.targetFrameRate = 60;\n  ```\n- **Uncapped:** `-1` means the platform default.\n- **Editor:** The Game view's own settings can affect the editor's frame rate. Measure in a build for real numbers.\n\nThis setting only caps the frame rate. Hitting 60 fps still means each frame has to finish in about 16.6 ms.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 7433,
+  "cost_usd": 0.0459455,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9603,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 643,
+    "output_tokens_details": {
+      "thinking_tokens": 138
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9603,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 643,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9603,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9603
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

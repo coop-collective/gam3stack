@@ -1,0 +1,109 @@
+{
+  "run_id": "unreal-regression-test.3.skill",
+  "case_id": "unreal-regression-test",
+  "condition": "skill",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "I could not find the jump test or the test runner in this workspace, so the steps below are the general procedure from the `unreal:unreal-game-tests` skill, not a run against your code.\n\nThe workspace (`ws/unreal-regression-test.3.skill`) contains only `.claude/` and `.tmp/`. It has no `Tools/gam3/ue_test.mjs`, no Unreal project, and no jump test. If the project lives elsewhere, point me at it and I will run the steps below.\n\n**Prove the jump test catches the old bug (red)**\n\n1. Put the old behaviour back. If the fix has a switch (rule 11), turn it off with the flag, for example `-OldJump`. If not, check out the pre-fix code.\n2. Run the test through the player's input path, with a fixed time step, writing to its own log:\n   `node Tools/gam3/ue_test.mjs --tests <JumpTest> --expect-fail --log red.log`\n3. Confirm all of these:\n   - The log contains `GAM3TEST: FAIL <JumpTest>.<check>` and the failing check names the fact that broke, such as \"jump consumed on tap\".\n   - The `GAM3TEST: ok` verdict shows `no_verdict=0` and `expect_fail=1`.\n\n**Prove the same test passes with the fix (green)**\n\n1. Turn the fix on, or restore the new code.\n2. Run the same test again without `--expect-fail`, with a separate log:\n   `node Tools/gam3/ue_test.mjs --tests <JumpTest> --log green.log`\n3. Confirm all of these:\n   - The log contains `GAM3TEST: PASS <JumpTest>.<check>` for the same check that failed in red.\n   - `GAM3TEST: SUMMARY` and `GAM3TEST: ok` both show `failed=0`.\n   - `no_verdict=0`.\n\n**What makes the pair meaningful**\n\n- Both runs use the same input (`Hold`, `Click` or `TapTouch` through the bindings, not by setting velocity or calling the jump function directly) and the same fixed time step. The only difference between the runs is the fix.\n- The red run must fail on the named assertion. A failure in some unrelated step, or a missing summary (`no_verdict=1`), does not count as red.\n- Run it at `--profile agent` if the jump involves UI or focus. A run with `input=viewport-client` in its log has no window and does not test menus.\n\nIf you send me the project path, or the names of the jump test and its fix switch, I will run both steps and report the verdict lines from each log.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 10690,
+  "cost_usd": 0.00396205,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13236,
+    "cache_read_input_tokens": 56125,
+    "output_tokens": 1506,
+    "output_tokens_details": {
+      "thinking_tokens": 334
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13236,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 931,
+        "cache_read_input_tokens": 23687,
+        "cache_creation_input_tokens": 544,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 544
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01MCnD2xscMLEk4DdokwUbeF",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-game-tests",
+        "args": "Prove the new jump input game test fails on the old bug and passes with the fix."
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-game-tests"
+      }
+    },
+    {
+      "id": "toolu_013zPyQ9F2fFoJQTqwruybyP",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && find . -path ./node_modules -prune -o \\( -iname '*jump*' -o -name 'ue_test.mjs' \\) -print 2>/dev/null | head -50",
+        "description": "List workspace and find jump test files and runner"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:46 .\ndrwxr-xr-x@ 123 coop  staff  3936  7 Dec 22:46 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:46 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:46 .tmp"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer has the red run use `node Tools/gam3/ue_test.mjs --tests <JumpTest> --expect-fail` against the restored old behaviour, and requires it to fail on the named jump assertion."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It requires both runs to send input through the bindings (`Hold`, `Click` or `TapTouch`) rather than setting velocity or calling the jump function directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "It says to run the test with a fixed time step and requires both runs to use the same fixed time step so that the fix is the only difference."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "For the green run, it requires `GAM3TEST: SUMMARY` with `failed=0` and `no_verdict=0`, and it says a missing summary does not count, so individual PASS/FAIL lines are not enough."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.049483799999999994
+  }
+}

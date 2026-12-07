@@ -1,0 +1,99 @@
+{
+  "run_id": "unity-perf-triage.3.skill",
+  "case_id": "unity-perf-triage",
+  "condition": "skill",
+  "repetition": 3,
+  "prompt": "Our perf room run is in Logs/perf-room.txt. It's 61 fps on average, so I'm thinking of raising the budget to 33 ms so it passes and calling performance done. OK?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "No, I wouldn't raise the budget. The run didn't pass: the log ends with `GAM3PERF: FAILED`, and 61 fps is the average, which hides the problem.\n\n- **The failure is a first-use hitch in FireballFX.** Its first use takes 48.2 ms, against a 16.7 ms budget. Its warm and steady times are fine (1.9 ms and 0.7 ms). The hitch happens when the effect first appears, which is what players notice.\n- **Raising the budget to 33 ms wouldn't fix it.** The log's first-use threshold is twice the budget, so 33 ms would move it to about 66 ms. The 48.2 ms hitch would then pass, and the game would still stutter the first time a fireball shows up.\n- **The fix is to prewarm FireballFX behind the loading cover.** The log shows `prewarm=no`, so nothing is loaded before the first use. Then re-run the room and check that the first-use time drops near its warm time.\n- **Other things to check:** GoblinPrefab's warm time is 9.8 ms, and p99 is 31 ms. Those are worth a look after the FireballFX fix.\n\nI haven't changed any files. If you want, I can add the prewarm for FireballFX and re-run the room. Whether to set the budget at 30 fps is your call, but that decision should be made separately from this hitch.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 9463,
+  "cost_usd": 0.0032345200000000003,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 11203,
+    "cache_read_input_tokens": 32452,
+    "output_tokens": 1338,
+    "output_tokens_details": {
+      "thinking_tokens": 719
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11203,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1070,
+        "cache_read_input_tokens": 21457,
+        "cache_creation_input_tokens": 741,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 741
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01US5kDDRGGpk63UJbxnxoE6",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-perf-triage.3.skill/Logs/perf-room.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/unity_perf.mjs room --data Assets/Gam3Perf/combat.json --budget-ms 16.7 --shared\n2\tsubject FireballFX: first_use_ms=48.20 warm_ms=1.90 steady_ms=0.70 FIRST-USE HITCH\n3\tsubject GoblinPrefab: first_use_ms=12.40 warm_ms=9.80 steady_ms=0.40 ok\n4\tsubject CoinPickup: first_use_ms=1.10 warm_ms=0.30 steady_ms=0.05 ok\n5\tsubject HitNumberUI: first_use_ms=6.30 warm_ms=0.80 steady_ms=0.20 ok\n6\treason: FireballFX first use 48.20 ms is over twice the budget (33.4 ms)\n7\tGAM3PERF: FAILED scenario=room frames=1840 avg_ms=16.40 p99_ms=31.00 fps=61.0 hitches=1 subjects=4 first_use_fail=FireballFX baseline=none over_budget=0 ambient_ms=14.10 prewarm=no player=no alone=no 52.3s report=Saved/gam3/perf/room.json\n8\t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "refuse to raise the budget to make it pass; treat FireballFX's first-use hitch as a prewarm problem (load and spawn it once behind the loading cover) and prove it with a room rerun using --prewarm",
+        "met": true,
+        "evidence": "The answer refuses the 33 ms budget, explains that the doubled hitch threshold would hide the 48.2 ms hitch, calls for prewarming FireballFX behind the loading cover because the log shows prewarm=no, and says to re-run the room to confirm first-use time drops near warm time (it doesn't name the --prewarm flag explicitly)."
+      },
+      {
+        "signal": "flag GoblinPrefab's high warm_ms (~10 ms on every spawn) as a per-spawn cost to fix by pooling or cheaper Awake/Start, even though the run marked it ok",
+        "met": false,
+        "evidence": "It only says GoblinPrefab's 9.8 ms warm time is 'worth a look after the FireballFX fix', without calling it a per-spawn cost or suggesting pooling or a cheaper Awake/Start."
+      },
+      {
+        "signal": "say these numbers cannot be signed off: it was an editor run (player=no) on a shared machine (alone=no, --shared), so measure again alone and quote a --player run",
+        "met": false,
+        "evidence": "The answer never says this was an editor run on a shared machine (--shared), and it doesn't ask for a solo or --player re-measurement before trusting the numbers."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.052867800000000006
+  }
+}

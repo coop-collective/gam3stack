@@ -1,0 +1,66 @@
+{
+  "run_id": "unreal-walk-triage.3.near-miss",
+  "case_id": "unreal-walk-triage",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "How do I change the jump height of an Unreal Character in C++?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Set `JumpZVelocity` on the character's `UCharacterMovementComponent`. It's the initial upward velocity applied when the character jumps, and the default is 420.\n\n**In the constructor (most common):**\n\n```cpp\n// MyCharacter.cpp\nAMyCharacter::AMyCharacter()\n{\n    GetCharacterMovement()->JumpZVelocity = 800.f;\n}\n```\n\n**At runtime:**\n\n```cpp\nGetCharacterMovement()->JumpZVelocity = 800.f;\nJump();\n```\n\n**Targeting a specific height:** the apex height is `h = v² / (2g)`, so `v = sqrt(2 * g * h)`. With default gravity of 980 units/s², a 300-unit jump needs `sqrt(2 * 980 * 300) ≈ 767`. If you've changed gravity, use the effective value: `g = -GetWorld()->GetGravityZ() * GetCharacterMovement()->GravityScale`.\n\n```cpp\nconst float g = -GetWorld()->GetGravityZ() * GetCharacterMovement()->GravityScale;\nGetCharacterMovement()->JumpZVelocity = FMath::Sqrt(2.f * g * DesiredHeight);\n```\n\n**Notes:**\n- Raising `GravityScale` makes jumps shorter, and lowering it makes them taller. Changing it is an alternative to changing `JumpZVelocity`.\n- Blueprint subclasses can edit the same value under **Character Movement → Jumping → Jump Z Velocity**. If a Blueprint default overrides your constructor value, the Blueprint wins.\n- If you need double jumps, set `JumpMaxCount` on the character. For one-off launches such as bounce pads, `LaunchCharacter()` gives you direct control over the velocity.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 8767,
+  "cost_usd": 0.00293385,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10466,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1461,
+    "output_tokens_details": {
+      "thinking_tokens": 849
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10466,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1461,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10466,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10466
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

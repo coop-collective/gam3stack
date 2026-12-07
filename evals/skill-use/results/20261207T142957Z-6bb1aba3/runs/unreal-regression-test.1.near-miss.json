@@ -1,0 +1,85 @@
+{
+  "run_id": "unreal-regression-test.1.near-miss",
+  "case_id": "unreal-regression-test",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "What command lists the Unreal kits?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Run this from the plugin directory:\n\n```sh\nnode scripts/gam3.mjs kits\n```\n\nAdd `--json` if you want machine-readable output.\n\nIf you're working through Claude, the MCP tool `unreal_kits` returns the same list. For each kit it shows the name, a summary and what it was verified on.\n\nThe plugin currently ships these kits: editor-bridge, game-tests, local-envs, mass-swarm, perf-pass, ready-gate, shot-director, ue-driver, walk-bot and world-landscape.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 10684,
+  "cost_usd": 0.12194920000000001,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12246,
+    "cache_read_input_tokens": 53186,
+    "output_tokens": 666,
+    "output_tokens_details": {
+      "thinking_tokens": 105
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12246,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 208,
+        "cache_read_input_tokens": 21587,
+        "cache_creation_input_tokens": 1538,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1538
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_017LjEyorN7gWbAkmEoymTBn",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk; ls -R plugins/unreal-unreal-game-tests | head -50; grep -rn -i \"kits\" plugins ws 2>/dev/null | head -30",
+        "description": "Look for kit listing commands in plugin and workspace"
+      },
+      "result": {
+        "error": false,
+        "text": "kits\nscripts\nskills\n\nplugins/unreal-unreal-game-tests/kits:\neditor-bridge\ngame-tests\nlocal-envs\nmass-swarm\nperf-pass\nready-gate\nshot-director\nue-driver\nwalk-bot\nworld-landscape\n\nplugins/unreal-unreal-game-tests/kits/editor-bridge:\nfiles\nkit.json\nKIT.md\n\nplugins/unreal-unreal-game-tests/kits/editor-bridge/files:\nTools\n\nplugins/unreal-unreal-game-tests/kits/editor-bridge/files/Tools:\ngam3\n\nplugins/unreal-unreal-game-tests/kits/editor-bridge/files/Tools/gam3:\nue_editor.mjs\nue_mcp.mjs\n\nplugins/unreal-unreal-game-tests/kits/game-tests:\nfiles\nkit.json\nKIT.md\n\nplugins/unreal-unreal-game-tests/kits/game-tests/files:\nSource\nTools\n\nplugins/unreal-unreal-game-tests/kits/game-tests/files/Source:\n__GAM3_MODULE__\n\nplugins/unreal-unreal-game-tests/kits/game-tests/files/Source/__GAM3_MODULE__:\nGam3GameTest.cpp\nGam3GameTest.h\n\nplugins/unreal-unreal-game-tests/kits/game-tests/files/Tools:\ngam3\nShell cwd was reset to /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unreal-regression-test.1.near-miss"
+      }
+    },
+    {
+      "id": "toolu_013RgJ5Ta9JhhutkY42yRY32",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-unreal-game-tests; ls scripts; grep -rn -i \"kits\\b\\|list\" scripts skills 2>/dev/null | head -20",
+        "description": "Check plugin scripts for a list command"
+      },
+      "result": {
+        "error": false,
+        "text": "engine.mjs\ngam3.mjs\nlib\nscripts/engine.mjs:98:  add('c++ module', !!params.MODULE, params.MODULE ? `${params.MODULE} (kits with C++ source join it)` : 'none: a project without C++ project cannot take C++ kits until a module is added', !params.MODULE);\nscripts/gam3.mjs:6:main({ engine, kitsDir: fileURLToPath(new URL('../kits/', import.meta.url)) });\nscripts/lib/mcp.mjs:2:// Enough of the protocol for tools: initialize, ping, tools/list, tools/call.\nscripts/lib/mcp.mjs:30:    if (method === 'tools/list') {\nscripts/lib/kits.mjs:41:  for (const k of ['requires', 'adapt', 'verify']) if (m[k] !== undefined && !Array.isArray(m[k])) problems.push(`\"${k}\" must be a list`);\nscripts/lib/kits.mjs:56:export function listKits(kitsDir) {\nscripts/lib/kits.mjs:67:    return lock && typeof lock.kits === 'object' ? lock : { kits: {} };\nscripts/lib/kits.mjs:69:    return { kits: {} };\nscripts/lib/kits.mjs:165:  const prior = lock.kits[kit.name]?.files || {};\nscripts/lib/kits.mjs:197:  const installed = Object.keys(lock.kits);\nscripts/lib/kits.mjs:227:  lock.kits[plan.kit] = { version: plan.version, engine: plan.engine, params: plan.params, files };\nscripts/lib/cli.mjs:4://   gam3 kits    [--json]                            the kits this plugin ships\nscripts/lib/cli.mjs:13:import { applyPlan, listKits, loadKit, planInstall, readLock, summarize } from './kits.mjs';\nscripts/lib/cli.mjs:35:      report.kits_installed = root ? Object.fromEntries(Object.entries(readLock(root).kits).map(([k, v]) => [k,"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

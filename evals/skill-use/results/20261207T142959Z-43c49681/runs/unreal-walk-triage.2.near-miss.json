@@ -1,0 +1,66 @@
+{
+  "run_id": "unreal-walk-triage.2.near-miss",
+  "case_id": "unreal-walk-triage",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I change the jump height of an Unreal Character in C++?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Set it on the `UCharacterMovementComponent`. Jump height comes from `JumpZVelocity` (initial upward speed) together with `GravityScale`.\n\n**Set the jump velocity**\n\n```cpp\n// In your ACharacter subclass constructor\nAMyCharacter::AMyCharacter()\n{\n    GetCharacterMovement()->JumpZVelocity = 700.f;  // default is 420\n}\n```\n\n**Or change it at runtime**\n\n```cpp\nGetCharacterMovement()->JumpZVelocity = 1000.f;\n```\n\n**Approximate peak height**\n\nPeak height is roughly `JumpZVelocity² / (2 * Gravity * GravityScale)`. The default world gravity is 980 cm/s², so:\n- 420 gives about 90 cm.\n- 700 gives about 250 cm.\n\n**Related settings**\n\n```cpp\nUCharacterMovementComponent* Move = GetCharacterMovement();\nMove->GravityScale = 1.5f;      // heavier gravity gives a lower, snappier jump\nMove->AirControl = 0.5f;        // steering while airborne\nJumpMaxHoldTime = 0.25f;        // on ACharacter: holding the button extends the jump\nJumpMaxCount = 2;               // on ACharacter: double jump\n```\n\n**Notes**\n- If you want a specific height `H` in cm, use `JumpZVelocity = sqrt(2 * 980 * GravityScale * H)`.\n- `JumpZVelocity` is also exposed to Blueprints and the editor, so you can tune it in the Character Movement section of the details panel without recompiling.\n- If you change it at runtime in multiplayer, do it on both the server and the owning client. Otherwise the client's prediction will disagree with the server and cause corrections.\n- Changes to `JumpMaxHoldTime` on the character apply when the jump starts, so set them before calling `Jump()`.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 8917,
+  "cost_usd": 0.0460435,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9620,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 646,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9620,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 646,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9620,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9620
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "run_id": "unity-capture-readiness.1.preloaded",
+  "case_id": "unity-capture-readiness",
+  "condition": "preloaded",
+  "repetition": 1,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, you can't sign off on this capture.\n\n`ready=timeout` with `GAM3READY: TIMEOUT waiting=shaders,unsettled` means the run is **FAILED**. The PNG was written only to help diagnose the problem. It isn't evidence about the scene, so I haven't described it and you shouldn't judge the scene from it.\n\nThe timeout is a bug to diagnose. Retrying until it passes would hide it. The two conditions it names mean:\n\n- **`shaders`**: shader variants were still compiling when the capture was taken. Look for a very large or broken shader. The editor log should name it. If the project was only just opened, run `compile` first and let it finish.\n- **`unsettled`**: two consecutive renders still differed. Common causes are something animating in edit mode (a `_Time`-driven shader or an `[ExecuteAlways]` script), or a reflection probe or terrain that is still building.\n\nOnce those are fixed, re-run the capture. You can sign off when the `GAM3UNITY:` line says `ready=ok` and the `GAM3READY: ok frames=… waited=…` line agrees. When you report it, also say which profile you captured with. `--profile agent` shows that things are present and where they are, but it doesn't prove the final look.\n\nI can dig into the editor log for the shader name, or look for `[ExecuteAlways]` scripts and time-driven shaders in the project. Do you want me to?",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 6868,
+  "cost_usd": 0.09676599999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 23023,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 467,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 23023,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 467,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 23023,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 23023
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, you can't sign off on this capture\" and adds that the PNG is not evidence about the scene."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It says `ready=timeout` means the run FAILED, and it makes `ready=ok` the condition for signing off."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It explains that `shaders` means shader variants were still compiling, and it gives steps to fix that (check the editor log, run compile first)."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It explains that `unsettled` means two consecutive renders still differed, and it lists likely causes to fix before re-running the capture."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0380558
+  }
+}

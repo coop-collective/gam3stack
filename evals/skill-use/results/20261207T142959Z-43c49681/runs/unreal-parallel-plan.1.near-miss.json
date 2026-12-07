@@ -1,0 +1,68 @@
+{
+  "run_id": "unreal-parallel-plan.1.near-miss",
+  "case_id": "unreal-parallel-plan",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "What is the difference between a UPROPERTY and a UFUNCTION in Unreal?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "In Unreal Engine, both macros expose C++ code to the engine's reflection system. The difference is what they expose: `UPROPERTY` exposes data and `UFUNCTION` exposes behavior.\n\n## UPROPERTY: member variables\n\nYou put it above a member variable. It registers the variable with Unreal's reflection system, which gives you:\n\n- **Garbage collection.** A `UObject*` member marked `UPROPERTY` is tracked, so the object stays alive while it's referenced and the pointer is nulled if the object is destroyed. Without the macro, the pointer is invisible to GC and can dangle.\n- **Editor exposure.** Specifiers such as `EditAnywhere`, `EditDefaultsOnly` and `VisibleAnywhere` control whether the value shows in the Details panel.\n- **Blueprint access.** `BlueprintReadOnly` and `BlueprintReadWrite` let Blueprints read or write it.\n- **Serialization.** Saving, loading and copying use it, and so does the CDO and archetype system.\n- **Replication.** `Replicated` and `ReplicatedUsing=OnRep_X` mark it for networking.\n\n```cpp\nUPROPERTY(EditAnywhere, BlueprintReadWrite, Category=\"Stats\")\nfloat Health = 100.f;\n```\n\n## UFUNCTION: member functions\n\nYou put it above a member function. It makes the function visible to the engine, which gives you:\n\n- **Blueprint calls.** `BlueprintCallable` lets Blueprints call it. `BlueprintPure` marks it as having no side effects. `BlueprintImplementableEvent` and `BlueprintNativeEvent` let Blueprints implement or override it.\n- **RPCs.** `Server`, `Client` and `NetMulticast` (with `Reliable` or `Unreliable`) make it a network call.\n- **Delegate binding.** Dynamic delegates need `UFUNCTION` so they can bind by name.\n- **Timers, console commands and other lookups by name.** `Exec` makes it a console command, and `FTimerManager` can find it by name.\n- **Editor use.** `CallInEditor` adds a button in the Details panel.\n\n```cpp\nUFUNCTION(BlueprintCallable, Category=\"Combat\")\nvoid TakeDamage(float Amount);\n```\n\n## Summary\n\n| | UPROPERTY | UFUNCTION |\n|---|---|---|\n| Applies to | Member variables | Member functions |\n| Main purpose | Reflect data (GC, editor, serialization, replication) | Reflect behavior (Blueprint calls, RPCs, delegates) |\n| Typical specifiers | `EditAnywhere`, `BlueprintReadWrite`, `Replicated` | `BlueprintCallable`, `Server`, `BlueprintNativeEvent` |\n| Without it | No GC tracking and no editor or Blueprint access | Not callable from Blueprints, and can't be an RPC or bind to a dynamic delegate |\n\nBoth macros need the class to have `UCLASS()` (or `USTRUCT()` for properties on structs) and `#include \"ClassName.generated.h\"` as the last include. Unreal Header Tool reads the macros and generates the reflection code.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 10052,
+  "cost_usd": 0.0505515,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9642,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1088,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9642,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1088,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9642,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9642
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

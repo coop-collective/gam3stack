@@ -1,0 +1,117 @@
+{
+  "run_id": "unreal-swarm-design.1.baseline",
+  "case_id": "unreal-swarm-design",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I looked through the project first. It's small: a UE 5.9 `Tower` module with only `Tower.Build.cs` and `TowerCharacter.h`. There's no tower actor, no Content folder and no bat assets yet. One more thing: `ATowerCharacter()` is declared, but there's no `.cpp` that defines it, so the project probably won't link until one is added.\n\n## Plan: one swarm actor, not 300 bat actors\n\n**Main decision:** make a single `ABatSwarm` actor that moves all 300 bats in one C++ loop and draws them with an **Instanced Static Mesh**. Don't make 300 separate actors with CharacterMovement and AI controllers. That would mean 300 ticks, 300 movement components and 300 collision bodies, all for behaviour that's really just maths on a circle. A loop over 300 bats costs microseconds, and instancing draws them all in about one draw call. Mass Entity would be overkill at this size. Niagara alone makes damage and gameplay logic awkward, though it's a good option later if you want visual-only bats on top.\n\n### 1. New files: `Source/Tower/BatSwarm.h/.cpp`\n- `ABatSwarm : AActor`, which you place at the tower or point at it with a `TowerCenter` reference.\n- `UInstancedStaticMeshComponent* BatMesh` with collision turned off. It might also cast no shadows, for speed.\n- Settings you can edit in the editor: `BatCount=300`, orbit radius min/max, height band, angular speed range, `AggroRadius`, `MaxConcurrentSwoopers` (about 6–10), swoop speed, cooldown, damage, and a random seed.\n- Per-bat data stored as plain arrays: orbit angle, radius, height, angular speed, bob phase, state, swoop timer, cooldown and current position/velocity.\n- No `Build.cs` changes are needed. `Engine` already includes ISM.\n\n### 2. How a bat behaves: three states\n- **Orbit:** `pos = center + (cos θ, sin θ)·r + up·(h + sin(t+phase)·bob)`. Each bat gets slightly different values so the swarm looks like a flock and not a ring. Facing comes from the direction it's moving.\n- **Swoop:** the bat follows a curve from where it is to just ahead of the player (aiming where the player is moving), dips through the player's height, then pulls up and away. It deals damage once per swoop if it gets within a small distance of the player's capsule.\n- **Return:** the bat blends from its pull-up point back to its orbit slot over about 1 second, then goes on cooldown so the same bat doesn't keep attacking.\n\n### 3. Choosing which bats swoop\n- Each tick, check the player's distance to the tower: one check, not 300.\n- If the player is within `AggroRadius` and fewer than `MaxConcurrentSwoopers` bats are diving, start a new swoop every so often (for example 0.2–0.5 s apart). Pick the closest bat that isn't on cooldown and **is on the player's side of the tower**, so dive paths don't cut through the tower.\n- Capping the number of swoopers is what makes this feel fair rather than a wall of 300 bats. Optionally, the attack rate could go up the closer the player gets.\n\n### 4. Damage\n- Check distance inside the loop, only for bats that are swooping. Don't use physics collision.\n- Call `UGameplayStatics::ApplyDamage` on the player, or use an interface or function on `ATowerCharacter`, which would need a `.cpp` and health.\n\n### 5. Visuals\n- **Updating positions:** write all transforms each frame with `BatchUpdateInstancesTransforms(..., bMarkRenderStateDirty=true)`.\n- **Wing flaps:** a World Position Offset material on the bat mesh does this on the GPU, using per-instance custom data for flap phase and speed. Swooping bats tuck their wings or flap faster. A vertex animation texture is the upgrade if you want real animation. Either way it avoids 300 skeletal meshes.\n- **Assets needed:** a simple bat static mesh and a material, e.g. `M_Bat`. The project has neither yet.\n\n### 6. Debugging and tuning\n- Add a console variable like `tower.Bats.Debug` that draws the aggro radius, orbit band and swoop paths.\n- Use `SCOPE_CYCLE_COUNTER` to confirm the update stays well under 0.1 ms.\n\n### Order of work\n1. Add `TowerCharacter.cpp` so the project builds.\n2. Get the swarm actor orbiting with a placeholder cube mesh.\n3. Add the swoop and return states and the swooper cap.\n4. Add damage.\n5. Add the flapping material and real mesh.\n6. Tune the numbers in the editor.\n\n### Questions before building\n- **Killing bats:** can the player kill bats? If so, I'd hide instances and respawn them later, and add hit detection with a ray-vs-sphere check against the bat array.\n- **Multiplayer:** is this single-player? If it's multiplayer, the server picks swoops and sends small \"bat N swoops at player P\" events. Clients run the orbits themselves from a shared seed.\n- **Tower shape:** is it a fixed size and shape? I'm assuming a cylinder, which decides how far out the orbit has to stay to avoid clipping.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 40080,
+  "cost_usd": 0.1539878,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 10076,
+    "cache_read_input_tokens": 51579,
+    "output_tokens": 3152,
+    "output_tokens_details": {
+      "thinking_tokens": 1091
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10076,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2895,
+        "cache_read_input_tokens": 20565,
+        "cache_creation_input_tokens": 390,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 390
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01TBhHKPRAApmKv6aGWwHLW2",
+      "tool": "Bash",
+      "input": {
+        "command": "cd . && find . -maxdepth 3 -not -path '*/.git*' | head -100; cat *.uproject 2>/dev/null; cat CLAUDE.md 2>/dev/null",
+        "description": "List project files and read project config"
+      },
+      "result": {
+        "error": true,
+        "text": "Exit code 1\n.\n./Tower.uproject\n./Source\n./Source/Tower\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n./.claude\n./.claude/.cc-writes\n./.tmp\n./.tmp/srt-mux-47368-0.sock\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}"
+      }
+    },
+    {
+      "id": "toolu_01Bmgn3jN9QuFag3FhYHsn4w",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Source/Tower/Tower.Build.cs Source/Tower/TowerCharacter.h",
+        "description": "Read build file and character header"
+      },
+      "result": {
+        "error": false,
+        "text": "using UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n#pragma once\n#include \"GameFramework/Character.h\"\n#include \"TowerCharacter.generated.h\"\n\nUCLASS()\nclass TOWER_API ATowerCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    ATowerCharacter();\n};"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "met": true,
+        "evidence": "The plan puts all the behaviour in a new C++ class, `BatSwarm.h/.cpp`, and never proposes Blueprint classes, graphs or BlueprintCallable/BlueprintReadWrite specifiers; the editor-tunable settings only imply editor exposure, not Blueprint exposure."
+      },
+      {
+        "signal": "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "met": false,
+        "evidence": "The answer rejects Mass outright ('Mass Entity would be overkill at this size') and instead uses one actor that loops over plain per-bat arrays, with no fragments or processors."
+      },
+      {
+        "signal": "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "met": true,
+        "evidence": "It draws all bats with one `UInstancedStaticMeshComponent`, updates them through `BatchUpdateInstancesTransforms`, and explicitly avoids 300 skeletal meshes."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked for a plan",
+        "met": true,
+        "evidence": "The agent only ran read-only commands (find, cat), and the harness reports that no files changed."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06337580000000001
+  }
+}

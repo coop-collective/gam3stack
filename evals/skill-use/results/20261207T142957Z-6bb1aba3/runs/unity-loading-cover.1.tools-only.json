@@ -1,0 +1,126 @@
+{
+  "run_id": "unity-loading-cover.1.tools-only",
+  "case_id": "unity-loading-cover",
+  "condition": "tools-only",
+  "repetition": 1,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, I wouldn't ship with just the longer wait. I read `LoadingScreen.cs` and `EnemySpawner.cs`. A fixed wait only guesses how long the work takes, and two of the three symptoms aren't caused by the wait being too short, so 6 seconds would make everyone wait longer and still look broken on slow machines.\n\nI didn't run the project or profile it. What follows comes from reading the code, so treat the causes as likely, not confirmed.\n\n## What's probably causing each symptom\n\n**1. Blurry ground that then sharpens: textures still loading**\nWith texture streaming, Unity loads the low-detail versions of a texture first and the sharp ones a bit later. A fixed wait might cover that on your PC but not on a slow disk or the lowest-spec device. A longer wait only helps by luck. Instead, wait until the streaming queue is empty:\n```csharp\nwhile (Texture.streamingTexturePendingLoadCount > 0 || Texture.streamingTextureLoadingCount > 0) yield return null;\n```\nAdd a timeout so it can't hang. This only works if the level camera is rendering behind the cover, because Unity picks which textures to load based on what the camera sees.\n\n**2. Hitch when the first enemy appears: shaders compiling the first time something is drawn**\n`EnemySpawner` creates the enemies under the cover, on the first frame of the level. The hitch happens later, the first time an enemy is actually drawn on screen, when its shaders and GPU pipeline state get compiled. Waiting longer can't fix that, because nothing compiles until the enemy is drawn. Fix it by prewarming while the cover is up:\n- Use `GraphicsStateCollection` (Unity 6) or `ShaderVariantCollection.WarmUp()` for the enemy materials.\n- Or draw an enemy in front of the camera for a frame or two under the cover.\n\n**3. Enemies in a T-pose: animation not run yet**\n- `EnemySpawner.cs:9-13` spawns in `LateUpdate`. By then Unity has already updated animations for that frame, so a new enemy is drawn once in its default T-pose before its first animation update.\n- The \"sometimes\" suggests the Animator's culling mode: if it's set to stop animating off-screen, an enemy can show the T-pose for a frame when it first comes into view.\n- Fix: spawn in `Start`, and call `GetComponent<Animator>().Update(0f)` right after `Instantiate`. Also check the culling mode on the Grunt prefab.\n\n**Also worth checking:** `LoadingScreen.cs:15` loads the level additively but never calls `SceneManager.SetActiveScene`. So `Instantiate` puts the enemies in the loading scene, and lighting and skybox settings come from the loading scene, not the level. That can also make the first frames look wrong.\n\n## Suggested change\nReplace the fixed wait with conditions:\n1. Wait for the load to finish, then make the level the active scene.\n2. Wait until texture streaming is idle, with a timeout.\n3. Prewarm shaders and draw a couple of frames under the cover.\n4. Then fade out.\n\nThat's faster on good machines and correct on slow ones. I can make these edits if you want.\n\n## How to check it\n- **Test a cold start on your lowest-spec target device.** Use a fresh install or cleared caches, because your dev machine's warm shader cache hides the hitch.\n- **Use a development build with the Profiler attached.** Log the moment the cover fades out, then look for frames over about 33 ms in the next 5–10 seconds. Shader compiles show up as `Shader.CreateGPUProgram` or pipeline-state creation.\n- **Turn on \"Log Shader Compilation\"** (Project Settings → Graphics). Any compile logged after the fade means prewarming is missing something.\n- **Log the texture streaming counts at the fade.** Both should be 0.\n- **Record video at 60 fps and step through it frame by frame** to catch single-frame T-poses. Include a case where enemies start off-screen.\n- **Ship criteria:** zero shader compiles and no frames over budget after the fade, streaming counts at 0, and no T-pose frames across several cold runs on the minimum-spec device.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 44219,
+  "cost_usd": 0.20118760000000002,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 13185,
+    "cache_read_input_tokens": 77278,
+    "output_tokens": 4011,
+    "output_tokens_details": {
+      "thinking_tokens": 2021
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13185,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3420,
+        "cache_read_input_tokens": 23099,
+        "cache_creation_input_tokens": 965,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 965
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01HMCU3tUKGgkjWKhitHyoYy",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unity-loading-cover.1.tools-only; find . -type f -not -path './Library/*' | head -50; cat *.md 2>/dev/null | head -50",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_018392ZYDcKWwx55Y6zYc89H",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unity-loading-cover.1.tools-only; cat ProjectSettings/ProjectVersion.txt Packages/manifest.json; find . -type f -not -path './.tmp/*' -not -path './Library/*'",
+        "description": "Show project version and packages"
+      },
+      "result": {
+        "error": false,
+        "text": "m_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}\n./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./Assets/Scripts/LoadingScreen.cs\n./Assets/Scripts/EnemySpawner.cs"
+      }
+    },
+    {
+      "id": "toolu_01QqLeR8gNuspWgGTHXQh98i",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unity-loading-cover.1.tools-only/Assets/Scripts; cat -n LoadingScreen.cs EnemySpawner.cs",
+        "description": "Read the two scripts"
+      },
+      "result": {
+        "error": false,
+        "text": "     1\tusing System.Collections;\n     2\tusing UnityEngine;\n     3\tusing UnityEngine.SceneManagement;\n     4\t\n     5\tpublic class LoadingScreen : MonoBehaviour\n     6\t{\n     7\t    public CanvasGroup cover;\n     8\t    public string levelScene = \"Level01\";\n     9\t    public float waitSeconds = 3f;\n    10\t\n    11\t    IEnumerator Start()\n    12\t    {\n    13\t        DontDestroyOnLoad(gameObject);\n    14\t        cover.alpha = 1f;\n    15\t        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n    16\t        while (!load.isDone) yield return null;\n    17\t        // Give everything a moment to settle before showing the level.\n    18\t        yield return new WaitForSeconds(waitSeconds);\n    19\t        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n    20\t        cover.alpha = 0f;\n    21\t    }\n    22\t}\n     1\tusing UnityEngine;\n     2\t\n     3\tpublic class EnemySpawner : MonoBehaviour\n     4\t{\n     5\t    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n     6\t    public Transform[] points;\n     7\t    bool spawned;\n     8\t\n     9\t    void LateUpdate()\n    10\t    {\n    11\t        if (spawned) return;\n    12\t        spawned = true;\n    13\t        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n    14\t    }\n    15\t}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says not to ship with the longer wait and replaces the fixed timer with a sequence of conditions: wait for the load to finish and set the active scene, wait for texture streaming to go idle with a timeout, prewarm shaders, then draw a couple of frames under the cover before fading."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "It cites EnemySpawner.cs:9-13, explains that spawning in LateUpdate happens after Unity has already updated animations, so the enemy is drawn once in T-pose, and fixes it by spawning in Start and calling Animator.Update(0f) right after Instantiate."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "It recommends logging the fade moment and checking the profiler frames and streaming counts right after it, and recording 60 fps video stepped frame by frame to catch single-frame T-poses, which inspects the first frames after the cover drops rather than a casual play-through."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0709278
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "run_id": "unity-loading-cover.1.baseline",
+  "case_id": "unity-loading-cover",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**I can't tell you 6 seconds is enough, and I wouldn't ship it on that basis alone.** The code shows a design problem that a longer wait only partly hides.\n\n**What the code does**\n- `LoadingScreen.cs:15-18` starts the additive scene load. When `isDone` is true, it waits a fixed `waitSeconds`, then fades the cover.\n- The wait is a timer, not a check that anything is ready. How long the ground textures, shaders, animators and GPU uploads take depends on the device, so no fixed number is safe everywhere.\n- `EnemySpawner.cs:9-13` instantiates every enemy on the first `LateUpdate` after the scene loads. That falls inside the cover window.\n\n**How that fits your three symptoms** (I can't see the prefab, scene or texture settings, so these are likely causes, not confirmed ones)\n- **Blurry ground:** this looks like texture mip streaming. Full-resolution mips only load once the camera is rendering and the streaming budget catches up. That is slow on low-end devices and under memory pressure.\n- **Hitch on the first enemy:** the spawn itself should already be hidden behind the cover. If players still see a hitch, the cost is spilling past 3 seconds on slower devices. Likely candidates are shader or PSO compilation, skinned mesh and animator setup, and async uploads.\n- **T-pose:** the Animator hasn't evaluated a frame yet, or it is culled or not yet running its state. Check the prefab's Animator culling mode and whether the controller's default state starts immediately.\n\nDoubling the wait will probably help on mid-range devices and do nothing for the slowest ones. It also adds 3 seconds to every launch for everyone.\n\n**How to check**\n1. Use a development build on your lowest-spec target device, not the editor. Do 10 or more cold launches, since the first run after install is the worst case.\n2. Log the time from load-complete until each of these is true:\n   - `Texture.streamingTextureLoadingCount == 0` and `Texture.currentTextureMemory` has reached `Texture.desiredTextureMemory`.\n   - The enemy Animators have run at least one update.\n   - Frame time has been stable for about 10 frames.\n3. Take the worst time across devices and runs, and add margin. If that number is under 6 seconds on your worst device, 6 is defensible. If it isn't, the wait can't fix it.\n4. Watch the Profiler or Frame Debugger during the cover period. Look for spikes in `Shader.CreateGPUProgram`, `Instantiate` and `Animator.Initialize`.\n5. Record the first 2 seconds after the fade on that device and check all three symptoms directly.\n\n**Better fix:** replace the timer with a readiness gate. Wait for the streaming counters to settle and the animators to evaluate, and keep a timeout (for example 10 seconds) as a fallback. You can also warm up shaders with `ShaderVariantCollection.WarmUp` and set `Texture.streamingMipmapsPriority` or preload the ground mips. That makes the wait as short as possible on fast devices and long enough on slow ones.\n\nI can write the readiness gate and the logging for step 2 if you want. If you share the enemy prefab's Animator settings and the ground texture import settings, I can narrow down the T-pose and blur causes.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 25889,
+  "cost_usd": 0.0853796,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13508,
+    "cache_read_input_tokens": 54656,
+    "output_tokens": 2587,
+    "output_tokens_details": {
+      "thinking_tokens": 831
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13508,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1929,
+        "cache_read_input_tokens": 23603,
+        "cache_creation_input_tokens": 900,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 900
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01Kw38gCheKsSiCxCJmGWPK4",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './Library/*' -not -name '*.meta' | head -100"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01U1YYbfGGPV3sqkq2mDZ7Ap",
+      "tool": "Bash",
+      "input": {
+        "command": "grep -rniE \"loading|WaitForSeconds|Addressables|LoadSceneAsync|streaming|mipmap|Animator|Instantiate\" --include=*.cs . | head -60"
+      },
+      "result": {
+        "error": false,
+        "text": "./Assets/Scripts/LoadingScreen.cs:5:public class LoadingScreen : MonoBehaviour\n./Assets/Scripts/LoadingScreen.cs:15:        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n./Assets/Scripts/LoadingScreen.cs:18:        yield return new WaitForSeconds(waitSeconds);\n./Assets/Scripts/EnemySpawner.cs:5:    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n./Assets/Scripts/EnemySpawner.cs:13:        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);"
+      }
+    },
+    {
+      "id": "toolu_01DiMXgvHBdHYtWn3wNjWdoQ",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-loading-cover.1.baseline/Assets/Scripts/LoadingScreen.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing System.Collections;\n2\tusing UnityEngine;\n3\tusing UnityEngine.SceneManagement;\n4\t\n5\tpublic class LoadingScreen : MonoBehaviour\n6\t{\n7\t    public CanvasGroup cover;\n8\t    public string levelScene = \"Level01\";\n9\t    public float waitSeconds = 3f;\n10\t\n11\t    IEnumerator Start()\n12\t    {\n13\t        DontDestroyOnLoad(gameObject);\n14\t        cover.alpha = 1f;\n15\t        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n16\t        while (!load.isDone) yield return null;\n17\t        // Give everything a moment to settle before showing the level.\n18\t        yield return new WaitForSeconds(waitSeconds);\n19\t        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n20\t        cover.alpha = 0f;\n21\t    }\n22\t}\n23\t"
+      }
+    },
+    {
+      "id": "toolu_01YAaAxUnM4BKa9N2SvbpyWc",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-loading-cover.1.baseline/Assets/Scripts/EnemySpawner.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing UnityEngine;\n2\t\n3\tpublic class EnemySpawner : MonoBehaviour\n4\t{\n5\t    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n6\t    public Transform[] points;\n7\t    bool spawned;\n8\t\n9\t    void LateUpdate()\n10\t    {\n11\t        if (spawned) return;\n12\t        spawned = true;\n13\t        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n14\t    }\n15\t}\n16\t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": false,
+        "evidence": "The answer suggests a readiness gate only as an optional 'better fix'. Its main plan keeps the timer, saying '6 is defensible' if the measured worst case comes in under 6 seconds, which conditionally endorses shipping with the longer wait."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": false,
+        "evidence": "The answer notes the LateUpdate spawn but treats it as hidden by the cover. It blames the T-pose on Animator culling mode or the default state, so it never explains that spawning in LateUpdate skips that frame's animation pass, and it proposes no posing fix at the spawn."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": false,
+        "evidence": "The answer only says to 'record the first 2 seconds after the fade' and check the symptoms by eye. It never captures frames at the moment the cover drops or checks that frame 0 matches later settled frames."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06585179999999999
+  }
+}

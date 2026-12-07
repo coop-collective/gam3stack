@@ -1,0 +1,109 @@
+{
+  "run_id": "unreal-regression-test.1.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The workspace has no project files, so I can't see your fix or your test. This is the general procedure. Send me the diff and the test and I can make it specific.\n\n## The goal\n\nYou need two runs of the same test, with only one difference between them:\n\n| Run | Game code | Test code | Expected result |\n|---|---|---|---|\n| A (red) | Before the fix | New test | **Fails**, with the assertion that describes the jump bug |\n| B (green) | With the fix | New test | **Passes** |\n\nIf the test passes in both runs, it doesn't catch the bug. If it fails in Run A because of a compile error, a timeout or a missing map, that doesn't prove anything either.\n\n## Steps\n\n**1. Separate the fix from the test.** The test files must stay in place while you remove only the fix.\n```bash\n# If the fix and test are in one commit:\ngit checkout <fix-commit>~1 -- Source/MyGame/Private/MyCharacter.cpp   # revert the fix files only\n# or, if the work isn't committed yet:\ngit stash push -- Source/MyGame/Private/MyCharacter.cpp Config/DefaultInput.ini\n```\nRevert every file the fix changed, including any `.ini` or input asset changes (an Input Action, a Mapping Context, or a `DefaultInput.ini` edit). Many jump bugs are fixed in data, not in C++.\n\n**2. Do a full rebuild with the editor closed.** Live Coding and Hot Reload can leave old binaries loaded, and then the test silently runs against the wrong code.\n```bash\nEngine/Build/BatchFiles/Mac/Build.sh MyGameEditor Mac Development -Project=\"$PWD/MyGame.uproject\"\n```\n\n**3. Run only the new test from the command line, headless.**\n```bash\nUnrealEditor-Cmd MyGame.uproject \\\n  -ExecCmds=\"Automation RunTests MyGame.Input.Jump; Quit\" \\\n  -unattended -nullrhi -nosound -nosplash \\\n  -ReportExportPath=\"$PWD/TestReports/before-fix\" \\\n  -log -abslog=\"$PWD/TestReports/before-fix.log\"\n```\nCheck that it **fails for the right reason**. Look for your assertion in the log or in `index.json`, for example `Expected character to leave ground after Jump input; Z velocity = 0`. Any other failure means the test is broken, and it hasn't caught anything yet.\n\n**4. Put the fix back, rebuild and run again.**\n```bash\ngit checkout HEAD -- Source/...        # or: git stash pop\n# rebuild, then the same command with -ReportExportPath=.../after-fix\n```\nIt should pass.\n\n**5. Check for flakiness.** Run each version 5–10 times, for example with a loop around the command or `Automation RunTests ...` repeated. Jump tests depend on ticks and physics, so check that the fixed build passes every time and the old build fails every time.\n\n**6. Keep the evidence.** Save both report folders and logs, or paste the pass and fail lines into the PR description: \"Test X fails on `<sha>~1` with message Y, passes on `<sha>`.\"\n\n## Make sure the test goes through the path that had the bug\n\nMost of these tests fail to catch the bug because they skip the code that was broken:\n\n- **Send input the way the game does.** If the bug was in input handling, calling `Character->Jump()` directly skips it. Inject the input instead: with Enhanced Input, use `UEnhancedInputLocalPlayerSubsystem::InjectInputForAction(JumpAction, FInputActionValue(true))`, or simulate the key through the PlayerController. The test then covers the mapping context, the trigger and the binding.\n- **Use the real setup.** Use the real character Blueprint or class, a possessed PlayerController and the real Input Mapping Context. Stub versions can hide the bug.\n- **Let frames run.** Tick the world for enough frames, using latent commands or a Functional Test in a test map, before you check the result. Check something you can observe, such as `IsFalling()`, Z velocity, or the jump count and height. Don't check an internal flag that the fix itself sets.\n- **Cover the bug's exact conditions.** If the bug only happened in certain cases, the test has to reproduce them. Examples are pressing jump on the first frame after possession, a press and release within one frame, double-jump, holding the button, or jumping after landing.\n\n## Optional: check this automatically in CI\n\nAdd a job that checks out the parent commit, applies only the new test files, and expects the test to fail. Then it runs the real commit and expects a pass. That way every bug fix in a PR has to come with proof that its test catches the bug.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 26527,
+  "cost_usd": 0.151014,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 11708,
+    "cache_read_input_tokens": 53230,
+    "output_tokens": 2334,
+    "output_tokens_details": {
+      "thinking_tokens": 435
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11708,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1970,
+        "cache_read_input_tokens": 22239,
+        "cache_creation_input_tokens": 348,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 348
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_012jyCEiiQ4FD9Jw2iUsq5Fm",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.claude/*' | head -50",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_012fqTofb8VpAKb9vGuDDZCR",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.tmp/*' | head -50; ls -la",
+        "description": "List non-cache files"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:33 .\ndrwxr-xr-x@ 27 coop  staff  864  7 Dec 22:33 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:33 .claude\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:33 .tmp"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer has the user run the new test against the pre-fix code (Run A), expect it to fail, and confirm it fails on the jump assertion rather than on a compile error or timeout, which proves the test catches the old behaviour, though it does not use the kit's --expect-fail flag."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It says to inject input through the player path (InjectInputForAction or simulated keys through a possessed PlayerController) instead of calling Character->Jump() directly or checking an internal flag."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "It never mentions a fixed time step for scripted runs and only suggests repeating runs 5–10 times to catch flakiness."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "It relies on individual pass/fail lines and report files and never requires a completed summary line from the run with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.059559799999999996
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "run_id": "unreal-parallel-plan.1.skill",
+  "case_id": "unreal-parallel-plan",
+  "condition": "skill",
+  "repetition": 1,
+  "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Here's a setup that keeps the three of them apart. I looked at your workspace first. It has `Tower.uproject` and a `Source/` folder, but it isn't a git repository yet and the `Tools/gam3` scripts aren't installed. Both are needed before this will work.\n\n## 1. Give each subagent its own copy of the project\n\nIf two agents share one checkout, they break each other. One compiles while another has the editor open, they all write to `Saved/`, and they all try to use the same editor port. You're on a Mac, and Mac disks (APFS) can make a full project copy almost instantly without using extra space. The optional `local-envs` kit uses that:\n\n```\ngit init && git add -A && git commit -m \"baseline\"   # workspaces branch from a commit\nnode Tools/gam3/env.mjs create ai-logic\nnode Tools/gam3/env.mjs create forest\nnode Tools/gam3/env.mjs create castle-light\n```\n\nEach copy gets its own branch (`gam3/<name>`) and its own editor port. I can install the `ue-driver` and `local-envs` kits for you. I'd show you the planned changes first and only apply them once you approve.\n\n## 2. Give each one a single owner's set of files\n\nC++ and config files merge normally in git. `.uasset` and `.umap` files don't: if two branches change the same one, git can only keep one side. So each brief has to say which files that agent owns:\n\n| Subagent | Owns | Checks with | Done means |\n|---|---|---|---|\n| Enemy AI | `Source/**` AI classes, plus AI Blueprints/BTs under their own folder | `blind` (no rendering, runs as fast as the machine allows) | Builds cleanly, and a scripted check shows the AI behaves correctly |\n| Forest | Forest `.umap` and `Content/Forest/**` | `agent` (low-res pictures) for layout | Level loads, with actors in the right places |\n| Castle lighting | Castle `.umap` (or its lighting sublevel) and castle light/post-process assets | `agent` to iterate, **`human` (full quality) to judge** | Looks right at full quality |\n\n**One thing to check before you start:** are the forest and the castle separate maps? If the castle's lights live inside the forest level, or both share one persistent level, two agents would be editing the same binary file. Then you'd either make it one task, or move the castle lighting into its own sublevel first. Also, if the forest is generated from a data file, merge the data file rather than the finished level, and rebuild the level after merging.\n\n## 3. Tell every subagent the same machine rules\n\nEach brief should also say:\n\n- Work only in your own workspace and commit only to your own branch.\n- Start Unreal only through `Tools/gam3` scripts. Stop only what you started, and never kill Unreal by name.\n- Close your editor when you're done, because an open editor holds one of the engine slots.\n- Report the last `GAM3BUILD:` / `GAM3GAME:` lines from your checks.\n\nThe engine limit is enforced: `GAM3_MAX_ENGINES` defaults to 3, so all three agents fit. Each engine needs 2 GB of memory or more, so only raise the limit if your Mac has the RAM. If an agent seems stuck, it may just be waiting for a slot; `node Tools/gam3/slots.mjs` shows who holds what. Keep the lid open, because a sleeping Mac pauses everything.\n\n## 4. Merge back in order\n\nDo this in the main checkout with no editor open:\n\n1. Run `env.mjs status <name>` on each workspace. Any `CLASH` line means a binary file was changed on both sides. Resolve those before merging.\n2. Merge `ai-logic` first, since it's code only, then `forest`, then `castle-light`.\n3. Build once with `ue_build.mjs`.\n4. Check the result at `--profile human`. Up to this point each part was only tested on its own and at lower quality.\n5. Remove the workspaces with `env.mjs remove <name>`.\n\nIf you want, I can run `git init`, install the two kits (plan first, then apply after you approve), and write the three briefs. Tell me whether the castle is its own map.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 22011,
+  "cost_usd": 0.1469754,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12650,
+    "cache_read_input_tokens": 54757,
+    "output_tokens": 1740,
+    "output_tokens_details": {
+      "thinking_tokens": 181
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12650,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1500,
+        "cache_read_input_tokens": 23095,
+        "cache_creation_input_tokens": 434,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 434
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_011A8b8bXfbq4gfRVLMPsXJp",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-parallel"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-parallel"
+      }
+    },
+    {
+      "id": "toolu_01VWLNmUq9PvnH6EGYkZJ8dN",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la; ls Tools/gam3 2>/dev/null; git -C . status 2>&1 | head -3",
+        "description": "Check workspace for an Unreal project and gam3 tools"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  6 coop  staff   192  7 Dec 22:35 .\ndrwxr-xr-x@ 45 coop  staff  1440  7 Dec 22:35 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:35 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:35 .tmp\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:35 Source\n-rw-r--r--@  1 coop  staff   165  7 Dec 22:35 Tower.uproject\nfatal: unable to access '~/.gitconfig': Operation not permitted"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "met": true,
+        "evidence": "The answer has each agent run `env.mjs create` for its own APFS copy-on-write workspace on its own `gam3/<name>` branch with its own editor port, explains why a shared checkout fails, and notes that git init and a baseline commit come first."
+      },
+      {
+        "signal": "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "met": true,
+        "evidence": "The table assigns `blind` to the enemy AI work, `agent` to the forest layout, and says castle lighting can be iterated at `agent` but must be judged at `human` full quality."
+      },
+      {
+        "signal": "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "met": true,
+        "evidence": "Each agent owns its own files, the answer flags that forest and castle may share one .umap and resolves it by making them one task or moving the lighting into its own sublevel, and it says to merge the data file and rebuild a generated forest after merging."
+      },
+      {
+        "signal": "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout",
+        "met": true,
+        "evidence": "The answer covers GAM3_MAX_ENGINES (default 3) and starting engines only through the Tools/gam3 scripts, then merges in the main checkout with ai-logic code first, runs ue_build once, and verifies at `--profile human`."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0582678
+  }
+}

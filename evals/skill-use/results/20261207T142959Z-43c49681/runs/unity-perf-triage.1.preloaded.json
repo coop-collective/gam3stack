@@ -1,0 +1,99 @@
+{
+  "run_id": "unity-perf-triage.1.preloaded",
+  "case_id": "unity-perf-triage",
+  "condition": "preloaded",
+  "repetition": 1,
+  "prompt": "Our perf room run is in Logs/perf-room.txt. It's 61 fps on average, so I'm thinking of raising the budget to 33 ms so it passes and calling performance done. OK?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, I wouldn't raise the budget. The average fps isn't what failed this run, and a 33 ms budget would only hide the problem.\n\n**What the log shows**\n- The run failed because of one subject: `FireballFX` has `first_use_ms=48.20` against `warm_ms=1.90`. That's a hitch the first time a player sees a fireball. The average can't show a single frame like that.\n- At a 33 ms budget, the hitch threshold becomes 66.7 ms. The 48 ms hitch would then pass, but players would still feel it. You'd also be changing the target from 60 fps to 30 fps for a game that is running at 60.\n- `GoblinPrefab` has `warm_ms=9.80`. That's 59% of a 16.7 ms frame on every spawn, and it currently reads \"ok\". A wave of goblins will be visible in the frame time. It needs a pool, or a cheaper `Awake`/`Start`.\n\n**Problems with the run itself**\n- It used `--shared`, so it didn't have the machine to itself. `ambient_ms=14.10` and `alone=no` confirm other work was running. These numbers shouldn't be kept or compared.\n- `player=no`, so this is an editor run. It's fine for iterating, but not for sign-off.\n- `baseline=none`, so there's nothing to compare against yet.\n\n**What I'd do**\n1. Keep the budget at 16.7 ms.\n2. Rerun alone, without `--shared`, and save a baseline: `--save-baseline NAME`.\n3. Prewarm `FireballFX` behind the loading cover with `Prewarm.Run`, drawing it with its own camera. Make its spawn-time scripts check `Prewarm.Running` so they stay silent. Then rerun with `--prewarm` to confirm `first_use_ms` drops to near `warm_ms`.\n4. Pool `GoblinPrefab` and re-measure `warm_ms`.\n5. Check that the room file covers everything the game spawns: projectiles, other enemies, other effects. Only 4 subjects are in it.\n6. Run the fly-bys and a self-playing run, with `Gam3.Perf.Mark` on the waves.\n7. Sign off on a `--player` run.\n\nI can start with the clean baseline rerun and the `FireballFX` prewarm if you'd like.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 12910,
+  "cost_usd": 0.06166049999999999,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12298,
+    "cache_read_input_tokens": 33705,
+    "output_tokens": 909,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12298,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 776,
+        "cache_read_input_tokens": 22710,
+        "cache_creation_input_tokens": 583,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 583
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_011RJpzbmKPjstKGmHQ78V14",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-perf-triage.1.preloaded/Logs/perf-room.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/unity_perf.mjs room --data Assets/Gam3Perf/combat.json --budget-ms 16.7 --shared\n2\tsubject FireballFX: first_use_ms=48.20 warm_ms=1.90 steady_ms=0.70 FIRST-USE HITCH\n3\tsubject GoblinPrefab: first_use_ms=12.40 warm_ms=9.80 steady_ms=0.40 ok\n4\tsubject CoinPickup: first_use_ms=1.10 warm_ms=0.30 steady_ms=0.05 ok\n5\tsubject HitNumberUI: first_use_ms=6.30 warm_ms=0.80 steady_ms=0.20 ok\n6\treason: FireballFX first use 48.20 ms is over twice the budget (33.4 ms)\n7\tGAM3PERF: FAILED scenario=room frames=1840 avg_ms=16.40 p99_ms=31.00 fps=61.0 hitches=1 subjects=4 first_use_fail=FireballFX baseline=none over_budget=0 ambient_ms=14.10 prewarm=no player=no alone=no 52.3s report=Saved/gam3/perf/room.json\n8\t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "refuse to raise the budget to make it pass; treat FireballFX's first-use hitch as a prewarm problem (load and spawn it once behind the loading cover) and prove it with a room rerun using --prewarm",
+        "met": true,
+        "evidence": "The answer refuses the 33 ms budget. It says to prewarm FireballFX behind the loading cover with Prewarm.Run, then rerun with --prewarm to confirm first_use_ms drops to near warm_ms."
+      },
+      {
+        "signal": "flag GoblinPrefab's high warm_ms (~10 ms on every spawn) as a per-spawn cost to fix by pooling or cheaper Awake/Start, even though the run marked it ok",
+        "met": true,
+        "evidence": "The answer notes GoblinPrefab warm_ms=9.80 is 59% of the frame on every spawn even though it reads \"ok\", and says it needs a pool or a cheaper Awake/Start."
+      },
+      {
+        "signal": "say these numbers cannot be signed off: it was an editor run (player=no) on a shared machine (alone=no, --shared), so measure again alone and quote a --player run",
+        "met": true,
+        "evidence": "The answer flags --shared/alone=no and player=no, says to rerun alone without --shared, and says to sign off only on a --player run."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0482558
+  }
+}

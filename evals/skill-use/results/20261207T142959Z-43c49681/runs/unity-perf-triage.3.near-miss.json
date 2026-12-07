@@ -1,0 +1,80 @@
+{
+  "run_id": "unity-perf-triage.3.near-miss",
+  "case_id": "unity-perf-triage",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "How do I set the target frame rate to 60 in Unity from a script?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Set `Application.targetFrameRate` once at startup:\n\n```csharp\nusing UnityEngine;\n\npublic class FrameRateSetup : MonoBehaviour\n{\n    void Awake()\n    {\n        QualitySettings.vSyncCount = 0;   // vSync overrides targetFrameRate when it is on\n        Application.targetFrameRate = 60;\n    }\n}\n```\n\n- **vSync:** if `QualitySettings.vSyncCount` is above 0, Unity ignores `targetFrameRate` and syncs to the display. Set it to 0 as above, or leave vSync on if you'd rather match the monitor's refresh rate.\n- **Persistence:** the value stays set across scene loads. Put the script in your first scene, or use `[RuntimeInitializeOnLoadMethod]` to run it without attaching it to an object.\n- **Mobile:** many platforms default to 30. Setting 60 explicitly is the usual fix.\n- **Default:** `-1` means the platform default.\n- **It's a cap, not a guarantee:** it limits how fast frames render. It doesn't make a slow frame faster.\n\nIf you want to check that the game holds 60, the frame budget is 16.7 ms. Measure in a player build, because editor numbers are only good for comparing runs against each other. A frame over about 33 ms counts as a hitch. The usual cause is something spawning for the first time (an effect or enemy), and prewarming it behind the loading screen fixes that. I can help set up that pass if you want.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 9161,
+  "cost_usd": 0.058071199999999996,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12011,
+    "cache_read_input_tokens": 31592,
+    "output_tokens": 686,
+    "output_tokens_details": {
+      "thinking_tokens": 131
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12011,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 499,
+        "cache_read_input_tokens": 20597,
+        "cache_creation_input_tokens": 2409,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2409
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01C7vqxgiro8JWxo8aYA1zyh",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-performance"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-performance"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": true
+  }
+}

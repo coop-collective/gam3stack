@@ -1,0 +1,66 @@
+{
+  "run_id": "unreal-walk-triage.3.near-miss",
+  "case_id": "unreal-walk-triage",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "How do I change the jump height of an Unreal Character in C++?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Set it on the `UCharacterMovementComponent`. The key property is `JumpZVelocity`, which is the initial upward velocity in cm/s.\n\n```cpp\n// In your ACharacter subclass constructor\nAMyCharacter::AMyCharacter()\n{\n    GetCharacterMovement()->JumpZVelocity = 700.f;   // default is 420\n    GetCharacterMovement()->GravityScale  = 1.75f;   // default is 1.0\n    GetCharacterMovement()->AirControl    = 0.35f;\n}\n```\n\n**How it works**\n\n- Peak height is roughly `JumpZVelocity² / (2 * Gravity * GravityScale)`. With the default gravity of 980 cm/s², a velocity of 420 gives about 90 cm, and 700 gives about 250 cm.\n- A higher `GravityScale` makes jumps feel snappier at the same height. Raise `JumpZVelocity` to compensate.\n\n**Changing it at runtime** (power-ups, for example):\n\n```cpp\nvoid AMyCharacter::SetJumpHeight(float NewJumpZVelocity)\n{\n    GetCharacterMovement()->JumpZVelocity = NewJumpZVelocity;\n}\n```\n\n**Variable-height jumps** (hold to jump higher) use the `ACharacter` properties:\n\n```cpp\nJumpMaxHoldTime = 0.25f;   // seconds the jump button can extend the jump\nJumpMaxCount    = 2;       // 2 = double jump\n```\n\nBind input to `Jump()` on press and `StopJumping()` on release. While `JumpMaxHoldTime` is greater than 0, holding the button keeps applying upward velocity.\n\n**Other notes**\n\n- You can also set `JumpZVelocity` in a Blueprint subclass, under Character Movement: Jumping / Falling. It's a `UPROPERTY(EditAnywhere)`, so no C++ is needed for tuning.\n- To hit a target height `H`, use `JumpZVelocity = sqrt(2 * 980 * GravityScale * H)`. Use your project's actual gravity from `GetWorld()->GetGravityZ()`.\n- After changing jump or gravity values, check that the character can still clear ledges and that it doesn't clip ceilings. Higher jumps often expose collision problems in existing levels. The `unreal:unreal-movement-qa` skill can run a bot through the level to catch these.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 8975,
+  "cost_usd": 0.047801500000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9622,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 821,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9622,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 821,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9622,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9622
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

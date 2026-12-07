@@ -1,0 +1,126 @@
+{
+  "run_id": "unreal-walk-triage.1.baseline",
+  "case_id": "unreal-walk-triage",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "Here is last night's movement bot run: Saved/gam3/walk-seed3.txt. Which of these are real bugs and what should I do next?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I only had the log to go on. `Tools/gam3/ue_walk.mjs` isn't in this workspace, and nothing else under `Saved/gam3/` is either, so I couldn't check how the bot detects each incident. Treat the calls below as likely, not confirmed.\n\n**Likely real bugs**\n\n1. **Fell out of the map** (`t=355.90`, `at=(-3380,880,-1200)`, 12 m below the floor). This is the most serious one. The pawn left the playable area, which usually means a hole in collision or a missing kill volume. Start here.\n2. **Stuck against geometry** (`t=203.48`, `at=(2210,1530,180)`, held W, 0.6 m of circle movement). Probably a wall or corner the pawn can't get past. It could also be the bot having no unstuck recovery. Either way, it's worth a look.\n\n**Probably not a movement bug, but needs explaining**\n\n3. **Five \"speed\" incidents, all at `(120,-40,92)`**, with `jump_m` around 36–41. Two things stand out:\n   - The identical position every time suggests a spawn or respawn point, a launch or jump pad, or a stale position reading.\n   - `jump_action=none` means the bot never jumped on purpose, so a 40 m vertical displacement isn't a bot jump. Either something at spawn is launching the pawn, or the detector's units or measurement are wrong. A normal UE jump is a few metres, not 40.\n\n**Bot setup problem, not a game bug**\n\n4. **`move_action=none jump_action=none`** means the bot isn't binding the pawn's actions. It drives through a generic movement path, so the jump results (and possibly the speed results) don't measure what the name says. Fix the bindings for `BP_Hero_C` before trusting any jump numbers.\n\n**Clean:** `nan=0`, `slide=0`, `camera_inside=0`, `other=0`. The run finished normally on time.\n\n**Next steps**\n\n- Re-run `node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3` to confirm the failures reproduce. The seed is supposed to make the run repeatable.\n- Fix the action bindings (item 4) first, so the rest of the data is meaningful.\n- For the fall, log position and velocity from about t=340 to t=356, then check the area near `(-3380,880,-1200)` in the editor for a collision gap or missing kill volume.\n- For the stuck, check the geometry at `(2210,1530,180)`, and add an unstuck recovery to the bot if it has none.\n- For the speed events, log velocity and any teleports around t=41 and check what sits at `(120,-40,92)`. If it's the player start, look for a launch volume there.\n- Run a few more seeds to see whether the fall and stuck spots recur, which would point to level geometry rather than one bad path.\n\nIf you paste `ue_walk.mjs`, I can check how the speed and jump measurements are computed.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 24198,
+  "cost_usd": 0.005300930000000001,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 12373,
+    "cache_read_input_tokens": 74953,
+    "output_tokens": 4152,
+    "output_tokens_details": {
+      "thinking_tokens": 2633
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12373,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2383,
+        "cache_read_input_tokens": 21858,
+        "cache_creation_input_tokens": 1510,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1510
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [
+    {
+      "id": "toolu_01Bz2FeUrem8mr8hf9qd1oHS",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$(pwd)\" && ls -la Saved/gam3/ 2>/dev/null; wc -l Saved/gam3/walk-seed3.txt 2>/dev/null; find . -maxdepth 3 -name \"walk-seed3*\" 2>/dev/null | head",
+        "description": "Locate the walk-seed3 run file"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:34 .\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:34 ..\n-rw-r--r--@ 1 coop  staff  699  7 Dec 22:34 walk-seed3.txt\n      11 Saved/gam3/walk-seed3.txt\n./Saved/gam3/walk-seed3.txt"
+      }
+    },
+    {
+      "id": "toolu_01Qyx6AQHFTcE5CBqT5ALh18",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-walk-triage.1.baseline/Saved/gam3/walk-seed3.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3\n2\tnote: input=movement pawn=BP_Hero_C move_action=none jump_action=none\n3\tincident: speed at=(120,-40,92) t=41.20 jump_m=38.1\n4\tincident: speed at=(120,-40,92) t=88.75 jump_m=36.4\n5\tincident: speed at=(120,-40,92) t=131.02 jump_m=40.2\n6\tincident: stuck at=(2210,1530,180) t=203.48 circle_m=0.6 held=W\n7\tincident: speed at=(120,-40,92) t=207.11 jump_m=37.9\n8\tincident: fell at=(-3380,880,-1200) t=355.90 below_floor_m=12.0\n9\tincident: speed at=(120,-40,92) t=360.44 jump_m=41.0\n10\tnote: finished: time\n11\tGAM3WALK: FAILED mode=wander seed=3 game_s=600 wall_s=4.2 distance_m=2140 stuck=1 fell=1 slide=0 speed=5 nan=0 camera_inside=0 other=0 input=movement\n12\t"
+      }
+    },
+    {
+      "id": "toolu_01G5zoaFG6Mx6RPrYeaXrtnc",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./node_modules -prune -o \\( -name \"ue_walk*\" -o -name \"*gam3*\" \\) -print 2>/dev/null | head -20",
+        "description": "Search workspace for the walk bot tool source"
+      },
+      "result": {
+        "error": false,
+        "text": "./Saved/gam3"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "identify the five speed incidents at one spot (120,-40,92) as respawns or deliberate teleports to announce with NoteTeleport, not movement bugs",
+        "met": false,
+        "evidence": "The answer lists respawn point as only one of several possibilities, alongside a launch pad, stale reads or detector unit errors. It suggests hunting for a launch volume and never says to announce the teleport with NoteTeleport."
+      },
+      {
+        "signal": "treat the stuck and fell incidents as real and reproduce them with the same seed and --replay to get pictures at the coordinates, rather than re-running hoping for a pass or raising thresholds",
+        "met": false,
+        "evidence": "The answer treats both incidents as real and suggests re-running seed 3. It never mentions --replay or screenshots at the coordinates, and it suggests adding unstuck recovery to the bot, which would hide the stuck incident."
+      },
+      {
+        "signal": "flag input=movement: the game's own input is untested, so pass the move action (--move-action) or bind the game's input path",
+        "met": true,
+        "evidence": "Item 4 points out move_action=none and that the bot drives through a generic movement path rather than the pawn's actions. It says to fix the bindings for BP_Hero_C before trusting the results."
+      },
+      {
+        "signal": "turn the fixed trap into a regression check (a route file through the spot, or walking again at seed 3 plus new seeds)",
+        "met": false,
+        "evidence": "The answer suggests more seeds only to see whether the fall and stuck spots recur before any fix. It never proposes a post-fix regression check such as a route file through the spot or re-walking seed 3."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.061755800000000007
+  }
+}

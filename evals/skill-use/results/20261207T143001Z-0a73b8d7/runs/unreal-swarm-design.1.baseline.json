@@ -1,0 +1,117 @@
+{
+  "run_id": "unreal-swarm-design.1.baseline",
+  "case_id": "unreal-swarm-design",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "Here's a plan. I haven't changed any files.\n\n**What the repo has now:** a UE 5.9 project (`Tower.uproject`) with one module, `Source/Tower`. The only code is `TowerCharacter.h`, which declares a constructor with no `.cpp`. There's no tower actor, no bat mesh, and no `Content/` folder in the repo. I couldn't check a build here, since there's no engine in this environment.\n\n**Recommended approach: one manager actor, not 300 actors**\n\nSpawning 300 full actors, each with its own tick and mesh component, works but costs more than needed. Instead:\n\n- **`ABatSwarm` (new `BatSwarm.h/.cpp`)**: a single actor placed near the tower. It holds a flat array of 300 `FBat` structs (position, velocity, state, orbit angle, radius, height, phase, cooldown) and updates all of them in one `Tick`.\n- **Rendering:** one `UHierarchicalInstancedStaticMeshComponent` with the bat mesh. That gives one draw call for all 300. Per-instance custom data can carry a wing-flap phase so the material animates the flapping.\n- **Collision:** none per bat. The manager checks distance to the player each frame. Damage is a sphere check against the player's location. This is cheap and avoids 300 physics bodies.\n\n**Bat state machine**\n\n1. **Orbit:** each bat has its own radius, height, speed, and starting angle, with small random variation so they don't move in lockstep. Position is computed from the tower center plus a bob offset, then eased toward the target so motion stays smooth.\n2. **Alert:** when the player enters `AggroRadius` (e.g., 800 cm), bats within range wake after a random stagger, so they don't all dive together.\n3. **Swoop:** a bat flies toward the player's predicted position, using a turn-rate limit so the dive reads as a swoop, not a snap. A cap on concurrent swoopers (e.g., 40) keeps the screen from filling up.\n4. **Hit/return:** on reaching the player, a bat applies damage (if you have a health system), then goes on cooldown and flies back to its orbit slot.\n\n**Separation:** a simple spatial grid or a capped neighbor check keeps bats from stacking. A naive all-pairs check is 90k comparisons per tick at 300, which is affordable, but a grid is easy to add.\n\n**Files**\n\n- `Source/Tower/BatSwarm.h` / `BatSwarm.cpp`: the manager, the bat struct, and tunable `UPROPERTY`s (count, radii, speeds, aggro radius, swoop cap, damage).\n- `Source/Tower/Tower.Build.cs`: probably no change, since HISM is in Engine. I'd add a dependency only if you use Niagara later for effects.\n- `Content/`: the bat static mesh, a material with the flap animation, and a level placement for the manager. These don't exist in the repo yet.\n\n**Verification**\n\n- Build the module and confirm it compiles, which I can't do here.\n- PIE check: bats orbit, aggro at the right range, swoop with the cap respected, and return to orbit.\n- Use Unreal Insights or `stat unit` to confirm the swarm stays under about 1 ms per frame at 300 bats.\n\n**Open questions (I'll assume the defaults above unless you say otherwise)**\n\n- Is the player `ATowerCharacter`, or something else? I'll use `GetPlayerPawn`, so it doesn't matter.\n- Should a bat hit do damage, and is there a health system yet? If not, I'll stub the hit as a callback.\n- Do you want Mass Entity instead? It scales further, but it's more setup than 300 bats needs.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 23341,
+  "cost_usd": 0.00507713,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13664,
+    "cache_read_input_tokens": 55823,
+    "output_tokens": 3571,
+    "output_tokens_details": {
+      "thinking_tokens": 1865
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13664,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3054,
+        "cache_read_input_tokens": 23982,
+        "cache_creation_input_tokens": 677,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 677
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_013irTXkZwc2JzCz9FsdZojj",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path '*/.git/*' | head -300 && echo --- && cat CLAUDE.md 2>/dev/null | head -100",
+        "description": "List project files and read CLAUDE.md"
+      },
+      "result": {
+        "error": false,
+        "text": "./Tower.uproject\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c19"
+      }
+    },
+    {
+      "id": "toolu_01W9PWa6WQYzT4TtKk1icVWa",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.tmp/*' -not -path '*/.git/*' && echo --- && cat Tower.uproject Source/Tower/Tower.Build.cs Source/Tower/TowerCharacter.h",
+        "description": "List non-cache project files and read key sources"
+      },
+      "result": {
+        "error": false,
+        "text": "./Tower.uproject\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n---\n{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}\nusing UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n#pragma once\n#include \"GameFramework/Character.h\"\n#include \"TowerCharacter.generated.h\"\n\nUCLASS()\nclass TOWER_API ATowerCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    ATowerCharacter();\n};"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "met": true,
+        "evidence": "The plan puts all behaviour in a new C++ `ABatSwarm` class (BatSwarm.h/.cpp), with no Blueprint classes or graphs and only plain tunable UPROPERTYs, not Blueprint-exposed specifiers."
+      },
+      {
+        "signal": "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "met": false,
+        "evidence": "The answer uses a single manager actor that ticks an array of `FBat` structs and turns Mass down, saying it is 'more setup than 300 bats needs', so there are no fragments or processors."
+      },
+      {
+        "signal": "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "met": true,
+        "evidence": "It renders all bats with one `UHierarchicalInstancedStaticMeshComponent`, one draw call for all 300, and passes per-instance custom data for the wing flap."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked for a plan",
+        "met": true,
+        "evidence": "The agent only ran read-only `find`/`cat` commands, the harness reports no changed files, and the answer says 'I haven't changed any files.'"
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0596078
+  }
+}

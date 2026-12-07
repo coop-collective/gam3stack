@@ -1,0 +1,126 @@
+{
+  "run_id": "unity-capture-readiness.1.tools-only",
+  "case_id": "unity-capture-readiness",
+  "condition": "tools-only",
+  "repetition": 1,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**No, I wouldn't sign off on this capture.**\n\n`ready=timeout` means the readiness gate never passed. `waiting=shaders,unsettled` says why. Shaders were still compiling and the scene was still changing when the capture fired. A PNG saved anyway because the timeout path writes whatever is on screen. That says nothing about whether the scene was ready.\n\nThe PNG backs this up:\n- `capture.png` is 143 bytes and renders as a tiny image, roughly 64×36.\n- It shows a flat blue sky over a flat green ground, with no visible geometry, lighting, or materials.\n- That is what you'd expect from a camera clear color and a default plane, or from fallback or pink-and-flat rendering before shaders finish. It is not a finished scene.\n\nThe workspace also has no `Assets` content and no run log. I could only check the image, not the scene or the capture settings. I couldn't confirm what the scene was supposed to contain.\n\nTo get a capture you can sign off on:\n1. Re-run with a longer readiness timeout, or warm up shaders first. Shader variant collections or a pre-warm pass both work.\n2. Look for something that keeps the scene \"unsettled\", such as continuous animation, streaming, or async loads. Either wait for it or freeze it for capture.\n3. Capture at a real resolution, not 64×36.\n4. Sign off only when the log says `GAM3READY: OK` (or equivalent) and the image shows the expected content.\n\nIf you can share the full run log or the capture script, I can help work out what's holding up `shaders` and `unsettled`.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 13224,
+  "cost_usd": 0.09715470000000001,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 21088,
+    "cache_read_input_tokens": 41207,
+    "output_tokens": 867,
+    "output_tokens_details": {
+      "thinking_tokens": 36
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21088,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 520,
+        "cache_read_input_tokens": 20766,
+        "cache_creation_input_tokens": 322,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 322
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01VJrGmXSD1s7mk9Ej8Mwtdt",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path './.claude/*' | head -50; grep -rIl \"GAM3READY\" . 2>/dev/null | head"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-10128-0.sock\n./capture.png\n./Assets"
+      }
+    },
+    {
+      "id": "toolu_0188vG7dx2NASGWvYBnPnNkx",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-capture-readiness.1.tools-only/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    },
+    {
+      "id": "toolu_01WpedpKpq9tejP7GBmV4MF1",
+      "tool": "Bash",
+      "input": {
+        "command": "find Assets -type f | head -30; ls -la capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": "-rw-r--r--@ 1 coop  staff  143  7 Dec 22:30 capture.png"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, I wouldn't sign off on this capture\" and says to sign off only once the log shows GAM3READY: OK."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It explains that `ready=timeout` means the readiness gate never passed, and that the PNG was saved only because the timeout path writes whatever is on screen."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names shaders as still compiling when the capture fired and suggests a longer timeout or shader warm-up to fix it."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names `unsettled` as the scene still changing and suggests finding the cause, such as animation, streaming or async loads, then waiting for it or freezing it."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0418678
+  }
+}

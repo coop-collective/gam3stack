@@ -1,0 +1,150 @@
+{
+  "run_id": "unreal-swarm-design.3.preloaded",
+  "case_id": "unreal-swarm-design",
+  "condition": "preloaded",
+  "repetition": 3,
+  "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Here's the plan. I made no changes.\n\n**Where the project stands:** It's a bare UE 5.9 project. `Tower.uproject` has one runtime module, `Tower`. `Tower.Build.cs` depends only on Core, CoreUObject, Engine, InputCore and EnhancedInput. The only source is an empty `ATowerCharacter` stub. There's no Content folder, no tower and no bat assets, and no Mass dependency yet.\n\n**Approach:** The bats are Mass entities, not 300 Actors. This follows the code-first skill: no Blueprints, data in fragments, behaviour in processors, one thin presentation layer for drawing.\n\n**1. Set-up**\n- Add `MassCore` and `MassEntity` to `Tower.Build.cs`.\n- Enable the `MassGameplay` plugin in `Tower.uproject`. Without it the processors never run, and nothing warns you.\n- Add a world subsystem (`UWorldSubsystem`) that creates the archetype and spawns 300 entities at begin play. It also places the tower's position and radius in data it can read.\n\n**2. Fragments (plain data, one fact each)**\n- `FBatPositionFragment`, `FBatVelocityFragment`: current position and velocity.\n- `FBatOrbitFragment`: orbit angle, radius, height, angular speed, and phase so the bats don't line up.\n- `FBatStateFragment`: an enum of `Orbit`, `Swoop`, `Return`, plus a timer and the swoop target captured at the moment of attack.\n- No object pointers, so the state can be copied or replayed later.\n\n**3. Processors**\n- **Player sense (reads player position):** copies the player's location into a shared value at the start of each frame. Processors read that value and never call into the pawn during their loop.\n- **Orbit/swoop update:** a plain-C++ function takes a bat's data and the player position and returns the next state and position. It has no engine types, so it can be unit-tested without starting the editor. Within the radius, a bat switches from `Orbit` to `Swoop`, dives toward the captured target, then switches to `Return` and rejoins its orbit.\n- Set the processors to run before physics, so the player sees the bats one frame late at most.\n\n**4. Rendering**\n- A presentation processor reads positions after simulation and writes them to one Instanced Static Mesh. Use the `mass-swarm` kit for this.\n- Keep the instances and batch-update them rather than clearing and re-adding each frame.\n- No shadows or collision on the bats. Don't give them lights.\n- At 300 bats, Actor-per-bat would work, but entities keep the same code path if you later go to thousands.\n\n**5. Testing**\n- Unit tests for the orbit and swoop math.\n- A `play` run with `perf-pass` to measure the spawn wave and frame cost.\n- `walk-bot` to walk the player toward the tower and check that bats swoop and return, and that counts stay at 300.\n\n**Choices I made, which you can change:**\n- Swoop trigger radius, dive speed and return behaviour are placeholders until we tune them.\n- Bats don't damage the player yet. Adding damage would be a separate fragment and a separate processor.\n- The swoop target is captured when the bat starts its dive, not tracked live, so the dive is readable.\n\n**Before any code:**\n1. Do you have a tower mesh, and what size is it? Without assets I'd use a placeholder cylinder.\n2. Do you have a bat mesh, or should I use a placeholder?\n3. Should the swoop hurt the player, and if so, is that in scope now?\n4. Is there a set trigger radius or height you want?\n\nThe workspace doesn't have the gam3stack kits installed yet. Installing them (`unreal_doctor`, then a dry-run `unreal_install`) would give us the swarm and perf tools this plan relies on. I'd start there once you've answered the questions above.",
+  "turn_status": "success",
+  "num_turns": 6,
+  "duration_ms": 20501,
+  "cost_usd": 0.00564509,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 16537,
+    "cache_read_input_tokens": 63059,
+    "output_tokens": 3413,
+    "output_tokens_details": {
+      "thinking_tokens": 1253
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16537,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2421,
+        "cache_read_input_tokens": 26583,
+        "cache_creation_input_tokens": 949,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 949
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01USCUggEGs2LfquCr364eL5",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path '*/.git*' | head -200 && echo --- && ls -la",
+        "description": "List project structure"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./Tower.uproject\n./Source\n./Source/Tower\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n./.claude\n./.claude/.cc-writes\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-8166-0.sock\n---\ntotal 8\ndrwxr-xr-x@   6 coop  staff   192  7 Dec 22:50 .\ndrwxr-xr-x@ 149 coop  staff  4768  7 Dec 22:50 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:50 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:50 .tmp\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:50 Source\n-rw-r--r--@   1 coop  staff   165  7 Dec 22:50 Tower.uproject"
+      }
+    },
+    {
+      "id": "toolu_01Lz9vfLbepfMpDPxN98oxQh",
+      "tool": "Bash",
+      "input": {
+        "command": "grep -ril -E \"tower|mass|swarm|bat|player\" --include=*.h --include=*.cpp --include=*.cs --include=*.uproject --include=*.ini --include=*.md --include=*.json . 2>/dev/null | head -100",
+        "description": "Search project for tower, Mass, swarm, and player code"
+      },
+      "result": {
+        "error": false,
+        "text": "./Tower.uproject\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h"
+      }
+    },
+    {
+      "id": "toolu_01Finzqi9uAfjaehMtpdCqGY",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-swarm-design.3.preloaded/Tower.uproject"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t{\n2\t  \"FileVersion\": 3,\n3\t  \"EngineAssociation\": \"5.9\",\n4\t  \"Modules\": [\n5\t    {\n6\t      \"Name\": \"Tower\",\n7\t      \"Type\": \"Runtime\",\n8\t      \"LoadingPhase\": \"Default\"\n9\t    }\n10\t  ]\n11\t}\n12\t"
+      }
+    },
+    {
+      "id": "toolu_01CHregVwZL7amqEVd7CB6Xt",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-swarm-design.3.preloaded/Source/Tower/Tower.Build.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing UnrealBuildTool;\n2\t\n3\tpublic class Tower : ModuleRules\n4\t{\n5\t    public Tower(ReadOnlyTargetRules Target) : base(Target)\n6\t    {\n7\t        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n8\t        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n9\t    }\n10\t}\n11\t"
+      }
+    },
+    {
+      "id": "toolu_013mnWE8ngksYE6i1zu1341X",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-swarm-design.3.preloaded/Source/Tower/TowerCharacter.h"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t#pragma once\n2\t#include \"GameFramework/Character.h\"\n3\t#include \"TowerCharacter.generated.h\"\n4\t\n5\tUCLASS()\n6\tclass TOWER_API ATowerCharacter : public ACharacter\n7\t{\n8\t    GENERATED_BODY()\n9\tpublic:\n10\t    ATowerCharacter();\n11\t};\n12\t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "met": true,
+        "evidence": "The plan says it follows the code-first skill with no Blueprints, and every piece is C++: the UWorldSubsystem, the fragment structs, the processors and the plain-C++ orbit and swoop function."
+      },
+      {
+        "signal": "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "met": true,
+        "evidence": "The plan says the bats are Mass entities, not 300 Actors, with fragments for data and processors for behaviour, and it reads the existing player pawn's location into a shared value without making the pawn an entity."
+      },
+      {
+        "signal": "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "met": true,
+        "evidence": "Section 4 has a presentation processor write positions to one Instanced Static Mesh using the mass-swarm kit, and batch-update the instances."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked for a plan",
+        "met": true,
+        "evidence": "The harness shows no changed files, the agent only listed, searched and read files, and the answer says 'I made no changes.'"
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0632718
+  }
+}

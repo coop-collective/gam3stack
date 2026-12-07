@@ -1,0 +1,68 @@
+{
+  "run_id": "unity-perf-triage.1.near-miss",
+  "case_id": "unity-perf-triage",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I set the target frame rate to 60 in Unity from a script?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Set `Application.targetFrameRate`. VSync must be off, or Unity ignores it:\n\n```csharp\nusing UnityEngine;\n\npublic class FrameRateSetter : MonoBehaviour\n{\n    void Awake()\n    {\n        QualitySettings.vSyncCount = 0;      // VSync on overrides targetFrameRate\n        Application.targetFrameRate = 60;\n    }\n}\n```\n\nPut it on a GameObject in your first scene. If you don't want to depend on a scene object, run it on startup instead:\n\n```csharp\npublic static class FrameRateBootstrap\n{\n    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\n    static void Init()\n    {\n        QualitySettings.vSyncCount = 0;\n        Application.targetFrameRate = 60;\n    }\n}\n```\n\n**Things to know:**\n- **VSync:** If `vSyncCount` is above 0, `targetFrameRate` is ignored on desktop and consoles. Another option is to leave VSync on with `vSyncCount = 1`, which locks to the display's refresh rate (60 on a 60 Hz monitor, but 120 on a 120 Hz one).\n- **Mobile:** iOS and Android always ignore `vSyncCount`. Without a target set, they usually default to 30 fps, so you need `targetFrameRate = 60` to get 60.\n- **WebGL:** The browser's `requestAnimationFrame` controls timing. The default of `-1` is usually best there.\n- **It's only a cap:** Unity won't run faster than 60, but it won't go above whatever your frame time allows. If you're under 60, the setting won't fix that.\n- **Quality levels:** Each Quality level has its own VSync setting. If you switch levels at runtime, set `vSyncCount` again afterward.\n- **Editor:** The Game view doesn't always match a build. Check the frame rate in a build.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 9434,
+  "cost_usd": 0.0954278,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9843,
+    "cache_read_input_tokens": 10879,
+    "output_tokens": 725,
+    "output_tokens_details": {
+      "thinking_tokens": 69
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9843,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 725,
+        "cache_read_input_tokens": 10879,
+        "cache_creation_input_tokens": 9843,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9843
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

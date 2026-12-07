@@ -1,0 +1,79 @@
+{
+  "run_id": "unreal-walk-triage.1.near-miss",
+  "case_id": "unreal-walk-triage",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I change the jump height of an Unreal Character in C++?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "There's no Unreal C++ source in this workspace, so this answer is general. Jump height on an `ACharacter` is controlled by the `UCharacterMovementComponent`, through its `JumpZVelocity` property.\n\n**Option 1: Set it in the constructor (fixed for the class)**\n\n```cpp\n// MyCharacter.cpp\n#include \"MyCharacter.h\"\n#include \"GameFramework/CharacterMovementComponent.h\"\n\nAMyCharacter::AMyCharacter()\n{\n    UCharacterMovementComponent* Move = GetCharacterMovement();\n    Move->JumpZVelocity = 600.f;   // default is 420; higher = higher jump\n    // Optional: Move->GravityScale = 1.5f;  // lower the jump arc / make it snappier\n}\n```\n\n**Option 2: Expose it to Blueprints and the editor**\n\n```cpp\n// MyCharacter.h\nUPROPERTY(EditAnywhere, BlueprintReadWrite, Category = \"Movement\")\nfloat JumpHeightVelocity = 600.f;\n\n// MyCharacter.cpp (constructor or BeginPlay)\nGetCharacterMovement()->JumpZVelocity = JumpHeightVelocity;\n```\n\n**Option 3: Change it at runtime**\n\n```cpp\nGetCharacterMovement()->JumpZVelocity = 900.f;\n```\n\nNotes:\n- `JumpZVelocity` is the initial upward speed. Jump height scales roughly with the square of this value divided by gravity, so doubling the velocity roughly quadruples the height.\n- `ACharacter::Jump()` uses this value. Call `Jump()` from your input binding as usual.\n- To make jump height depend on how long the button is held, use `JumpMaxHoldTime` (set in the constructor or via `ACharacter` properties) together with `Jump()`/`StopJumping()`.\n- The same value is editable without code: open the character Blueprint, select the **CharacterMovement** component, and change **Jump Z Velocity** under Character Movement: Jumping.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 7807,
+  "cost_usd": 0.00309615,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 10969,
+    "cache_read_input_tokens": 32445,
+    "output_tokens": 1155,
+    "output_tokens_details": {
+      "thinking_tokens": 200
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10969,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 710,
+        "cache_read_input_tokens": 21450,
+        "cache_creation_input_tokens": 514,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 514
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [
+    {
+      "id": "toolu_018uiKUCANgxDcT13zPB5HUb",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -name \"*.h\" -o -name \"*.cpp\" -o -name \"*.Build.cs\" | grep -v \"/Intermediate/\" | head -50 && grep -rn \"JumpZVelocity\\|Jump()\\|ACharacter\" --include=*.cpp --include=*.h . | head -30",
+        "description": "Search workspace for C++ character and jump code"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

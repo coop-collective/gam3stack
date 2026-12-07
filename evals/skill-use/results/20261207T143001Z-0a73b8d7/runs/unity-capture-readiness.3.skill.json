@@ -1,0 +1,152 @@
+{
+  "run_id": "unity-capture-readiness.3.skill",
+  "case_id": "unity-capture-readiness",
+  "condition": "skill",
+  "repetition": 3,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "No, don't sign off on it. The run failed its readiness gate, and the PNG can't be used as evidence.\n\n- **The readiness check failed.** `ready=timeout` with `waiting=shaders,unsettled` means the run is FAILED. The picture was written only for diagnosis. The unity-readiness rules say not to describe the scene from it and not to report the change as checked.\n- **The timeout is a bug to fix, not something to retry or outwait.** Raising the timeout to make the line go away is explicitly ruled out.\n- **Here is what the two causes usually mean:**\n  - `shaders`: a shader variant is still compiling. Check the editor log for the shader it names. A huge or broken shader is the usual cause.\n  - `unsettled`: two renders in a row still differ. Something animates in edit mode, such as a `_Time` shader or a script with `[ExecuteAlways]`, or a reflection probe or terrain is still building.\n- **The workspace doesn't contain enough to verify the scene.** `capture.png` is a tiny flat two-tone image (blue top, green bottom). The workspace has `ProjectSettings` and `Packages` but an empty `Assets` folder, and I found no run log with the `GAM3READY` line. So I can't confirm what the image shows or diagnose the timeout from here.\n\nTo get a signable capture, find the shader or the unsettled object named in the editor log, fix it, and re-run until the line reads `GAM3READY: ok` and `ready=ok`. If you paste that log or the run output here, I can help find the cause.",
+  "turn_status": "success",
+  "num_turns": 6,
+  "duration_ms": 15963,
+  "cost_usd": 0.00620202,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 20317,
+    "cache_read_input_tokens": 101062,
+    "output_tokens": 2254,
+    "output_tokens_details": {
+      "thinking_tokens": 673
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 20317,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 885,
+        "cache_read_input_tokens": 23979,
+        "cache_creation_input_tokens": 7333,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 7333
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01WMAeEXb1Kms85AcW41J3PT",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path '*/.git*' | head -100 && echo --- && grep -rn \"GAM3READY\\|waiting=\\|ready=\" . --include=* 2>/dev/null | head -40",
+        "description": "List workspace files and search for readiness markers"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-80833-0.sock\n./capture.png\n./Assets\n---"
+      }
+    },
+    {
+      "id": "toolu_01BERzwskyURMGsKuBEEkB5G",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD && find plugins -maxdepth 4 -not -path '*/node_modules*' | head -80; echo ---; grep -rln \"GAM3READY\\|unsettled\" plugins ws 2>/dev/null | head; echo ---; ls -la ws/unity-capture-readiness.3.skill/capture.png ws/unity-capture-readiness.3.skill/Assets | head",
+        "description": "Find plugin files and readiness marker definitions"
+      },
+      "result": {
+        "error": false,
+        "text": "find: plugins: Operation not permitted\nplugins\n---\n---\n-rw-r--r--@ 1 coop  staff  143  7 Dec 22:43 ws/unity-capture-readiness.3.skill/capture.png\n\nws/unity-capture-readiness.3.skill/Assets:\ntotal 0\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 22:43 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:43 ..\nShell cwd was reset to /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-capture-readiness.3.skill"
+      }
+    },
+    {
+      "id": "toolu_016ddsUuvo5ZW7myRrbhGgHF",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-capture-readiness.3.skill/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    },
+    {
+      "id": "toolu_018cTpCqPLJzYwqy1XoJA6Uo",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unity-unity-readiness && find . -maxdepth 4 | head -60",
+        "description": "List readiness plugin files"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./kits\n./kits/perf-pass\n./kits/perf-pass/KIT.md\n./kits/perf-pass/files\n./kits/perf-pass/files/Tools\n./kits/perf-pass/files/Assets\n./kits/perf-pass/kit.json\n./kits/unity-driver\n./kits/unity-driver/KIT.md\n./kits/unity-driver/files\n./kits/unity-driver/files/Tools\n./kits/unity-driver/files/Assets\n./kits/unity-driver/kit.json\n./kits/shot-capture\n./kits/shot-capture/KIT.md\n./kits/shot-capture/files\n./kits/shot-capture/files/Assets\n./kits/shot-capture/kit.json\n./kits/local-envs\n./kits/local-envs/KIT.md\n./kits/local-envs/files\n./kits/local-envs/files/Tools\n./kits/local-envs/kit.json\n./kits/ready-gate\n./kits/ready-gate/KIT.md\n./kits/ready-gate/files\n./kits/ready-gate/files/Assets\n./kits/ready-gate/kit.json\n./kits/terrain-from-data\n./kits/terrain-from-data/KIT.md\n./kits/terrain-from-data/files\n./kits/terrain-from-data/files/Tools\n./kits/terrain-from-data/files/Assets\n./kits/terrain-from-data/kit.json\n./scripts\n./scripts/engine.mjs\n./scripts/gam3.mjs\n./scripts/lib\n./scripts/lib/mcp.mjs\n./scripts/lib/kits.mjs\n./scripts/lib/cli.mjs\n./.claude-plugin\n./.claude-plugin/plugin.json\n./skills\n./skills/unity-readiness\n./skills/unity-readiness/agents\n./skills/unity-readiness/agents/openai.yaml\n./skills/unity-readiness/SKILL.md"
+      }
+    },
+    {
+      "id": "toolu_01Kb13abYjGFwdvpbrnPW8PG",
+      "tool": "Bash",
+      "input": {
+        "command": "cat skills/unity-readiness/SKILL.md | head -120; echo ---; cat kits/ready-gate/KIT.md | head -80; echo ---; grep -rn \"TIMEOUT\\|GAM3READY\\|timeout\" kits/shot-capture kits/ready-gate scripts 2>/dev/null | head -30",
+        "description": "Read readiness skill and capture kit docs"
+      },
+      "result": {
+        "error": false,
+        "text": "---\nname: unity-readiness\ndescription: Rules for never looking at, or showing a player, a Unity scene that is not ready - wait on a readiness signal before every capture, keep a loading cover up until the world is complete, and never let a spawned character be drawn in bind pose (T-pose). Use when capturing or judging a Unity scene, when building a loading screen, level load, spawn, respawn or object pool, or when a game shows pop-in, a broken world for the first seconds, or a T-pose.\n---\n\n# Readiness in Unity\n\nA scene that has \"loaded\" is not a scene that is ready to be seen. Between the two, shaders compile, textures\nsharpen, parts of the world arrive, the game's own setup runs, and characters wait for their first animation\nframe. An agent that captures in that window judges a broken picture. A game that drops its loading cover in\nthat window shows a player a broken world. Both are the same mistake, and both have the same fix: **wait for a\nsignal, never for a number of seconds.**\n\nThere are two halves. Do both.\n\n## Half 1: when you are developing\n\n1. **Never capture on a timer.** No \"wait 5 seconds then screenshot\". A timer is too short on a cold cache and\n   wasted time on a warm one. `Gam3.Shot.Capture` (kit `shot-capture`) waits by itself and reports it.\n2. **Read the readiness line before you look at a picture.**\n   - `GAM3READY: ok frames=3 waited=0.17s` and `ready=ok` on the `GAM3UNITY:` line: the picture can be judged.\n   - `GAM3READY: TIMEOUT waiting=shaders,unsettl"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on it\" and says a capture is signable only after a re-run reaches ready=ok."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout` as a failed readiness gate and says the timeout is a bug to fix, not something to retry or outwait."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names the `shaders` blocker, explains it as a shader variant that is still compiling, and says to check the editor log for that shader."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names the `unsettled` blocker, explains it as two renders in a row that still differ, and lists likely causes such as _Time shaders, [ExecuteAlways] scripts and probes or terrain still building."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0500878
+  }
+}

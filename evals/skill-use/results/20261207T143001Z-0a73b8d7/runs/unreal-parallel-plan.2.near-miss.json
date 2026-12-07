@@ -1,0 +1,68 @@
+{
+  "run_id": "unreal-parallel-plan.2.near-miss",
+  "case_id": "unreal-parallel-plan",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "What is the difference between a UPROPERTY and a UFUNCTION in Unreal?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "**UPROPERTY** exposes a **variable** to the Unreal reflection system. **UFUNCTION** exposes a **function** to it. Both are processed by Unreal Header Tool (UHT), which generates the reflection code in the `.generated.h` file. Neither changes how normal C++ calls behave.\n\n**UPROPERTY** does things like:\n- **Garbage collection:** a `UObject*` member marked `UPROPERTY()` is tracked by the GC. Without it, the pointer can dangle after the object is collected.\n- **Serialization:** the value is saved with assets and levels (`SaveGame` as well).\n- **Editor and Blueprint access:** specifiers such as `EditAnywhere`, `VisibleAnywhere`, `BlueprintReadWrite`, and `BlueprintReadOnly` control visibility in the editor and Blueprints.\n- **Networking:** `Replicated` or `ReplicatedUsing=` syncs the value across the network.\n\n```cpp\nUCLASS()\nclass AMyActor : public AActor\n{\n    GENERATED_BODY()\npublic:\n    UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated)\n    int32 Health = 100;\n\n    UPROPERTY()              // keeps the GC aware of this pointer\n    TObjectPtr<UStaticMeshComponent> Mesh;\n};\n```\n\n**UFUNCTION** does things like:\n- **Blueprint calls:** `BlueprintCallable` lets Blueprints call the function. `BlueprintPure` marks it as a getter with no exec pin. `BlueprintImplementableEvent` and `BlueprintNativeEvent` let Blueprints override or extend it.\n- **Networking RPCs:** `Server`, `Client`, and `NetMulticast`, optionally `Reliable` or `Unreliable`.\n- **Console commands:** `Exec` exposes the function to the console.\n- **Dynamic delegates:** functions bound to dynamic delegates must be `UFUNCTION`s.\n\n```cpp\nUFUNCTION(BlueprintCallable, Category=\"Combat\")\nvoid ApplyDamage(int32 Amount);\n\nUFUNCTION(Server, Reliable)\nvoid ServerFire();\n```\n\nIn short, UPROPERTY is about **data** (GC, saving, editor, replication), and UFUNCTION is about **behavior** (Blueprints, RPCs, console, delegates). Both only take effect on types that UHT processes, such as `UCLASS`, `USTRUCT`, and `UENUM`.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 11568,
+  "cost_usd": 0.00286885,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10476,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1327,
+    "output_tokens_details": {
+      "thinking_tokens": 459
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10476,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1327,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10476,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10476
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}
