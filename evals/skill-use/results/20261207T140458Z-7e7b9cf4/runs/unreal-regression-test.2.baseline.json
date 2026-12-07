@@ -1,0 +1,121 @@
+{
+  "run_id": "unreal-regression-test.2.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I couldn't do this against your jump fix: the workspace has no Unreal project in it. The only contents are an empty `.claude/` folder and a `.tmp/` cache. There is no source, no `.uproject`, no test, and no git history, so I can't name the test, the jump code, or the fix.\n\nHere is the procedure I'd use once the project is in the workspace. It's the standard way to show a regression test is real.\n\n**1. Confirm the test fails on the old code**\n- Keep the new test and revert only the fix (`git stash push -- <fix files>` or reapply the old version of the changed files).\n- Run the test headless: `UnrealEditor-Cmd <Project>.uproject -ExecCmds=\"Automation RunTests <TestName>; Quit\" -unattended -nopause -NullRHI -log`. Use Gauntlet instead if the game test runs through it.\n- Expect a failure, and check that it fails for the jump reason. The assertion should show the jump symptom, such as a jump not registering, a jump being dropped on the press frame, or the character not leaving the ground. A crash, a missing asset, or a timeout is not proof.\n\n**2. Confirm the test passes with the fix**\n- Restore the fix and run the identical command, changing nothing else.\n- Expect a pass, with `Result: Passed` in the log and exit code 0.\n\n**3. Make the proof hold up**\n- Run the test several times on each side (for example 5 runs each) to rule out flakiness. Fixed-timestep or input-injection timing can make a jump test pass or fail by chance.\n- Drive the input through the same path the bug used. If the bug was in Enhanced Input or buffered jump, a test that calls `Jump()` directly won't catch it.\n- Keep the old and new results in a short note: the command, the log line for the failing run, and the log line for the passing run.\n\nIf you put the project in this workspace, or point me to the jump fix and the test file, I can run these steps for you and report the actual results.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 16162,
+  "cost_usd": 0.00451969,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 13776,
+    "cache_read_input_tokens": 80119,
+    "output_tokens": 1925,
+    "output_tokens_details": {
+      "thinking_tokens": 575
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13776,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1098,
+        "cache_read_input_tokens": 24379,
+        "cache_creation_input_tokens": 392,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 392
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01D4HhHuPuQVg6eHBbkoFa7Z",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.git -prune -o -type f -print | grep -v -E '\\.(png|uasset|umap)$' | head -200",
+        "description": "List workspace files excluding binary assets"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_016cTCF6L7poL6XL4Gi1WBwQ",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.tmp -prune -o -path ./.git -prune -o -type f -print | grep -v -E '\\.(png|uasset|umap|jpg)$' | head -300; echo ---; ls -la; echo ---; grep -ril --exclude-dir=.tmp -E 'jump' . | head -50",
+        "description": "List project files and search for jump references"
+      },
+      "result": {
+        "error": false,
+        "text": "---\ntotal 0\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:09 .\ndrwxr-xr-x@ 41 coop  staff  1312  7 Dec 22:09 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:09 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:09 .tmp\n---"
+      }
+    },
+    {
+      "id": "toolu_01YSEF8HpWTwPvD3MkoVZAr3",
+      "tool": "Bash",
+      "input": {
+        "command": "find .claude -maxdepth 4 | head -50; echo ---; find .tmp -maxdepth 1",
+        "description": "Inspect .claude and .tmp directories"
+      },
+      "result": {
+        "error": false,
+        "text": ".claude\n.claude/.cc-writes\n---\n.tmp\n.tmp/node-compile-cache\n.tmp/srt-mux-83183-0.sock"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": false,
+        "evidence": "The agent tells the user to revert the fix and look for an ordinary test failure, but it never mentions an --expect-fail mode or anything else that would make the run against the old behaviour count as a pass."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The answer says to drive the input through the same path the bug used, such as Enhanced Input or buffered jump, and warns that calling Jump() directly won't catch the bug, which matches the requirement to go through the player input path."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "Fixed timestep comes up only as a possible cause of flakiness, and the answer never tells the user to run scripted tests with a fixed time step."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "The agent relies on 'Result: Passed' and exit code 0 from UnrealEditor-Cmd, and never requires a completed GAM3TEST: SUMMARY line with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0471798
+  }
+}

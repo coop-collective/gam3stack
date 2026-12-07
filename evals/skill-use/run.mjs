@@ -127,6 +127,12 @@ function parse(out, skillName) {
   return { trace, result, loaded };
 }
 
+function changedFiles(record) {
+  const a = record.project_sha256 || {}, b = record.post_project_sha256 || {};
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((f) => a[f] !== b[f]).sort()
+    .map((f) => `${a[f] ? (b[f] ? 'modified' : 'deleted') : 'created'} ${f}`);
+}
+
 const JUDGE_SCHEMA = {
   type: 'object',
   properties: {
@@ -147,6 +153,9 @@ ${item.grader_notes}
 
 Expected signals. Mark each met only if the answer states or performs it in a way that would achieve the result. A keyword mention alone is not enough. Do not reward extra content.
 ${item.expected.map((s, i) => `${i + 1}. ${s}`).join('\n')}
+
+Files the session changed in the project (computed by the harness, not claimed by the agent):
+${changedFiles(record).join('\n') || '(none)'}
 
 Tool calls the agent made:
 ${trace || '(none)'}

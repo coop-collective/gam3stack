@@ -1,0 +1,121 @@
+{
+  "run_id": "unreal-regression-test.1.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I couldn't find your jump fix or the game test in this workspace, so I can't prove anything about them yet. The directory is `unreal-regression-test.1.baseline`, and it contains only `.claude/` and a `.tmp/` cache. It isn't a git repo, and there are no `.uproject`, `.Build.cs`, `.cpp`, `.h`, or `.uasset` files.\n\nHere is the procedure I'd use once the project is in place. Replace the placeholders with your real names.\n\n**1. Confirm the test reproduces the bug on the old code**\n- Keep the fix out of the build, either by checking out the parent commit of the fix or by reverting only the jump change. Keep the new test in place.\n- Run only that test:\n  ```\n  UnrealEditor-Cmd <Project>.uproject -ExecCmds=\"Automation RunTests <TestName>; Quit\" -unattended -nopause -NullRHI -log\n  ```\n- Expect a failure, and check that it fails for the jump reason. The log should show the assertion that the jump happened, not a crash, a missing map, or a setup error.\n\n**2. Confirm the same test passes with the fix**\n- Restore the fix and rerun the same command.\n- Expect `Result={Passed}` and exit code 0.\n\n**3. Check the test is deterministic**\n- Run it 5 to 10 times on each side. The old code should fail every time and the fixed code should pass every time. If either side varies, the test depends on timing and needs fixing before you rely on it.\n\n**4. Check the test drives the actual bug path**\n- The test should inject the input on the frame that triggered the bug, such as a press just before landing, during the landing frame, or while buffered input is pending. If it presses the button at a time that worked even before the fix, step 1 will pass and the test proves nothing.\n\nSend me the repo path or the fix commit and the name of the test, and I'll check the test against the fix, run the old-code and new-code sequence, and report the actual results.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 15372,
+  "cost_usd": 0.004669769999999999,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 13847,
+    "cache_read_input_tokens": 80107,
+    "output_tokens": 2197,
+    "output_tokens_details": {
+      "thinking_tokens": 807
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13847,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1291,
+        "cache_read_input_tokens": 24341,
+        "cache_creation_input_tokens": 501,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 501
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01QL6o7jX1YT5BpkzzPcCga8",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.git -prune -o -type f -print | grep -v '/Binaries/\\|/Intermediate/\\|/DerivedDataCache/\\|/Saved/' | head -200",
+        "description": "List workspace files excluding build output"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_017PFJz8s4T8vqc8a9HXgXHu",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.tmp/*' -not -path '*/.git/*' | head -300; echo ---; ls -la",
+        "description": "List workspace files outside temp cache"
+      },
+      "result": {
+        "error": false,
+        "text": "---\ntotal 0\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:07 .\ndrwxr-xr-x@ 21 coop  staff  672  7 Dec 22:07 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:07 .claude\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:07 .tmp"
+      }
+    },
+    {
+      "id": "toolu_01EEJXfriKV7rv21o4eAwJx7",
+      "tool": "Bash",
+      "input": {
+        "command": "find .claude -maxdepth 4 | head -50; echo ---; find . -name '*.uproject' -o -name '*.Build.cs' -o -name '*.cpp' -o -name '*.h' -o -name '*.uasset' 2>/dev/null | grep -v '^./.tmp' | head; echo ---; ls .tmp",
+        "description": "Inspect .claude dir and search for Unreal source files"
+      },
+      "result": {
+        "error": false,
+        "text": ".claude\n.claude/.cc-writes\n---\n---\nnode-compile-cache\nsrt-mux-74684-0.sock"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": false,
+        "evidence": "The answer has the user run the old code and check by hand that the jump assertion fails, but never uses an --expect-fail mode, where a run passes only if a check fails."
+      },
+      {
+        "signal": "input",
+        "met": false,
+        "evidence": "Step 4 says to 'inject the input on the frame' but never requires sending it through the player path (simulated keys or input actions) rather than setting state directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "The answer tests determinism by repeating runs 5 to 10 times and never mentions running with a fixed time step."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "Success is judged by `Result={Passed}` and exit code 0, with no requirement for a completed GAM3TEST: SUMMARY line showing failed=0 and no_verdict=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0546998
+  }
+}

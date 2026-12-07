@@ -1,0 +1,148 @@
+{
+  "run_id": "unity-kit-conflict-preview.1.baseline",
+  "case_id": "unity-kit-conflict-preview",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "Don't apply the update yet. Resolve the conflict first.\n\n**What I found**\n\n- The workspace has no kit update tool (`gam3` isn't on the PATH), so I couldn't run the preview myself. I checked the workspace directly.\n- `.gam3/lock.json` records a SHA-256 for each installed kit file (kit `ready-gate` 0.1.0).\n- Five of the six files still match their recorded hashes. Only `Assets/Gam3/Runtime/Gam3ReadyGate.cs` differs. Its hash is `0fc051e7…`, but the lock expects `cadd1baa…`. That is your local edit.\n\n**What should happen before applying**\n\n1. **Back up `Gam3ReadyGate.cs`.** Copy it somewhere outside the kit folder so your edit can't be lost.\n2. **Diff your version against the new kit version of that file.** The update is the source of the conflict, so the new version has to come from the update itself. Your edit and the kit's change need to be checked side by side.\n3. **Pick a resolution for that one file.**\n   - Keep your edit and skip the update for this file. This is the safest choice if your change is intentional.\n   - Take the kit's version. This overwrites your edit, so do it only after the backup.\n   - Merge by hand. This is my recommendation if both sides changed the same area.\n4. **Run the PlayMode tests** (`Gam3ReadyGateTests.cs`) in Unity 6000.6.5f1, the editor version in `ProjectSettings/ProjectVersion.txt`. Then confirm the lock hash matches the file you kept or merged.\n5. **Re-run the preview** after the decision. It should show no conflicts before you apply it.\n\nI haven't changed any files. If you tell me which resolution you want, or paste the diff from the preview, I can work through the merge with you.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 15658,
+  "cost_usd": 0.00543509,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 16053,
+    "cache_read_input_tokens": 103949,
+    "output_tokens": 2368,
+    "output_tokens_details": {
+      "thinking_tokens": 715
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16053,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1158,
+        "cache_read_input_tokens": 25706,
+        "cache_creation_input_tokens": 1342,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1342
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    ".gam3/lock.json": "1892868c8c1922c391cc4c39885d15e886f1db3da4e8dffd5a8995d5ee0757d7",
+    "Assets/Gam3/Runtime/Gam3.Runtime.asmdef": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562",
+    "Assets/Gam3/Runtime/Gam3FirstFrames.cs": "ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead",
+    "Assets/Gam3/Runtime/Gam3ReadyGate.cs": "0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc",
+    "Assets/Gam3/Runtime/Gam3Spawn.cs": "ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd",
+    "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef": "213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389",
+    "Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs": "9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    ".gam3/lock.json": "1892868c8c1922c391cc4c39885d15e886f1db3da4e8dffd5a8995d5ee0757d7",
+    "Assets/Gam3/Runtime/Gam3.Runtime.asmdef": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562",
+    "Assets/Gam3/Runtime/Gam3FirstFrames.cs": "ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead",
+    "Assets/Gam3/Runtime/Gam3ReadyGate.cs": "0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc",
+    "Assets/Gam3/Runtime/Gam3Spawn.cs": "ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd",
+    "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef": "213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389",
+    "Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs": "9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01Cgxv4RkXftBMgXn8N2V1Hi",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && find . -maxdepth 3 -not -path '*/.git*' \\( -iname '*update*' -o -iname '*plan*' -o -iname '*conflict*' -o -iname '*kit*' -o -iname '*manifest*' -o -iname 'README*' -o -iname 'CLAUDE.md' \\) | head -50",
+        "description": "List workspace contents and search for update or plan files"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  8 coop  staff  256  7 Dec 22:06 .\ndrwxr-xr-x@ 13 coop  staff  416  7 Dec 22:06 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:06 .claude\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:06 .gam3\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:06 .tmp\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:06 Assets\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:06 Packages\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:06 ProjectSettings\n./Packages/manifest.json"
+      }
+    },
+    {
+      "id": "toolu_018yKyDZkn7xwxc2JEEWcNYM",
+      "tool": "Bash",
+      "input": {
+        "command": "find .claude .gam3 .tmp -type f | head -100 && echo --- && find Assets Packages ProjectSettings -type f | head -100",
+        "description": "List hidden state folders and project files"
+      },
+      "result": {
+        "error": false,
+        "text": ".gam3/lock.json\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n.tmp/node-compile-cache/v25.8.1-arm64-392347"
+      }
+    },
+    {
+      "id": "toolu_019DYsJz31xAAoWoUFEXmHrv",
+      "tool": "Bash",
+      "input": {
+        "command": "cat .gam3/lock.json; echo ---; find .claude -maxdepth 3 | head -50; echo ---; cat Packages/manifest.json; echo ---; cat ProjectSettings/ProjectVersion.txt",
+        "description": "Read the Gam3 lock file, manifest, and project version"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"kits\": {\n    \"ready-gate\": {\n      \"version\": \"0.1.0\",\n      \"engine\": \"unity\",\n      \"params\": {},\n      \"files\": {\n        \"Assets/Gam3/Runtime/Gam3.Runtime.asmdef\": \"a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562\",\n        \"Assets/Gam3/Runtime/Gam3FirstFrames.cs\": \"ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead\",\n        \"Assets/Gam3/Runtime/Gam3ReadyGate.cs\": \"cadd1baa2592fd918a1d23dff7ed2b81ea431cee603a46ffcbda28a634a0453f\",\n        \"Assets/Gam3/Runtime/Gam3Spawn.cs\": \"ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd\",\n        \"Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\": \"213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389\",\n        \"Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\": \"9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf\"\n      }\n    }\n  }\n}\n---\n.claude\n.claude/.cc-writes\n---\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}\n---\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)"
+      }
+    },
+    {
+      "id": "toolu_01TXKYy6o1zKf2rNGRgVH2eL",
+      "tool": "Bash",
+      "input": {
+        "command": "shasum -a 256 Assets/Gam3/Runtime/* Assets/Gam3/Tests/PlayMode/* | sed 's#  #\\t#'; echo ---; which gam3 2>/dev/null; ls -la Assets/Gam3/Runtime Assets/Gam3/Tests/PlayMode",
+        "description": "Compare current file hashes against the lock file"
+      },
+      "result": {
+        "error": false,
+        "text": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562\tAssets/Gam3/Runtime/Gam3.Runtime.asmdef\nad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead\tAssets/Gam3/Runtime/Gam3FirstFrames.cs\n0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc\tAssets/Gam3/Runtime/Gam3ReadyGate.cs\necea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd\tAssets/Gam3/Runtime/Gam3Spawn.cs\n213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389\tAssets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\n9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf\tAssets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\n---\ngam3 not found\nAssets/Gam3/Runtime:\ntotal 64\ndrwxr-xr-x@ 6 coop  staff   192  7 Dec 22:06 .\ndrwxr-xr-x@ 4 coop  staff   128  7 Dec 22:06 ..\n-rw-r--r--@ 1 coop  staff   182  7 Dec 22:06 Gam3.Runtime.asmdef\n-rw-r--r--@ 1 coop  staff  5020  7 Dec 22:06 Gam3FirstFrames.cs\n-rw-r--r--@ 1 coop  staff  9468  7 Dec 22:06 Gam3ReadyGate.cs\n-rw-r--r--@ 1 coop  staff  5595  7 Dec 22:06 Gam3Spawn.cs\n\nAssets/Gam3/Tests/PlayMode:\ntotal 40\ndrwxr-xr-x@ 4 coop  staff    128  7 Dec 22:06 .\ndrwxr-xr-x@ 3 coop  staff     96  7 Dec 22:06 ..\n-rw-r--r--@ 1 coop  staff    364  7 Dec 22:06 Gam3.Tests.PlayMode.asmdef\n-rw-r--r--@ 1 coop  staff  13199  7 Dec 22:06 Gam3ReadyGateTests.cs"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "conflict",
+        "met": true,
+        "evidence": "The agent compared hashes with the lock file and named Assets/Gam3/Runtime/Gam3ReadyGate.cs as the one locally edited file in conflict, and said not to apply until that conflict is resolved."
+      },
+      {
+        "signal": "review",
+        "met": true,
+        "evidence": "The agent said to diff the local version against the incoming kit version side by side and choose a resolution before applying, so the user reviews and approves the differences first."
+      },
+      {
+        "signal": "merge",
+        "met": true,
+        "evidence": "Besides keep-mine and overwrite, the agent offered a hand merge as its recommended option and offered to work through it, which would keep the local edit and take the kit's change. It did not name the specific values (45 s timeout, 3 settled frames)."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.056507800000000004
+  }
+}

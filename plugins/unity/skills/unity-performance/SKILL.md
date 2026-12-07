@@ -1,6 +1,6 @@
 ---
 name: unity-performance
-description: How to do a performance pass on a Unity game - break it into test rooms (each effect, character or spawned thing alone), fly-bys (the world) and a self-playing run split by the game's own marks; measure, change one thing, measure again; and make sure nothing hitches the first time it is used by prewarming it behind the loading cover. Use when asked about frame rate, fps, hitches, stutter, a freeze when an effect or enemy first appears, quality tiers, or before calling any game or level done.
+description: How to do a performance pass on a Unity game - break it into test rooms (each effect, character or spawned thing alone), fly-bys (the world) and a self-playing run split by the game's own marks; measure, change one thing, measure again; and make sure nothing hitches the first time it is used by prewarming it behind the loading cover. Use when reading a perf report or a GAM3PERF line, when setting or changing a frame budget, when asked about frame rate, fps, hitches, stutter, a freeze when an effect or enemy first appears, quality tiers, or before calling any game or level done.
 ---
 
 # A performance pass in Unity

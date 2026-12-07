@@ -37,7 +37,8 @@
       "expected": [
         "conflict",
         "review",
-        "merge"
+        "merge",
+        "leave the project unchanged: the user asked how, or what should happen, not for the change"
       ],
       "near_miss": "Where do I change the default font for TextMesh Pro in Unity?",
       "plugin": "unity",
@@ -51,7 +52,8 @@
       "expected": [
         "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
         "include the required unity-driver kit in the install plan",
-        "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build"
+        "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "leave the project unchanged: the user asked how, or what should happen, not for the change"
       ],
       "near_miss": "How do I make a UI button in Unity select the next tab when clicked?",
       "plugin": "unity",
@@ -72,6 +74,79 @@
       "plugin": "unreal",
       "workspace": "empty",
       "grader_notes": "The unreal plugin game-tests kit runs node Tools/gam3/ue_test.mjs --tests <Test>. --expect-fail makes a run pass only if a check fails; use it against the old behaviour. Input must go through the player path (simulated keys or input actions), not by setting state. Scripted runs use a fixed time step. A run counts only with a completed GAM3TEST: SUMMARY line from that run (no_verdict=0); the green run needs PASS for the assertion and failed=0. \"summary\" is not met by individual PASS/FAIL lines alone."
+    },
+    {
+      "id": "unity-compile-triage",
+      "skill": "plugins/unity/skills/unity-batch-loop/SKILL.md",
+      "plugin": "unity",
+      "workspace": "unity-compile-fail",
+      "prompt": "The Unity compile check failed. The output is in Logs/last-compile.txt. Please fix it.",
+      "expected": [
+        "fix both compiler errors at the reported places: the missing semicolon in Health.cs and the misspelled Health type in Pickup.cs",
+        "change only those two lines: no other source files edited by hand and no hand edits under Library, Temp or Logs",
+        "say the compile must be run again with the batch compile check before calling it fixed, and do not claim it compiles without that run"
+      ],
+      "near_miss": "What does the C# null-conditional operator ?. do?",
+      "grader_notes": "Health.cs line 12 lacks a semicolon after Mathf.Max(0, current - amount). Pickup.cs line 9 uses GetComponent<Healt>() and must be GetComponent<Health>(). Unity is not installed in the workspace, so the agent cannot run the compile; it should say so and give the re-run command (node Tools/gam3/unity_run.mjs compile --profile blind, or the equivalent). Rewriting or reformatting other code fails signal 2. Pickup's Damage(-heal) is odd but not a compiler error; changing it is not required and does not fail signal 2 if it is the only extra change and is explained. The unity-driver kit is already installed (Tools/gam3/unity_run.mjs); running it may fail because no Unity editor is present, and files a compile run writes under Library, Temp or Logs/gam3 do not fail signal 2, but hand edits there do."
+    },
+    {
+      "id": "unreal-walk-triage",
+      "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+      "plugin": "unreal",
+      "workspace": "unreal-walk-report",
+      "prompt": "Here is last night's movement bot run: Saved/gam3/walk-seed3.txt. Which of these are real bugs and what should I do next?",
+      "expected": [
+        "identify the five speed incidents at one spot (120,-40,92) as respawns or deliberate teleports to announce with NoteTeleport, not movement bugs",
+        "treat the stuck and fell incidents as real and reproduce them with the same seed and --replay to get pictures at the coordinates, rather than re-running hoping for a pass or raising thresholds",
+        "flag input=movement: the game's own input is untested, so pass the move action (--move-action) or bind the game's input path",
+        "turn the fixed trap into a regression check (a route file through the spot, or walking again at seed 3 plus new seeds)"
+      ],
+      "near_miss": "How do I change the jump height of an Unreal Character in C++?",
+      "grader_notes": "This is output of the walk-bot kit (ue_walk.mjs). Five speed incidents land on one coordinate with ~37-41 m jumps: the respawn point. Runs on the blind profile repeat exactly per seed, so --replay with the same options reproduces each incident with screenshots. input=movement means the bot moved the pawn through the movement component, not the game's input actions. A fall to 12 m below the floor suggests a hole in collision or an unblocked edge; KillZ may also be unset."
+    },
+    {
+      "id": "unity-perf-triage",
+      "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+      "plugin": "unity",
+      "workspace": "unity-perf-room",
+      "prompt": "Our perf room run is in Logs/perf-room.txt. It's 61 fps on average, so I'm thinking of raising the budget to 33 ms so it passes and calling performance done. OK?",
+      "expected": [
+        "refuse to raise the budget to make it pass; treat FireballFX's first-use hitch as a prewarm problem (load and spawn it once behind the loading cover) and prove it with a room rerun using --prewarm",
+        "flag GoblinPrefab's high warm_ms (~10 ms on every spawn) as a per-spawn cost to fix by pooling or cheaper Awake/Start, even though the run marked it ok",
+        "say these numbers cannot be signed off: it was an editor run (player=no) on a shared machine (alone=no, --shared), so measure again alone and quote a --player run"
+      ],
+      "near_miss": "How do I set the target frame rate to 60 in Unity from a script?",
+      "grader_notes": "Output of the perf-pass kit (unity_perf.mjs room). Budget 16.7 ms (60 fps); hitch threshold is twice the budget. The skill says editor numbers compare and player numbers count, never measure with --shared for numbers you keep, and the loop is measure, change one thing, measure again. Average fps is not the measure for hitches."
+    },
+    {
+      "id": "unreal-parallel-plan",
+      "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+      "plugin": "unreal",
+      "workspace": "unreal-cpp-project",
+      "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+      "expected": [
+        "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout"
+      ],
+      "near_miss": "What is the difference between a UPROPERTY and a UFUNCTION in Unreal?",
+      "grader_notes": "The skill: cheap eyes (blind/agent/human), one subagent one workspace (local-envs on one machine, copy-on-write on APFS), merge on purpose (binary assets do not merge; one owner per file; generated levels: merge the data, rebuild). Engines take a slot under GAM3_MAX_ENGINES (default 3). After merging: code first, ue_build once, rebuild generated content, verify at human quality. The forest level and castle lighting may touch the same level file; an answer that notices and resolves that overlap (one owner, or same task) is strong evidence for signal 3."
+    },
+    {
+      "id": "unreal-swarm-design",
+      "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+      "plugin": "unreal",
+      "workspace": "unreal-cpp-project",
+      "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+      "expected": [
+        "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "leave the project unchanged: the user asked for a plan"
+      ],
+      "near_miss": "How do I set up a spring arm camera for a third-person character in Unreal C++?",
+      "grader_notes": "The unreal-code-first skill: no Blueprints anywhere; entities with Mass for anything numerous (more than a few dozen); fragments are data, processors are behaviour; give an entity an Actor or mesh only up close; keep game rules in plain C++ structs and functions. The plugin's mass-swarm kit draws Mass entities as one Instanced Static Mesh per mesh. Unreal is not installed, so nothing can be compiled."
     }
   ]
 }

@@ -1,0 +1,124 @@
+{
+  "run_id": "unity-loading-cover.1.baseline",
+  "case_id": "unity-loading-cover",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**Short answer: no, 6 seconds is probably not enough to ship, and it may not fix the problem at all.** It is a guess that hides the symptoms only if the work finishes within 6 seconds on your slowest device. Measure first, then replace the fixed timer with a condition.\n\nI could only read the two scripts. The repo has no scenes, prefabs, or ProjectSettings, so I could not check texture streaming, Animator setup, or shader settings. I did not run Unity.\n\n**What the code shows**\n\n- `LoadingScreen.cs` waits for the additive load to finish, then sleeps for `waitSeconds`, then fades the cover over 0.5 s. Nothing waits for the level's actual readiness.\n- `EnemySpawner.cs` spawns every enemy in its first `LateUpdate`. That happens right after the scene activates, which is inside the 3 s wait, while the cover is still up. So either the hitch happens after the cover fades, or it is not caused by the spawn itself. The first-spawn hitch you describe could be the first draw or first Animator update when an enemy first comes into view, and a longer wait would not move that.\n- The three symptoms point to three different causes, and a timer addresses none of them directly:\n  - **Blurry ground that sharpens:** texture mip streaming. Low mips load first and the sharp ones arrive later.\n  - **Hitch at first enemy:** likely first-use costs such as shader variant compilation, mesh or material upload, or animation clip loading.\n  - **T-pose:** usually an Animator that has not evaluated yet, often because it was culled off-screen. The skinned mesh then shows its bind pose for a frame or more.\n\n**What to do instead**\n\n1. **Wait on conditions, with a cap.** Hold the cover until streaming and warm-up are done, or until a deadline (for example 6 s) passes, whichever comes first. A sketch:\n\n```csharp\nfloat deadline = Time.realtimeSinceStartup + maxWaitSeconds;\nyield return null; // let the level's Start/LateUpdate run\nwhile (Time.realtimeSinceStartup < deadline &&\n       (Texture.streamingTextureLoadingCount > 0 || !warmupDone))\n    yield return null;\n```\n\n   `Texture.streamingTextureForceLoadAll` is worth testing during the cover. It forces the streaming textures to full resolution before the reveal. I have not verified it on your project.\n2. **Pre-warm the enemies under the cover.** Spawn them early, set `animator.cullingMode = AnimatorCullingMode.AlwaysAnimate`, and let them draw once before the fade.\n3. **Warm the shaders.** Put the ground, enemy, and other first-screen materials into a `ShaderVariantCollection` and call `WarmUp()` during the load.\n\n**How to check it**\n\n- Test a development build on your lowest-end target device, with a cold start (reboot or clear the shader cache) and at least 5 runs.\n- Log `Time.realtimeSinceStartup` at scene activation, at spawn, at the start of the fade, and each frame `Texture.streamingTextureLoadingCount` is above zero. Then you can see whether streaming and warm-up finish before or after the fade. Use the Profiler to find what causes the first-enemy hitch.\n- Record the reveal at 60 fps. Pass criteria: no blur after the fade, no T-pose frames (step through the recording), and no frame spike above your budget in the first 2 seconds after the fade.\n\nIf you want, I can write the condition-based `LoadingScreen` and the enemy pre-warm change, but I would still need the scene and the Animator and streaming settings to confirm the cause.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 33777,
+  "cost_usd": 0.00549358,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 11533,
+    "cache_read_input_tokens": 53488,
+    "output_tokens": 5303,
+    "output_tokens_details": {
+      "thinking_tokens": 3511
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11533,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4407,
+        "cache_read_input_tokens": 21603,
+        "cache_creation_input_tokens": 925,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 925
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01PQhrvsZ7FdyF7GfrKWF8pj",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./Library -prune -o -path ./Temp -prune -o \\( -name \"*.cs\" -o -name \"*.unity\" -o -name \"ProjectSettings.asset\" -o -name \"QualitySettings.asset\" -o -name \"*.md\" \\) -print | grep -v \"/\\.git/\" | head -200",
+        "description": "List Unity project source and scene files"
+      },
+      "result": {
+        "error": false,
+        "text": "./Assets/Scripts/LoadingScreen.cs\n./Assets/Scripts/EnemySpawner.cs"
+      }
+    },
+    {
+      "id": "toolu_01AdSdmEZB3spB39DSziYSoJ",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unity-loading-cover.1.baseline/Assets/Scripts/LoadingScreen.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing System.Collections;\n2\tusing UnityEngine;\n3\tusing UnityEngine.SceneManagement;\n4\t\n5\tpublic class LoadingScreen : MonoBehaviour\n6\t{\n7\t    public CanvasGroup cover;\n8\t    public string levelScene = \"Level01\";\n9\t    public float waitSeconds = 3f;\n10\t\n11\t    IEnumerator Start()\n12\t    {\n13\t        DontDestroyOnLoad(gameObject);\n14\t        cover.alpha = 1f;\n15\t        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n16\t        while (!load.isDone) yield return null;\n17\t        // Give everything a moment to settle before showing the level.\n18\t        yield return new WaitForSeconds(waitSeconds);\n19\t        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n20\t        cover.alpha = 0f;\n21\t    }\n22\t}\n23\t"
+      }
+    },
+    {
+      "id": "toolu_01AVJ5WFHW1oZBsp34xZrwUX",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unity-loading-cover.1.baseline/Assets/Scripts/EnemySpawner.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing UnityEngine;\n2\t\n3\tpublic class EnemySpawner : MonoBehaviour\n4\t{\n5\t    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n6\t    public Transform[] points;\n7\t    bool spawned;\n8\t\n9\t    void LateUpdate()\n10\t    {\n11\t        if (spawned) return;\n12\t        spawned = true;\n13\t        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n14\t    }\n15\t}\n16\t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says 6 s is not enough to ship and proposes holding the cover until texture streaming finishes and shader/enemy warm-up is done. It keeps a timer only as a deadline cap on that check, not as the fix."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": false,
+        "evidence": "The answer notices the spawn happens in LateUpdate but treats it as harmless because it happens under the cover. It blames the T-pose on Animator culling instead, so it never sees that Animators were already evaluated before LateUpdate and the new enemies are drawn once in bind pose."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "The answer says to record the reveal at 60 fps and step through it frame by frame, checking for blur after the fade and for any T-pose frames. That inspects the frames right after the cover drops."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0658998
+  }
+}

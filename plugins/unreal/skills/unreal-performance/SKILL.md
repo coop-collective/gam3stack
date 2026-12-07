@@ -1,6 +1,6 @@
 ---
 name: unreal-performance
-description: How to do a performance and quality pass on an Unreal Engine game as measured parts - test rooms that catch first-use hitches per effect or actor, fly-bys for what each level costs, labelled runs of the game playing itself, prewarming so nothing hitches the first time it appears, budgets and baselines. Use when asked about frame rate, fps, hitches, stutter, an effect or enemy that freezes the game the first time it appears, quality settings or tiers, optimisation, or before calling a level or feature finished.
+description: How to do a performance and quality pass on an Unreal Engine game as measured parts - test rooms that catch first-use hitches per effect or actor, fly-bys for what each level costs, labelled runs of the game playing itself, prewarming so nothing hitches the first time it appears, budgets and baselines. Use when reading a perf report or a GAM3PERF line, when setting or changing a frame budget, when asked about frame rate, fps, hitches, stutter, an effect or enemy that freezes the game the first time it appears, quality settings or tiers, optimisation, or before calling a level or feature finished.
 ---
 
 # Performance is measured in parts

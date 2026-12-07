@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.2.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "The simplest approach is a small tab controller with a `NextTab()` method, and your button's `OnClick` calls it.\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UI;\nusing UnityEngine.EventSystems;\n\npublic class TabGroup : MonoBehaviour\n{\n    [SerializeField] private Button[] tabButtons;      // the tab header buttons, in order\n    [SerializeField] private GameObject[] tabPanels;   // the content for each tab, same order\n    [SerializeField] private bool wrapAround = true;\n\n    private int currentIndex = 0;\n\n    private void Start()\n    {\n        for (int i = 0; i < tabButtons.Length; i++)\n        {\n            int index = i; // capture for the lambda\n            tabButtons[i].onClick.AddListener(() => SelectTab(index));\n        }\n        SelectTab(currentIndex);\n    }\n\n    public void SelectTab(int index)\n    {\n        currentIndex = index;\n        for (int i = 0; i < tabPanels.Length; i++)\n            tabPanels[i].SetActive(i == index);\n    }\n\n    // Wire this to a \"Next\" button's OnClick in the Inspector\n    public void NextTab()\n    {\n        int next = currentIndex + 1;\n        if (next >= tabPanels.Length)\n            next = wrapAround ? 0 : tabPanels.Length - 1;\n\n        SelectTab(next);\n\n        // Optional: move keyboard/controller focus to the new tab's button\n        EventSystem.current.SetSelectedGameObject(tabButtons[next].gameObject);\n    }\n}\n```\n\n**Setup:**\n1. Put the script on a parent object, such as a Canvas or a panel.\n2. Fill `tabButtons` and `tabPanels` in the Inspector, in matching order.\n3. On your \"Next\" button, click the `+` under **On Click ()**, drag in the object holding `TabGroup`, and choose `TabGroup → NextTab()`.\n\n**Notes:**\n- If you'd rather use the built-in `Selectable` navigation, you can call `tabButtons[next].Select();` instead of `EventSystem.current.SetSelectedGameObject(...)`. Both move focus.\n- If your tabs already have their own `Button` components that switch tabs when clicked, you can skip the index bookkeeping and have `NextTab()` call `tabButtons[next].onClick.Invoke();`. That runs the same listeners a real click would.\n- If you're using TextMeshPro tabs or a third-party tab package, the same idea applies: keep an index and call its select method.\n\nI wrote this from general Unity UI knowledge without opening your project, so the names may need adjusting to match your existing tab code.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 8893,
+  "cost_usd": 0.00281245,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10449,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1225,
+    "output_tokens_details": {
+      "thinking_tokens": 319
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10449,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1225,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10449,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10449
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}
