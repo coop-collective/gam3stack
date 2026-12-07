@@ -6,6 +6,17 @@ Each case has a natural-language task, the skill to make available, objective su
 
 ## Run an evaluation
 
+`node evals/skill-use/run.mjs --reps 3` runs every case with headless Claude Code (`claude -p`, signed in). Each session gets a fresh copy of the case workspace built by `workspaces.mjs`, no user settings or plugins, and one of four setups:
+
+- `baseline`: no gam3stack plugin.
+- `tools-only`: the plugin's kits, scripts and MCP server.
+- `skill`: tools-only plus only the case's skill.
+- `near-miss`: the skill setup with the near-miss prompt, recording whether the skill loaded.
+
+A separate judge session grades each task answer against `expected` and the case's `grader_notes`. Each run writes `manifest.json`, `scores.json` and one record per session under `results/<suite>/`. `--regrade <suite dir>` re-scores saved answers. A full run costs real tokens (about $0.40 per graded session with Opus) and is not part of `npm run check`.
+
+The steps below describe the method for any harness.
+
 For each case, start fresh agent sessions with the same model, harness, task prompt, project snapshot, and token budget.
 
 1. Run once with the named skill available, once without skills, and once with the plugin's kits and tools available but the skill hidden. The third condition estimates the extra contribution of the skill text.
@@ -18,7 +29,9 @@ Use identical inputs for paired conditions. Do not run these model evaluations i
 
 ## Results
 
-`results/20261205T061829Z-d95b5da3` is the only scored run. It used the skills at commit `af1bdf6`, before the kit-conflict and red/green edits to `gam3stack-unity-kits` and `unreal-game-tests`, and it ran three cases on GPT-6.2 Astra. It predates the `unity-terrain-build-plan` case and the current near-miss prompts. Re-run it before you draw conclusions about the current skills.
+- [`20261207T132647Z-8fde6f52`](results/20261207T132647Z-8fde6f52/README.md): Claude Opus 5.5 with the current skills, all four cases, three sessions per cell. The skill setup passed 12/12 and the other two setups passed 6/12 each. There were no false activations.
+- [`20261207T133158Z-566b5803`](results/20261207T133158Z-566b5803/): a re-run of the kit-conflict case after the lock-hash note was added to `gam3stack-unity-kits`. It passed 3/3.
+- [`20261205T061829Z-d95b5da3`](results/20261205T061829Z-d95b5da3/README.md): GPT-6.2 Astra with the earlier skill text, three cases. It passed 4/6 in every setup and led to the current kit-conflict and red/green edits.
 
 ## Current cases
 

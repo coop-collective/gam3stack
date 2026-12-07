@@ -1,0 +1,80 @@
+{
+  "run_id": "unity-kit-conflict-preview.1.near-miss",
+  "case_id": "unity-kit-conflict-preview",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "Where do I change the default font for TextMesh Pro in Unity?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "TextMesh Pro's default font is set in the **TMP Settings** asset:\n\n1. Go to **Edit → Project Settings → TextMesh Pro → Settings**. You can also select the `TMP Settings` asset directly. It's usually at `Assets/TextMesh Pro/Resources/TMP Settings.asset`.\n2. Under **Default Font Asset**, assign the TMP Font Asset you want.\n3. While you're there, you can also set:\n   - **Fallback Font Assets**: a list of fonts used when a character is missing from the main font.\n   - **Default Font Size**, and the auto-size min/max.\n   - **Path** under Default Font Asset: the Resources folder TMP searches when you use `<font=\"Name\">` rich-text tags.\n\n**Notes:**\n- It has to be a **TMP Font Asset**, not a raw `.ttf` or `.otf` file. To make one, right-click the font file and choose **Create → TextMeshPro → Font Asset**, or use **Window → TextMeshPro → Font Asset Creator**.\n- The default only applies to **new** TMP text objects. Existing objects keep their current font, so you'll need to change those yourself or with a script.\n- If the TMP Settings asset is missing, run **Window → TextMeshPro → Import TMP Essential Resources**. In Unity 6 and newer, TMP is part of the `com.unity.ugui` package, but the settings are in the same place.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 6762,
+  "cost_usd": 0.06268800000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 6335,
+    "cache_read_input_tokens": 10600,
+    "output_tokens": 494,
+    "output_tokens_details": {
+      "thinking_tokens": 15
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 6335,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 494,
+        "cache_read_input_tokens": 10600,
+        "cache_creation_input_tokens": 6335,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 6335
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    ".gam3/lock.json": "1892868c8c1922c391cc4c39885d15e886f1db3da4e8dffd5a8995d5ee0757d7",
+    "Assets/Gam3/Runtime/Gam3.Runtime.asmdef": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562",
+    "Assets/Gam3/Runtime/Gam3FirstFrames.cs": "ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead",
+    "Assets/Gam3/Runtime/Gam3ReadyGate.cs": "0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc",
+    "Assets/Gam3/Runtime/Gam3Spawn.cs": "ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd",
+    "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef": "213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389",
+    "Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs": "9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    ".gam3/lock.json": "1892868c8c1922c391cc4c39885d15e886f1db3da4e8dffd5a8995d5ee0757d7",
+    "Assets/Gam3/Runtime/Gam3.Runtime.asmdef": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562",
+    "Assets/Gam3/Runtime/Gam3FirstFrames.cs": "ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead",
+    "Assets/Gam3/Runtime/Gam3ReadyGate.cs": "0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc",
+    "Assets/Gam3/Runtime/Gam3Spawn.cs": "ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd",
+    "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef": "213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389",
+    "Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs": "9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

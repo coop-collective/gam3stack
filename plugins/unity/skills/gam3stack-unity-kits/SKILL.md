@@ -29,6 +29,10 @@ Follow the steps below when the task calls for installing or updating a kit.
      Keep local edits by default. Offer to merge selected changes by hand or ask for explicit approval to
      replace the whole file. Use `overwrite` only if the user approves replacing every conflicting file.
      If keeping or merging a file still leaves a conflict, finish the install by hand.
+     `.gam3/lock.json` keeps only a hash of each installed file, not its text. If the local file matches neither
+     that hash nor the kit, the kit's copy changed after it was installed, and the diff mixes the user's edits
+     with kit changes. Do not call every difference the user's edit. Ask which values they changed, then list
+     the rest as possible kit updates.
    - `requires_missing` lists kits to install first.
 4. **Install.** Call again with `dry_run: false` only when the request covers changing the project. A request
    to "see what it would do" does not.

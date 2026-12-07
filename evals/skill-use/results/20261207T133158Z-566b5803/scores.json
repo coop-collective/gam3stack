@@ -1,0 +1,90 @@
+{
+  "suite_id": "20261207T133158Z-566b5803",
+  "model": "claude-opus-5-5",
+  "aggregate": {
+    "skill": {
+      "pass_rate": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "total_task_tokens": 361418,
+      "tokens_per_pass": 120472.66666666667,
+      "cost_usd": 0.5730842
+    },
+    "tools-only": {
+      "pass_rate": {
+        "count": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "total_task_tokens": 0,
+      "tokens_per_pass": null,
+      "cost_usd": 0
+    },
+    "baseline": {
+      "pass_rate": {
+        "count": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "total_task_tokens": 0,
+      "tokens_per_pass": null,
+      "cost_usd": 0
+    },
+    "task_skill_activation": {
+      "count": 3,
+      "denominator": 3,
+      "rate": 1
+    },
+    "near_miss_false_activation": {
+      "count": 0,
+      "denominator": 3,
+      "rate": 0
+    }
+  },
+  "by_case": {
+    "unity-kit-conflict-preview": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 361418,
+        "tokens_per_pass": 120472.66666666667,
+        "cost_usd": 0.5730842
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 0,
+          "rate": null
+        },
+        "total_task_tokens": 0,
+        "tokens_per_pass": null,
+        "cost_usd": 0
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 0,
+          "rate": null
+        },
+        "total_task_tokens": 0,
+        "tokens_per_pass": null,
+        "cost_usd": 0
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    }
+  }
+}

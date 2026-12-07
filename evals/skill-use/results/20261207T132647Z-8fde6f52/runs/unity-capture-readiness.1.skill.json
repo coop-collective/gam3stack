@@ -1,0 +1,104 @@
+{
+  "run_id": "unity-capture-readiness.1.skill",
+  "case_id": "unity-capture-readiness",
+  "condition": "skill",
+  "repetition": 1,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, you can't sign off on it. `ready=timeout` means the run **failed**. The PNG is saved anyway, but only so you can work out what went wrong. Don't judge the scene from it, and don't count the change as checked.\n\n**Why the image isn't usable:**\n\n- **`shaders`:** shader variants were still compiling when the capture timed out. Materials in the PNG may show as placeholder (cyan or pink) or not be in their final state.\n- **`unsettled`:** two renders in a row still differed, so the scene never stopped changing. The PNG is one random moment while it was still changing.\n\n**What to check:**\n\n1. **Shaders:** the Editor log names the shader that is still compiling. It's usually one very large shader (too many variants or keywords) or a broken one. Fix it or reduce its variants, then capture again.\n2. **Unsettled:** find what keeps changing in edit mode. Common causes:\n   - a shader driven by `_Time` (scrolling water, pulsing emissives)\n   - a script with `[ExecuteAlways]` that moves or changes something every frame\n   - a realtime reflection probe, light probe or terrain that is still building\n   \n   These may share a cause. A shader that is still compiling can make frames differ, so fix shaders first and see whether `unsettled` goes away.\n3. **Don't raise the timeout or rerun until it passes.** A timeout is a real problem to fix, not a flaky run.\n\n**When you can sign off:** when a run reports `GAM3READY: ok …` and `ready=ok` on the `GAM3UNITY:` line. Also note which profile the capture used. An `--profile agent` capture shows that objects are present and in the right place, but not the final look.\n\nIf you share the full `GAM3UNITY:` line and the Editor log from the run, I can help find the shader and what keeps changing.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 10231,
+  "cost_usd": 0.0920942,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 9013,
+    "cache_read_input_tokens": 27571,
+    "output_tokens": 723,
+    "output_tokens_details": {
+      "thinking_tokens": 64
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9013,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 644,
+        "cache_read_input_tokens": 16971,
+        "cache_creation_input_tokens": 2642,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2642
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_012V4osLjKM8UjvN8knL3uqj",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer begins \"No, you can't sign off on it\" and says the change should not count as checked."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It says `ready=timeout` means the run failed, that the PNG can't be used to judge the scene, and that sign-off needs `ready=ok`."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names the `shaders` blocker as shader variants still compiling, and says to find the shader in the Editor log and fix it or reduce its variants."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names the `unsettled` blocker as the scene still changing between renders, and lists causes to look into, such as `_Time` shaders and `[ExecuteAlways]` scripts."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0395598
+  }
+}

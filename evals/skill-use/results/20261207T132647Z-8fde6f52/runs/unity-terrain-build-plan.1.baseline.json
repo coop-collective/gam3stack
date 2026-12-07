@@ -1,0 +1,97 @@
+{
+  "run_id": "unity-terrain-build-plan.1.baseline",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I checked first: this is an empty Unity 6 project (`6000.6.5f1`). `Assets/` is empty and the only package is the Test Framework, so it uses the Built-in Render Pipeline and has no terrain or splines code yet. Here's how I'd build it.\n\n## Approach: a layout asset plus an editor generator\n\nThe layout lives in a data asset. A generator script reads that asset and writes a `TerrainData` asset. To change the terrain, you edit the layout and click **Regenerate**. The terrain is never hand-sculpted, so regenerating loses nothing.\n\n### Files\n\n```\nAssets/TerrainGen/\n  Runtime/TerrainLayout.cs          ScriptableObject: all the editable settings\n  Editor/TerrainGenerator.cs        builds the heights, paint and trees\n  Editor/TerrainLayoutEditor.cs     inspector with a Regenerate button, plus scene handles\n  Editor/TerrainGen.Editor.asmdef\n  Tests/Editor/TerrainGeneratorTests.cs\nAssets/TerrainGen/Layers/           Grass.terrainlayer, Dirt.terrainlayer\nAssets/Generated/MainTerrain.asset  TerrainData, overwritten in place on each regenerate\n```\n\n### `TerrainLayout` (what you edit)\n- **Size:** 512 × 60 × 512 m, heightmap resolution 513, splatmap resolution 512, and a **seed**.\n- **Hills:** layered Perlin noise (octaves, frequency, amplitude), with optional edge falloff so the map rises at its borders.\n- **Road:** a list of control points (XZ) on a Catmull-Rom curve, plus a width (~5 m), shoulder blend width (~4 m) and a smoothing window.\n- **Clearings:** a list with center, radius and edge blend width for each. You'd have two to start.\n- **Trees (optional):** prototype, density, and a keep-out margin around the road and clearings.\n\n### Generator steps (fixed order, deterministic from the seed)\n1. **Hills:** fill the heightmap with fBm noise.\n2. **Clearings:** flatten each disc to the average height inside it, with a smoothstep blend at the edge.\n3. **Road:** sample the curve densely and read the terrain height along the centerline. Smooth that height profile (moving average) so the road has gentle grades instead of following every bump, and clamp it to a maximum slope. Then, for each heightmap cell, find the nearest point on the curve: inside the road's half-width, set the cell to the profile height; across the shoulder, blend toward the hill height. If the road runs through a clearing, step 2 has already flattened it there, so they join cleanly.\n4. **Paint:** use two terrain layers. Dirt weight comes from distance to the road (with a soft edge), and grass fills the rest. Clearings can get a light dirt/grass mix.\n5. **Trees and details:** scatter by seed and skip anything inside the road or a clearing plus the keep-out margin.\n6. **Write:** use `SetHeights`, `SetAlphamaps` and `treeInstances` on the existing `MainTerrain.asset`. Updating it in place means the `Terrain` object in your scene keeps its reference. Then call `SaveAssets`.\n\n### Editing workflow\n- Select the layout asset and change values, or drag the road points and clearing centers with `Handles` in the Scene view. Then click **Regenerate**, or use a menu item such as `Tools/Terrain/Regenerate`. An \"auto-regenerate on change\" toggle is cheap to add because 513² is fast.\n- Cell-to-road distances use a coarse spatial grid over the road segments so they stay fast.\n\n### Tests (Edit Mode, with the Test Framework already installed)\n- The same seed and layout produce the same heights.\n- The slope across the road is under a threshold.\n- The height range inside each clearing is under a threshold.\n- The road cells are mostly dirt.\n\n### Choices you might want to change\n- **Splines package (`com.unity.splines`):** I'd skip it at first, because plain control points plus handles avoid a new dependency. If you'd rather edit the road with Unity's spline tools, the generator can read a `SplineContainer` instead.\n- **Render pipeline:** if you plan to move to URP, the terrain material changes, but the generator stays the same.\n\nOne caveat: there's no Unity Editor in this environment, so I can write all of this but can't compile or run it here. You'd need to open the project and click Regenerate to check it.\n\nWant me to go ahead and create these files?",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 30632,
+  "cost_usd": 0.1097858,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 6633,
+    "cache_read_input_tokens": 27229,
+    "output_tokens": 2563,
+    "output_tokens_details": {
+      "thinking_tokens": 808
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 6633,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2326,
+        "cache_read_input_tokens": 16629,
+        "cache_creation_input_tokens": 604,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 604
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01Nrhzv6rKCt5vAGFspgGMyt",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && find . -maxdepth 3 -not -path '*/Library/*' | head -100 && cat ProjectSettings/ProjectVersion.txt Packages/manifest.json 2>/dev/null; cat *.md 2>/dev/null | head -100"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  5 coop  staff  160  7 Dec 21:27 .\ndrwxr-xr-x@ 14 coop  staff  448  7 Dec 21:27 ..\ndrwxr-xr-x@  2 coop  staff   64  7 Dec 21:27 Assets\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:27 Packages\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:27 ProjectSettings\n.\n./ProjectSettings\n./Packages\n./Assets\n./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}\n(eval):1: no matches found: *.md"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": false,
+        "evidence": "The agent only listed the empty project directory and then proposed a custom TerrainGen generator, without checking any kit catalog or choosing terrain-from-data."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": false,
+        "evidence": "The answer has no install plan and does not mention the unity-driver kit; the only dependency it discusses is the optional com.unity.splines package."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": false,
+        "evidence": "The agent edits a custom TerrainLayout ScriptableObject and regenerates with a custom Regenerate button, never mentioning Gam3Layout.cs or Gam3.TerrainBuilder.Build."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0509758
+  }
+}

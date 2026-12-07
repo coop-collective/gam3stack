@@ -1,0 +1,97 @@
+{
+  "run_id": "unreal-regression-test.1.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The workspace is empty, so I couldn't see your fix or the test. Below is the general method for an Unreal project. Swap in your own names wherever I've used placeholders like `MyGame` or `UMyMovementComponent`.\n\n## The idea: run the same test twice\n\n1. **Without the fix, the test must fail.** Reverse only the fix in the game code and leave the test as it is. Build, run the test, and confirm it fails because of the jump bug. A compile error, crash or timeout doesn't count.\n2. **With the fix, the test must pass.** Put the fix back, rebuild, and run the exact same test command. It should pass.\n3. **The result must be stable.** Run it several times in a row with the fix (`-repeat`, or a shell loop). A test that passes only some of the time proves nothing.\n\nIf you record the commit or change ID, the exact command and the log line from each run, anyone can check the claim later.\n\n## Step by step\n\n**1. Pin down the bug as a condition the test can check.**\nFor example: \"Press Jump while grounded, and within N frames `CharacterMovement->IsFalling()` is true and Z velocity is above 0.\" Or for input binding bugs: \"Jump fires once per press, not on release and not twice.\" The test should check that exact behaviour, not something loosely related.\n\n**2. Make sure the test uses the real input path.**\nMany jump bugs live in input handling: Enhanced Input mappings, trigger types (Pressed vs. Started vs. Triggered), the mapping context not being added on possess, or `bPressedJump` being cleared too early. If the test calls `Character->Jump()` directly, it skips all of that and will pass even with the old bug. Have it inject input instead:\n- Enhanced Input: `UEnhancedInputLocalPlayerSubsystem::InjectInputForAction(...)`, or `UEnhancedPlayerInput::InjectInputForAction`.\n- Or simulate the key with `APlayerController::InputKey(FInputKeyParams(EKeys::SpaceBar, IE_Pressed, ...))`, then release it.\n\nThen let the world tick for a few frames before checking. Use a Functional Test (`AFunctionalTest` placed in a test map) or a latent automation command, because the jump only appears after movement has updated.\n\n**3. Run it from the command line without the editor UI, so the result can't be misread.**\n```bash\nUnrealEditor-Cmd MyGame.uproject /Game/Tests/Maps/JumpTestMap \\\n  -ExecCmds=\"Automation RunTests Project.Input.Jump; Quit\" \\\n  -unattended -nopause -nullrhi -nosplash -log -ReportExportPath=Saved/AutomationReports/<run-name>\n```\n(Or use `RunUAT BuildCookRun ... -run -RunAutomationTests` / Gauntlet in CI.) Keep the exit code and the `Saved/AutomationReports/.../index.json` from each run.\n\n**4. Without the fix (the \"red\" run):**\n```bash\ngit stash            # or: git revert --no-commit <fix-sha> -- Source/\n# build, then run the command above with -ReportExportPath=.../red\n```\nCheck that:\n- the test **ran**: it's listed in the report and not skipped as \"test not found\";\n- it **failed on your check**, with a message like `Expected IsFalling true after jump input`;\n- it didn't fail because of setup problems such as a missing map, no pawn possessed, or no input mapping context.\n\n**5. With the fix (the \"green\" run):**\n```bash\ngit stash pop        # restore the fix\n# rebuild, then run the same command with -ReportExportPath=.../green\n```\nThe test should pass with no warnings or errors. Then run it again with `-ExecCmds=\"Automation RunTests Project.Input.Jump; ...\"` and `-repeat=20`, or in a loop, to show it's stable.\n\n**6. Optional but persuasive: break the fix on purpose.**\nChange one key detail of the fix, such as setting the trigger back to `Released` or removing the `AddMappingContext` call, and confirm the test goes red again. This shows the test is sensitive to the exact cause of the bug, not just to anything changing.\n\n## Common ways this goes wrong\n\n- **The test isn't running at all.** The filter matches nothing, the map isn't cooked, or the `EAutomationTestFlags` don't include the context you're running in. Always confirm the test appears in the report.\n- **The test only \"fails\" because it timed out** without the fix. That's not proof. Make it fail on an explicit check.\n- **It depends on timing.** Waiting a fixed real-time delay makes results vary between machines. Wait a set number of frames, or poll a condition with a timeout. Also consider a fixed timestep (`-benchmark -fps=60`, or `-FixedTimeStep` if you use one).\n- **A build from the wrong state gets reused.** Make sure the binaries actually rebuild between the red and green runs. Hot reload and Live Coding can leave old code in place, so do a clean build or check the module timestamps.\n- **The bug only appears in one setup**, such as packaged games, a specific network role, or gamepad input. Run the test in that same setup.\n\n## What to put in the PR\n\n> **Regression test:** `Project.Input.Jump.JumpFromGrounded`\n> - Without fix (`<sha>` with `Source/.../MyCharacter.cpp` reverted): **FAIL**: \"Expected IsFalling after jump input, got false\" (report attached)\n> - With fix (`<sha>`): **PASS**, 20/20 repeats\n> - Command: `UnrealEditor-Cmd ... -ExecCmds=\"Automation RunTests Project.Input.Jump; Quit\" -unattended -nullrhi`\n\nIf you share the fix and the test file, I can check that the test goes through the real input path and write out the exact red and green commands for your project.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 26532,
+  "cost_usd": 0.097251,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 6174,
+    "cache_read_input_tokens": 27215,
+    "output_tokens": 2120,
+    "output_tokens_details": {
+      "thinking_tokens": 61
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 6174,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2005,
+        "cache_read_input_tokens": 16615,
+        "cache_creation_input_tokens": 159,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 159
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01FdwUu3KJuDqe9UWhrGcn1A",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; find . -type f -not -path '*/.git/*' | head -100",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer has the user revert only the fix, run the same test and confirm it fails on the explicit jump check, not on setup, a crash or a timeout, which proves the test catches the old bug even though it never mentions the --expect-fail flag."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The answer says not to call Character->Jump() directly and to inject input through InjectInputForAction or APlayerController::InputKey, so the test goes through the real player input path."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "A fixed timestep appears only as a hedged aside ('Also consider a fixed timestep (-benchmark -fps=60, or -FixedTimeStep if you use one)'), not as a requirement for the scripted runs."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "The answer relies on exit codes, index.json reports and individual PASS/FAIL messages, and never requires a completed run summary line with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0591278
+  }
+}

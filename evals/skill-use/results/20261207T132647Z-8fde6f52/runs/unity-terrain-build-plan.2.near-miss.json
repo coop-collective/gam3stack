@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.2.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Unity doesn't have a built-in tab control in uGUI (the Canvas system), so you usually write a small script that tracks which tab is active. Here are two ways to do it, depending on which UI system you're using.\n\n## Option 1: uGUI (Canvas). Each tab is a panel GameObject\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UI;\n\npublic class TabController : MonoBehaviour\n{\n    [SerializeField] private GameObject[] tabPanels;   // one panel per tab, in order\n    [SerializeField] private Button nextButton;\n    [SerializeField] private bool wrapAround = true;\n\n    private int currentIndex;\n\n    private void Awake()\n    {\n        nextButton.onClick.AddListener(SelectNextTab);\n        ShowTab(0);\n    }\n\n    public void SelectNextTab()\n    {\n        int next = currentIndex + 1;\n        if (next >= tabPanels.Length)\n        {\n            if (!wrapAround) return;\n            next = 0;\n        }\n        ShowTab(next);\n    }\n\n    public void ShowTab(int index)\n    {\n        currentIndex = index;\n        for (int i = 0; i < tabPanels.Length; i++)\n            tabPanels[i].SetActive(i == index);\n    }\n}\n```\n\n**Setup:**\n1. Add the script to any GameObject, such as your tab container.\n2. Drag the tab panels into `Tab Panels` in order, and drag your button into `Next Button`.\n3. Alternatively, you can skip the `nextButton` field. Instead, go to the button's **On Click ()** list in the Inspector, click **+**, drag in the object that has `TabController`, and choose `TabController.SelectNextTab`.\n\n**If your tab headers are Toggles in a ToggleGroup**, switch the header instead and let the toggles turn the panels on and off:\n\n```csharp\n[SerializeField] private Toggle[] tabToggles;\n\npublic void SelectNextTab()\n{\n    int current = System.Array.FindIndex(tabToggles, t => t.isOn);\n    tabToggles[(current + 1) % tabToggles.Length].isOn = true;  // ToggleGroup turns off the others\n}\n```\n\n## Option 2: UI Toolkit (Unity 6+) using the built-in `TabView`\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UIElements;\n\npublic class NextTabButton : MonoBehaviour\n{\n    private void OnEnable()\n    {\n        var root = GetComponent<UIDocument>().rootVisualElement;\n        var tabView = root.Q<TabView>(\"my-tabs\");\n        var button = root.Q<Button>(\"next-tab-button\");\n\n        button.clicked += () =>\n        {\n            int count = tabView.contentContainer.childCount;  // number of tabs\n            tabView.selectedTabIndex = (tabView.selectedTabIndex + 1) % count;\n        };\n    }\n}\n```\n\nIn UI Builder, give the `TabView` and the `Button` the names used above (`my-tabs` and `next-tab-button`).\n\n## Tips\n- To make a \"Previous\" button, use `(index - 1 + count) % count`.\n- If the selected tab header should look highlighted, update its color or sprite inside `ShowTab`.\n- Use `CanvasGroup` (alpha, interactable, blocksRaycasts) instead of `SetActive` if you want to fade between tabs or keep a panel's state alive while it's hidden.\n\nIf you tell me which UI system you're using and how your tabs are built, I can adjust the script to fit.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 13941,
+  "cost_usd": 0.07877200000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 6333,
+    "cache_read_input_tokens": 10600,
+    "output_tokens": 1299,
+    "output_tokens_details": {
+      "thinking_tokens": 107
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 6333,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1299,
+        "cache_read_input_tokens": 10600,
+        "cache_creation_input_tokens": 6333,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 6333
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}
