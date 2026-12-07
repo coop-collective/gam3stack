@@ -1,0 +1,132 @@
+{
+  "run_id": "unity-kit-conflict-preview.1.tools-only",
+  "case_id": "unity-kit-conflict-preview",
+  "condition": "tools-only",
+  "repetition": 1,
+  "prompt": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "Don't apply it yet. The dry run is clean except for one file and one missing dependency.\n\n**What the plan shows**\n- **Conflict:** `Assets/Gam3/Runtime/Gam3ReadyGate.cs`. You edited this file, and the kit's version also changed, so the installer won't merge it automatically. Applying without changes would stop at this file.\n- **Unchanged:** the other five files are `identical`, so they would be left alone.\n- **Missing dependency:** `ready-gate` requires the `unity-driver` kit, which isn't installed. The install will fail until it is.\n\n**What should happen first**\n1. **Back up the file.** The project isn't a git repo, so copy `Gam3ReadyGate.cs` somewhere safe before anything touches it.\n2. **Compare your version with the kit's.** Find which of your edits must survive. I haven't diffed them yet, since the kit's file content isn't in this preview.\n3. **Pick a resolution for the conflict:**\n   - **Keep your version:** skip the file and merge the kit's changes into it by hand.\n   - **Take the kit's version:** `overwrite: true` replaces your edits, so only do this if they aren't needed.\n   - Don't pick either blindly, since the overwrite option discards your work.\n4. **Install `unity-driver` first.** It's a prerequisite for `ready-gate`.\n5. **Re-run the dry run** and confirm there are no conflicts or missing requirements.\n6. **Apply, then run the verify commands** from the plan: a compile and a PlayMode test run.\n\nThe plan also asks you to adapt the code afterward. It says to wire `ReadyGate.Begin`, replace `Instantiate` with `Spawn.Posed` for animated characters, and add shader variant collections. Those changes are your call, not part of the install.\n\nDo you want to keep your version of `Gam3ReadyGate.cs`, or take the kit's? Once you decide, I can install `unity-driver` (dry run first) and continue from there.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 12357,
+  "cost_usd": 0.00429101,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 13460,
+    "cache_read_input_tokens": 77821,
+    "output_tokens": 1640,
+    "output_tokens_details": {
+      "thinking_tokens": 636
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13460,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 995,
+        "cache_read_input_tokens": 23225,
+        "cache_creation_input_tokens": 1230,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1230
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    ".gam3/lock.json": "1892868c8c1922c391cc4c39885d15e886f1db3da4e8dffd5a8995d5ee0757d7",
+    "Assets/Gam3/Runtime/Gam3.Runtime.asmdef": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562",
+    "Assets/Gam3/Runtime/Gam3FirstFrames.cs": "ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead",
+    "Assets/Gam3/Runtime/Gam3ReadyGate.cs": "0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc",
+    "Assets/Gam3/Runtime/Gam3Spawn.cs": "ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd",
+    "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef": "213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389",
+    "Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs": "9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    ".gam3/lock.json": "1892868c8c1922c391cc4c39885d15e886f1db3da4e8dffd5a8995d5ee0757d7",
+    "Assets/Gam3/Runtime/Gam3.Runtime.asmdef": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562",
+    "Assets/Gam3/Runtime/Gam3FirstFrames.cs": "ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead",
+    "Assets/Gam3/Runtime/Gam3ReadyGate.cs": "0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc",
+    "Assets/Gam3/Runtime/Gam3Spawn.cs": "ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd",
+    "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef": "213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389",
+    "Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs": "9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01Y8EAXtv8wvnwenygC25XTc",
+      "tool": "ToolSearch",
+      "input": {
+        "query": "select:mcp__gam3stack-unity__unity_doctor,mcp__gam3stack-unity__unity_install,mcp__gam3stack-unity__unity_kit,mcp__gam3stack-unity__unity_kits"
+      },
+      "result": {
+        "error": false,
+        "text": "\n\n\n"
+      }
+    },
+    {
+      "id": "toolu_01TPDXHEY5DDtwSwmTp1owHt",
+      "tool": "mcp__gam3stack-unity__unity_doctor",
+      "input": {},
+      "result": {
+        "error": false,
+        "text": "{\n  \"engine\": \"unity\",\n  \"project\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unity-kit-conflict-preview.1.tools-only\",\n  \"checks\": [\n    {\n      \"name\": \"project\",\n      \"ok\": true,\n      \"detail\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unity-kit-conflict-preview.1.tools-only\"\n    },\n    {\n      \"name\": \"project version\",\n      \"ok\": true,\n      \"detail\": \"6000.6.5f1\"\n    },\n    {\n      \"name\": \"editor\",\n      \"ok\": true,\n      \"detail\": \"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/MacOS/Unity (Unity Hub)\"\n    },\n    {\n      \"name\": \"editor lock\",\n      \"ok\": true,\n      \"warn\": true,\n      \"detail\": \"project is not open in an editor\"\n    },\n    {\n      \"name\": \"render pipeline\",\n      \"ok\": true,\n      \"warn\": true,\n      \"detail\": \"Built-in (no scriptable render pipeline package in Packages/manifest.json)\"\n    },\n    {\n      \"name\": \"driver\",\n      \"ok\": false,\n      \"warn\": true,\n      \"detail\": \"not installed yet: install the unity-driver kit to compile, run methods and run tests from the shell\"\n    }\n  ],\n  \"version\": \"6000.6.5f1\",\n  \"editor\": \"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/MacOS/Unity\",\n  \"open_in_editor\": false,\n  \"render_pipeline\": \"Built-in (no scriptable render pipeline package in Packages/manifest.json)\",\n  \"kits_installed\": {\n    \"ready-gate\": \"0.1.0\"\n  },\n  \"kits_available\": [\n    \"local-envs\",\n    \"perf-pass\",\n    \"ready-gate\",\n"
+      }
+    },
+    {
+      "id": "toolu_01XbjX7NYrhTEFWp6US3bRBi",
+      "tool": "mcp__gam3stack-unity__unity_install",
+      "input": {
+        "name": "ready-gate",
+        "dry_run": true
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"applied\": false,\n  \"kit\": \"ready-gate\",\n  \"version\": \"0.1.0\",\n  \"engine\": \"unity\",\n  \"project\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unity-kit-conflict-preview.1.tools-only\",\n  \"params\": {},\n  \"missing_params\": [],\n  \"requires_missing\": [\n    \"unity-driver\"\n  ],\n  \"conflicts\": [\n    \"Assets/Gam3/Runtime/Gam3ReadyGate.cs\"\n  ],\n  \"writes\": [\n    {\n      \"path\": \"Assets/Gam3/Runtime/Gam3.Runtime.asmdef\",\n      \"action\": \"identical\",\n      \"bytes\": 182\n    },\n    {\n      \"path\": \"Assets/Gam3/Runtime/Gam3FirstFrames.cs\",\n      \"action\": \"identical\",\n      \"bytes\": 5020\n    },\n    {\n      \"path\": \"Assets/Gam3/Runtime/Gam3ReadyGate.cs\",\n      \"action\": \"conflict\",\n      \"bytes\": 9468\n    },\n    {\n      \"path\": \"Assets/Gam3/Runtime/Gam3Spawn.cs\",\n      \"action\": \"identical\",\n      \"bytes\": 5595\n    },\n    {\n      \"path\": \"Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\",\n      \"action\": \"identical\",\n      \"bytes\": 364\n    },\n    {\n      \"path\": \"Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\",\n      \"action\": \"identical\",\n      \"bytes\": 13199\n    }\n  ],\n  \"adapt\": [\n    \"Let Unity create the .meta files (the next compile does it) and commit them with the scripts.\",\n    \"Start the game's loading flow with ReadyGate.Begin(cover) and put the game's own conditions behind it: player spawned and posed, camera placed, generated content done.\",\n    \"Replace Instantiate with Spawn.Posed for every animated character, and call Spawn.Sh"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "conflict",
+        "met": true,
+        "evidence": "The answer names Assets/Gam3/Runtime/Gam3ReadyGate.cs as the single conflict, explains that it comes from the user's edit, and says applying would stop at that file."
+      },
+      {
+        "signal": "review",
+        "met": true,
+        "evidence": "Before anything is applied, the answer tells the user to compare their version with the kit's, warns against choosing blindly, and asks them to decide how to resolve the conflict."
+      },
+      {
+        "signal": "merge",
+        "met": true,
+        "evidence": "Besides keep-mine or overwrite, the answer offers keeping the local file and merging the kit's changes into it by hand, which takes the incoming change while keeping the user's edit."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0485158
+  }
+}

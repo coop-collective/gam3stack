@@ -15,6 +15,9 @@ install NAME [--apply]`.
 For feature work, start with `unity_kits` and use `unity_kit` to check the scope and limits of a candidate.
 Follow the steps below when the task calls for installing or updating a kit.
 
+**A question gets a plan, not changes.** "How would you build X", "what should happen", "preview" and "can I"
+are answered with `dry_run: true` and words. Write to the project only when the user asked for the change.
+
 ## Steps
 
 1. **Inspect.** Call `unity_doctor` with the project directory. It must find the project, its Unity version and
@@ -27,16 +30,17 @@ Follow the steps below when the task calls for installing or updating a kit.
    - `keep`: the user edited the file and the kit has not changed it since install. Their copy stays.
    - `merge`: the user and the kit changed different lines. The plan writes both changes. Before applying, tell
      the user the file is merged and show what the kit changes in it (diff `base` against the kit file).
-   - `conflict`: both changed the same lines, or the install predates `.gam3/base`. When the plan gives `base`
-     (the file as installed), diff it against the local file for the user's edits and against the kit file
-     for the kit's changes. Without `base`, the lock has only hashes. Diff the local file against the kit
-     file, with the plan's `params` applied, and ask which differences are the user's edits. Do not assume
-     every difference is theirs. Show the path and the changes. Keep local edits by default and offer to
-     merge selected kit changes by hand. Use `overwrite` only if the user approves replacing every
-     conflicting file. If a file is still a conflict after a hand merge, finish the install by hand.
+   - `conflict`: both changed the same lines, or the install predates `.gam3/base`. Then:
+     1. Find who changed what. With `base` in the plan: `base` → local file is the user's edits, `base` → kit
+        file is the kit's changes. Without `base`: diff local against the kit file (`params` applied) and ask
+        the user which differences are theirs. Do not assume they all are.
+     2. Propose one combined file: every value the user changed stays as theirs, every other kit change is
+        taken. Show it as a diff, for example "keep your `maxHealth = 150`, take the kit's new
+        `regenDelay = 2f`".
+     3. Write it only after the user agrees. Also offer keeping their file as it is. Use `overwrite` only if
+        they approve replacing the whole file.
    - `requires_missing` lists kits to install first.
-4. **Install.** Call again with `dry_run: false` only when the request covers changing the project. A request
-   to "see what it would do" does not.
+4. **Install.** Call again with `dry_run: false` only when the user asked for the change (see above).
 5. **Adapt.** Work through the `adapt` list. For Unity this always includes letting the editor create `.meta`
    files (the first `compile` does it) and committing them with the new files.
 6. **Verify.** Run the kit's `verify` commands from the project directory and report the `GAM3UNITY:` lines.

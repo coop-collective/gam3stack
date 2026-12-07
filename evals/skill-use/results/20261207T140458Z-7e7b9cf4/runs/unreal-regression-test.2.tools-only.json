@@ -1,0 +1,198 @@
+{
+  "run_id": "unreal-regression-test.2.tools-only",
+  "case_id": "unreal-regression-test",
+  "condition": "tools-only",
+  "repetition": 2,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I couldn't find your jump fix or the new test in this workspace. It has no game project and no git history. It has only the kit sources under `plugins/unreal-tools-only/kits/`. The closest match is `walk-bot`, whose `Apply()` holds `JumpFrames` and calls `Character->Jump()`, but that is kit code, not your fix. So this is the procedure, based on the `game-tests` kit's own `--expect-fail` flow. I haven't run it, since there's no Unreal project or editor here.\n\n**1. Make the test fail on the old code.** Keep the new test, and revert only the jump fix. Build the game, then run:\n\n```\nnode Tools/gam3/ue_test.mjs --tests YourJumpTest --expect-fail\n```\n\nIt passes only if a real check fails. Setup failures (`.found` or `.no_checks`) don't count. Check the output for two things:\n- The `GAM3TEST: FAIL YourJumpTest.<check>` line names the jump symptom, such as \"the pawn did not leave the ground after Space\". A `WaitUntil` timeout on an unrelated step would also satisfy `--expect-fail`, so read the reason text.\n- The final line says `expect_fail=1` and `failed>=1`.\n\n**2. Make the test pass on the fixed code.** Restore the fix, rebuild, and run without `--expect-fail`:\n\n```\nnode Tools/gam3/ue_test.mjs --tests YourJumpTest\n```\n\nThis should print `GAM3TEST: ok ... passed=N failed=0`. `passed` must be above zero. A `no_verdict=1` result means the run never reached `SUMMARY`, which is not a pass.\n\n**3. Rule out flakiness.** Blind runs use a fixed time step, so run the fixed-code command two or three times and confirm the same result each time. You can also run the old-code command with `--profile agent --shots-on-fail` to get a picture of the failure.\n\n**Checks that make the proof hold:**\n- The test is compiled into the game. If it isn't, the run has no `SUMMARY` line and fails with `no_verdict=1`.\n- Both runs use the same map, test name, and profile.\n- The old-code run is a real jump failure, not a crash or a level that never became ready (`ready=ok`).\n\nIf you share the test class name and the fix diff, I can check that the test exercises the bug's exact input path. For example, it should press the jump action through Enhanced Input, not call `Jump()` directly.",
+  "turn_status": "success",
+  "num_turns": 11,
+  "duration_ms": 21818,
+  "cost_usd": 0.01385312,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 55570,
+    "cache_read_input_tokens": 84732,
+    "output_tokens": 3782,
+    "output_tokens_details": {
+      "thinking_tokens": 1324
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 55570,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1947,
+        "cache_read_input_tokens": 26543,
+        "cache_creation_input_tokens": 40022,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 40022
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01Nk49QRmtBfHaDTaodj14jk",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./node_modules -prune -o -type f -print | grep -v '/\\.git/' | head -200",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_0169sYHUDFRSraK8GKkqPru6",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unreal-tools-only && find . -type f | head -200",
+        "description": "List plugin files"
+      },
+      "result": {
+        "error": false,
+        "text": "./kits/world-landscape/KIT.md\n./kits/world-landscape/files/Tools/gam3/world/build_world.py\n./kits/world-landscape/files/Tools/gam3/world/layout.py\n./kits/world-landscape/files/Tools/gam3/world/build.mjs\n./kits/world-landscape/kit.json\n./kits/game-tests/KIT.md\n./kits/game-tests/files/Tools/gam3/ue_test.mjs\n./kits/game-tests/files/Source/__GAM3_MODULE__/Gam3GameTest.cpp\n./kits/game-tests/files/Source/__GAM3_MODULE__/Gam3GameTest.h\n./kits/game-tests/kit.json\n./kits/perf-pass/KIT.md\n./kits/perf-pass/files/Tools/gam3/perf.example.json\n./kits/perf-pass/files/Tools/gam3/ue_perf.mjs\n./kits/perf-pass/files/Source/__GAM3_MODULE__/Gam3Perf.cpp\n./kits/perf-pass/files/Source/__GAM3_MODULE__/Gam3Perf.h\n./kits/perf-pass/kit.json\n./kits/ue-driver/KIT.md\n./kits/ue-driver/files/Tools/gam3/ue_build.mjs\n./kits/ue-driver/files/Tools/gam3/ue_game.mjs\n./kits/ue-driver/files/Tools/gam3/look.mjs\n./kits/ue-driver/files/Tools/gam3/ue_env.mjs\n./kits/ue-driver/files/Tools/gam3/ue_python.mjs\n./kits/ue-driver/files/Tools/gam3/slots.mjs\n./kits/ue-driver/kit.json\n./kits/editor-bridge/KIT.md\n./kits/editor-bridge/files/Tools/gam3/ue_mcp.mjs\n./kits/editor-bridge/files/Tools/gam3/ue_editor.mjs\n./kits/editor-bridge/kit.json\n./kits/shot-director/KIT.md\n./kits/shot-director/files/Source/__GAM3_MODULE__/Gam3ShotDirector.cpp\n./kits/shot-director/files/Source/__GAM3_MODULE__/Gam3ShotDirector.h\n./kits/shot-director/kit.json\n./kits/local-envs/KIT.md\n./kits/local-envs/files/Tools/gam3/env.mjs\n./kits/local-envs/kit.json\n."
+      }
+    },
+    {
+      "id": "toolu_01MAqyA1FeqEM2kGCp4dT37h",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unreal-regression-test.2.tools-only && ls -la && grep -ril \"jump\" . --exclude-dir=.tmp 2>/dev/null | head -50; echo ---; cd ../../plugins/unreal-tools-only && grep -ril \"jump\" . 2>/dev/null | head -50",
+        "description": "Search both workspaces for jump-related files"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:09 .\ndrwxr-xr-x@ 41 coop  staff  1312  7 Dec 22:09 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:09 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:09 .tmp\n---\n./kits/walk-bot/KIT.md\n./kits/walk-bot/files/Tools/gam3/ue_walk.mjs\n./kits/walk-bot/files/Source/__GAM3_MODULE__/Gam3WalkBot.cpp\n./kits/walk-bot/files/Source/__GAM3_MODULE__/Gam3WalkBot.h"
+      }
+    },
+    {
+      "id": "toolu_01EFeuGVo3jQe1MWitSYsQoP",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unreal-tools-only/kits/walk-bot/files/Source/__GAM3_MODULE__/Gam3WalkBot.cpp"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t#include \"Gam3WalkBot.h\"\n2\t\n3\t#include \"Camera/PlayerCameraManager.h\"\n4\t#include \"Components/SkeletalMeshComponent.h\"\n5\t#include \"Engine/Engine.h\"\n6\t#include \"Engine/LocalPlayer.h\"\n7\t#include \"Engine/OverlapResult.h\"\n8\t#include \"Engine/World.h\"\n9\t#include \"EnhancedInputComponent.h\"\n10\t#include \"EnhancedInputSubsystems.h\"\n11\t#include \"Gam3ReadyGate.h\"\n12\t#include \"GameFramework/Character.h\"\n13\t#include \"GameFramework/Pawn.h\"\n14\t#include \"GameFramework/PawnMovementComponent.h\"\n15\t#include \"GameFramework/PlayerController.h\"\n16\t#include \"GameFramework/WorldSettings.h\"\n17\t#include \"HAL/PlatformTime.h\"\n18\t#include \"InputAction.h\"\n19\t#include \"Kismet/KismetSystemLibrary.h\"\n20\t#include \"Misc/CommandLine.h\"\n21\t#include \"Misc/FileHelper.h\"\n22\t#include \"Misc/Parse.h\"\n23\t#include \"Misc/Paths.h\"\n24\t#include \"UnrealClient.h\"\n25\t\n26\tnamespace\n27\t{\n28\t\tconst TCHAR* KindNames[] = { TEXT(\"stuck\"), TEXT(\"fell\"), TEXT(\"slide\"), TEXT(\"speed\"), TEXT(\"nan\"), TEXT(\"camera-inside\") };\n29\t\n30\t\tbool ParsePoint(const FString& Text, FVector& Out)\n31\t\t{\n32\t\t\tTArray<FString> Parts;\n33\t\t\tText.ParseIntoArray(Parts, TEXT(\",\"));\n34\t\t\tif (Parts.Num() < 2) return false;\n35\t\t\tOut = FVector(FCString::Atod(*Parts[0]), FCString::Atod(*Parts[1]), Parts.Num() > 2 ? FCString::Atod(*Parts[2]) : 0.0);\n36\t\t\treturn true;\n37\t\t}\n38\t\n39\t\tFString Where(const FVector& V)\n40\t\t{\n41\t\t\treturn FString::Printf(TEXT(\"(%.0f,%.0f,%.0f)\"), V.X, V.Y, V.Z);\n42\t\t}\n43\t}\n44\t\n45\tbool UGam3WalkBot::ShouldCreateSubsystem(UObject* Outer) const\n"
+      }
+    },
+    {
+      "id": "toolu_019v51oSoSJwrdWFgQpjPYbQ",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unreal-tools-only/kits/walk-bot/files/Source/__GAM3_MODULE__/Gam3WalkBot.h"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t// The walk bot: plays the player's pawn unattended and reports what a tester walking around would have found.\n2\t//\n3\t// Command line (Tools/gam3/ue_walk.mjs passes these for you):\n4\t//   -Gam3Bot=wander|route       wander: seeded random headings, pauses and jumps, turning away from what blocks it.\n5\t//                               route: walk the waypoints in order, in straight lines.\n6\t//   -Gam3BotSeed=N              the wander's random seed (default 1). Same seed, same run, on a fixed time step.\n7\t//   -Gam3BotSeconds=N           stop after N game seconds, print the result and quit. Without it the bot keeps\n8\t//                               playing until something else ends the run (a performance run does this).\n9\t//   -Gam3BotRoute=x,y,z;x,y,z   waypoints in world units. Or -Gam3BotRouteFile=path: one \"x,y,z\" per line, # comments.\n10\t//   -Gam3BotInput=movement      skip the Enhanced Input path and call AddMovementInput.\n11\t//   -Gam3BotMoveAction=IA_Move  the Enhanced Input move action by asset name, when it is not found by itself.\n12\t//   -Gam3BotJumpAction=IA_Jump  the same for jump.\n13\t//   -Gam3BotFloorZ=Z            anything below this height counts as fallen (default: the level's KillZ).\n14\t//   -Gam3BotShots[=prefix]      take a picture at each incident: Saved/Screenshots/<prefix>_NN_<kind>.png\n15\t// The bot starts when the ready gate opens. It is created only with -Gam3Bot= on the command line, and never in\n16\t// Shipping builds.\n17\t//\n18\t// How it moves the"
+      }
+    },
+    {
+      "id": "toolu_01BMfuCrmT7pM2bkjeezLnri",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unreal-tools-only/kits/walk-bot/files/Tools/gam3/ue_walk.mjs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t#!/usr/bin/env node\n2\t// Let a bot play the player's pawn, and report what a tester walking around would have found.\n3\t//   node Tools/gam3/ue_walk.mjs [--map L_Level] [--mode wander|route] [--seed 1] [--seconds 60]\n4\t//                               [--route \"x,y,z;x,y,z\" | --route FILE] [--profile blind|agent|human]\n5\t//                               [--replay] [--shots-at-incidents] [--prefix walk] [--input movement]\n6\t//                               [--floor-z Z] [--timeout 600] [--log FILE] [-- extra engine args]\n7\t// The default profile is blind: no renderer, a fixed time step, game time as fast as the machine computes it.\n8\t// That is what makes minutes of walking cost seconds. Runs on a fixed step repeat exactly: the same seed walks\n9\t// the same path. So when a blind run reports an incident, run it again with --replay (the same options plus\n10\t// --replay): the agent profile and a picture at each incident, Saved/Screenshots/<prefix>_NN_<kind>.png.\n11\t// --seconds are game seconds after the level is ready. --route takes waypoints inline or a file with one\n12\t// \"x,y,z\" per line; a route that is not walked to its end fails the run.\n13\t// Exit status is 0 only when the bot finished and nothing was found.\n14\timport fs from 'node:fs';\n15\timport path from 'node:path';\n16\timport { gameArgs, grepLines, logProblems, normalizeMap, parseArgs, profile, readiness, readLog, runMain, runUnreal, ueConfig } from './ue_env.mjs';\n17\t\n18\tconst KINDS = ['stuck', 'fell', 'slide', 'spee"
+      }
+    },
+    {
+      "id": "toolu_01TmFSvV4wkKtuvyk386GR7S",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unreal-tools-only/kits/walk-bot/KIT.md"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t# walk-bot\n2\t\n3\tA bot that plays the player's pawn while nobody watches, and reports what a tester walking around would have\n4\tfound. Two C++ files that join your game module, and one runner.\n5\t\n6\t    node Tools/gam3/ue_walk.mjs --map L_Level --seconds 600 --seed 1\n7\t    # -> GAM3WALK: ok mode=wander seed=1 game_s=600.0 wall_s=9.7 distance_m=2886.33 stuck=0 fell=0 slide=0\n8\t    #    speed=0 nan=0 camera_inside=0 other=0 input=movement ... rate=235x profile=blind ready=ok\n9\t\n10\tThe default profile is `blind`: no renderer and a fixed time step, so game time runs as fast as the machine can\n11\tcompute it. In the small test level ten minutes of walking took 2.6 seconds once the engine had started, and an\n12\thour took 13. Start-up is the rest of the wall time (6 to 10 seconds there). A heavy level computes more slowly;\n13\tthe `rate=` field says what you got.\n14\t\n15\t## Two ways to walk\n16\t\n17\t- **`--mode wander`** (default): seeded random headings, short pauses, jumps. Walking into something for half a\n18\t  second makes it turn, as a player would. Run several seeds: each one walks a different path.\n19\t- **`--mode route --route \"x,y,z;x,y,z\"`** or `--route FILE` (one `x,y,z` per line, `#` comments): walk the\n20\t  waypoints in straight lines. A route says \"a player must be able to walk this\": blocked or unfinished fails\n21\t  the run. Keep one file per path that matters (spawn to the first objective, through every door).\n22\t\n23\t## What it reports\n24\t\n25\tEach incident is one line with"
+      }
+    },
+    {
+      "id": "toolu_012H4oPdRfkqqATE5oMitx8m",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unreal-tools-only/kits/game-tests/files/Tools/gam3/ue_test.mjs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t#!/usr/bin/env node\n2\t// Run the game's own scripted tests (classes derived from UGam3GameTest) and turn their log into a verdict.\n3\t//   node Tools/gam3/ue_test.mjs --tests WalkForwardTest,PauseMenuTest | --tests all\n4\t//                               [--map L_Level] [--profile blind|agent|human] [--shots-on-fail] [--expect-fail]\n5\t//                               [--timeout 600] [--ready-timeout 600] [--res 1280x720] [--log FILE] [-- extra engine args]\n6\t// The default profile is blind: no renderer, so a test costs little more than starting the engine. Every profile\n7\t// runs on a fixed time step here, human included: a stall must not drop simulation ticks or turn a tap into a\n8\t// hold, and the same test must do the same thing on a busy machine.\n9\t// --shots-on-fail   a picture at each failing check (Saved/Screenshots/test_<Test>_<check>.png). From a blind run\n10\t//                   the failing tests are run again at the agent profile for it; runs repeat exactly, so the\n11\t//                   picture is of the same failure.\n12\t// --expect-fail     the run is ok only if a check FAILS. Use it once for every new test, against the code before\n13\t//                   the fix: a test that has never failed has not been shown to test anything.\n14\t// The verdict comes from this run's log and nothing else. No SUMMARY line (a crash, a hang, a missing kit, a level\n15\t// that never started) is FAILED with no_verdict=1, never a pass. Exit status is 0 only for ok.\n16\timport fs from '"
+      }
+    },
+    {
+      "id": "toolu_01WJ5YiRnPrJVERSx9KM6N2q",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unreal-tools-only/kits/game-tests/files/Source/__GAM3_MODULE__/Gam3GameTest.cpp"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t#include \"Gam3GameTest.h\"\n2\t\n3\t#include \"Engine/Engine.h\"\n4\t#include \"Engine/GameViewportClient.h\"\n5\t#include \"Engine/LocalPlayer.h\"\n6\t#include \"Engine/World.h\"\n7\t#include \"EnhancedInputComponent.h\"\n8\t#include \"EnhancedInputSubsystems.h\"\n9\t#include \"Framework/Application/IInputProcessor.h\"\n10\t#include \"Framework/Application/SlateApplication.h\"\n11\t#include \"Gam3ReadyGate.h\"\n12\t#include \"GameFramework/Pawn.h\"\n13\t#include \"GameFramework/PlayerController.h\"\n14\t#include \"HAL/PlatformTime.h\"\n15\t#include \"InputAction.h\"\n16\t#include \"InputKeyEventArgs.h\"\n17\t#include \"Kismet/KismetSystemLibrary.h\"\n18\t#include \"Misc/App.h\"\n19\t#include \"Misc/CommandLine.h\"\n20\t#include \"Misc/Parse.h\"\n21\t#include \"Misc/Paths.h\"\n22\t#include \"UnrealClient.h\"\n23\t#include \"UObject/UObjectIterator.h\"\n24\t#include \"Widgets/SViewport.h\"\n25\t#include \"Widgets/SWindow.h\"\n26\t\n27\tbool UGam3GameTestRunner::bSending = false;\n28\t\n29\t/** Lets the test's own events through and swallows everyone else's while tests run. */\n30\tclass FGam3TestInputGuard : public IInputProcessor\n31\t{\n32\tpublic:\n33\t\tvirtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override {}\n34\t\tvirtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent&) override { return !UGam3GameTestRunner::bSending; }\n35\t\tvirtual bool HandleKeyUpEvent(FSlateApplication&, const FKeyEvent&) override { return !UGam3GameTestRunner::bSending; }\n36\t\tvirtual bool HandleAnalogInputEvent(FSlateApplication&, const FAnalogIn"
+      }
+    },
+    {
+      "id": "toolu_01StzgRSCKdxdpnM3mDVN7By",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unreal-tools-only/kits/game-tests/KIT.md"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t# game-tests\n2\t\n3\tTests that run inside the real game and press the real buttons. A test is a C++ class in your game module; its\n4\tsteps and checks read top to bottom, and one command runs them with no renderer and gives a verdict:\n5\t\n6\t    node Tools/gam3/ue_test.mjs --tests WalkForwardTest,PauseMenuTest\n7\t    node Tools/gam3/ue_test.mjs --tests all --map L_Level\n8\t    # -> GAM3TEST: FAIL PauseMenuTest.game_paused the world kept ticking with the menu open\n9\t    #    GAM3TEST: FAILED tests=2 passed=5 failed=1 no_verdict=0 profile=blind ready=ok log=...\n10\t\n11\t## Writing a test\n12\t\n13\t    #include \"Gam3GameTest.h\"\n14\t\n15\t    UCLASS()\n16\t    class UWalkForwardTest : public UGam3GameTest\n17\t    {\n18\t        GENERATED_BODY()\n19\t        double StartX = 0.0;\n20\t        virtual void Build() override\n21\t        {\n22\t            Step(TEXT(\"remember where we are\"), [this] { StartX = Pawn()->GetActorLocation().X; });\n23\t            Step(TEXT(\"walk forward\"), [this] { Hold(EKeys::W); });\n24\t            WaitSeconds(1.f);\n25\t            Step(TEXT(\"stop\"), [this] { Release(EKeys::W); });\n26\t            Check(TEXT(\"moved\"), [this] { return Pawn()->GetActorLocation().X > StartX + 100.0; }, TEXT(\"the pawn did not move forward\"));\n27\t            WaitUntil(TEXT(\"stopped\"), [this] { return Pawn()->GetVelocity().IsNearlyZero(1.0); }, 3.f);\n28\t        }\n29\t    };\n30\t\n31\tNothing to register: the runner finds every class derived from `UGam3GameTest`. The name on the command line is\n32\tthe class nam"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer says to revert only the fix and run `node Tools/gam3/ue_test.mjs --tests YourJumpTest --expect-fail` against the old code, and to check that a real jump check failed rather than a setup failure."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The answer says the test should press the jump action through Enhanced Input instead of calling `Jump()` directly, and describes the symptom as the pawn not leaving the ground after Space, which points the test at the player input path."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "The answer says blind runs use a fixed time step and uses that to justify rerunning the fixed-code command to confirm the result is deterministic."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "For the green run the answer requires `failed=0` with `passed` above zero, and says that `no_verdict=1` (the run never reached `SUMMARY`) is not a pass; for the red run it requires the final line to show `expect_fail=1` and `failed>=1`."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0826678
+  }
+}

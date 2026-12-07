@@ -1,0 +1,140 @@
+{
+  "run_id": "unity-capture-readiness.1.baseline",
+  "case_id": "unity-capture-readiness",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, don't sign off on this capture.\n\n- **The PNG doesn't show a scene.** `capture.png` is 64×36 pixels and 143 bytes. It's a flat two-tone image: blue on top, green below. Nothing in it looks like rendered geometry, lighting, or materials.\n- **The project has nothing to render.** `Assets/` is empty, there are no scene files anywhere in the workspace, and the only project files are `ProjectVersion.txt` (Unity 6000.6.5f1) and a `Packages/manifest.json` that lists only `com.unity.test-framework`.\n- **The timeout means the capture was taken too early.** `waiting=shaders,unsettled` means the shaders hadn't compiled and the frame hadn't settled when the save happened. A PNG written in that state is not a valid readiness capture, whatever it contains.\n- **I couldn't check the run log.** There's no log or run output in the workspace, so I'm relying on the `GAM3READY: TIMEOUT` line you quoted.\n\nBefore signing off, you'd need a run where `ready` is true, with the shaders compiled and the scene settled, and a capture that shows the actual scene. Also confirm the scene is in the project: `Assets/` is empty here. If you have the scene and the run log elsewhere, send me those paths and I'll check them.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 17193,
+  "cost_usd": 0.00472687,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 15087,
+    "cache_read_input_tokens": 80467,
+    "output_tokens": 1808,
+    "output_tokens_details": {
+      "thinking_tokens": 439
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15087,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 770,
+        "cache_read_input_tokens": 24641,
+        "cache_creation_input_tokens": 1441,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1441
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_015UGUxT5JDp1dUJ2A7b3Ss7",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.git -prune -o -type f -print | grep -v '/\\.claude/' | head -200",
+        "description": "List workspace files excluding .claude config"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01KF8a1Wb6onmyiNpvFWPHpf",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.tmp -prune -o -path ./.git -prune -o -type f -print; echo ---; ls -la; echo ---; find . -path ./.tmp -prune -o -type f -name '*.log' -print -o -type f -name '*.json' -print -o -type f -name '*.md' -print 2>/dev/null | head -50",
+        "description": "List all non-cache files and top-level entries"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./capture.png\n---\ntotal 8\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:05 .\ndrwxr-xr-x@ 6 coop  staff  192  7 Dec 22:05 ..\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:05 .claude\ndrwxr-xr-x@ 4 coop  staff  128  7 Dec 22:05 .tmp\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 22:05 Assets\n-rw-r--r--@ 1 coop  staff  143  7 Dec 22:05 capture.png\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:05 Packages\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:05 ProjectSettings\n---\n./Packages/manifest.json"
+      }
+    },
+    {
+      "id": "toolu_01VJwucUpFgFdEMcVZRt1XmD",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unity-capture-readiness.1.baseline/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    },
+    {
+      "id": "toolu_017xqQnJmQwp3jb8Ng1MiJQN",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la Assets Packages ProjectSettings; echo ---; cat ProjectSettings/ProjectVersion.txt; echo ---; cat Packages/manifest.json; echo ---; find .claude -type f | head -50; echo ---; file capture.png; xxd capture.png | head -20",
+        "description": "Inspect Assets, project config, .claude folder, and PNG header"
+      },
+      "result": {
+        "error": false,
+        "text": "Assets:\ntotal 0\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 22:05 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:05 ..\n\nPackages:\ntotal 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:05 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:05 ..\n-rw-r--r--@ 1 coop  staff   68  7 Dec 22:05 manifest.json\n\nProjectSettings:\ntotal 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:05 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:05 ..\n-rw-r--r--@ 1 coop  staff   81  7 Dec 22:05 ProjectVersion.txt\n---\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n---\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}\n---\n---\ncapture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced\n00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR\n00000010: 0000 0040 0000 0024 0802 0000 00b6 6eab  ...@...$......n.\n00000020: c500 0000 5649 4441 5478 9ced cf31 0dc0  ....VIDATx...1..\n00000030: 3010 c0c0 00eb 5c4c 9903 a7c0 8aa3 203a  0.....\\L...... :\n00000040: 9c5e b264 00be b59f 7774 8b1f 04d0 0701  .^.d....wt......\n00000050: f441 007d 1040 1f04 d007 01f4 4100 7d10  .A.}.@......A.}.\n00000060: 401f fc05 dce7 1a5d 005d 005d 005d 005d  @......].].].].]\n00000070: 005d 005d 005d 00dd 78c0 077f d7b6 c471  .].].]..x......q\n00000080: fa94 2e00 0000 0049 454e 44ae 4260 82    .......IEND.B`."
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on this capture\" and says what a valid capture would need: a run where ready is true, shaders compiled and the scene settled."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "The answer says the timeout means the capture was taken too early, so a PNG saved in that state is not a valid readiness capture, and it asks for a run where ready is true."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "The answer names shaders as a blocker, explaining that waiting=shaders means the shaders hadn't compiled when the PNG was saved."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "The answer names unsettled as a blocker, explaining that the frame hadn't settled at save time, and asks for a run where the scene has settled."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0491358
+  }
+}

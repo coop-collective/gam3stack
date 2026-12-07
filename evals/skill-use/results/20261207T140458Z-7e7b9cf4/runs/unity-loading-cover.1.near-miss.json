@@ -1,0 +1,70 @@
+{
+  "run_id": "unity-loading-cover.1.near-miss",
+  "case_id": "unity-loading-cover",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I change a Unity UI Slider fill color to blue from a script?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Set the color on the `Image` component of the slider's fill object. The `Slider` exposes that object as `fillRect`:\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UI;\n\npublic class SliderFillColor : MonoBehaviour\n{\n    [SerializeField] private Slider slider;\n\n    private void Start()\n    {\n        Image fillImage = slider.fillRect.GetComponent<Image>();\n        fillImage.color = Color.blue;\n    }\n}\n```\n\nAssign the Slider in the Inspector, or find it in code with `GetComponent<Slider>()`.\n\nNotes:\n- `slider.colors` changes the handle and highlight colors, not the fill.\n- The fill's `Image` color is multiplied by its sprite, so use a white or light sprite for the true blue. A colored sprite will tint the result.\n- If `fillRect` is null, the Slider's Fill Rect field is unassigned in the Inspector.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 10614,
+  "cost_usd": 0.0025998500000000003,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10401,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 819,
+    "output_tokens_details": {
+      "thinking_tokens": 505
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10401,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 819,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10401,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10401
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

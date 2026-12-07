@@ -196,6 +196,9 @@ The skill loaded in every task that needed it and in none of the 15 unrelated pr
 were used for about the same cost as no plugin, and for less than the kits without the skill: on the Unreal test,
 $0.42 against $0.75 for three sessions.
 
+On Claude Haiku 5.5 the skills matter more: 8/10 with the skill, 6/10 with the kits only, and 4/10 with no plugin.
+On the loading-screen case the readiness skill made the difference (2/2 against 0/2).
+
 Full transcripts and grading are in [`evals/skill-use/results`](evals/skill-use/results). Run it yourself with
 `node evals/skill-use/run.mjs --reps 3`.
 

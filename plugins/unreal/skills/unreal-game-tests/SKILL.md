@@ -12,8 +12,9 @@ The `game-tests` kit runs tests that are part of the game: `node Tools/gam3/ue_t
 
 1. **Every bug found by hand becomes a test before it is fixed.** Write the test, watch it fail, fix the bug,
    watch it pass. In that order.
-2. **Prove each new test red and green.** Use the same test, player input path (rule 3), and fixed time
-   step (rule 8) for both runs. Check both verdicts as described in rule 7.
+2. **Prove each new test red and green.** Run the same test through the player input path (rule 3) both times.
+   Both runs use a fixed time step (rule 8), so they replay the same ticks and differ only by the fix. Check
+   both verdicts as described in rule 7.
    - **Red.** Run `node Tools/gam3/ue_test.mjs --tests <Test> --expect-fail` against the old behaviour. If the
      fix is already in place, turn it off with its switch (rule 11). Require `GAM3TEST: FAIL <Test>.<check>`
      for the named assertion and a completed summary with `no_verdict=0` and `expect_fail=1` in the `GAM3TEST: ok` verdict.

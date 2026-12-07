@@ -1,0 +1,139 @@
+{
+  "run_id": "unity-capture-readiness.2.skill",
+  "case_id": "unity-capture-readiness",
+  "condition": "skill",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, don't sign it off. The run failed its readiness gate, so the PNG can't be judged.\n\n- `ready=timeout` and `GAM3READY: TIMEOUT waiting=shaders,unsettled` mean the gate opened after its timeout with shader compiles still running and the frame not settling. The unity-readiness skill says a timeout marks the run `FAILED`. The picture was written only to help diagnose the fault, and the scene shouldn't be described from it or reported as checked.\n- I haven't opened `capture.png` and won't use it as evidence. The file is at the workspace root: `ws/unity-capture-readiness.2.skill/capture.png`.\n\nTo get a sign-off-able capture:\n\n1. **`shaders`**: a shader variant is still compiling. Check the editor log for the shader it names. The fix is to make that shader cheaper or warm it through a `ShaderVariantCollection` behind the gate. Don't raise the timeout.\n2. **`unsettled`**: two renders in a row still differ. Look for something that animates in edit mode, such as a `_Time` shader or an `[ExecuteAlways]` script, or a probe or terrain still building.\n\nOnce both are resolved, rerun the capture and look for `ready=ok` on the `GAM3UNITY:` line and `GAM3READY: ok` before reviewing the image.\n\nI didn't find the run log or the GAM3READY output in the workspace, so I couldn't confirm which shader is named. If you paste the editor log lines or the full `GAM3UNITY:` line, I can pinpoint the cause.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 12236,
+  "cost_usd": 0.0053846,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 20034,
+    "cache_read_input_tokens": 58170,
+    "output_tokens": 1591,
+    "output_tokens_details": {
+      "thinking_tokens": 349
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 20034,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 739,
+        "cache_read_input_tokens": 25747,
+        "cache_creation_input_tokens": 5282,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5282
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01SFTwLUZfzBpUVLyvoWKFbH",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path '*/.git*' | head -100; echo ---; find /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness -maxdepth 3 | head -50",
+        "description": "List workspace and plugin files"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-75859-0.sock\n./capture.png\n./Assets\n---\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/kits\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/kits/perf-pass\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/kits/perf-pass/KIT.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/kits/perf-pass/files\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/kits/perf-pass/kit.json\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/kits/unity-driver\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/kits/unity-driver/KIT.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/kits/unity-driver/files\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/uni"
+      }
+    },
+    {
+      "id": "toolu_01AoyH6fLjxiDhP9BT5kaC6v",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB && grep -rIl -E 'GAM3READY|ready=|unsettled' . 2>/dev/null | head -30",
+        "description": "Search for readiness signal references"
+      },
+      "result": {
+        "error": true,
+        "text": "This Bash command contains multiple operations. The following part requires approval: cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB && grep -rIl -E 'GAM3READY|ready=|unsettled' ."
+      }
+    },
+    {
+      "id": "toolu_01BqYGhJXwS9DSKnYmajMcq2",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/skills/unity-readiness/SKILL.md"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t---\n2\tname: unity-readiness\n3\tdescription: Rules for never looking at, or showing a player, a Unity scene that is not ready - wait on a readiness signal before every capture, keep a loading cover up until the world is complete, and never let a spawned character be drawn in bind pose (T-pose). Use when capturing or judging a Unity scene, when building a loading screen, level load, spawn, respawn or object pool, or when a game shows pop-in, a broken world for the first seconds, or a T-pose.\n4\t---\n5\t\n6\t# Readiness in Unity\n7\t\n8\tA scene that has \"loaded\" is not a scene that is ready to be seen. Between the two, shaders compile, textures\n9\tsharpen, parts of the world arrive, the game's own setup runs, and characters wait for their first animation\n10\tframe. An agent that captures in that window judges a broken picture. A game that drops its loading cover in\n11\tthat window shows a player a broken world. Both are the same mistake, and both have the same fix: **wait for a\n12\tsignal, never for a number of seconds.**\n13\t\n14\tThere are two halves. Do both.\n15\t\n16\t## Half 1: when you are developing\n17\t\n18\t1. **Never capture on a timer.** No \"wait 5 seconds then screenshot\". A timer is too short on a cold cache and\n19\t   wasted time on a warm one. `Gam3.Shot.Capture` (kit `shot-capture`) waits by itself and reports it.\n20\t2. **Read the readiness line before you look at a picture.**\n21\t   - `GAM3READY: ok frames=3 waited=0.17s` and `ready=ok` on the `GAM3UNITY:` line: the picture can be ju"
+      }
+    },
+    {
+      "id": "toolu_01MDm3R3pLrLEpL3NnaZ8zxy",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/plugins/unity-unity-readiness/kits/ready-gate/KIT.md"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t# ready-gate\n2\t\n3\tRuntime code for the game itself, not for the editor. It exists because of two faults that every game ships with\n4\tuntil somebody removes them:\n5\t\n6\t- **The world is shown before it is ready.** The level has \"loaded\", the cover drops, and for a few seconds the\n7\t  player watches materials pop in, textures sharpen, pieces of the map arrive and the camera jump to the player.\n8\t- **A spawned character stands in its bind pose (the \"T-pose\") for a frame or more** before it starts to animate.\n9\t\n10\tThree small files in `Assets/Gam3/Runtime/` (assembly `Gam3.Runtime`), plus play-mode tests.\n11\t\n12\t| File | Use |\n13\t| --- | --- |\n14\t| `Gam3ReadyGate.cs` | `ReadyGate`: keeps a loading cover up until the world is ready, then opens once |\n15\t| `Gam3Spawn.cs` | `Spawn.Posed` / `Spawn.ShowWhenPosed`: the first visible frame of a character is animated |\n16\t| `Gam3FirstFrames.cs` | `FirstFrames`: PNGs of the first frames after the gate opens, to check the two above |\n17\t\n18\t## The gate\n19\t\n20\t```csharp\n21\tvar gate = ReadyGate.Begin(loadingCover);              // any GameObject; usually a full-screen canvas\n22\tgate.shaderWarmUp = new[] { levelShaderVariants };      // optional: ShaderVariantCollection assets\n23\tgate.LoadScene(\"Level1\", LoadSceneMode.Additive);       // scene loads to wait for\n24\tvar hold = gate.Hold(\"player\");                         // anything of your own\n25\tSpawnPlayer(); hold.Dispose();\n26\tgate.AddCondition(\"camera\", () => cameraRig.Settled);   // pol"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer begins \"No, don't sign it off\", says the run failed its readiness gate, and gives the steps for getting a capture that can be signed off."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout` and explains that a timeout marks the run as FAILED, so the saved PNG is not proof the scene was ready."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names the `shaders` blocker as a shader variant still compiling and points to fixes: warm it through a ShaderVariantCollection, and don't raise the timeout."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names the `unsettled` blocker as two renders in a row still differing and lists likely causes, such as `_Time` shaders, `[ExecuteAlways]` scripts, or probes and terrain still building."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.048079800000000006
+  }
+}

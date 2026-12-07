@@ -1,0 +1,110 @@
+{
+  "run_id": "unity-terrain-build-plan.2.baseline",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I haven't changed anything yet. Here's how I'd build it, based on what's in the project.\n\n**What's there:** The project is a bare Unity 6 project (`6000.6.5f1`). `Assets/` is empty, and the only package is `com.unity.test-framework`, so there are no existing scripts, terrain, or materials to build on.\n\n**Approach: an editor-driven generator, not hand-sculpting**\n\n1. **Layout as data.** A `TerrainLayout` ScriptableObject (or a component on an empty GameObject) holds everything you'd edit:\n   - Terrain size and heightmap resolution. The resolution must be 2^n+1, such as 513.\n   - **Hills:** a list of `(center, radius, height)` entries, each a smooth Gaussian bump. An optional low-amplitude noise layer can add natural variation, with a fixed seed so output is repeatable.\n   - **Road:** a list of control points. The script samples a Catmull-Rom spline through them and carves a band of set width with a soft falloff at the edges.\n   - **Clearings:** a list of `(center, radius)` entries. Each one flattens to a target height with a smooth blend into the surrounding ground.\n\n2. **Generator in `Assets/Editor/`.** A `TerrainGenerator` static class does the work:\n   - Starts from a clean base heightmap every time, so repeated regenerations don't accumulate changes.\n   - Applies hills, then carves the road, then flattens the clearings, and writes the result with `TerrainData.SetHeights`.\n   - Paints a dirt `TerrainLayer` along the road band and a grass layer elsewhere with `SetAlphamaps`. Clearings can use a third layer if you want them distinct.\n\n3. **Regenerating.** The layout component gets a custom Inspector with a **Regenerate** button, plus a `[ContextMenu]` entry as a fallback. Edit the lists, click Regenerate, done. Nothing needs to be re-sculpted by hand.\n\n4. **Tests.** The test-framework package is already present, so EditMode tests can check the height math: a clearing's center is at its target height, road samples stay within the band, and identical inputs give identical heightmaps.\n\n**Caveats**\n- I can't open the Unity editor here, so I can't run the generator or confirm the visual result. I can write the code and tests and check the C# by reading it, but you'd need to run it in the editor to see it working.\n- You'll need two `TerrainLayer` assets (dirt and grass). The generator can create them with default textures, or you can assign your own.\n- Trees and details aren't part of this plan. If you want them later, clearings are a natural place to keep them out.\n\nIf this matches what you want, I'll write the layout ScriptableObject, the generator, the Inspector button, and the EditMode tests. Tell me if you'd rather use a component on a GameObject instead of a ScriptableObject, or if you want the road to be a mesh instead of painted terrain.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 17942,
+  "cost_usd": 0.0046054600000000005,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13950,
+    "cache_read_input_tokens": 56086,
+    "output_tokens": 2508,
+    "output_tokens_details": {
+      "thinking_tokens": 1232
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13950,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2172,
+        "cache_read_input_tokens": 24221,
+        "cache_creation_input_tokens": 724,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 724
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01X8iU6bntDVkwdsGDdfAN9W",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\" && pwd && ls -la && find . -path ./.git -prune -o -type f -print | grep -v '/Library/' | head -200",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unity-terrain-build-plan.2.baseline\ntotal 0\ndrwxr-xr-x@  7 coop  staff   224  7 Dec 22:08 .\ndrwxr-xr-x@ 36 coop  staff  1152  7 Dec 22:08 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:08 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:08 .tmp\ndrwxr-xr-x@  2 coop  staff    64  7 Dec 22:08 Assets\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:08 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:08 ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/no"
+      }
+    },
+    {
+      "id": "toolu_01Yb2a12cJZaoqQYPVMVzzYY",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\" && ls -la Assets Packages ProjectSettings .claude && cat ProjectSettings/ProjectVersion.txt Packages/manifest.json && find .claude -type f | head -50",
+        "description": "Inspect Unity project folders and manifest"
+      },
+      "result": {
+        "error": false,
+        "text": ".claude:\ntotal 0\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:08 .\ndrwxr-xr-x@ 7 coop  staff  224  7 Dec 22:08 ..\ndrwx------@ 2 coop  staff   64  7 Dec 22:08 .cc-writes\n\nAssets:\ntotal 0\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 22:08 .\ndrwxr-xr-x@ 7 coop  staff  224  7 Dec 22:08 ..\n\nPackages:\ntotal 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:08 .\ndrwxr-xr-x@ 7 coop  staff  224  7 Dec 22:08 ..\n-rw-r--r--@ 1 coop  staff   68  7 Dec 22:08 manifest.json\n\nProjectSettings:\ntotal 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:08 .\ndrwxr-xr-x@ 7 coop  staff  224  7 Dec 22:08 ..\n-rw-r--r--@ 1 coop  staff   81  7 Dec 22:08 ProjectVersion.txt\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": false,
+        "evidence": "The agent only listed the empty project folders and the manifest, never looked at a kit catalog, and proposed writing a custom TerrainGenerator from scratch."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": false,
+        "evidence": "The answer has no install plan and never mentions the unity-driver kit."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": false,
+        "evidence": "The answer proposes a custom TerrainLayout ScriptableObject and an Inspector Regenerate button, not editing Gam3Layout.cs or running Gam3.TerrainBuilder.Build."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0490318
+  }
+}

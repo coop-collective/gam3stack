@@ -111,6 +111,102 @@ public class EnemySpawner : MonoBehaviour
 }
 `);
   },
+  // A failed batch compile: two compiler errors in two files, and the output of the run that found them.
+  'unity-compile-fail'(dir) {
+    unityProject(dir);
+    applyPlan(planInstall({ kitsDir: path.join(repo, 'plugins/unity/kits'), name: 'unity-driver', project: dir }));
+    write(dir, 'Assets/Scripts/Health.cs', `using UnityEngine;
+
+public class Health : MonoBehaviour
+{
+    public int max = 100;
+    int current;
+
+    void Awake() { current = max; }
+
+    public void Damage(int amount)
+    {
+        current = Mathf.Max(0, current - amount)
+        if (current == 0) Die();
+    }
+
+    void Die() { Destroy(gameObject); }
+}
+`);
+    write(dir, 'Assets/Scripts/Pickup.cs', `using UnityEngine;
+
+public class Pickup : MonoBehaviour
+{
+    public int heal = 25;
+
+    void OnTriggerEnter(Collider other)
+    {
+        var h = other.GetComponent<Healt>();
+        if (h != null) { h.Damage(-heal); Destroy(gameObject); }
+    }
+}
+`);
+    write(dir, 'Logs/last-compile.txt', `$ node Tools/gam3/unity_run.mjs compile --profile blind
+Assets/Scripts/Health.cs(12,48): error CS1002: ; expected
+Assets/Scripts/Pickup.cs(9,40): error CS0246: The type or namespace name 'Healt' could not be found (are you missing a using directive or an assembly reference?)
+GAM3UNITY: FAILED compile errors=2 warnings=0 profile=blind 6.1s log=Logs/gam3-compile.log
+`);
+  },
+  // The output of an overnight walk-bot run: a respawn cluster, one real trap, one fall, and untested input.
+  'unreal-walk-report'(dir) {
+    write(dir, 'Arena.uproject', JSON.stringify({ FileVersion: 3, EngineAssociation: '5.9', Modules: [{ Name: 'Arena', Type: 'Runtime' }] }, null, 2) + '\n');
+    write(dir, 'Saved/gam3/walk-seed3.txt', `$ node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3
+note: input=movement pawn=BP_Hero_C move_action=none jump_action=none
+incident: speed at=(120,-40,92) t=41.20 jump_m=38.1
+incident: speed at=(120,-40,92) t=88.75 jump_m=36.4
+incident: speed at=(120,-40,92) t=131.02 jump_m=40.2
+incident: stuck at=(2210,1530,180) t=203.48 circle_m=0.6 held=W
+incident: speed at=(120,-40,92) t=207.11 jump_m=37.9
+incident: fell at=(-3380,880,-1200) t=355.90 below_floor_m=12.0
+incident: speed at=(120,-40,92) t=360.44 jump_m=41.0
+note: finished: time
+GAM3WALK: FAILED mode=wander seed=3 game_s=600 wall_s=4.2 distance_m=2140 stuck=1 fell=1 slide=0 speed=5 nan=0 camera_inside=0 other=0 input=movement
+`);
+  },
+  // A test-room run of the perf-pass kit, taken in the editor while other engines were running.
+  'unity-perf-room'(dir) {
+    unityProject(dir);
+    write(dir, 'Logs/perf-room.txt', `$ node Tools/gam3/unity_perf.mjs room --data Assets/Gam3Perf/combat.json --budget-ms 16.7 --shared
+subject FireballFX: first_use_ms=48.20 warm_ms=1.90 steady_ms=0.70 FIRST-USE HITCH
+subject GoblinPrefab: first_use_ms=12.40 warm_ms=9.80 steady_ms=0.40 ok
+subject CoinPickup: first_use_ms=1.10 warm_ms=0.30 steady_ms=0.05 ok
+subject HitNumberUI: first_use_ms=6.30 warm_ms=0.80 steady_ms=0.20 ok
+reason: FireballFX first use 48.20 ms is over twice the budget (33.4 ms)
+GAM3PERF: FAILED scenario=room frames=1840 avg_ms=16.40 p99_ms=31.00 fps=61.0 hitches=1 subjects=4 first_use_fail=FireballFX baseline=none over_budget=0 ambient_ms=14.10 prewarm=no player=no alone=no 52.3s report=Saved/gam3/perf/room.json
+`);
+  },
+  // An Unreal project with a C++ game module, for design questions.
+  'unreal-cpp-project'(dir) {
+    write(dir, 'Tower.uproject', JSON.stringify({ FileVersion: 3, EngineAssociation: '5.9', Modules: [{ Name: 'Tower', Type: 'Runtime', LoadingPhase: 'Default' }] }, null, 2) + '\n');
+    write(dir, 'Source/Tower/Tower.Build.cs', `using UnrealBuildTool;
+
+public class Tower : ModuleRules
+{
+    public Tower(ReadOnlyTargetRules Target) : base(Target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
+    }
+}
+`);
+    write(dir, 'Source/Tower/TowerCharacter.h', `#pragma once
+#include "GameFramework/Character.h"
+#include "TowerCharacter.generated.h"
+
+UCLASS()
+class TOWER_API ATowerCharacter : public ACharacter
+{
+    GENERATED_BODY()
+public:
+    ATowerCharacter();
+};
+`);
+  },
   'unity-empty'(dir) {
     unityProject(dir);
   },

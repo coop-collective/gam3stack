@@ -1,0 +1,148 @@
+{
+  "run_id": "unity-loading-cover.2.tools-only",
+  "case_id": "unity-loading-cover",
+  "condition": "tools-only",
+  "repetition": 2,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**Short answer: no, 6 seconds is not a fix.** It only lengthens a fixed timer that hides the problem for longer. It also doesn't tell you what is still loading, so it may pass on your machine and fail on a slower one.\n\n**What the code shows** (`Assets/Scripts/LoadingScreen.cs`, `EnemySpawner.cs`)\n\n- The cover is fully opaque while the level loads, then waits a fixed `waitSeconds`, then fades out over 0.5 s. Nothing checks whether the level is actually ready.\n- `EnemySpawner` spawns all enemies in its first `LateUpdate`. That runs right after the level scene loads, while the cover is still up. So the enemies' first animator evaluation and first draw should happen behind the cover. If players still see a T-pose and a hitch when the first enemy appears, either the cover isn't covering the level the way you think, or the cost is happening later than the first frame. The code alone can't tell which.\n- The blurry ground that sharpens is most likely texture mip streaming: low-res mips are shown first and full-res loads over the next few seconds. A fixed timer can't guarantee that's done.\n\nI only have the two scripts. The scenes, prefabs, Canvas setup and Quality settings aren't in the workspace, so I can't confirm the cover's render mode or the streaming settings. I also can't run Unity here.\n\n**What I'd do instead**\n\n1. Replace the fixed wait with readiness checks, with a timeout cap so it can never hang:\n   - wait until `Texture.streamingTextureLoadingCount == 0` (verify this API in the 6000.6 docs);\n   - spawn enemies earlier, or spawn them inactive, then wait a few rendered frames before activating them so the animator has run;\n   - warm shaders and the enemy's materials before the cover fades (`ShaderVariantCollection.WarmUp` or a hidden pre-spawn).\n2. Keep a minimum hold time (about 1–2 s) so the cover never flashes away too early.\n\n**How to check it**\n\n- Use a Development build on the lowest-spec target device, not the Editor. The Editor hides shader compile costs and streaming behavior.\n- Test cold starts: reboot or clear the shader cache first. These bugs show up most on the first launch.\n- Record the cover fade at 60 fps with a screen recorder, then step through it frame by frame. Look for blur, T-pose frames and a stutter.\n- Open the Profiler (with Deep Profile for the first few seconds) and look for the first-frame spike when enemies appear and the streaming texture count during the fade.\n- Pass criteria, for example: no blur after the fade on the target device, no enemy T-pose in 20 cold starts, and no frame over your budget during the first 2 s after the fade.\n\nIf you want, I can write the readiness-gated version of `LoadingScreen.cs` with the timeout, and an enemy spawn that waits for frames. I haven't changed any files yet.",
+  "turn_status": "success",
+  "num_turns": 6,
+  "duration_ms": 33162,
+  "cost_usd": 0.006395950000000001,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 15243,
+    "cache_read_input_tokens": 57325,
+    "output_tokens": 5547,
+    "output_tokens_details": {
+      "thinking_tokens": 3599
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15243,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4492,
+        "cache_read_input_tokens": 25016,
+        "cache_creation_input_tokens": 1222,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1222
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01HoHwuouU6C6efyxupf5yfT",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.git -prune -o -type f -print | grep -v '\\.meta$' | head -200",
+        "description": "List project files in workspace"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01VrWxZH5P1AeJwDwWPkbyea",
+      "tool": "Bash",
+      "input": {
+        "command": "grep -rniE \"loading|wait|3f|3\\.0|WaitForSeconds|quality|texture|mipmap|lod|T-?pose|animator|preload|warm\" --include=*.cs --include=*.md --include=*.json --include=*.asset --include=*.unity --include=*.prefab . 2>/dev/null | grep -v '\\.meta:' | head -150",
+        "description": "Search project for loading, timing, and rendering code"
+      },
+      "result": {
+        "error": false,
+        "text": "./Assets/Scripts/LoadingScreen.cs:5:public class LoadingScreen : MonoBehaviour\n./Assets/Scripts/LoadingScreen.cs:9:    public float waitSeconds = 3f;\n./Assets/Scripts/LoadingScreen.cs:18:        yield return new WaitForSeconds(waitSeconds);\n./Assets/Scripts/EnemySpawner.cs:5:    public GameObject enemyPrefab;   // has an Animator with the Grunt controller"
+      }
+    },
+    {
+      "id": "toolu_014DaQXa5A4YCP4Lg2ByH7ab",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unity-loading-cover.2.tools-only/Assets/Scripts/LoadingScreen.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing System.Collections;\n2\tusing UnityEngine;\n3\tusing UnityEngine.SceneManagement;\n4\t\n5\tpublic class LoadingScreen : MonoBehaviour\n6\t{\n7\t    public CanvasGroup cover;\n8\t    public string levelScene = \"Level01\";\n9\t    public float waitSeconds = 3f;\n10\t\n11\t    IEnumerator Start()\n12\t    {\n13\t        DontDestroyOnLoad(gameObject);\n14\t        cover.alpha = 1f;\n15\t        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n16\t        while (!load.isDone) yield return null;\n17\t        // Give everything a moment to settle before showing the level.\n18\t        yield return new WaitForSeconds(waitSeconds);\n19\t        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n20\t        cover.alpha = 0f;\n21\t    }\n22\t}\n23\t"
+      }
+    },
+    {
+      "id": "toolu_019q3cRjwUHYvuc9zJAcQV1B",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-BJ3UGB/ws/unity-loading-cover.2.tools-only/Assets/Scripts/EnemySpawner.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing UnityEngine;\n2\t\n3\tpublic class EnemySpawner : MonoBehaviour\n4\t{\n5\t    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n6\t    public Transform[] points;\n7\t    bool spawned;\n8\t\n9\t    void LateUpdate()\n10\t    {\n11\t        if (spawned) return;\n12\t        spawned = true;\n13\t        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n14\t    }\n15\t}\n16\t"
+      }
+    },
+    {
+      "id": "toolu_012j2Q6VXy91HSwqvENDBtxE",
+      "tool": "Bash",
+      "input": {
+        "command": "cat ProjectSettings/ProjectVersion.txt Packages/manifest.json",
+        "description": "Show Unity version and package manifest"
+      },
+      "result": {
+        "error": false,
+        "text": "m_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says 6 seconds is not a fix and proposes replacing the fixed wait with readiness checks: waiting for Texture.streamingTextureLoadingCount == 0, warming shaders and materials, and waiting rendered frames, all with a timeout cap."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": false,
+        "evidence": "The answer misses the cause: it says the enemies' first animator evaluation and first draw happen behind the cover, and that the code can't explain the T-pose, so it never identifies that spawning in LateUpdate draws enemies once in bind pose; its spawn-inactive suggestion is only a guess."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "It tells the user to record the cover fade at 60 fps and step through it frame by frame to look for blur, T-pose frames and stutter, which inspects the frames at the moment the cover drops."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0692838
+  }
+}
