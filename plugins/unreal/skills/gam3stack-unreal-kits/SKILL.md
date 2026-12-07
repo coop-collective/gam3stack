@@ -39,6 +39,9 @@ after) → `editor-bridge` → `world-landscape`.
 `game-tests` (needs `ready-gate` and `EnhancedInput`) holds the scripted tests: follow `unreal-game-tests`, and
 turn every bug found by hand into one.
 
+`mass-swarm` (needs `MassEntity`, `MassCore` and `DeveloperSettings` in the module's dependencies and the
+`MassGameplay` plugin enabled) comes as soon as the game has many of anything: follow `unreal-code-first`.
+
 All kit source is C++ with no Blueprint exposure, and every project follows `unreal-code-first`: no Blueprint
 assets, Mass entities for anything numerous.
 

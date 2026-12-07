@@ -10,7 +10,7 @@ service, no telemetry.
 
 | Plugin | For | Kits |
 | --- | --- | --- |
-| `unreal@gam3stack` | Unreal Engine 5 | `ue-driver`, `ready-gate`, `shot-director`, `game-tests`, `perf-pass`, `walk-bot`, `editor-bridge`, `world-landscape` |
+| `unreal@gam3stack` | Unreal Engine 5 | `ue-driver`, `ready-gate`, `shot-director`, `game-tests`, `perf-pass`, `walk-bot`, `editor-bridge`, `world-landscape`, `mass-swarm` |
 | `unity@gam3stack` | Unity 6 | `unity-driver`, `ready-gate`, `shot-capture`, `perf-pass`, `terrain-from-data` |
 
 Install only the engine you use. The two plugins share nothing at run time.

@@ -150,6 +150,15 @@ In the test, 10,000 entities at 100 units a second had moved 396.7 units after 1
 Mass headers and names have changed between 5.x versions and will again. When a snippet does not compile, read
 the engine's own headers under `Engine/Source/Runtime/MassEntity` and `MassCore` rather than guessing.
 
+## Drawing many entities
+
+The simulation is rarely the cost; drawing is. Keep the two in separate processors: simulation processors
+move entities and hold no rendering state, and one presentation processor reads their transforms after physics
+and draws them. The `mass-swarm` kit is that presentation processor: one Instanced Static Mesh per mesh on one
+proxy actor, instances kept and batch-updated rather than cleared and re-added every frame, no shadows or
+collision on the swarm. Scale by distance: a lightweight Actor only for the few up close, instances for the
+thousands in view, vertex-animated textures or Niagara for the far crowd.
+
 ## With the other kits
 
 - `perf-pass`: the test room spawns effects, meshes, materials and actor classes. Entities are measured in a
@@ -157,6 +166,7 @@ the engine's own headers under `Engine/Source/Runtime/MassEntity` and `MassCore`
 - `walk-bot`: drives the player's pawn. Put the game's own rules in its tick hook to check entity behaviour
   (nothing overlapping the player, counts that add up).
 - `ready-gate`: hold the gate with a blocker while entities are being created, as for any other loading.
+- `mass-swarm`: draws your entities as instances; `gam3.swarm.spawn` and `gam3.swarm.stats` measure a swarm.
 
 ## Not covered here
 

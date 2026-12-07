@@ -1,0 +1,32 @@
+{
+  "name": "mass-swarm",
+  "engine": "unreal",
+  "version": "0.1.0",
+  "summary": "Draw thousands of Mass entities as instances of a few meshes: a render processor that mirrors entity transforms into one Instanced Static Mesh per mesh with batched updates and no per-entity Actors, plus console commands to spawn, clear and measure a swarm.",
+  "requires": [],
+  "params": {
+    "MODULE": {
+      "description": "The C++ game module the files join (the directory under Source/)."
+    },
+    "MODULE_API": {
+      "description": "That module's export macro, for example MYGAME_API."
+    }
+  },
+  "adapt": [
+    "Add \"MassEntity\", \"MassCore\" and \"DeveloperSettings\" to PublicDependencyModuleNames in Source/<Module>/<Module>.Build.cs.",
+    "Enable the MassGameplay plugin in the .uproject (without it entities are created but no processor runs, with no warning).",
+    "List the swarm meshes in Config/DefaultGame.ini under [/Script/<Module>.Gam3SwarmSettings] with +Meshes=/Game/Path/Mesh.Mesh (one line per mesh; FGam3SwarmVisualFragment::Mesh indexes this list).",
+    "Give your own swarm entities FTransformFragment and FGam3SwarmVisualFragment; add FGam3SwarmHiddenTag to stop drawing one. Move them with your own simulation processors, which never touch rendering.",
+    "Close the editor, then compile: node Tools/gam3/ue_build.mjs (or your usual build)."
+  ],
+  "verify": [
+    "Compile the editor target.",
+    "In the editor or a game run: gam3.swarm.spawn 5000, then gam3.swarm.stats (the log line GAM3SWARM: entities=5000 instances=5000 render_ms=\u2026 must show instances equal to entities), then gam3.swarm.clear (instances drop to 0 on the next frame)."
+  ],
+  "verified": {
+    "engine": "UE 5.9 (5.9.0 preview 1, installed Linux build)",
+    "os": "Ubuntu 24.04 under gVisor (Runware RTX PRO 6000)",
+    "date": "2026-12-02",
+    "how": "Installed by copying files/ into an existing game module with the tokens replaced, then the adapt steps (Build.cs MassEntity, MassCore, DeveloperSettings; MassGameplay plugin; +Meshes=/Engine/BasicShapes/Cube.Cube). Two compile fixes were needed and are in this version: Gam3SwarmSubsystem.h includes Mass/EntityHandle.h for FMassEntityHandle, and the drift processor reports its own time (stats prints sim_ms). The editor target compiled on Linux and on macOS. Measured in a PIE world on /Engine/Maps/Entry with the engine's base game mode, camera 6,000 units above the disc, with gam3.swarm.spawn N, gam3.swarm.stats and gam3.swarm.clear: instances equalled entities at every size. Frame rate / GPU ms / render ms / sim ms: 500: 107 / 4.1 / 0.05 / 0.006; 5,000: 109 / 4.2 / 0.28 / 0.035; 50,000: 65 / 5.0 / 4.9 / 0.44; 100,000: 37 / 6.0 / 8.8 / 0.73. The first version (render state marked dirty every frame, distance-field and indirect lighting and ray tracing on) gave 50,000: 10 fps / 88.5 GPU ms and 100,000: 5.5 fps / 102 GPU ms; this version turns those off. In the editor world the processors did not run (entities=500 instances=0), so the subsystem now supports game and PIE worlds only. In a game whose own world subsystem creates Mass entities synchronously from a tick, enabling MassGameplay made PIE stop with 'Synchronous API function CreateEntity called during mass processing' (KIT.md). Not run: macOS and Windows at runtime, a packaged game, network play, more than one mesh, the hidden tag, HISM."
+  }
+}
