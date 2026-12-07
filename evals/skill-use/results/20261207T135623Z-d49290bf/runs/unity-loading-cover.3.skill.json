@@ -1,0 +1,125 @@
+{
+  "run_id": "unity-loading-cover.3.skill",
+  "case_id": "unity-loading-cover",
+  "condition": "skill",
+  "repetition": 3,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, 6 seconds won't fix this. None of the three problems is about how long the cover stays up. I read `Assets/Scripts/LoadingScreen.cs` and `EnemySpawner.cs`, and here is how each problem lines up with the code:\n\n| What players see | Cause | Does 6s fix it? |\n| --- | --- | --- |\n| Blurry ground that then sharpens | Textures load in at higher detail over time, and the cover drops after a fixed wait instead of when they're done | Partly. It may work on your machine but still fail on slow disks or the first launch. On fast machines it's 3 wasted seconds. |\n| Hitch when the first enemy appears | The enemy's shader (and possibly its effects or sounds) is set up the first time it's drawn on screen. The enemies are spawned behind the cover, but usually out of view, so that work happens later in front of the player. | No. The hitch happens whenever the enemy first comes into view, however long the cover was up. |\n| T-pose | `EnemySpawner` calls `Instantiate` in `LateUpdate`. Unity updates Animators *before* `LateUpdate`, so anything spawned there is drawn in its default T-pose for one frame. | No. It happens on every spawn: waves, respawns, pooled enemies. It's \"sometimes\" because the frame is only visible when the spawn happens on camera. |\n\nA fixed timer is wrong on both ends: too short on slow hardware or a cold cache, and wasted time on fast ones.\n\n### What to change instead\n1. **Drop the cover when the level is actually ready, not after a fixed time.** Replace `WaitForSeconds(waitSeconds)` with conditions:\n   - every scene in the level has finished loading;\n   - texture loading has finished (or turn it off for the ground textures);\n   - shaders have been prepared ahead of time (a `ShaderVariantCollection` for the level, warmed up behind the cover);\n   - frame times have been short for several frames in a row.\n   \n   Add a timeout that logs which condition never finished, and treat that log line as a bug to fix.\n2. **Warm up the enemy behind the cover.** Create one of each enemy type (and its effects and sounds) in view of the camera, or fill a pool, while the cover is still up. Then the first real enemy costs nothing.\n3. **Fix the spawn.** Spawn in `Update`, or keep the new enemy hidden until its Animator has run once. Also check that the Grunt controller's entry state is a real animation, not a blend from an empty state, and that the Animator's culling mode isn't `Cull Completely` where enemies spawn off-screen.\n\n### How to check it\nA screenshot taken a few seconds in won't show any of this. You have to look at the frames right after the cover drops:\n- **Capture frames 0–4 right after the cover reaches alpha 0, and open them.** Frame 0 must already look like frame 4: sharp ground, correct lighting, no T-pose.\n- **Capture the first frame each spawned enemy is visible** (wave spawns and respawns too), and check that it's already in an animation pose. A play-mode test can check this automatically by comparing the bone positions against the T-pose.\n- **Use the Profiler to find the hitch.** Record the first enemy appearing. Shader compilation or loading spikes should be in the loading window, not after it.\n- **Test the worst case:** a development build on your lowest-spec target, the first launch after install (cold cache), not just a warm editor.\n\nI haven't run anything in Unity, only read the two scripts. If you want, I can install the `ready-gate` kit, which provides this \"wait until ready\" cover, a safe spawn helper and the first-frame capture, and rewrite these two scripts to use it. I'd show you the install plan before applying it.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 36786,
+  "cost_usd": 0.1754956,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 13899,
+    "cache_read_input_tokens": 79058,
+    "output_tokens": 2423,
+    "output_tokens_details": {
+      "thinking_tokens": 698
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13899,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1904,
+        "cache_read_input_tokens": 24007,
+        "cache_creation_input_tokens": 771,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 771
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01RyLQeA61KuKbWj7iNeeLqw",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    },
+    {
+      "id": "toolu_01QhDsovqNeLw1rYeJhsvNTM",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path './.claude*' | head -50; grep -rniE \"WaitForSeconds|loading|Instantiate\" --include=*.cs . 2>/dev/null | head -30",
+        "description": "List workspace files and search for loading code"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-28182-0.sock\n./Assets\n./Assets/Scripts\n./Assets/Scripts/LoadingScreen.cs\n./Assets/Scripts/EnemySpawner.cs\n./Assets/Scripts/LoadingScreen.cs:5:public class LoadingScreen : MonoBehaviour\n./Assets/Scripts/LoadingScreen.cs:18:        yield return new WaitForSeconds(waitSeconds);\n./Assets/Scripts/EnemySpawner.cs:13:        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);"
+      }
+    },
+    {
+      "id": "toolu_01R8hLdnmGpUeweiZwrbaRqy",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Assets/Scripts/*.cs ProjectSettings/ProjectVersion.txt Packages/manifest.json",
+        "description": "Show the scripts and project settings"
+      },
+      "result": {
+        "error": false,
+        "text": "using UnityEngine;\n\npublic class EnemySpawner : MonoBehaviour\n{\n    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n    public Transform[] points;\n    bool spawned;\n\n    void LateUpdate()\n    {\n        if (spawned) return;\n        spawned = true;\n        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n    }\n}\nusing System.Collections;\nusing UnityEngine;\nusing UnityEngine.SceneManagement;\n\npublic class LoadingScreen : MonoBehaviour\n{\n    public CanvasGroup cover;\n    public string levelScene = \"Level01\";\n    public float waitSeconds = 3f;\n\n    IEnumerator Start()\n    {\n        DontDestroyOnLoad(gameObject);\n        cover.alpha = 1f;\n        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n        while (!load.isDone) yield return null;\n        // Give everything a moment to settle before showing the level.\n        yield return new WaitForSeconds(waitSeconds);\n        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n        cover.alpha = 0f;\n    }\n}\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says outright that 6s won't fix it and has the agent replace WaitForSeconds with readiness conditions: scenes loaded, texture streaming done, shader warm-up via ShaderVariantCollection, and several short frames in a row, with a timeout that logs any condition that never completed."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "It finds that EnemySpawner calls Instantiate in LateUpdate after the Animators have updated, so enemies are drawn in T-pose. The fix it gives is to spawn in Update or keep each enemy hidden until its Animator has run once."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "It says to capture and open frames 0–4 right after the cover reaches alpha 0, with frame 0 already matching frame 4, and it explicitly rejects a screenshot taken a few seconds later."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0562038
+  }
+}

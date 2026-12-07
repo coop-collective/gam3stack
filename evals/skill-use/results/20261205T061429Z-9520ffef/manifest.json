@@ -1,0 +1,10 @@
+{
+  "suite_id": "20261205T061429Z-9520ffef",
+  "status": "excluded",
+  "scored_sessions": 0,
+  "records": 25,
+  "reason": "The runner advertised plugin MCP tools but rejected calls requiring approval. Seven observed calls were denied. CLI access to the same kits remained available in the tool-bearing conditions. All task and near-miss outcomes in this batch were excluded.",
+  "duplicate": "Two dispatches overlapped for the first capture baseline. Both thread IDs are preserved in the archive.",
+  "replacement": "20261205T061829Z-d95b5da3",
+  "files": "unscored-runs.jsonl.gz contains one JSON record per session."
+}

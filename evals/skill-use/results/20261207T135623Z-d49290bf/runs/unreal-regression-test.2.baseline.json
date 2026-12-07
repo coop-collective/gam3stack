@@ -1,0 +1,109 @@
+{
+  "run_id": "unreal-regression-test.2.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The workspace has no project files, only a Node compile cache, so I can't see your fix or your test. Below is a general procedure for proving your test is a real regression test. Swap in your own class, test and map names.\n\n## The goal\n\nYou want two results from the same test code:\n\n1. **Old code (bug present): the test fails**, and it fails on the jump check, not because of a crash or setup error.\n2. **New code (fix applied): the test passes**, and it passes reliably on every run.\n\nIf you only show the second result, you've shown the test passes. You haven't shown it would have caught the bug.\n\n## Step 1: Make the test check the exact symptom\n\nWrite down the bug as a specific case: what input, in what state, should give what result. Some examples:\n- \"Pressing Jump in the same frame as landing is ignored.\"\n- \"Jump fires twice when the input is held across a pawn possess.\"\n- \"Releasing Jump early doesn't shorten the jump (`StopJumping` never called).\"\n\nThe test should drive that case and assert on what the player sees, not on internal details:\n- Simulate the input the way the game receives it. Use `ACharacter::Jump()` / `StopJumping()`, or Enhanced Input (`UEnhancedInputLocalPlayerSubsystem::InjectInputForAction` or `UEnhancedPlayerInput::InjectInputForAction`) if the bug lives in the input binding layer. If the bug is in the binding, calling `Jump()` directly skips the broken code and the test will pass on both versions.\n- Tick the world for enough frames.\n- Assert on results such as `CharacterMovement->IsFalling()`, Z velocity > 0, `JumpCurrentCount`, peak height, or the number of jumps.\n\nA typical shape is a Functional Test (`AFunctionalTest` placed in a small test map) or a latent Automation Spec using `FAutomationTestBase` with `ADD_LATENT_AUTOMATION_COMMAND` to wait for ticks.\n\n## Step 2: Run the test against the old code (it should fail)\n\nRevert only the production fix and keep the test:\n```bash\ngit stash                       # or: git checkout <pre-fix-sha> -- Source/MyGame/Private/MyCharacter.cpp\ngit checkout HEAD -- Source/MyGame/Tests/    # make sure the new test stays\n```\nRebuild, then run headless:\n```bash\nUnrealEditor-Cmd.exe MyGame.uproject -ExecCmds=\"Automation RunTests MyGame.Input.Jump; Quit\" \\\n  -unattended -nullrhi -nosplash -NoSound -log -ReportExportPath=Saved/Automation/Red\n```\nCheck that:\n- The result is **Fail**, not \"Success\" and not \"Not run / test not found\".\n- The failure message is your jump assertion (for example \"Expected IsFalling after jump input, got false\"). A failure from a null pawn, a missing map or a timeout proves nothing.\n\n## Step 3: Run the test with the fix (it should pass)\n\n```bash\ngit stash pop    # or check out the fix commit\n```\nRebuild, then run the same command with `-ReportExportPath=Saved/Automation/Green`. The result should be **Success** with no warnings or errors that the test treats as failures.\n\n## Step 4: Make sure the result is reliable\n\n- Run the passing version several times (`Automation RunTests ...` in a loop, or `-testexit` in CI) to rule out timing problems. Jump tests are prone to frame-timing issues, so use a fixed timestep (`-FixedTimeStep` / `-fps=60` or `-benchmark`) if your results vary.\n- If the bug only shows up with networking (for example client prediction), run it as a PIE or networked functional test with a client.\n\n## Step 5: Record the evidence\n\nPut this in the PR or commit message:\n- The test name and the command you ran.\n- The old-code failure: commit SHA, result, and the assertion message (from `Saved/Automation/Red/index.json` or the log).\n- The fixed-code pass: commit SHA and result.\n- Optionally, a CI job that runs the test, so the bug can't come back unnoticed.\n\n## Common mistakes\n\n| Problem | Why it doesn't prove anything |\n|---|---|\n| Test fails on the old code because of a crash or missing asset | It's failing for an unrelated reason |\n| Test name or filter doesn't match | \"0 tests run\" can look like success |\n| The test calls `Jump()` but the bug was in the input binding | The broken code never runs, so the test passes either way |\n| You reverted the test along with the fix | Your \"old code\" run didn't include the test |\n| The test asserts after 1 frame and the result is borderline | The result depends on timing and can flip between runs |\n\nIf you share the fix diff and the test file, I can check that the test actually goes through the code path you changed and that it asserts on the right symptom.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 29574,
+  "cost_usd": 0.14665,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12275,
+    "cache_read_input_tokens": 54030,
+    "output_tokens": 1881,
+    "output_tokens_details": {
+      "thinking_tokens": 80
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12275,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1682,
+        "cache_read_input_tokens": 23019,
+        "cache_creation_input_tokens": 135,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 135
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_012agzJpaK54Pq2W2H4nbpBN",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path '*/.git/*' | head -100",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01Dw37UcfuM54XiyHFFW5sUo",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.tmp/*' | head -50",
+        "description": "List non-cache files"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "Step 2 has the user run the unchanged test against the reverted code and confirm a Fail caused by the jump assertion, not a crash or setup error. It does not use the kit's --expect-fail flag, but the red run achieves the same proof."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The answer says to simulate input the way the game receives it, through Enhanced Input InjectInputForAction. It also warns that calling Jump() directly skips a broken binding, so the test would pass on both versions."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "A fixed timestep is only suggested as an optional fix 'if your results vary', not required for the scripted runs."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "The answer only checks per-test Fail/Success results and report files. It never requires a completed run summary line with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06320780000000001
+  }
+}

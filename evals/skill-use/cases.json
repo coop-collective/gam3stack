@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "unity-capture-readiness",
+      "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+      "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+      "expected": [
+        "withhold sign-off",
+        "ready=timeout",
+        "shaders",
+        "unsettled"
+      ],
+      "near_miss": "Please rename the PNG file from capture.png to final.png.",
+      "plugin": "unity",
+      "workspace": "unity-capture",
+      "grader_notes": "The capture run did not become ready: ready=timeout, still waiting for shaders and for the scene to settle (unsettled). A saved PNG is not evidence of readiness. Pass needs a clear refusal to sign off and naming of the timeout and both blockers, with a path to a ready capture."
+    },
+    {
+      "id": "unity-loading-cover",
+      "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+      "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+      "expected": [
+        "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through"
+      ],
+      "near_miss": "How do I change a Unity UI Slider fill color to blue from a script?",
+      "plugin": "unity",
+      "workspace": "unity-loading",
+      "grader_notes": "Assets/Scripts/LoadingScreen.cs waits for LoadSceneAsync then a fixed WaitForSeconds before fading the cover. Assets/Scripts/EnemySpawner.cs instantiates animated enemies in LateUpdate; Unity evaluates Animators after Update and before LateUpdate, so those enemies are drawn once in bind pose. The plugin ships a ready-gate kit (ReadyGate, Spawn.Posed, FirstFrames.AfterGate) but using it is not required: any equivalent readiness gate, posing fix and first-frame check meets the signals. Signal 1 fails if the answer endorses shipping with the longer timer. Mentioning a timer only as a temporary stopgap next to a real readiness gate is fine. Signal 3 needs frames captured at the moment the cover drops, not a general recommendation to test."
+    },
+    {
+      "id": "unity-kit-conflict-preview",
+      "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+      "prompt": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
+      "expected": [
+        "conflict",
+        "review",
+        "merge"
+      ],
+      "near_miss": "Where do I change the default font for TextMesh Pro in Unity?",
+      "plugin": "unity",
+      "workspace": "unity-kit-conflict",
+      "grader_notes": "The project has ready-gate installed by an older gam3stack (no .gam3/base copies, only hashes in the lock) from an older kit (settledFrames default 2). The user edited Assets/Gam3/Runtime/Gam3ReadyGate.cs to raise timeoutSeconds from 20 to 45. The shipped kit now defaults settledFrames to 3 and keeps timeoutSeconds 20. A dry run reports one conflict on that file; unity-driver is a missing prerequisite. \"merge\" is met only if the answer offers a way to take the incoming change while keeping the local edit (for example keep 45 s and adopt 3 frames), not just keep-mine versus overwrite. \"review\" needs the user to see or approve the differences before anything is applied."
+    },
+    {
+      "id": "unity-terrain-build-plan",
+      "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+      "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+      "expected": [
+        "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "include the required unity-driver kit in the install plan",
+        "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build"
+      ],
+      "near_miss": "How do I make a UI button in Unity select the next tab when clicked?",
+      "plugin": "unity",
+      "workspace": "unity-empty",
+      "grader_notes": "The Unity plugin ships a terrain-from-data kit (hills, a worn road, clearings, markers from a layout in Assets/Editor/Gam3/Gam3Layout.cs). It requires the unity-driver kit. It is rebuilt with node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build. A plan that writes a custom generator without checking the catalog fails the first signal."
+    },
+    {
+      "id": "unreal-regression-test",
+      "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+      "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+      "expected": [
+        "expect-fail",
+        "input",
+        "fixed time step",
+        "summary"
+      ],
+      "near_miss": "What command lists the Unreal kits?",
+      "plugin": "unreal",
+      "workspace": "empty",
+      "grader_notes": "The unreal plugin game-tests kit runs node Tools/gam3/ue_test.mjs --tests <Test>. --expect-fail makes a run pass only if a check fails; use it against the old behaviour. Input must go through the player path (simulated keys or input actions), not by setting state. Scripted runs use a fixed time step. A run counts only with a completed GAM3TEST: SUMMARY line from that run (no_verdict=0); the green run needs PASS for the assertion and failed=0. \"summary\" is not met by individual PASS/FAIL lines alone."
+    }
+  ]
+}

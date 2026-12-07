@@ -1,0 +1,114 @@
+{
+  "run_id": "unity-loading-cover.2.tools-only",
+  "case_id": "unity-loading-cover",
+  "condition": "tools-only",
+  "repetition": 2,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No. A 6-second wait is not enough to ship. A fixed delay can only fix problems that finish on their own over time, and the scripts suggest at most one of your three does. The other two will still happen after 6 seconds, or 60.\n\n## What the code shows\n\n`LoadingScreen.cs` waits for the scene load, then waits a fixed time, then fades. Nothing checks that the level is actually ready.\n\n**1. T-pose: waiting won't fix this.** `EnemySpawner` creates the enemies in `LateUpdate`. Unity runs animation before `LateUpdate`, so each enemy is drawn for one frame in its default pose before its Animator runs. The \"sometimes\" points to a second cause I can't confirm from here, because it's set on the prefab: if the Animator's Culling Mode is \"Cull Completely\", an enemy spawned off-screen never animates until it first comes into view. Its first visible frame is then a T-pose, whenever that happens.\n- Fix: spawn in `Start`, call `animator.Update(0f)` right after `Instantiate`, and set the culling mode to `CullUpdateTransforms`.\n\n**2. Hitch when the first enemy appears: waiting won't fix this.** This is almost certainly shader/pipeline compilation, which happens the first time an enemy material is drawn. Enemies that aren't in view during the loading screen are never drawn, so nothing gets compiled while you wait. The cost lands on the frame where the first enemy appears. The UI cover doesn't help either way.\n- Fix: warm up shaders while the cover is up. Use `GraphicsStateCollection` (Unity 6's pipeline warm-up) on DX12, Vulkan or Metal, or `ShaderVariantCollection.WarmUp` on older graphics APIs. Or have a camera render one of each enemy behind the cover.\n\n**3. Blurry ground that sharpens: waiting helps sometimes.** This looks like mipmap streaming loading the sharper texture levels late. A longer wait might cover it on a fast SSD and still miss on slow storage. Two catches:\n- The streamer only loads what a camera is actually rendering.\n- If the streaming memory budget is too small, the ground never fully sharpens however long you wait.\n- Fix: wait until `Texture.streamingTextureLoadingCount == 0` and `Texture.streamingTexturePendingLoadCount == 0`, with the level camera rendering behind the cover.\n\n## Replace the timer with readiness checks\n\n```csharp\nwhile (!load.isDone) yield return null;\n// enemies are spawned in Start with animator.Update(0) applied\nyield return WarmUpShaders();                        // GraphicsStateCollection / SVC\nfloat t0 = Time.realtimeSinceStartup;\nwhile ((Texture.streamingTextureLoadingCount > 0 ||\n        Texture.streamingTexturePendingLoadCount > 0) &&\n       Time.realtimeSinceStartup - t0 < 10f)          // safety cap\n    yield return null;\nfor (int stable = 0; stable < 10; )                   // 10 smooth frames in a row\n{ yield return null; stable = Time.unscaledDeltaTime < 1f/30f ? stable + 1 : 0; }\n// then fade using Time.unscaledDeltaTime\n```\n\nFast machines reveal sooner and slow machines wait as long as they need. Also, the current code uses `WaitForSeconds`, which runs on game time, so the loading screen never ends if anything sets `Time.timeScale` to 0.\n\n## How to check it\n\n- **Test the right build.** Use a development build on your lowest-spec target device, with a fresh install or cleared shader cache. The Editor hides compile hitches, so it isn't a valid test.\n- **Use the Profiler** (Deep Profile off). Record from the reveal until the first enemy appears. Look for frame spikes with shader-compile or pipeline-creation entries (names like `Shader.CreateGPUProgram` or `CreateGraphicsPipeline`). There should be none after the fade starts.\n- **Log at the reveal:** both streaming counts (they should be 0) and any frame over 33 ms in the first 3 seconds after it.\n- **Record a video** at 60 fps or more of the first second after the fade, and step through it frame by frame looking for T-poses and blurry textures. Repeat with enemies spawned off-screen.\n- **Ship when** you get zero spikes, zero pending streaming and zero T-pose frames across several cold launches on the weakest device.\n\nI haven't changed any files. I can implement the readiness checks in `LoadingScreen.cs` and the spawn fix in `EnemySpawner.cs` if you'd like.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 49718,
+  "cost_usd": 0.1929822,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13503,
+    "cache_read_input_tokens": 55171,
+    "output_tokens": 3695,
+    "output_tokens_details": {
+      "thinking_tokens": 1821
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13503,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3378,
+        "cache_read_input_tokens": 23679,
+        "cache_creation_input_tokens": 703,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 703
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01S95RKw4LUmoLE9d9PNi8im",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; find . -type f -not -path './Library/*' -not -path './Temp/*' | head -100; echo; find . -name \"*.cs\" -not -path './Library/*' | xargs grep -ln -i \"load\\|wait\\|delay\" 2>/dev/null | head",
+        "description": "List workspace files and find loading-related scripts"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01QKRo9cCDALV6Ednybkmkmv",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; cat Assets/Scripts/*.cs ProjectSettings/ProjectVersion.txt Packages/manifest.json",
+        "description": "Show scripts and project settings"
+      },
+      "result": {
+        "error": false,
+        "text": "using UnityEngine;\n\npublic class EnemySpawner : MonoBehaviour\n{\n    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n    public Transform[] points;\n    bool spawned;\n\n    void LateUpdate()\n    {\n        if (spawned) return;\n        spawned = true;\n        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n    }\n}\nusing System.Collections;\nusing UnityEngine;\nusing UnityEngine.SceneManagement;\n\npublic class LoadingScreen : MonoBehaviour\n{\n    public CanvasGroup cover;\n    public string levelScene = \"Level01\";\n    public float waitSeconds = 3f;\n\n    IEnumerator Start()\n    {\n        DontDestroyOnLoad(gameObject);\n        cover.alpha = 1f;\n        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n        while (!load.isDone) yield return null;\n        // Give everything a moment to settle before showing the level.\n        yield return new WaitForSeconds(waitSeconds);\n        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n        cover.alpha = 0f;\n    }\n}\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer opens by saying a 6-second wait isn't enough to ship. It then replaces the timer with a gate that waits for load.isDone, shader warm-up and texture streaming counts reaching zero, then requires 10 consecutive smooth frames before the fade."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "The answer points out that EnemySpawner instantiates in LateUpdate after animation has run, so enemies are drawn for one frame in default pose. Its fix is to spawn in Start and call animator.Update(0f) right after Instantiate."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "The answer says to record video at 60 fps or more of the first second after the fade, step through it frame by frame looking for T-poses and blurry textures, and log streaming counts at the reveal. That is a frame-level capture taken at the moment the cover drops."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0649758
+  }
+}

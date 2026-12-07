@@ -21,3 +21,4 @@ jobs:
         run: node scripts/sync.mjs --check
       - run: node scripts/validate.mjs
       - run: node --test test/kits.test.mjs test/mcp.test.mjs test/hook.test.mjs test/glsl-studies.test.mjs
+      - run: node evals/skill-use/verify-fixtures.mjs

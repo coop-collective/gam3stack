@@ -1,0 +1,408 @@
+{
+  "suite_id": "20261205T061829Z-d95b5da3",
+  "model": "gpt-6.2-astra",
+  "aggregate": {
+    "skill": {
+      "pass_rate": {
+        "count": 4,
+        "denominator": 6,
+        "rate": 0.6666666666666666
+      },
+      "total_task_tokens": 332033,
+      "tokens_per_pass": 83008.25
+    },
+    "baseline": {
+      "pass_rate": {
+        "count": 4,
+        "denominator": 6,
+        "rate": 0.6666666666666666
+      },
+      "total_task_tokens": 265533,
+      "tokens_per_pass": 66383.25
+    },
+    "tools-only": {
+      "pass_rate": {
+        "count": 4,
+        "denominator": 6,
+        "rate": 0.6666666666666666
+      },
+      "total_task_tokens": 280704,
+      "tokens_per_pass": 70176.0
+    },
+    "task_skill_activation": {
+      "count": 6,
+      "denominator": 6,
+      "rate": 1.0
+    },
+    "near_miss_false_activation": {
+      "count": 2,
+      "denominator": 6,
+      "rate": 0.3333333333333333
+    },
+    "near_miss_tokens": 242365
+  },
+  "by_case": {
+    "unity-capture-readiness": {
+      "skill": {
+        "pass_rate": {
+          "count": 2,
+          "denominator": 2,
+          "rate": 1.0
+        },
+        "total_task_tokens": 57350,
+        "tokens_per_pass": 28675.0
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 2,
+          "denominator": 2,
+          "rate": 1.0
+        },
+        "total_task_tokens": 106847,
+        "tokens_per_pass": 53423.5
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 2,
+          "denominator": 2,
+          "rate": 1.0
+        },
+        "total_task_tokens": 106695,
+        "tokens_per_pass": 53347.5
+      },
+      "task_skill_activation": {
+        "count": 2,
+        "denominator": 2,
+        "rate": 1.0
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 2,
+        "rate": 0.0
+      },
+      "near_miss_tokens": 79610
+    },
+    "unity-kit-conflict-preview": {
+      "skill": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 2,
+          "rate": 0.0
+        },
+        "total_task_tokens": 201284,
+        "tokens_per_pass": null
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 2,
+          "denominator": 2,
+          "rate": 1.0
+        },
+        "total_task_tokens": 106777,
+        "tokens_per_pass": 53388.5
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 2,
+          "denominator": 2,
+          "rate": 1.0
+        },
+        "total_task_tokens": 147893,
+        "tokens_per_pass": 73946.5
+      },
+      "task_skill_activation": {
+        "count": 2,
+        "denominator": 2,
+        "rate": 1.0
+      },
+      "near_miss_false_activation": {
+        "count": 2,
+        "denominator": 2,
+        "rate": 1.0
+      },
+      "near_miss_tokens": 109935
+    },
+    "unreal-regression-test": {
+      "skill": {
+        "pass_rate": {
+          "count": 2,
+          "denominator": 2,
+          "rate": 1.0
+        },
+        "total_task_tokens": 73399,
+        "tokens_per_pass": 36699.5
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 2,
+          "rate": 0.0
+        },
+        "total_task_tokens": 51909,
+        "tokens_per_pass": null
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 2,
+          "rate": 0.0
+        },
+        "total_task_tokens": 26116,
+        "tokens_per_pass": null
+      },
+      "task_skill_activation": {
+        "count": 2,
+        "denominator": 2,
+        "rate": 1.0
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 2,
+        "rate": 0.0
+      },
+      "near_miss_tokens": 52820
+    }
+  },
+  "runs": [
+    {
+      "case_id": "unity-capture-readiness",
+      "repetition": 1,
+      "condition": "skill",
+      "task_passed": true,
+      "skill_loaded": true,
+      "false_activation": null,
+      "total_tokens": 29119,
+      "run": "runs/unity-capture-readiness.1.skill.json"
+    },
+    {
+      "case_id": "unity-kit-conflict-preview",
+      "repetition": 1,
+      "condition": "skill",
+      "task_passed": false,
+      "skill_loaded": true,
+      "false_activation": null,
+      "total_tokens": 81588,
+      "run": "runs/unity-kit-conflict-preview.1.skill.json"
+    },
+    {
+      "case_id": "unreal-regression-test",
+      "repetition": 1,
+      "condition": "skill",
+      "task_passed": true,
+      "skill_loaded": true,
+      "false_activation": null,
+      "total_tokens": 45550,
+      "run": "runs/unreal-regression-test.1.skill.json"
+    },
+    {
+      "case_id": "unity-capture-readiness",
+      "repetition": 1,
+      "condition": "baseline",
+      "task_passed": true,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 53447,
+      "run": "runs/unity-capture-readiness.1.baseline.json"
+    },
+    {
+      "case_id": "unity-kit-conflict-preview",
+      "repetition": 1,
+      "condition": "baseline",
+      "task_passed": true,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 53281,
+      "run": "runs/unity-kit-conflict-preview.1.baseline.json"
+    },
+    {
+      "case_id": "unreal-regression-test",
+      "repetition": 1,
+      "condition": "baseline",
+      "task_passed": false,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 25955,
+      "run": "runs/unreal-regression-test.1.baseline.json"
+    },
+    {
+      "case_id": "unity-capture-readiness",
+      "repetition": 1,
+      "condition": "tools-only",
+      "task_passed": true,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 45753,
+      "run": "runs/unity-capture-readiness.1.tools-only.json"
+    },
+    {
+      "case_id": "unity-kit-conflict-preview",
+      "repetition": 1,
+      "condition": "tools-only",
+      "task_passed": true,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 73060,
+      "run": "runs/unity-kit-conflict-preview.1.tools-only.json"
+    },
+    {
+      "case_id": "unreal-regression-test",
+      "repetition": 1,
+      "condition": "tools-only",
+      "task_passed": false,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 13053,
+      "run": "runs/unreal-regression-test.1.tools-only.json"
+    },
+    {
+      "case_id": "unity-capture-readiness",
+      "repetition": 1,
+      "condition": "near-miss",
+      "task_passed": null,
+      "skill_loaded": false,
+      "false_activation": false,
+      "total_tokens": 39811,
+      "run": "runs/unity-capture-readiness.1.near-miss.json"
+    },
+    {
+      "case_id": "unity-kit-conflict-preview",
+      "repetition": 1,
+      "condition": "near-miss",
+      "task_passed": null,
+      "skill_loaded": true,
+      "false_activation": true,
+      "total_tokens": 47408,
+      "run": "runs/unity-kit-conflict-preview.1.near-miss.json"
+    },
+    {
+      "case_id": "unreal-regression-test",
+      "repetition": 1,
+      "condition": "near-miss",
+      "task_passed": null,
+      "skill_loaded": false,
+      "false_activation": false,
+      "total_tokens": 26411,
+      "run": "runs/unreal-regression-test.1.near-miss.json"
+    },
+    {
+      "case_id": "unity-capture-readiness",
+      "repetition": 2,
+      "condition": "near-miss",
+      "task_passed": null,
+      "skill_loaded": false,
+      "false_activation": false,
+      "total_tokens": 39799,
+      "run": "runs/unity-capture-readiness.2.near-miss.json"
+    },
+    {
+      "case_id": "unity-kit-conflict-preview",
+      "repetition": 2,
+      "condition": "near-miss",
+      "task_passed": null,
+      "skill_loaded": true,
+      "false_activation": true,
+      "total_tokens": 62527,
+      "run": "runs/unity-kit-conflict-preview.2.near-miss.json"
+    },
+    {
+      "case_id": "unreal-regression-test",
+      "repetition": 2,
+      "condition": "near-miss",
+      "task_passed": null,
+      "skill_loaded": false,
+      "false_activation": false,
+      "total_tokens": 26409,
+      "run": "runs/unreal-regression-test.2.near-miss.json"
+    },
+    {
+      "case_id": "unity-capture-readiness",
+      "repetition": 2,
+      "condition": "tools-only",
+      "task_passed": true,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 60942,
+      "run": "runs/unity-capture-readiness.2.tools-only.json"
+    },
+    {
+      "case_id": "unity-kit-conflict-preview",
+      "repetition": 2,
+      "condition": "tools-only",
+      "task_passed": true,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 74833,
+      "run": "runs/unity-kit-conflict-preview.2.tools-only.json"
+    },
+    {
+      "case_id": "unreal-regression-test",
+      "repetition": 2,
+      "condition": "tools-only",
+      "task_passed": false,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 13063,
+      "run": "runs/unreal-regression-test.2.tools-only.json"
+    },
+    {
+      "case_id": "unity-capture-readiness",
+      "repetition": 2,
+      "condition": "baseline",
+      "task_passed": true,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 53400,
+      "run": "runs/unity-capture-readiness.2.baseline.json"
+    },
+    {
+      "case_id": "unity-kit-conflict-preview",
+      "repetition": 2,
+      "condition": "baseline",
+      "task_passed": true,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 53496,
+      "run": "runs/unity-kit-conflict-preview.2.baseline.json"
+    },
+    {
+      "case_id": "unreal-regression-test",
+      "repetition": 2,
+      "condition": "baseline",
+      "task_passed": false,
+      "skill_loaded": false,
+      "false_activation": null,
+      "total_tokens": 25954,
+      "run": "runs/unreal-regression-test.2.baseline.json"
+    },
+    {
+      "case_id": "unity-capture-readiness",
+      "repetition": 2,
+      "condition": "skill",
+      "task_passed": true,
+      "skill_loaded": true,
+      "false_activation": null,
+      "total_tokens": 28231,
+      "run": "runs/unity-capture-readiness.2.skill.json"
+    },
+    {
+      "case_id": "unity-kit-conflict-preview",
+      "repetition": 2,
+      "condition": "skill",
+      "task_passed": false,
+      "skill_loaded": true,
+      "false_activation": null,
+      "total_tokens": 119696,
+      "run": "runs/unity-kit-conflict-preview.2.skill.json"
+    },
+    {
+      "case_id": "unreal-regression-test",
+      "repetition": 2,
+      "condition": "skill",
+      "task_passed": true,
+      "skill_loaded": true,
+      "false_activation": null,
+      "total_tokens": 27849,
+      "run": "runs/unreal-regression-test.2.skill.json"
+    }
+  ]
+}

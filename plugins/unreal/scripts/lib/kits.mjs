@@ -13,6 +13,8 @@ const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const PARAM = /^[A-Z][A-Z0-9_]{0,40}$/;
 const TOKEN = /__GAM3_([A-Z][A-Z0-9_]*)__/g;
 export const LOCK = path.join('.gam3', 'lock.json');
+// The text each kit file had when it was installed, kept so a later update can tell the user's edits from the kit's.
+export const BASE = path.join('.gam3', 'base');
 
 const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
@@ -75,6 +77,62 @@ function fill(text, params, missing) {
   });
 }
 
+/** Changed regions of `other` against `base`, as hunks over base lines: [start, end) replaced by `lines`. */
+function hunks(base, other) {
+  const n = base.length, m = other.length;
+  const lcs = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+    lcs[i][j] = base[i] === other[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+  }
+  const out = [];
+  let i = 0, j = 0, hunk = null;
+  const close = () => { if (hunk) { hunk.end = i; out.push(hunk); hunk = null; } };
+  while (i < n || j < m) {
+    if (i < n && j < m && base[i] === other[j]) { close(); i++; j++; continue; }
+    if (!hunk) hunk = { start: i, end: i, lines: [] };
+    if (j < m && (i >= n || lcs[i][j + 1] >= lcs[i + 1][j])) hunk.lines.push(other[j++]);
+    else i++;
+  }
+  close();
+  return out;
+}
+
+/**
+ * Line-based three-way merge. Returns the merged text, or null when both sides changed the same or touching lines.
+ * Files too large for the line table are not merged.
+ */
+export function merge3(base, mine, theirs) {
+  const split = (t) => t.split('\n');
+  const b = split(base), a = split(mine), c = split(theirs);
+  if ((b.length + 1) * (Math.max(a.length, c.length) + 1) > 4_000_000) return null;
+  const all = [...hunks(b, a).map((h) => ({ ...h, side: 'mine' })), ...hunks(b, c).map((h) => ({ ...h, side: 'theirs' }))]
+    .sort((x, y) => x.start - y.start || x.end - y.end);
+  const out = [];
+  let at = 0;
+  for (let k = 0; k < all.length;) {
+    const group = [all[k]];
+    let end = all[k].end;
+    for (k++; k < all.length && all[k].start <= end; k++) { group.push(all[k]); end = Math.max(end, all[k].end); }
+    const sides = new Set(group.map((h) => h.side));
+    if (sides.size > 1) {
+      const [x, y] = group;
+      const same = group.length === 2 && x.start === y.start && x.end === y.end && x.lines.join('\n') === y.lines.join('\n');
+      if (!same) return null;
+    }
+    const start = group[0].start;
+    out.push(...b.slice(at, start));
+    if (sides.size > 1) out.push(...group[0].lines);
+    else {
+      let pos = start;
+      for (const h of group) { out.push(...b.slice(pos, h.start), ...h.lines); pos = h.end; }
+      out.push(...b.slice(pos, end));
+    }
+    at = end;
+  }
+  out.push(...b.slice(at));
+  return out.join('\n');
+}
+
 /** Resolve a kit-relative path inside the project; refuses anything that would land outside it. */
 function inside(project, rel) {
   const dest = path.resolve(project, rel);
@@ -87,7 +145,10 @@ function inside(project, rel) {
  * Work out what installing `name` into `project` would do. Pure apart from reading files.
  * `detected` are params the engine adapter found in the project; `params` are the caller's and win.
  * Each write has an action: create, identical (already there), update (an older copy the user never edited),
- * conflict (the user's file differs: refused unless `overwrite`), overwrite.
+ * keep (the user edited it and the kit's copy has not changed since: left as it is), merge (the user and the kit
+ * changed different lines: the three-way merge is written), conflict (refused unless `overwrite`), overwrite.
+ * keep, merge and conflict need the installed text under .gam3/base; an install made before it existed can only
+ * report a conflict. A conflict's `base` names that copy when there is one.
  */
 export function planInstall({ kitsDir, name, project, params = {}, detected = {}, overwrite = false }) {
   const kit = loadKit(kitsDir, name);
@@ -109,13 +170,29 @@ export function planInstall({ kitsDir, name, project, params = {}, detected = {}
     const to = fill(rel, values, missing);
     const dest = inside(project, to);
     let action = 'create';
+    let write = text;
+    let base = null;
     if (fs.existsSync(dest)) {
-      const have = sha(fs.readFileSync(dest, 'utf8'));
+      const local = fs.readFileSync(dest, 'utf8');
+      const have = sha(local);
       if (have === sha(text)) action = 'identical';
       else if (prior[to] === have) action = 'update';
-      else action = overwrite ? 'overwrite' : 'conflict';
+      else if (overwrite) action = 'overwrite';
+      else {
+        const basePath = inside(project, path.join(BASE, kit.name, to));
+        const original = fs.existsSync(basePath) ? fs.readFileSync(basePath, 'utf8') : null;
+        if (original !== null && sha(original) === prior[to]) {
+          base = path.join(BASE, kit.name, to).split(path.sep).join('/');
+          const merged = original === text ? local : merge3(original, local, text);
+          if (original === text) { action = 'keep'; write = local; }
+          else if (merged !== null) { action = 'merge'; write = merged; }
+          else action = 'conflict';
+        } else action = 'conflict';
+      }
     }
-    writes.push({ path: to, action, bytes: Buffer.byteLength(text), text });
+    const w = { path: to, action, bytes: Buffer.byteLength(write), text: write, kit_text: text };
+    if (base) w.base = base;
+    writes.push(w);
   }
   const installed = Object.keys(lock.kits);
   return {
@@ -136,12 +213,16 @@ export function applyPlan(plan) {
   const written = [];
   for (const w of plan.writes) {
     const dest = inside(plan.project, w.path);
-    if (w.action !== 'identical') {
+    if (w.action !== 'identical' && w.action !== 'keep') {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, w.text);
       written.push(w.path);
     }
-    files[w.path] = sha(w.text);
+    const kitText = w.kit_text ?? w.text;
+    files[w.path] = sha(kitText);
+    const basePath = inside(plan.project, path.join(BASE, plan.kit, w.path));
+    fs.mkdirSync(path.dirname(basePath), { recursive: true });
+    fs.writeFileSync(basePath, kitText);
   }
   lock.kits[plan.kit] = { version: plan.version, engine: plan.engine, params: plan.params, files };
   const lockPath = path.join(plan.project, LOCK);
@@ -152,5 +233,5 @@ export function applyPlan(plan) {
 
 /** A plan without the file bodies: what a person or an agent reads before agreeing to it. */
 export function summarize(plan) {
-  return { ...plan, writes: plan.writes.map(({ text, ...w }) => w) };
+  return { ...plan, writes: plan.writes.map(({ text, kit_text, ...w }) => w) };
 }

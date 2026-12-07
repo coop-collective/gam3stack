@@ -9,7 +9,8 @@
   "scripts": {
     "sync": "node scripts/sync.mjs",
     "validate": "node scripts/validate.mjs",
+    "eval:fixtures": "node evals/skill-use/verify-fixtures.mjs",
     "test": "node --test test/*.test.mjs",
-    "check": "node scripts/sync.mjs --check && node scripts/validate.mjs && node --test test/*.test.mjs"
+    "check": "node scripts/sync.mjs --check && node scripts/validate.mjs && node --test test/*.test.mjs && node evals/skill-use/verify-fixtures.mjs"
   }
 }

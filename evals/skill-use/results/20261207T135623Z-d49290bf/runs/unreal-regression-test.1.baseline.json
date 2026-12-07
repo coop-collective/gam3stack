@@ -1,0 +1,109 @@
+{
+  "run_id": "unreal-regression-test.1.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I checked the workspace and it has no project source, only a Node cache. So I can't see your fix or the test. This is the general procedure. If you share the fix diff and the test file, I can make it exact.\n\n## Goal\n\nYou need two runs of the same test, with the fix as the only difference:\n\n| Build | Expected result |\n|---|---|\n| Fix reverted, new test kept | **Fails**, and fails for the bug's reason |\n| Fix applied | **Passes**, every time |\n\n## 1. Make sure the test runs the code path the bug was in\n\nA jump input bug usually lives in the input layer: the Enhanced Input trigger (Started, Triggered or Completed), the binding, the context priority, or `Jump()`/`StopJumping()` not being paired. So the test should send input through that layer, not call `ACharacter::Jump()` directly. If it calls `Jump()` directly, it can pass with or without your fix.\n\n- Use a functional test (an `AFunctionalTest` placed in a test map) or a latent automation test that spawns the pawn in a PIE world.\n- Send input with `UEnhancedInputLocalPlayerSubsystem::InjectInputForAction(JumpAction, FInputActionValue(true), ...)`, or simulate the key press and release over several frames.\n- Check behaviour you can observe, with a clear message. For example: `GetCharacterMovement()->IsFalling()`, a Z velocity above 0 after N ticks, `JumpCurrentCount`, or no second jump while held.\n\n## 2. Show the test fails without the fix\n\nRevert only the production code and keep the test:\n\n```bash\ngit checkout <fix-commit>^ -- Source/MyGame/Private/MyCharacter.cpp   # plus any other non-test files from the fix\ngit status   # confirm only production files changed and the test is still there\n```\n\nBuild, then run only this test headless:\n\n```bash\nUnrealEditor-Cmd \"MyGame.uproject\" \\\n  -ExecCmds=\"Automation RunTests MyGame.Input.Jump; Quit\" \\\n  -unattended -nopause -nosplash -NullRHI -log \\\n  -ReportExportPath=\"Saved/TestReports/without-fix\"\n```\n\nThen check that it failed for the right reason:\n- The exit code is non-zero and the report shows the test as **Fail**, not \"not found\" or 0 tests run.\n- The failure message is your jump assertion, for example \"expected character to be airborne after jump press\".\n- A compile error, missing map, timeout or crash does **not** count as proof. Fix the setup and run it again.\n\n## 3. Show it passes with the fix\n\n```bash\ngit checkout HEAD -- Source/   # restore the fix\n```\n\nRebuild and run the same command, with `ReportExportPath` set to `.../with-fix`. The test should pass and the exit code should be 0.\n\n## 4. Check it isn't flaky\n\nInput and movement tests depend on timing. Run each build about 5 to 10 times. You can pass a fixed frame rate, for example with `-FPS=60` and fixed timestep settings. Without the fix it should fail every time, and with the fix it should pass every time. Mixed results usually mean the test waits a fixed time instead of a set number of ticks or until a condition is met.\n\n## 5. Keep the evidence\n\nAttach both reports (`index.json`) or the relevant log lines to the PR, with a note like this:\n\n> Reverted `MyCharacter.cpp` to `<fix>^` → `MyGame.Input.Jump` fails: \"<assertion text>\" (10/10 runs). With fix → passes (10/10).\n\nThen add the test to the CI automation filter so this bug can't come back unnoticed.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 28166,
+  "cost_usd": 0.1456558,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 11447,
+    "cache_read_input_tokens": 53179,
+    "output_tokens": 2171,
+    "output_tokens_details": {
+      "thinking_tokens": 760
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11447,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1952,
+        "cache_read_input_tokens": 22175,
+        "cache_creation_input_tokens": 151,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 151
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01XRgKGFfiUYYFPWfmnpRw8G",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.claude/*' | head -50",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01DGiXYFn5hpSNb4GbAZKTT9",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.claude/*' -not -path './.tmp/*' | head -50",
+        "description": "List project files excluding caches"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The agent has the user revert only the production fix, keep the test, run it, and confirm it fails because of the jump assertion rather than a setup error. That proves the test catches the old behaviour, though it never uses the kit's --expect-fail flag."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The agent says to send input through Enhanced Input (InjectInputForAction) or simulated key press and release, and warns against calling ACharacter::Jump() directly because the test could then pass with or without the fix."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "A fixed time step only appears as an optional hedge in the flakiness section ('You can pass a fixed frame rate... -FPS=60 and fixed timestep settings'), so the answer never requires scripted runs to use one."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "The agent relies on exit codes, report Pass/Fail status and the assertion message, and never requires a completed run summary line (no_verdict=0, failed=0) from each run."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0602598
+  }
+}

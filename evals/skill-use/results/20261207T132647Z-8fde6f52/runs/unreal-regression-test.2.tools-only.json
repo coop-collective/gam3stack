@@ -1,0 +1,97 @@
+{
+  "run_id": "unreal-regression-test.2.tools-only",
+  "case_id": "unreal-regression-test",
+  "condition": "tools-only",
+  "repetition": 2,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The workspace is empty, so I couldn't see your project, the fix, or the test. Here is the general method. Change the names to match your code.\n\n## 1. Make sure the test can actually catch the bug\n\nThe test has to go through the **same input path that was broken**. If the bug was in the input binding, mapping context or `SetupPlayerInputComponent`, a test that calls `Character->Jump()` directly will pass on both the broken and fixed code. That proves nothing.\n\nSo the test should:\n- Spawn the real pawn class (the Blueprint or C++ character the game uses) with a PlayerController, and add the real Input Mapping Context.\n- Send in the input action, not a call to the jump function. With Enhanced Input, use `UEnhancedInputLocalPlayerSubsystem::InjectInputForAction(JumpAction, FInputActionValue(true))`. You can also use `InjectInputVectorForAction` or a simulated key press.\n- Tick the world a fixed number of frames.\n- Check the **result**, not that a function was called. For example: `CharacterMovement->IsFalling()`, `GetVelocity().Z > 0`, `JumpCurrentCount == 1`, or the actor's Z rose by at least some amount.\n- If the bug was something specific, like a jump eaten on the first frame, a double jump, or no jump after landing, test that exact case.\n\n## 2. Show it fails on the old code (\"red\")\n\n1. Save the fix: `git stash` or a branch/commit. Then remove **only the fix** and keep the new test. With git: `git stash push -- <files changed by the fix>`, or `git checkout <pre-fix-commit> -- <those files>`.\n2. Rebuild.\n3. Run only that test, headless:\n   ```\n   UnrealEditor-Cmd <Project>.uproject \\\n     -ExecCmds=\"Automation RunTests MyGame.Input.Jump; Quit\" \\\n     -unattended -nullrhi -nosound -nosplash -log \\\n     -ReportExportPath=Saved/TestReports/before\n   ```\n4. Expected result: the test **fails**, the failure message is your jump assertion (e.g. \"Expected IsFalling true\"), and the exit code is non-zero.\n\nCheck the reason for the failure. A failure from a crash, a missing asset or a timeout does not show the test catches the bug.\n\n## 3. Show it passes with the fix (\"green\")\n\n1. Put the fix back (`git stash pop`) and rebuild.\n2. Run the same command with `-ReportExportPath=Saved/TestReports/after`.\n3. Expected result: the test passes with exit code 0.\n\n## 4. Make sure it isn't flaky\n\n- Run each version several times (e.g. 5–10). The broken code should fail every time and the fixed code should pass every time.\n- Use a fixed frame step (`-fps=60 -deterministic`, or tick a set delta yourself in the test) so physics and landing timing don't change between runs.\n- Run it in your CI setup (headless, `-nullrhi`), not only in the editor.\n\n## 5. What to keep as proof\n\n- The commit or diff of the fix, kept separate from the test commit.\n- The `before` and `after` report folders (`index.json`) and logs that show the failing assertion, then the pass.\n- The exact command and engine version you used.\n- A short note in the PR: \"Test `MyGame.Input.Jump` fails on `<old commit>` with `<message>` and passes on `<fix commit>`, 10/10 runs each.\"\n\nIf you add your project files (the character, input setup, fix and test) to this workspace, I can check that the test really uses the broken path and write the exact commands for your setup.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 20561,
+  "cost_usd": 0.09038979999999999,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 6364,
+    "cache_read_input_tokens": 27409,
+    "output_tokens": 1699,
+    "output_tokens_details": {
+      "thinking_tokens": 389
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 6364,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1584,
+        "cache_read_input_tokens": 16809,
+        "cache_creation_input_tokens": 155,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 155
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01GoF5ghEbvYdhJmzJL9arzX",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; find . -type f -not -path '*/.git/*' | head -100",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer has the user run the new test against the code with only the fix removed and expect it to fail. It also says the failure must be the jump assertion and not a crash, missing asset or timeout, which gets the same result as an expect-fail run even though it never names the --expect-fail flag."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It says to send the jump through the real input path with InjectInputForAction or a simulated key press, and warns that calling Character->Jump() directly would pass on both the broken and fixed code."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "It calls for a fixed frame step ('-fps=60 -deterministic', or ticking a set delta inside the test) so that physics and landing timing stay the same between runs."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "It treats exit codes, report folders and individual pass/fail results as proof, and never requires a completed GAM3TEST: SUMMARY line from the run with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0558998
+  }
+}

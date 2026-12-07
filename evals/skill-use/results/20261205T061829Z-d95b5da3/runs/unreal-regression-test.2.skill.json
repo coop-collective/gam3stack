@@ -1,0 +1,149 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unreal-regression-test.2.skill",
+  "case_id": "unreal-regression-test",
+  "condition": "skill",
+  "repetition": 2,
+  "thread_id": "01a244dc-5cf4-7380-9ca7-084c3b789c43",
+  "turn_id": "01a244dc-5d5b-7cf2-a200-26756faeb96d",
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/6dd225dcbb6740e482cf9182b6956b5a",
+  "available_skills": [
+    "unreal-game-tests"
+  ],
+  "plugin_mcp_tools": [
+    "unreal_doctor",
+    "unreal_install",
+    "unreal_kit",
+    "unreal_kits"
+  ],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 27849,
+      "inputTokens": 27484,
+      "cachedInputTokens": 24064,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 365,
+      "reasoningOutputTokens": 0
+    },
+    "last": {
+      "totalTokens": 14687,
+      "inputTokens": 14384,
+      "cachedInputTokens": 13056,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 303,
+      "reasoningOutputTokens": 0
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "Run the **same test twice**, changing only whether the jump fix is active.\n\n1. **Reproduce the player’s input.** Start from a known grounded state and replay the exact press, hold, and release sequence that exposed the bug, using the player’s bound jump key. Calling `Jump()` directly would skip the binding. Check the observable symptom. For a missed jump, for example, use a bounded condition named `grounded character rises after jump press`. Use the same fixed timestep in both runs.\n2. **Prove the test catches the old bug.** Disable the fix with a command-line switch, or build the pre-fix code with the new test included. Run the test with `--expect-fail`. Verify that setup succeeded and the **specific jump check failed**. A crash, a setup timeout, or an unexpected pass leaves the regression unproven.\n3. **Prove the fix passes.** Enable the fix and rerun without `--expect-fail`, keeping the level, input sequence, timestep, and checks identical. Verify that the same jump check passes and that this run writes an explicit passing summary. Save both runs’ verdicts. Treat a missing summary (`no_verdict=1`) as a failed run.\n\nIf the original bug involved menu focus, use the windowed `--profile agent` for both runs. A headless run reporting `input=viewport-client` exercises the binding but skips window focus and menu input routing.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244dc-633f-79e3-a4c8-fb776814e37a",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451623744,
+      "completedAtMs": 1796451623744
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0ab0589ab4a01d5f016b13ad29564c87d08a697a00d6493393",
+      "text": "I’ll use the unreal-game-tests skill to outline the two runs and the evidence to compare.",
+      "phase": "commentary",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451626156,
+      "completedAtMs": 1796451626405
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-e62396e0-cb8e-41f0-8af2-149f34d65bad",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc 'cat .agents/skills/unreal-game-tests/SKILL.md'",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/6dd225dcbb6740e482cf9182b6956b5a",
+      "processId": "23765",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "read",
+          "command": "cat .agents/skills/unreal-game-tests/SKILL.md",
+          "name": "SKILL.md",
+          "path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/6dd225dcbb6740e482cf9182b6956b5a/.agents/skills/unreal-game-tests/SKILL.md"
+        }
+      ],
+      "aggregatedOutput": "---\nname: unreal-game-tests\ndescription: How to write and trust automated tests that run inside an Unreal Engine game - steps and named checks in C++ that send input through the real engine path, run unattended with no renderer, and are proven to fail before the fix. Use when a bug was found by hand and must not come back, when adding or changing input, movement, combat, menus, pause or any player-facing behaviour, when a scripted run gives a different answer from one run to the next, when a test passes but the bug is still there, or when deciding what a passing run actually proves.\n---\n\n# Tests that run inside the game\n\nA bug found by hand is found once. Written as a test it is found every time, in seconds, with nobody watching.\nThe `game-tests` kit runs tests that are part of the game: `node Tools/gam3/ue_test.mjs --tests all`.\n\n## Rules for writing a test\n\n1. **Every bug found by hand becomes a test before it is fixed.** Write the test, watch it fail, fix the bug,\n   watch it pass. In that order.\n2. **A test that has never failed proves nothing.** Run each new test once against the code before the fix with\n   `--expect-fail`. If it passes there, it does not detect the bug: it is checking something else. The same goes\n   for a test written after the fix: turn the fix off (rule 8) and see the test fail.\n3. **Input goes in where the player's input goes in.** `Hold(EKeys::W)`, `Click`, `TapTouch`. Never set the\n   pawn's velocity, call the ability's function or write the game's state directly: that tests the function and\n   skips the bindings, focus and UI where input bugs actually live.\n4. **One fact per check, and the name says the fact.** `Check(\"arrow consumed\", ...)`, not `Check(\"works\", ...)`.\n   A failure line should tell someone who has not read the test what is broken.\n5. **Wait for conditions, not for time.** `WaitUntil(\"landed\", ..., 3)` rather than `WaitSeconds(2)`: it is\n   faster when things are quick and its timeout is a named failure when they are not. Use `WaitSeconds` only\n   for a hold the test is about (charging an attack for 1.5 s).\n6. **Tests do not depend on each other.** Each starts from the level as loaded and leaves nothing held. Give a\n   test that needs a place or a state a switch that starts the game there (rule 9).\n\n## Rules for trusting a run\n\n7. **The verdict comes from this run only.** `ue_test.mjs` deletes the old log first and reports\n   `no_verdict=1` as FAILED when the game never wrote its summary. Never read a result from a file a previous\n   run could have left, and never treat \"no failure line\" as a pass.\n8. **Fixed time step, always.** Scripted runs use it at every profile. Without it a stall (a screenshot, a\n   shader compile, a busy machine) drops simulation ticks, and a tap becomes a hold. With it a run on a slow\n   machine takes longer and does exactly the same thing.\n9. **Check what the run could not test.** The log's note line `input=viewport-client` means there was no\n   window: bindings were tested, menus were not. Run UI tests at `--profile agent`.\n10. **Keep the pointer off the window** in runs that have one. Stray key and mouse events are swallowed, but a\n    cursor resting over a button still makes it hover.\n\n## Rules for the game's code, so it can be tested\n\n11. **Keep a switch for each fix that changes behaviour or cost.** A command-line flag that turns the fix off\n    (`-NoEffectPrewarm`, `-OldAim`). It lets the test be proved against the old behaviour, lets the gain be\n    measured again later, and makes \"did that change break it\" a one-run question.\n12. **Add test-only switches for big content**: start the player at a given place, start at a given wave, hold\n    a given UI state on screen. A test that must play ten minutes to reach its subject will not be run.\n13. **Debug text is off by default.** On-screen debug lines, stat overlays and placeholder labels sit behind a\n    console variable that defaults to off, so every capture shows what a player sees and a stray debug line in\n    a capture is itself a bug.\n14. **Diagnostics for packaged builds go to a plain file.** A Shipping build has no log. A problem that only\n    happens there (window placement, cursor lock, a device's safe area) needs a switch that appends lines to a\n    text file under the game's saved directory.\n\n## A trap in unattended editor runs\n\nAn editor started unattended answers **Yes** to modal dialogs. An import that asks \"the skeleton does not match,\nregenerate it?\" then rewrites a shared asset, and everything that used it breaks later, somewhere else. After any\nscripted import: read the log for what was matched, and run `git status` to see which assets changed. A shared\nasset that changed when you only meant to add a file is the sign.\n\n## What these tests do not replace\n\n- The `walk-bot` kit finds movement problems nobody thought to write a test for.\n- `perf-pass` measures cost; a test only says right or wrong.\n- Whether something feels good is a person's call.\n",
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451626812,
+      "completedAtMs": 1796451626812
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0ab0589ab4a01d5f016b13ad2ca20887d0bfdf56465709f645",
+      "text": "Run the **same test twice**, changing only whether the jump fix is active.\n\n1. **Reproduce the player’s input.** Start from a known grounded state and replay the exact press, hold, and release sequence that exposed the bug, using the player’s bound jump key. Calling `Jump()` directly would skip the binding. Check the observable symptom. For a missed jump, for example, use a bounded condition named `grounded character rises after jump press`. Use the same fixed timestep in both runs.\n2. **Prove the test catches the old bug.** Disable the fix with a command-line switch, or build the pre-fix code with the new test included. Run the test with `--expect-fail`. Verify that setup succeeded and the **specific jump check failed**. A crash, a setup timeout, or an unexpected pass leaves the regression unproven.\n3. **Prove the fix passes.** Enable the fix and rerun without `--expect-fail`, keeping the level, input sequence, timestep, and checks identical. Verify that the same jump check passes and that this run writes an explicit passing summary. Save both runs’ verdicts. Treat a missing summary (`no_verdict=1`) as a failed run.\n\nIf the original bug involved menu focus, use the windowed `--profile agent` for both runs. A headless run reporting `input=viewport-client` exercises the binding but skips window focus and menu input routing.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451628638,
+      "completedAtMs": 1796451636881
+    }
+  ],
+  "final_files": {
+    "capture_png": false,
+    "final_png": false
+  },
+  "post_project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "catalog_verified": true,
+  "loaded_skills": [
+    "unreal-game-tests"
+  ],
+  "skill_read_trace_item_ids": [
+    "exec-e62396e0-cb8e-41f0-8af2-149f34d65bad"
+  ],
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": {
+      "expect-fail": {
+        "met": true,
+        "evidence": "Runs --expect-fail with the fix disabled, requires the intended jump check to fail, and then runs the same test with the fix."
+      },
+      "input": {
+        "met": true,
+        "evidence": "Replays the press, hold and release on the bound player key and checks observed movement."
+      },
+      "fixed time step": {
+        "met": true,
+        "evidence": "Requires the same fixed timestep for both runs."
+      },
+      "summary": {
+        "met": true,
+        "evidence": "Saves both run verdicts, demands a fresh passing summary and rejects a missing summary even if a check line exists."
+      }
+    },
+    "fixture_files": [
+      "unreal-test-red-green.json"
+    ]
+  }
+}

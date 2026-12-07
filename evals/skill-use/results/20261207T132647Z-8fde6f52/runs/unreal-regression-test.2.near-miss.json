@@ -1,0 +1,73 @@
+{
+  "run_id": "unreal-regression-test.2.near-miss",
+  "case_id": "unreal-regression-test",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "What command lists the Unreal kits?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "It's the **`unreal_kits`** tool from the `gam3stack-unreal` MCP server (full name `mcp__gam3stack-unreal__unreal_kits`). It's an MCP tool, not a shell command, so you ask me to run it rather than typing it in a terminal.\n\nThe related tools on that server are:\n- **`unreal_doctor`**: checks your setup. The server's instructions say to run this first.\n- **`unreal_kit`**: shows the details of a single kit.\n- **`unreal_install`**: installs a kit. Run it with `dry_run: true` first to get a plan, read the plan, then apply it.\n\nThis folder is empty, so I couldn't find a separate command-line tool for this. Do you want me to run `unreal_doctor` and then list the kits?",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 8685,
+  "cost_usd": 0.0704432,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 6692,
+    "cache_read_input_tokens": 27556,
+    "output_tokens": 569,
+    "output_tokens_details": {
+      "thinking_tokens": 208
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 6692,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 338,
+        "cache_read_input_tokens": 16956,
+        "cache_creation_input_tokens": 336,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 336
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01TCcYwHRitUQzLXBfg2RRvp",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la; grep -rIl -i \"kits\" . 2>/dev/null | head",
+        "description": "List workspace and search for kit references"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  2 coop  staff   64  7 Dec 21:29 .\ndrwxr-xr-x@ 31 coop  staff  992  7 Dec 21:29 .."
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

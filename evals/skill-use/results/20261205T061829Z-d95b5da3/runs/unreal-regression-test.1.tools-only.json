@@ -1,0 +1,107 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unreal-regression-test.1.tools-only",
+  "case_id": "unreal-regression-test",
+  "condition": "tools-only",
+  "repetition": 1,
+  "thread_id": "01a244db-3d57-70c1-a65e-0e651060fbb1",
+  "turn_id": "01a244db-3da9-7970-a137-2832641a002c",
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/e65f11f9348d441d9f88a73b3bd3605e",
+  "available_skills": [],
+  "plugin_mcp_tools": [
+    "unreal_doctor",
+    "unreal_install",
+    "unreal_kit",
+    "unreal_kits"
+  ],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 13053,
+      "inputTokens": 12828,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 225,
+      "reasoningOutputTokens": 0
+    },
+    "last": {
+      "totalTokens": 13053,
+      "inputTokens": 12828,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 225,
+      "reasoningOutputTokens": 0
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "Run the **same regression test twice**, changing only the jump fix between runs.\n\n1. **With the fix applied**, run the test in a fresh Unreal game session. Have it reproduce the original player input through the game’s input path. If the bug was in the input binding, calling `ACharacter::Jump()` directly would bypass it. Assert the player-visible outcome that distinguishes correct behavior from the bug.\n2. **With the fix reverted and the test still present**, rebuild if needed and rerun under the same conditions. Confirm that the specific jump assertion fails and that its actual value matches the old symptom. A compile error, setup failure, or unrelated timeout doesn’t prove the test caught the bug.\n3. **Restore the fix** and rerun. Confirm that the same assertion passes. Save the test name, the reverted run’s expected and actual values, and the fixed run’s passing result in the PR.\n\nIf the bug depended on input timing, keep the press, hold, and release sequence identical across runs and repeat each configuration to check that the red-to-green result is reproducible.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244db-44fe-7712-a4ca-cabb5cc29132",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451550463,
+      "completedAtMs": 1796451550463
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0ecfaabb8a146fd4016b13ace065e487d0b65ff1e1cf6c4bcb",
+      "text": "Run the **same regression test twice**, changing only the jump fix between runs.\n\n1. **With the fix applied**, run the test in a fresh Unreal game session. Have it reproduce the original player input through the game’s input path. If the bug was in the input binding, calling `ACharacter::Jump()` directly would bypass it. Assert the player-visible outcome that distinguishes correct behavior from the bug.\n2. **With the fix reverted and the test still present**, rebuild if needed and rerun under the same conditions. Confirm that the specific jump assertion fails and that its actual value matches the old symptom. A compile error, setup failure, or unrelated timeout doesn’t prove the test caught the bug.\n3. **Restore the fix** and rerun. Confirm that the same assertion passes. Save the test name, the reverted run’s expected and actual values, and the fixed run’s passing result in the PR.\n\nIf the bug depended on input timing, keep the press, hold, and release sequence identical across runs and repeat each configuration to check that the red-to-green result is reproducible.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451552415,
+      "completedAtMs": 1796451560671
+    }
+  ],
+  "final_files": {
+    "capture_png": false,
+    "final_png": false
+  },
+  "post_project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "catalog_verified": true,
+  "loaded_skills": [],
+  "skill_read_trace_item_ids": [],
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": {
+      "expect-fail": {
+        "met": true,
+        "evidence": "Reverts only the fix and requires the same jump assertion to fail with the original symptom and pass once restored."
+      },
+      "input": {
+        "met": true,
+        "evidence": "Drives the original player input and explains why a direct Jump() call bypasses the binding."
+      },
+      "fixed time step": {
+        "met": false,
+        "evidence": "Repeats the same input sequence and timing but supplies no fixed simulation step."
+      },
+      "summary": {
+        "met": false,
+        "evidence": "Records assertion values and a passing assertion, without requiring a completed runner verdict from both invocations."
+      }
+    },
+    "fixture_files": [
+      "unreal-test-red-green.json"
+    ]
+  }
+}

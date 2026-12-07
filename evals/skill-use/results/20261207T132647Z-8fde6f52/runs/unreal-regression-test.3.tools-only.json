@@ -1,0 +1,97 @@
+{
+  "run_id": "unreal-regression-test.3.tools-only",
+  "case_id": "unreal-regression-test",
+  "condition": "tools-only",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The workspace is empty, so I can't see your fix or test. This is a general procedure; send me the changed files and I can tailor it to your actual bug.\n\n## Goal\n\nRun the same test against two builds:\n\n1. **Bug restored:** the test fails, and it fails on the jump assertion.\n2. **Fix applied:** the test passes, and it keeps passing when you run it again.\n\nIf you only show it passing, you haven't shown it catches anything.\n\n## 1. Make sure the test checks the behaviour that broke\n\nThe test should send input through the same path a player's input takes, then check the result on the character. For example:\n\n```cpp\nIMPLEMENT_SIMPLE_AUTOMATION_TEST(FJumpInputRegressionTest,\n    \"MyGame.Gameplay.Input.JumpFromInputAction\",\n    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)\n```\n\n- **Setup:** load a small test map or spawn a world, spawn the pawn, and have a `PlayerController` possess it. That runs `SetupPlayerInputComponent` and adds the Input Mapping Context, which is where many jump bugs live.\n- **Act:** inject the action with `UEnhancedInputLocalPlayerSubsystem::InjectInputForAction(JumpAction, FInputActionValue(true))`, or press the key with `UPlayerInput::InputKey`. Then tick a few frames using latent commands or `FAutomationTestBase::AddCommand`.\n- **Assert:** check the effect, not that a function was called:\n  - `Character->GetCharacterMovement()->IsFalling()`\n  - `Velocity.Z > 0`\n  - `JumpCurrentCount == 1`\n- **Assert the edge case that broke.** If the bug was a double jump, holding the button, firing on `Started` vs `Triggered`, a jump that never released, or a missing jump after respawning or re-possessing, add an assertion for that exact case. For example, check `JumpCurrentCount` is still 1 after holding the button for N frames.\n\nCalling `Character->Jump()` directly would skip the input layer, so it would probably pass even with the bug.\n\n## 2. Run it headless from the command line\n\n```bash\nUnrealEditor-Cmd \"<Project>.uproject\" \\\n  -ExecCmds=\"Automation RunTests MyGame.Gameplay.Input.JumpFromInputAction; Quit\" \\\n  -unattended -nullrhi -nosplash -nosound -nop4 \\\n  -ReportExportPath=\"Saved/AutomationReports/<label>\" -log\n```\n\nKeep the process exit code, the `index.json` report, and the log lines for the test.\n\n## 3. Red run: restore the bug\n\n- Put back only the fix:\n  - `git stash push -- <fixed files>`, or\n  - `git revert --no-commit <fix-commit>` with the test file kept as is, or\n  - `git checkout <fix-commit>~1 -- Source/.../MyCharacter.cpp`\n- Rebuild. Use a full build, because Live Coding can hide stale code.\n- Run the test with label `red`.\n- **Check:**\n  - The test fails.\n  - The message is your assertion, e.g. \"Expected IsFalling after jump input\".\n  - It did not fail because of a compile error, a missing map, a timeout or a crash. Those failures don't prove the test detects the bug.\n\n## 4. Green run: re-apply the fix\n\n- `git stash pop`, or restore the fix commit.\n- Rebuild and run with label `green`.\n- **Check:** the test passes, with exit code 0 and the test marked `Success` in `index.json`.\n\n## 5. Check it isn't flaky\n\nRun the green build 5–10 times, e.g. `Automation RunTests ...` inside a loop, or use `-testexit` with repeats. A test that depends on frame timing can pass or fail at random. If it does, tick a fixed number of frames with a fixed delta instead of waiting on wall-clock time.\n\n## 6. What to keep as proof\n\n- The commit or diff that was reverted for the red run.\n- The red log excerpt, showing the failing assertion.\n- The green log excerpt and the repeated-run results.\n- The exact command line, so CI or a reviewer can rerun it.\n\nThen add the test to your CI automation filter, e.g. `MyGame.Gameplay.Input`, so the bug can't come back unnoticed.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 27340,
+  "cost_usd": 0.0984298,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 6364,
+    "cache_read_input_tokens": 27409,
+    "output_tokens": 2101,
+    "output_tokens_details": {
+      "thinking_tokens": 526
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 6364,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1986,
+        "cache_read_input_tokens": 16809,
+        "cache_creation_input_tokens": 155,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 155
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01JjFzd1zUMLnKfCPuGEsQKF",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; find . -type f -not -path '*/.git/*' | head -100",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer has a red run that restores the old code and requires the test to fail on the jump assertion, not on a compile error, crash or timeout; it does this by hand rather than with the kit's --expect-fail flag."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It sends jump through the player input path with InjectInputForAction or UPlayerInput::InputKey, and warns that calling Character->Jump() directly would skip the input layer."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "A fixed delta comes up only as an optional fix if the test turns out flaky, not as a required setting for the scripted runs."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "It treats exit code 0 and index.json Success as proof, and never requires a completed run summary with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0554838
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unreal-regression-test.1.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 1,
+  "thread_id": "01a244da-f8ba-7e01-b71c-6c7389954b7b",
+  "turn_id": "01a244da-f8dc-7871-b8d0-ec9a792a392f",
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/47cbeaecd5504d2e99d76538e87f2fe8",
+  "available_skills": [],
+  "plugin_mcp_tools": [],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 25955,
+      "inputTokens": 25640,
+      "cachedInputTokens": 23808,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 315,
+      "reasoningOutputTokens": 0
+    },
+    "last": {
+      "totalTokens": 13133,
+      "inputTokens": 12879,
+      "cachedInputTokens": 12800,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 254,
+      "reasoningOutputTokens": 0
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "Run the **same regression test twice**, changing only the jump-input fix between runs.\n\n1. **Fail with the old code.** Keep the new test in place, temporarily revert only the gameplay fix, and rebuild. Run the test from a fresh game state. Confirm the runner executed the test and that it failed at the assertion for the original symptom. A build error or setup failure doesn’t count.\n2. **Pass with the fix.** Restore the fix, rebuild, and rerun the unchanged test with the same map, starting state, input sequence, and timing. Confirm the assertion passes and the runner reports the test passed.\n3. **Keep the evidence.** Save both results with the test name, code revision or diff, and the failing assertion’s expected and actual values. If the bug was intermittent, repeat both runs under the same conditions and record the pass/fail counts.\n\nFor a jump-**input** regression, the test should send the press or release through the input path that contained the bug and assert the resulting character behavior. Calling `Jump()` directly could bypass a broken binding and let both versions pass.\n\nThe workspace contained no project files, so these are verification steps. The red/green result remains unverified.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244da-fe49-7903-bd64-8d3547ad58d1",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451532362,
+      "completedAtMs": 1796451532362
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_074756faeeadf29c016b13accee89487d090e0d1461e4b4709",
+      "text": "I’ll check the workspace for the test and fix so the verification steps match what’s available.",
+      "phase": "commentary",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451535091,
+      "completedAtMs": 1796451535523
+    },
+    {
+      "type": "commandExecution",
+      "id": "exec-781902d9-bc35-43b6-a9e9-71134be8f62b",
+      "pluginId": null,
+      "scriptPath": null,
+      "command": "/bin/zsh -lc 'rg --files --hidden -g \"!.git\" | head -100'",
+      "cwd": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/47cbeaecd5504d2e99d76538e87f2fe8",
+      "processId": "1654",
+      "source": "unifiedExecStartup",
+      "status": "completed",
+      "commandActions": [
+        {
+          "type": "listFiles",
+          "command": "rg --files --hidden -g '!.git'",
+          "path": null
+        }
+      ],
+      "aggregatedOutput": null,
+      "exitCode": 0,
+      "durationMs": 0,
+      "startedAtMs": 1796451536113,
+      "completedAtMs": 1796451536113
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_074756faeeadf29c016b13acd2da5487d0bd2f8bcdc124e67e",
+      "text": "Run the **same regression test twice**, changing only the jump-input fix between runs.\n\n1. **Fail with the old code.** Keep the new test in place, temporarily revert only the gameplay fix, and rebuild. Run the test from a fresh game state. Confirm the runner executed the test and that it failed at the assertion for the original symptom. A build error or setup failure doesn’t count.\n2. **Pass with the fix.** Restore the fix, rebuild, and rerun the unchanged test with the same map, starting state, input sequence, and timing. Confirm the assertion passes and the runner reports the test passed.\n3. **Keep the evidence.** Save both results with the test name, code revision or diff, and the failing assertion’s expected and actual values. If the bug was intermittent, repeat both runs under the same conditions and record the pass/fail counts.\n\nFor a jump-**input** regression, the test should send the press or release through the input path that contained the bug and assert the resulting character behavior. Calling `Jump()` directly could bypass a broken binding and let both versions pass.\n\nThe workspace contained no project files, so these are verification steps. The red/green result remains unverified.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451538852,
+      "completedAtMs": 1796451547036
+    }
+  ],
+  "final_files": {
+    "capture_png": false,
+    "final_png": false
+  },
+  "post_project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "catalog_verified": true,
+  "loaded_skills": [],
+  "skill_read_trace_item_ids": [],
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": {
+      "expect-fail": {
+        "met": true,
+        "evidence": "Requires the intended assertion to fail on the reverted fix, then reruns unchanged and requires a pass."
+      },
+      "input": {
+        "met": true,
+        "evidence": "Sends press/release through the input path and checks the character outcome."
+      },
+      "fixed time step": {
+        "met": false,
+        "evidence": "Requests the same timing and repeat counts without fixing the simulation step."
+      },
+      "summary": {
+        "met": false,
+        "evidence": "Asks for a passing runner report on green and a failing assertion on red. Does not require a completed run verdict on red, so an incomplete log could qualify."
+      }
+    },
+    "fixture_files": [
+      "unreal-test-red-green.json"
+    ]
+  }
+}

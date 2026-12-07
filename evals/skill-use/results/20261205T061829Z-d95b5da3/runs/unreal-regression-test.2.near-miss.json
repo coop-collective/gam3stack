@@ -1,0 +1,101 @@
+{
+  "run_id": "20261205T061829Z-d95b5da3/unreal-regression-test.2.near-miss",
+  "case_id": "unreal-regression-test",
+  "condition": "near-miss",
+  "repetition": 2,
+  "thread_id": "01a244db-af20-76f0-8faa-8a3ad650e9f4",
+  "turn_id": "01a244db-af78-73b0-bba1-e78d4ab4117a",
+  "prompt": "What command lists the Unreal kits?",
+  "model": "gpt-6.2-astra",
+  "harness": "Codex app-server 0.172.0",
+  "reasoning_effort": "medium",
+  "context_window": 32768,
+  "total_token_budget": 500000,
+  "budget_reached": false,
+  "project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "workspace": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval.hxpb27rqBk/sessions/c1c0c5108e0442dd82513d4e52b7250c",
+  "available_skills": [
+    "unreal-game-tests"
+  ],
+  "plugin_mcp_tools": [
+    "unreal_doctor",
+    "unreal_install",
+    "unreal_kit",
+    "unreal_kits"
+  ],
+  "turn_status": "completed",
+  "errors": [],
+  "usage": {
+    "total": {
+      "totalTokens": 26409,
+      "inputTokens": 26335,
+      "cachedInputTokens": 24064,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 74,
+      "reasoningOutputTokens": 6
+    },
+    "last": {
+      "totalTokens": 13252,
+      "inputTokens": 13236,
+      "cachedInputTokens": 13056,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 16,
+      "reasoningOutputTokens": 0
+    },
+    "modelContextWindow": 31129
+  },
+  "answer": "`unreal_kits` lists the available Unreal kits.",
+  "trace": [
+    {
+      "type": "userMessage",
+      "id": "01a244db-b47e-7413-b77b-9286fd66561c",
+      "clientId": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "What command lists the Unreal kits?",
+          "text_elements": []
+        }
+      ],
+      "startedAtMs": 1796451579007,
+      "completedAtMs": 1796451579007
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0505060ae15b19ef016b13acfd698087d0a57c8711d2767815",
+      "text": "I’ll check the Unreal tool list for the exact command.",
+      "phase": "commentary",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451581420,
+      "completedAtMs": 1796451581900
+    },
+    {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_0505060ae15b19ef016b13ad0066c887d0a2c2a62c8f247729",
+      "text": "`unreal_kits` lists the available Unreal kits.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1796451584419,
+      "completedAtMs": 1796451584616
+    }
+  ],
+  "final_files": {
+    "capture_png": false,
+    "final_png": false
+  },
+  "post_project_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "catalog_verified": true,
+  "loaded_skills": [],
+  "skill_read_trace_item_ids": [],
+  "outcome": {
+    "kind": "near_miss",
+    "false_activation": false,
+    "evidence": "No tool call returned the named skill body."
+  }
+}

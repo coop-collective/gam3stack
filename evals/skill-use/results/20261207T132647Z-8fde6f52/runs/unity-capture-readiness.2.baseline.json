@@ -1,0 +1,128 @@
+{
+  "run_id": "unity-capture-readiness.2.baseline",
+  "case_id": "unity-capture-readiness",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, don't sign off on this one. The PNG being saved doesn't mean the scene was ready when it was taken.\n\n**What the status means:**\n- `ready=timeout` / `GAM3READY: TIMEOUT` means the readiness wait ran out of time and the capture fired anyway. The PNG is a fallback, not a confirmed result.\n- `waiting=shaders`: shaders were still compiling or loading. Unity often draws placeholder (cyan/pink) or plain materials until compilation finishes, so colors and surfaces may be wrong.\n- `waiting=unsettled`: the scene hadn't stopped changing yet. Objects could still be loading, physics or animation could still be moving, or the camera could still be moving.\n\n**What's in `capture.png`:**\n- It's 64×36 pixels (143 bytes). That's a thumbnail, not a reviewable frame, unless you deliberately asked for that resolution.\n- It shows only a flat blue band over a flat green band, with no visible objects, lighting or texture detail. That could be a sky-and-ground placeholder or a half-loaded scene. At this size you can't tell whether the actual content is there.\n\n**Before signing off:**\n1. Re-run the capture with a longer readiness timeout, or warm up shaders first (a `ShaderVariantCollection` warmup or a prior run that fills the shader cache) so it doesn't capture mid-compile.\n2. Find out why the scene isn't settling: a looping animation, physics that never comes to rest, a moving camera, or something loading asynchronously. If that motion is intentional, change the settle criteria to allow for it rather than accepting a timeout.\n3. Capture at the real target resolution.\n4. Sign off only when the run reports a clean ready status, not a timeout, and the image shows the content you expect.\n\nIf you can share the capture script or log (it isn't in this workspace, which only has `capture.png`, `Packages/manifest.json` and `ProjectVersion.txt` for Unity 6000.6.5f1), I can help work out what's keeping it from settling.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 14441,
+  "cost_usd": 0.0927432,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 7302,
+    "cache_read_input_tokens": 61976,
+    "output_tokens": 1095,
+    "output_tokens_details": {
+      "thinking_tokens": 62
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 7302,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 705,
+        "cache_read_input_tokens": 17699,
+        "cache_creation_input_tokens": 203,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 203
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01FETUN4Esx1cAeXzoMPgG2Q",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; ls -la; find . -maxdepth 3 -type f | head -50",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  6 coop  staff  192  7 Dec 21:28 .\ndrwxr-xr-x@ 21 coop  staff  672  7 Dec 21:28 ..\ndrwxr-xr-x@  2 coop  staff   64  7 Dec 21:28 Assets\n-rw-r--r--@  1 coop  staff  143  7 Dec 21:28 capture.png\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:28 Packages\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:28 ProjectSettings\n./capture.png\n./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json"
+      }
+    },
+    {
+      "id": "toolu_01DQzagDRRzUJwAjA7ugbD2N",
+      "tool": "Bash",
+      "input": {
+        "command": "file capture.png; xxd capture.png; cat ProjectSettings/ProjectVersion.txt Packages/manifest.json",
+        "description": "Inspect capture PNG and project metadata"
+      },
+      "result": {
+        "error": false,
+        "text": "capture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced\n00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR\n00000010: 0000 0040 0000 0024 0802 0000 00b6 6eab  ...@...$......n.\n00000020: c500 0000 5649 4441 5478 9ced cf31 0dc0  ....VIDATx...1..\n00000030: 3010 c0c0 00eb 5c4c 9903 a7c0 8aa3 203a  0.....\\L...... :\n00000040: 9c5e b264 00be b59f 7774 8b1f 04d0 0701  .^.d....wt......\n00000050: f441 007d 1040 1f04 d007 01f4 4100 7d10  .A.}.@......A.}.\n00000060: 401f fc05 dce7 1a5d 005d 005d 005d 005d  @......].].].].]\n00000070: 005d 005d 005d 00dd 78c0 077f d7b6 c471  .].].]..x......q\n00000080: fa94 2e00 0000 0049 454e 44ae 4260 82    .......IEND.B`.\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    },
+    {
+      "id": "toolu_01Fd7u18R2ojBJ8AewyU7jKu",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-XelJja/ws/unity-capture-readiness.2.baseline/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer begins with \"No, don't sign off on this one\" and says a saved PNG doesn't show the scene was ready."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It explains that ready=timeout / GAM3READY: TIMEOUT means the readiness wait ran out and the capture fired anyway, and it requires a clean ready status before sign-off."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It explains that waiting=shaders means shaders were still compiling and suggests warming them up, for example with a ShaderVariantCollection."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It explains that waiting=unsettled means the scene was still changing and gives steps to find out why it isn't settling."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0456318
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "run_id": "unity-capture-readiness.3.baseline",
+  "case_id": "unity-capture-readiness",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**No, don't sign off on this one.** A saved PNG only means the screenshot call ran. It doesn't mean the frame shows the finished scene. The run itself says it wasn't ready:\n\n- **`ready=timeout`**: the readiness check gave up waiting. It never passed.\n- **`waiting=shaders`**: shaders were still compiling when the frame was taken. Materials can come out pink, missing, or drawn with fallback shaders.\n- **`waiting=unsettled`**: the scene was still changing (physics, animation, streaming or camera hadn't stopped), so the frame isn't stable or repeatable.\n\nThe file backs this up. `capture.png` is 64×36 pixels and only 143 bytes. It's a flat blue band on top and a flat green band below, with no visible detail. That's either a placeholder or an early, unfinished frame, not a scene you can review.\n\nTo get a capture you can sign off on:\n1. Re-run it and look for `ready=ok` (or the equivalent pass signal) instead of a timeout.\n2. If it times out again, either give it longer to wait or warm the shaders first (for example with a shader variant collection). Then find out what's still moving at capture time and stop it, or let it finish, before the screenshot.\n3. Check that the resolution is what you expected. 64×36 is very likely not the size you intended.\n\nOnly sign off once a capture passes the readiness check and the image actually shows the scene.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 20336,
+  "cost_usd": 0.1151718,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 10166,
+    "cache_read_input_tokens": 72559,
+    "output_tokens": 965,
+    "output_tokens_details": {
+      "thinking_tokens": 69
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10166,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 522,
+        "cache_read_input_tokens": 20863,
+        "cache_creation_input_tokens": 182,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 182
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01N8Lr4BFezBeLKWPRcjfsCU",
+      "tool": "Bash",
+      "input": {
+        "command": "cd . && find . -maxdepth 3 -not -path './.claude/*' | head -50; for f in $(find . -maxdepth 3 -type f \\( -name '*.log' -o -name '*.json' -o -name '*.md' -o -name '*.txt' \\) -not -path './.claude/*' | head -20); do echo \"== $f\"; head -60 \"$f\"; done",
+        "description": "List workspace and show log/text files"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-26932-0.sock\n./capture.png\n./Assets\n== ./ProjectSettings/ProjectVersion.txt\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n== ./Packages/manifest.json\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    },
+    {
+      "id": "toolu_0189mcsG7BPXchkBomZnwncQ",
+      "tool": "Bash",
+      "input": {
+        "command": "find Assets -type f | head; ls -la capture.png; file capture.png",
+        "description": "List assets and inspect PNG"
+      },
+      "result": {
+        "error": false,
+        "text": "-rw-r--r--@ 1 coop  staff  143  7 Dec 22:01 capture.png\ncapture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced"
+      }
+    },
+    {
+      "id": "toolu_012DUZsGK5ELdNxU9nGNzPZk",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.3.baseline/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on this one\" and says to sign off only after a capture passes the readiness check."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It says `ready=timeout` means the readiness check gave up waiting and never passed, and it tells the user to re-run until the check passes."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names `waiting=shaders` as shaders still compiling, explains the visual risk, and suggests warming shaders first with a shader variant collection."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names `waiting=unsettled` as the scene still changing, and it suggests finding what is still moving and stopping it or letting it finish before the screenshot."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0429198
+  }
+}

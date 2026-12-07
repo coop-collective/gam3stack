@@ -1,0 +1,36 @@
+{
+  "suite_id": "20261207T133158Z-566b5803",
+  "status": "complete",
+  "source_commit": "39d27664bb2c8935361c7af2f840c56a1da811ef",
+  "source_dirty": true,
+  "cases_sha256": "efb8bf5574c7ec78ccd082b6eeeb3946852a3f95c54d84d0cbca9690b1e84dcb",
+  "skills_sha256": {
+    "plugins/unity/skills/gam3stack-unity-kits/SKILL.md": "2f9964bc74ce1c128bfeb1bd538971dfef93e780ac22a71e3928175f3a5ccedd"
+  },
+  "model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "harness": {
+    "claude_code": "2.1.337 (Claude Code)",
+    "setting_sources": "project",
+    "permission": "dangerously-skip-permissions in a temp workspace",
+    "disallowed_tools": [
+      "WebSearch",
+      "WebFetch",
+      "Agent"
+    ],
+    "budget_usd_per_session": 3,
+    "timeout_seconds": 600
+  },
+  "reps": 3,
+  "conditions": [
+    "skill",
+    "near-miss"
+  ],
+  "cases": [
+    "unity-kit-conflict-preview"
+  ],
+  "sessions": {
+    "planned": 6,
+    "recorded": 6
+  }
+}

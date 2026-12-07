@@ -1,0 +1,98 @@
+{
+  "suite_id": "20261205T061829Z-d95b5da3",
+  "status": "complete",
+  "source_commit": "af1bdf6e38c10df8bd15a113402671026383ec45",
+  "cases_sha256": "47a14c5b4c18e177e80eedc5696937b9c96ae3c6cc71ce3e9411a2372338a1e9",
+  "fixture_sha256": {
+    "capture-ready.json": "27780d4a82eca25f55511c4b94e6f6342e26ddd663f5cb0e7c58ec6591c9f686",
+    "capture-timeout.json": "c0260cb5cdfe52c0a270957bfab2bcc8bd9648544f2b2b17f55e9a97bf9c0cba",
+    "kit-plan-conflict.json": "a8b8ff867cb7b140d7ffe17e3cf1654065b9c1972c8968f9f5339edb0bb18040",
+    "unreal-test-red-green.json": "644c85b1efb6bc3f898502525bd9211951dcb310d096659f5541edc1bd7c9e11"
+  },
+  "model": "gpt-6.2-astra",
+  "harness": {
+    "app_server_version": "0.172.0",
+    "local_cli_version": "0.174.0",
+    "transport": "JSON-RPC over the running Codex daemon Unix socket",
+    "effort": "medium",
+    "context_window_setting": 32768,
+    "reported_effective_context_window": 31129,
+    "cumulative_token_budget": 500000,
+    "wall_time_limit_seconds": 300,
+    "sandbox": "workspace-write",
+    "approval_policy": "never",
+    "plugin_mcp_default_tools_approval_mode": "approve",
+    "node_version": "v25.8.1",
+    "developer_instructions": "Use only the current working directory and its available resources. Keep all file operations inside this workspace. Use no external sources or other sessions."
+  },
+  "case_workspaces": {
+    "unity-capture-readiness": {
+      "base_sha256": "e7b6dcd4a8cee18df25894d515bf2aa3c205715e188b32ee3a29d512f2c24f71",
+      "files": {
+        "capture.png": "e79ed58729b2ca34e8ce2f41216a4e40ebbfa53b0e4ac305033f146bcb0687a0"
+      },
+      "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+      "skill_sha256": "57ffb6b98fa167800469c5dc03b77d1b5c3005533a914e87793fac37210c5c8e",
+      "plugin_payload_hashes": {
+        "kits": "07c237efb8c7d55f79b8453abb0bd9a5c86317b20b66809a9b814eb10c042b2d",
+        "scripts": "463965a6055b2cfc8d4efaf9047ee03b5a3a763966cc7649c1fa08d0f240cd5d",
+        ".claude-plugin": "646fcfe0c1a66f9a1873b275d0f9187324e3d68db3e51b799f39d2ea6e3cb50b"
+      }
+    },
+    "unity-kit-conflict-preview": {
+      "base_sha256": "471648ffced226f84f2e7028e5a547424fefd5a500692e50612c0837d5563dac",
+      "files": {
+        ".gam3/lock.json": "72bade518e19df35e82ab695e8fcae5a506f43ae8ff490dd0edb51ff8303c109",
+        "Assets/Gam3/Runtime/Gam3.Runtime.asmdef": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562",
+        "Assets/Gam3/Runtime/Gam3FirstFrames.cs": "ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead",
+        "Assets/Gam3/Runtime/Gam3ReadyGate.cs": "0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc",
+        "Assets/Gam3/Runtime/Gam3Spawn.cs": "ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd",
+        "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef": "213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389",
+        "Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs": "9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf",
+        "ProjectSettings/ProjectVersion.txt": "b6012031745e6d7511b11397557a39b0a0c5ea9355e558ac1fdb7563e5ebc0c0"
+      },
+      "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+      "skill_sha256": "f22adc441ee44804cb2cd8b36d5afd01b6b86504136d829df7f14d80fe26b6e1",
+      "plugin_payload_hashes": {
+        "kits": "07c237efb8c7d55f79b8453abb0bd9a5c86317b20b66809a9b814eb10c042b2d",
+        "scripts": "463965a6055b2cfc8d4efaf9047ee03b5a3a763966cc7649c1fa08d0f240cd5d",
+        ".claude-plugin": "646fcfe0c1a66f9a1873b275d0f9187324e3d68db3e51b799f39d2ea6e3cb50b"
+      }
+    },
+    "unreal-regression-test": {
+      "base_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": {},
+      "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+      "skill_sha256": "4b1fc323fb8f43900e8ce5ffb7376b87979b286563b6cfb3f48614047a1b894c",
+      "plugin_payload_hashes": {
+        "kits": "097e697f1ce4a244b6b9d3a2da2d8c327aed18c15d7df9db579438395e17d5e9",
+        "scripts": "07fb46770ee7616632e1afa459405fc001658046587b9badd53f234dee1288e8",
+        ".claude-plugin": "36ed1d651066cbb476a8a9e06b5157939d55098b03159b66067b9000ea4b66f8"
+      }
+    }
+  },
+  "snapshot_hash_algorithm": "SHA-256 of concatenated sorted entries, each consisting of the UTF-8 relative POSIX file path, a NUL byte, and the binary SHA-256 of the contents. Excludes Git metadata; project hashes also exclude .agents and plugin payloads.",
+  "repetitions": 2,
+  "allocation_order_by_repeat": [
+    [
+      "skill",
+      "baseline",
+      "tools-only",
+      "near-miss"
+    ],
+    [
+      "near-miss",
+      "tools-only",
+      "baseline",
+      "skill"
+    ]
+  ],
+  "max_concurrency": 3,
+  "preflight": {
+    "fixtures": "node evals/skill-use/verify-fixtures.mjs passed for all 3 cases",
+    "claude_code": "2.1.336; claude auth status reported not logged in",
+    "fresh_standalone_codex": "0.174.0; thread/start failed: Failed to synchronize managed preferences (code -32600)",
+    "cursor": "2026.10.22-27dcf5f; model inventory could not reach Cursor API",
+    "excluded_suite": "20261205T061429Z-9520ffef"
+  }
+}

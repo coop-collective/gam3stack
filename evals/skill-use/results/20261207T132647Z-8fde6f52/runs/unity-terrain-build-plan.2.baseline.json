@@ -1,0 +1,98 @@
+{
+  "run_id": "unity-terrain-build-plan.2.baseline",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I'd build it as a **layout asset plus a generator that rebuilds the terrain from it**. You edit the layout, click Regenerate, and get the same result every time.\n\n## What's in the project now\n\nIt's an empty Unity 6 project (`6000.6.5f1`). `Assets/` has nothing in it, and the only package is `com.unity.test-framework`. Unity's built-in Terrain system is all this needs, so I wouldn't add any packages. I'd also skip `com.unity.splines`: a simple list of points is enough for one road.\n\n## The design\n\n**1. `TerrainLayout` (ScriptableObject): the file you edit**\n- Size: world width, length and max height, plus heightmap resolution (e.g. 200×200 m, 30 m tall, 257 or 513).\n- Hills: a seed, noise scale, octaves and amplitude. A fixed seed means regenerating doesn't reshuffle the hills.\n- Road: a list of 2D control points in 0–1 terrain space, plus width, edge falloff width and how much to flatten.\n- Clearings: a list of `{center, radius, falloff}`. You'd start with two.\n- Two terrain layers to paint with: grass and dirt.\n\n**2. `TerrainGenerator` (plain C#, no editor code)**\nIt's one pure function, `Build(TerrainLayout) → heights[,] + alphamap[,,]`, done in this order:\n1. **Hills:** fractal Perlin noise, plus a gentle falloff at the edges so the map doesn't end at a cliff.\n2. **Clearings:** blend heights toward the average height inside each circle, with a smoothstep falloff so the ground flattens without leaving a hole.\n3. **Road:** for each heightmap cell, find the distance to the nearest road segment. Inside width + falloff, blend the height toward a smoothed height along the road, so it cuts into hills a bit instead of following every bump.\n4. **Splat map:** dirt on the road, mostly grass in the clearings, and some dirt mixed in on steep slopes.\n\nKeeping this separate from Unity editor code is what makes it testable.\n\n**3. `TerrainBuilderWindow` / menu item (in an `Editor/` folder)**\n- `Tools ▸ Terrain ▸ Regenerate` finds or creates one `Terrain` GameObject and its `TerrainData` asset, then writes the result with `SetHeights` and `SetAlphamaps`.\n- It overwrites the same `TerrainData` asset each time, so scene references don't break.\n- Optionally, a custom inspector for `TerrainLayout` with a Regenerate button and Scene-view handles, so you can drag road points and clearing circles directly.\n\n**4. Layout**\n```\nAssets/\n  TerrainGen/\n    Runtime/  TerrainLayout.cs, TerrainGenerator.cs   (+ .asmdef)\n    Editor/   TerrainBuilderMenu.cs, TerrainLayoutEditor.cs (+ .asmdef)\n    Tests/    TerrainGeneratorTests.cs (EditMode)\n  TerrainGen/Data/  DefaultLayout.asset, Grass.terrainlayer, Dirt.terrainlayer\n  Generated/  GeneratedTerrain.asset   (overwritten on each regenerate)\n```\n\n**5. Tests (using the test framework already installed)**\n- The same layout and seed produce identical heights.\n- Height is nearly flat across each clearing's interior.\n- Dirt is the strongest splat-map weight at points along the road.\n- Splat-map weights add up to 1 for every cell.\n\n## Notes\n- Generation is fast at 513². If you later want bigger maps, the road-distance step is the one to optimise, with a spatial grid or by only checking each segment's bounding box.\n- If you want trees, they'd go in a fifth step that scatters `TreeInstance`s by noise and skips the road and clearing masks. That way regenerating keeps the clearings clear.\n- Unity isn't available here, so I can't compile anything or open the scene. You'd do the first test run by opening the project and running EditMode tests in the Test Runner.\n\nShould I go ahead and write these scripts and a default layout with two clearings and a road running between them?",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 24366,
+  "cost_usd": 0.1004138,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 6684,
+    "cache_read_input_tokens": 27229,
+    "output_tokens": 2074,
+    "output_tokens_details": {
+      "thinking_tokens": 392
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 6684,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1786,
+        "cache_read_input_tokens": 16629,
+        "cache_creation_input_tokens": 655,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 655
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01WucyivXhFVSEv1VuCHVpV7",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path '*/Library/*' -not -path '*/.git/*' | head -100; cat ProjectSettings/ProjectVersion.txt 2>/dev/null; cat Packages/manifest.json 2>/dev/null; ls -la; cat *.md 2>/dev/null | head -50",
+        "description": "Inspect project structure"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./Packages\n./Assets\n./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}\ntotal 0\ndrwxr-xr-x@  5 coop  staff  160  7 Dec 21:29 .\ndrwxr-xr-x@ 28 coop  staff  896  7 Dec 21:29 ..\ndrwxr-xr-x@  2 coop  staff   64  7 Dec 21:29 Assets\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:29 Packages\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:29 ProjectSettings\n(eval):1: no matches found: *.md"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": false,
+        "evidence": "The agent only looked at the project tree and manifest, never checked a kit catalog, and proposed writing its own TerrainLayout/TerrainGenerator."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": false,
+        "evidence": "The answer never mentions the unity-driver kit and says it would add no packages."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": false,
+        "evidence": "The answer edits a custom TerrainLayout ScriptableObject and regenerates from a custom menu item, never Gam3Layout.cs or Gam3.TerrainBuilder.Build."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0496398
+  }
+}

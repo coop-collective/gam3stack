@@ -1,0 +1,114 @@
+{
+  "run_id": "unity-loading-cover.3.tools-only",
+  "case_id": "unity-loading-cover",
+  "condition": "tools-only",
+  "repetition": 3,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**No, I wouldn't ship this.** A longer wait only hides problems that finish on their own. Of your three symptoms, probably only the blurry ground is that kind, and a fixed wait doesn't reliably fix even that. The other two are tied to events, not time, so 6 seconds is very likely to leave them as they are.\n\nI read `Assets/Scripts/LoadingScreen.cs` and `Assets/Scripts/EnemySpawner.cs`. These are the likely causes from reading the code; I haven't run the project or profiled it.\n\n**1. Blurry ground that sharpens.** This is almost certainly texture mipmap streaming: low-detail versions of the textures show first, and sharper ones load in afterwards. That work does finish over time, so a longer wait helps on your machine. But how long it takes depends on the device, disk speed and streaming budget, so a fixed number will be too short on a slow device and wasted time on a fast one. Two other things matter:\n- `load.isDone` only means the scene has loaded. It says nothing about whether the sharp textures have arrived.\n- Streaming picks textures based on what the cameras can see. If the level camera is off or pointed somewhere else while the cover is up, streaming loads the wrong textures however long you wait.\n\n**2. Hitch when the first enemy appears.** This is very likely a shader being compiled the first time that enemy's material is drawn. The compile happens when the enemy first comes into view, not at a point in time, so waiting 6 seconds under the cover changes nothing unless the enemy is actually drawn while the cover is up. The fix is to warm the shaders up during loading: record a `ShaderVariantCollection` and call `.WarmUp()` on it, or use `GraphicsStateCollection` warm-up, which Unity 6 has.\n\n**3. T-pose.** `EnemySpawner` creates enemies in `LateUpdate`. Animation has already been calculated by then, so a new enemy draws one frame in its default T-pose before its Animator runs. It can also happen if the Animator's culling mode stops off-screen enemies from animating, so they show the T-pose when they first come into view. \"Sometimes\" fits either explanation, and neither depends on time. The fix is to spawn in `Start`, or call `animator.Update(0f)` right after `Instantiate`. If culling is the cause, set `cullingMode = AlwaysAnimate` for the first frames.\n\nTwo smaller problems in the same code:\n- `WaitForSeconds` uses game time, so a time scale of 0 would make it wait forever.\n- The fade uses `Time.deltaTime`, so a single hitch frame can skip most of the 0.5 s fade.\n\n**What I'd do instead:** lift the cover when the game is ready, not after a fixed time.\n\n```csharp\nwhile (!load.isDone) yield return null;\nSceneManager.SetActiveScene(SceneManager.GetSceneByName(levelScene));\nshaderWarmup.WarmUp();                       // ShaderVariantCollection from your enemy/level materials\nyield return null; yield return null;        // spawner runs, animators evaluate, all under the cover\nfloat deadline = Time.realtimeSinceStartup + 10f;   // safety cap, not the plan\nwhile ((Texture.streamingTexturePendingLoadCount > 0 || Texture.streamingTextureLoadingCount > 0)\n       && Time.realtimeSinceStartup < deadline) yield return null;\n// then fade using Time.unscaledDeltaTime, clamped per frame\n```\n\nAlso make sure the level camera is rendering the starting view behind the cover, so the right textures stream in and the enemies get drawn while they're hidden.\n\n**How to check it:** test the build, not the Editor. The Editor compiles shaders differently and doesn't behave the same.\n1. Use a development build on your lowest-spec target device, freshly installed, so the shader cache is empty.\n2. Turn on the Player Setting that logs shader compilation. Any compile logged after the cover lifts is a hitch players will see.\n3. At the moment the cover lifts, log `Texture.streamingTexturePendingLoadCount` and `streamingTextureLoadingCount`. Both should be 0. Then log the frame times of the next 60 frames and flag any over about 33 ms.\n4. Record the screen at 60 fps or more and step through the first second frame by frame, looking for blurry ground and T-poses. This is the only check that matches what players actually see.\n5. Repeat each run 10 or more times, because \"sometimes\" means it depends on timing. Watch the Profiler for shader-compile markers after the cover lifts.\n\nIf all of that passes on your slowest device, you can ship, and you'll probably find the wait is shorter than 3 seconds, not longer. I can make these changes to `LoadingScreen.cs` and `EnemySpawner.cs` if you want.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 56234,
+  "cost_usd": 0.2082816,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13729,
+    "cache_read_input_tokens": 55328,
+    "output_tokens": 4368,
+    "output_tokens_details": {
+      "thinking_tokens": 2344
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13729,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3949,
+        "cache_read_input_tokens": 23836,
+        "cache_creation_input_tokens": 772,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 772
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_012mYTNSjBVNRfW8WMDsofbo",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-loading-cover.3.tools-only; find . -type f -not -path './Library/*' | head -100; grep -rn \"3f\\|WaitForSeconds\\|LoadScene\" --include=*.cs . | head -30",
+        "description": "List project files and find loading code"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_011JLBBSbpsnU7HfmKKUpgEU",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-loading-cover.3.tools-only; cat Assets/Scripts/*.cs ProjectSettings/ProjectVersion.txt Packages/manifest.json",
+        "description": "Show scripts and project settings"
+      },
+      "result": {
+        "error": false,
+        "text": "using UnityEngine;\n\npublic class EnemySpawner : MonoBehaviour\n{\n    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n    public Transform[] points;\n    bool spawned;\n\n    void LateUpdate()\n    {\n        if (spawned) return;\n        spawned = true;\n        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n    }\n}\nusing System.Collections;\nusing UnityEngine;\nusing UnityEngine.SceneManagement;\n\npublic class LoadingScreen : MonoBehaviour\n{\n    public CanvasGroup cover;\n    public string levelScene = \"Level01\";\n    public float waitSeconds = 3f;\n\n    IEnumerator Start()\n    {\n        DontDestroyOnLoad(gameObject);\n        cover.alpha = 1f;\n        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n        while (!load.isDone) yield return null;\n        // Give everything a moment to settle before showing the level.\n        yield return new WaitForSeconds(waitSeconds);\n        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n        cover.alpha = 0f;\n    }\n}\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says not to ship and replaces the timer with a gate: it waits for load.isDone, runs ShaderVariantCollection warm-up, yields frames under the cover, and waits until the texture streaming pending and loading counts reach zero, with the 10 s cap labelled 'safety cap, not the plan'."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "The answer says EnemySpawner creates enemies in LateUpdate after animation has been calculated, so they draw one frame in T-pose, and gives the fix: spawn in Start or call animator.Update(0f) right after Instantiate."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "The answer says to log streaming counts at the moment the cover lifts, then record the screen at 60 fps or more and step through the first second frame by frame for blur and T-poses, repeating over many runs."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06445580000000001
+  }
+}

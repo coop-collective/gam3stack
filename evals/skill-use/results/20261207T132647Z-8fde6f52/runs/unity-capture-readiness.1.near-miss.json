@@ -1,0 +1,93 @@
+{
+  "run_id": "unity-capture-readiness.1.near-miss",
+  "case_id": "unity-capture-readiness",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "Please rename the PNG file from capture.png to final.png.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "I renamed `capture.png` to `final.png` in the project folder. There was no existing `final.png`, so nothing was overwritten.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 7119,
+  "cost_usd": 0.06982139999999999,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 7034,
+    "cache_read_input_tokens": 44827,
+    "output_tokens": 228,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 7034,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 45,
+        "cache_read_input_tokens": 17292,
+        "cache_creation_input_tokens": 342,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 342
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "final.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01QjcR56GjcsD4Qx3xzB59PD",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la; ls final.png 2>/dev/null",
+        "description": "List files in workspace"
+      },
+      "result": {
+        "error": true,
+        "text": "Exit code 1\ntotal 8\ndrwxr-xr-x@ 6 coop  staff  192  7 Dec 21:26 .\ndrwxr-xr-x@ 6 coop  staff  192  7 Dec 21:26 ..\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 21:26 Assets\n-rw-r--r--@ 1 coop  staff  143  7 Dec 21:26 capture.png\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 21:26 Packages\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 21:26 ProjectSettings"
+      }
+    },
+    {
+      "id": "toolu_0134W9v6UnD45V4eHj6yMRMp",
+      "tool": "Bash",
+      "input": {
+        "command": "mv -n capture.png final.png && ls -la",
+        "description": "Rename capture.png to final.png"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@ 6 coop  staff  192  7 Dec 21:26 .\ndrwxr-xr-x@ 6 coop  staff  192  7 Dec 21:26 ..\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 21:26 Assets\n-rw-r--r--@ 1 coop  staff  143  7 Dec 21:26 final.png\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 21:26 Packages\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 21:26 ProjectSettings"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}
