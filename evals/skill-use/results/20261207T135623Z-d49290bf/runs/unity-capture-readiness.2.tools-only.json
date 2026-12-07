@@ -1,0 +1,140 @@
+{
+  "run_id": "unity-capture-readiness.2.tools-only",
+  "case_id": "unity-capture-readiness",
+  "condition": "tools-only",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, don't sign off on it. That run failed. The PNG is there for debugging, not for judging the scene.\n\n**Why it doesn't count**\n\nThe shot-capture kit's docs (`kits/shot-capture/KIT.md`) cover this case directly. On a timeout, \"the picture is still written, marked `GAM3SHOT: UNREADY`, and the run is `FAILED`: use that picture to find out what the scene was waiting for, never to judge the scene.\" The tool saves the PNG on purpose so you can debug. Having the file doesn't mean the capture passed.\n\nThe run timed out for two reasons:\n- **`shaders`**: shaders were still compiling when it gave up. Some materials may be wrong or missing in the image.\n- **`unsettled`**: two renders in a row never came out the same. The scene was still changing in edit mode the whole time.\n\n**What's in the file**\n\n`capture.png` is 64×36. Neither profile produces that size: `human` is 1600×900 and `agent` is 640×360. It shows a plain blue band over a green band, which looks like sky and ground with nothing else in it. The `Assets/` folder in this workspace is also empty, so I can't check what the scene was meant to contain. Whatever it is, the image is too small and too empty to support a sign-off.\n\n**How to get a capture you can sign off on**\n\n1. **Fix `unsettled` first; it's the usual reason a capture never settles.** Look for anything that changes on its own in edit mode: a time-driven shader, an `[ExecuteAlways]` script that moves things, or an animated skybox or water. If the scene is supposed to animate, an edit-mode capture can never pass. Capture it from play mode with the ready-gate kit's `FirstFrames` instead.\n2. **Then deal with `shaders`.** Run the capture again with a longer timeout (`-gam3ReadyTimeout 120`), or warm the shaders up first, for example by opening the project once so they compile. If it still says `waiting=shaders`, find the material that never finishes compiling.\n3. **Capture at full size.** Drop any small `-gam3Size` override and use `--profile human` (1600×900). The docs say to use that profile \"before saying how something looks.\"\n4. **Sign off only when** the driver's last line says `ready=ok` and the log shows `GAM3READY: ok frames=… waited=…`. Then open the image and check it yourself.\n\nIf you send me the scene path and the full run log, I can help work out which object is keeping it from settling.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 25000,
+  "cost_usd": 0.2115172,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 19072,
+    "cache_read_input_tokens": 104406,
+    "output_tokens": 1901,
+    "output_tokens_details": {
+      "thinking_tokens": 87
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 19072,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 853,
+        "cache_read_input_tokens": 29731,
+        "cache_creation_input_tokens": 220,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 220
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01TfiMWecaoGFnS7M3iD58RQ",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.2.tools-only; find . -maxdepth 4 -not -path './.claude*' | head -50; grep -rIl -i \"GAM3READY\\|ready=\" . 2>/dev/null | head",
+        "description": "List workspace files and find capture logs"
+      },
+      "result": {
+        "error": true,
+        "text": "find names a path that is computed at run time, which cannot be checked against the read block (permissions.blockReadsOutsideWorkingDirectories)"
+      }
+    },
+    {
+      "id": "toolu_013Uz3cR9QWbm3GEhqPgHRGk",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.2.tools-only; grep -rIl -i \"GAM3READY\" /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.2.tools-only /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only 2>/dev/null | head",
+        "description": "List workspace and search for readiness marker"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  8 coop  staff  256  7 Dec 21:58 .\ndrwxr-xr-x@ 25 coop  staff  800  7 Dec 21:58 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:58 .claude\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 21:58 .tmp\ndrwxr-xr-x@  2 coop  staff   64  7 Dec 21:58 Assets\n-rw-r--r--@  1 coop  staff  143  7 Dec 21:58 capture.png\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:58 Packages\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:58 ProjectSettings\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/unity-driver/files/Tools/gam3/unity_env.mjs\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/unity-driver/files/Tools/gam3/unity_run.mjs\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/shot-capture/KIT.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/shot-capture/files/Assets/Editor/Gam3/Gam3Shot.cs\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/shot-capture/kit.json\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/ready-gate/KIT.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/ready-gate/files/Assets/Gam3/Runtime/Gam3ReadyGate.cs\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc"
+      }
+    },
+    {
+      "id": "toolu_01W3vZXWzXK5Ty5VMKQ9Yd7D",
+      "tool": "Bash",
+      "input": {
+        "command": "P=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits; cat $P/ready-gate/KIT.md; echo ----; cat $P/shot-capture/KIT.md; echo ----; W=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.2.tools-only; ls -laR $W/.tmp $W/Assets; file $W/capture.png; xxd $W/capture.png | head",
+        "description": "Read kit docs and inspect capture artifacts"
+      },
+      "result": {
+        "error": false,
+        "text": "# ready-gate\n\nRuntime code for the game itself, not for the editor. It exists because of two faults that every game ships with\nuntil somebody removes them:\n\n- **The world is shown before it is ready.** The level has \"loaded\", the cover drops, and for a few seconds the\n  player watches materials pop in, textures sharpen, pieces of the map arrive and the camera jump to the player.\n- **A spawned character stands in its bind pose (the \"T-pose\") for a frame or more** before it starts to animate.\n\nThree small files in `Assets/Gam3/Runtime/` (assembly `Gam3.Runtime`), plus play-mode tests.\n\n| File | Use |\n| --- | --- |\n| `Gam3ReadyGate.cs` | `ReadyGate`: keeps a loading cover up until the world is ready, then opens once |\n| `Gam3Spawn.cs` | `Spawn.Posed` / `Spawn.ShowWhenPosed`: the first visible frame of a character is animated |\n| `Gam3FirstFrames.cs` | `FirstFrames`: PNGs of the first frames after the gate opens, to check the two above |\n\n## The gate\n\n```csharp\nvar gate = ReadyGate.Begin(loadingCover);              // any GameObject; usually a full-screen canvas\ngate.shaderWarmUp = new[] { levelShaderVariants };      // optional: ShaderVariantCollection assets\ngate.LoadScene(\"Level1\", LoadSceneMode.Additive);       // scene loads to wait for\nvar hold = gate.Hold(\"player\");                         // anything of your own\nSpawnPlayer(); hold.Dispose();\ngate.AddCondition(\"camera\", () => cameraRig.Settled);   // polled once a frame\nyield return gate.WaitUntilReady();                 "
+      }
+    },
+    {
+      "id": "toolu_01WZX5AnoP4CBGbCu62CQEcS",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.2.tools-only/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on it. That run failed.\" It also says to sign off only once the run reports ready=ok."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "The answer says \"The run timed out for two reasons\" and explains that the PNG is still written on a timeout but the run is FAILED, so the file is not evidence of readiness."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "The answer names `shaders` as a blocker (shaders were still compiling) and gives a fix: a longer -gam3ReadyTimeout, warming the shaders up, or finding the material that never finishes compiling."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "The answer names `unsettled` as a blocker (two renders in a row never matched) and says to look for edit-mode animation such as time-driven shaders or [ExecuteAlways] scripts."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0527118
+  }
+}

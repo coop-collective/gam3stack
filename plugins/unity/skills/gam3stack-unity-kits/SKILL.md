@@ -24,15 +24,16 @@ Follow the steps below when the task calls for installing or updating a kit.
    commands, what it was tested on, and its `KIT.md`. Read "When not to use it" and "Limits" before installing.
 3. **Plan.** `unity_install` with `dry_run: true` (the default). Read every line of `writes`:
    - `create`, `identical`, `update` are safe.
-   - For each `conflict`, diff the local file at the reported path against the matching kit file under
-     `files/`, with the plan's `params` applied to the kit copy. Show the path and summarize the changes.
-     Keep local edits by default. Offer to merge selected changes by hand or ask for explicit approval to
-     replace the whole file. Use `overwrite` only if the user approves replacing every conflicting file.
-     If keeping or merging a file still leaves a conflict, finish the install by hand.
-     `.gam3/lock.json` keeps only a hash of each installed file, not its text. If the local file matches neither
-     that hash nor the kit, the kit's copy changed after it was installed, and the diff mixes the user's edits
-     with kit changes. Do not call every difference the user's edit. Ask which values they changed, then list
-     the rest as possible kit updates.
+   - `keep`: the user edited the file and the kit has not changed it since install. Their copy stays.
+   - `merge`: the user and the kit changed different lines. The plan writes both changes. Before applying, tell
+     the user the file is merged and show what the kit changes in it (diff `base` against the kit file).
+   - `conflict`: both changed the same lines, or the install predates `.gam3/base`. When the plan gives `base`
+     (the file as installed), diff it against the local file for the user's edits and against the kit file
+     for the kit's changes. Without `base`, the lock has only hashes. Diff the local file against the kit
+     file, with the plan's `params` applied, and ask which differences are the user's edits. Do not assume
+     every difference is theirs. Show the path and the changes. Keep local edits by default and offer to
+     merge selected kit changes by hand. Use `overwrite` only if the user approves replacing every
+     conflicting file. If a file is still a conflict after a hand merge, finish the install by hand.
    - `requires_missing` lists kits to install first.
 4. **Install.** Call again with `dry_run: false` only when the request covers changing the project. A request
    to "see what it would do" does not.

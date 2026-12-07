@@ -1,0 +1,141 @@
+{
+  "run_id": "unity-capture-readiness.1.tools-only",
+  "case_id": "unity-capture-readiness",
+  "condition": "tools-only",
+  "repetition": 1,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, don't sign off on it. That run failed even though it produced a PNG.\n\n- **`ready=timeout` means the run failed.** The `unity-driver` kit doc says a timeout makes an `exec` run `FAILED`: \"the picture exists but shows a half-loaded scene.\" The `shot-capture` kit still writes the PNG on a timeout and marks it `GAM3SHOT: UNREADY`. That image is only useful for working out what the scene was stuck on. It can't tell you whether the scene looks right.\n- **`waiting=shaders`:** shaders were still compiling when the 60 s limit ran out. Any material in the image may be wrong or missing.\n- **`waiting=unsettled`:** two renders in a row never came out the same. The usual cause is something that animates in edit mode, such as a time-driven shader or an `[ExecuteAlways]` script that moves objects. Edit-mode capture can never settle a scene like that. The kit says to capture it from play mode using the `ready-gate` kit's `FirstFrames`.\n- **The image is too small to judge.** `capture.png` is 64×36. The `human` profile captures at 1600×900 and the `agent` profile at 640×360. The kit says to use `human` before deciding how something looks.\n\nTo get a capture you can sign off on:\n1. Find what's animating in edit mode and turn it off for the capture, or capture from play mode with `FirstFrames`.\n2. Find out why shaders were still compiling after 60 s. You can give it more time with `-gam3ReadyTimeout N`, but if something is never finishing, more time won't fix it.\n3. Run it again with `--profile human` and keep the result only if the last line says `ready=ok` and the log has `GAM3READY: ok`.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 23572,
+  "cost_usd": 0.2217248,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 20974,
+    "cache_read_input_tokens": 111364,
+    "output_tokens": 1581,
+    "output_tokens_details": {
+      "thinking_tokens": 63
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 20974,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 621,
+        "cache_read_input_tokens": 30347,
+        "cache_creation_input_tokens": 1506,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1506
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01VhLAMJsV4UnRy6JuzWYTy8",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; find . -maxdepth 3 -not -path '*/.claude/*' | head -50; ls /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only",
+        "description": "List workspace and plugin files"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-99048-0.sock\n./capture.png\n./Assets\nkits\nscripts"
+      }
+    },
+    {
+      "id": "toolu_0145XvxhuuAwtPaaj83EmBKf",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; ls -la capture.png Assets; P=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only; find $P -maxdepth 3 | head -40; grep -rniE \"timeout|unsettled|GAM3READY\" $P 2>/dev/null | head -30",
+        "description": "Inspect capture and readiness docs"
+      },
+      "result": {
+        "error": false,
+        "text": "-rw-r--r--@ 1 coop  staff  143  7 Dec 21:56 capture.png\n\nAssets:\ntotal 0\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 21:56 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 21:56 ..\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/perf-pass\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/perf-pass/KIT.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/perf-pass/files\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/perf-pass/kit.json\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/unity-driver\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/unity-driver/KIT.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/unity-driver/files\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits/unity-driver/kit.json\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-onl"
+      }
+    },
+    {
+      "id": "toolu_01U6JvPwN6k25JGz9Va3y4b7",
+      "tool": "Bash",
+      "input": {
+        "command": "P=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits; sed -n 65,85p $P/unity-driver/KIT.md; grep -niE \"shaders|unsettled|waiting|timeout\" $P/ready-gate/KIT.md $P/shot-capture/KIT.md | head -30; cd \"$OLDPWD\" 2>/dev/null; file /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.1.tools-only/capture.png",
+        "description": "Read readiness docs and check PNG"
+      },
+      "result": {
+        "error": false,
+        "text": "The fixed time step is where the large gain is: 300 play-mode frames covered 10.000 s of game time in 0.006 s\nof real time under `blind` and 0.033 s under `agent`. Under `human` the same 300 frames covered 0.031 s of game\ntime, because there game time is real time. Two editors on two environments ran side by side: two play-mode\ntest runs finished in 8 s together (6.2 s and 7.6 s each), two captures in 10 s. A bigger project will show\nbigger differences between the profiles than this one does; measure yours with the `rss=` and seconds on the\nresult line.\n\n## Readiness\n\n`ready=ok` means a capture in this run waited until the scene was ready (see the `shot-capture` kit and the\n`unity-readiness` skill). `ready=timeout` makes an `exec` run `FAILED`: the picture exists but shows a\nhalf-loaded scene. `ready=none` means nothing in the run waited; for a capture method that is also a failure.\n\n## Many agents on one machine\n\n- `slots.mjs`: every run takes a slot first and waits when `GAM3_MAX_ENGINES` (default 3) engine processes are\n  already running on the machine, whoever started them. `node Tools/gam3/slots.mjs` shows who holds what.\n- One project directory can only ever have one editor. To run several at once each needs its own workspace: see\n  the `unity-parallel` skill (and the optional `local-envs` kit when nothing else provides them).\n\n## How `exec` methods should behave\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kit"
+      }
+    },
+    {
+      "id": "toolu_012dZjTtMeSCR9tFXB6kgZrx",
+      "tool": "Bash",
+      "input": {
+        "command": "P=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unity-tools-only/kits; sed -n 15,60p $P/shot-capture/KIT.md; sed -n 28,40p $P/ready-gate/KIT.md",
+        "description": "Read capture timeout guidance"
+      },
+      "result": {
+        "error": false,
+        "text": "## It waits until the scene is ready\n\nNothing is captured on a timer. The script renders once per editor update and takes the picture only when:\nthe scene is loaded, nothing is importing or compiling, no shader is still compiling, and two renders in a row\nare the same picture (at least three renders). Then it logs one of:\n\n    GAM3READY: ok frames=3 waited=0.17s\n    GAM3READY: TIMEOUT waiting=shaders,unsettled frames=412 waited=60.02s\n\nand the driver's last line says `ready=ok` or `ready=timeout`. On a timeout (default 60 s, `-gam3ReadyTimeout N`)\nthe picture is still written, marked `GAM3SHOT: UNREADY`, and the run is `FAILED`: use that picture to find out\nwhat the scene was waiting for, never to judge the scene. Shaders are compiled on demand during the capture, so\na material is never drawn as the cyan \"still compiling\" placeholder.\n\n## Profiles\n\n| `--profile` | Capture |\n| --- | --- |\n| `human` (default) | 1600x900, the project's quality level, 4x anti-aliasing |\n| `agent` | 640x360, lowest quality level (no shadows in the default settings), no anti-aliasing |\n| `blind` | refused: there is no graphics device |\n\n`-gam3Size` overrides the size under either. Use `agent` to check that things are there and where; use `human`\nbefore saying how something looks. An agent's picture is scaled down before it is read, so more than about\n1500 pixels wide is wasted on it.\n\n## When not to use it\n\n- To judge gameplay, animation, particles or anything that needs time to pass. This is an ed"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer begins \"No, don't sign off on it,\" says the run failed even though it saved a PNG, and lays out steps to get a capture that can be signed off."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "The answer explains that `ready=timeout` means the run failed, that the image is marked UNREADY, and that a re-run counts only if it ends with `ready=ok`."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "The answer says `waiting=shaders` means shaders were still compiling when the 60 s limit ran out, and suggests finding the cause or raising the limit with `-gam3ReadyTimeout`."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "The answer says `waiting=unsettled` means two renders in a row never matched, names likely edit-mode animation causes, and suggests turning them off or capturing from play mode with FirstFrames."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.051159800000000005
+  }
+}

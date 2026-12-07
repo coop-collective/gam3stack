@@ -36,11 +36,15 @@ Nothing in a kit calls back to gam3stack.
 ## Install rules
 
 1. A plan comes first (`dry_run`, the default). It lists every file with one action:
-   `create`, `identical`, `update` (an older kit copy the user never edited), `conflict` (the user's file differs).
-2. A plan with a conflict or a missing param cannot be applied. `overwrite` turns conflicts into `overwrite`,
-   and needs the user's yes.
-3. Applying writes the files and records their hashes in `.gam3/lock.json` in the project. Commit that file: it
-   is how a later install tells "the user edited this" from "this is an old copy".
+   `create`, `identical`, `update` (an older kit copy the user never edited), `keep` (the user edited it and the
+   kit has not changed it since install: left as it is), `merge` (the user and the kit changed different lines:
+   the line-based three-way merge is written), `conflict` (both changed the same lines, or the install predates
+   `.gam3/base`). A conflict names `base`, the file as installed, when it exists.
+2. A plan with a conflict or a missing param cannot be applied. `overwrite` turns every edited file into
+   `overwrite`, and needs the user's yes.
+3. Applying writes the files, records their hashes in `.gam3/lock.json` and keeps the text of each installed
+   kit file under `.gam3/base/<kit>/`. Commit both: the lock tells "the user edited this" from "this is an old
+   copy", and the base copies let a later update merge the user's edits with the kit's changes.
 4. Paths that would leave the project are refused. Kit files are text.
 
 ## Writing a kit

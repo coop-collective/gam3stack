@@ -3,7 +3,7 @@
 //
 //   node evals/skill-use/run.mjs [--reps 2] [--cases a,b] [--conditions skill,tools-only,baseline,near-miss]
 //                                [--model claude-opus-5-5] [--judge-model claude-opus-5-5] [--concurrency 4]
-//                                [--budget-usd 3] [--timeout 600] [--regrade SUITE_DIR]
+//                                [--budget-usd 3] [--timeout 600] [--regrade SUITE_DIR] [--rescore SUITE_DIR]
 //
 // Conditions, each in a fresh session with its own copy of the case workspace:
 //   baseline     no gam3stack plugin.
@@ -36,14 +36,15 @@ function args(argv) {
 
 const SYSTEM = 'Use only the current working directory and the tools you have been given. Keep all file operations inside this workspace. Do not use external sources or other sessions. Answer the user directly when you are done.';
 
-function run(cmd, argv, { cwd, timeout, input }) {
+function run(cmd, argv, { cwd, timeout, input, env }) {
   return new Promise((resolve) => {
-    const child = spawn(cmd, argv, { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(cmd, argv, { cwd, stdio: ['pipe', 'pipe', 'pipe'], env: env ? { ...process.env, ...env } : process.env });
     let out = '', err = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
     const timer = setTimeout(() => child.kill('SIGTERM'), timeout * 1000);
     child.on('close', (code, signal) => { clearTimeout(timer); resolve({ code, signal, out, err }); });
+    child.stdin.on('error', () => {});
     child.stdin.end(input || '');
   });
 }
@@ -68,12 +69,33 @@ function mcpConfig(root, plugin, pluginDir) {
   return file;
 }
 
+/**
+ * Settings that confine a session to its workspace and plugin copy. The Bash sandbox denies reads of the home
+ * directory and of the other sessions' workspaces, and it cannot fall back to running unsandboxed. The file tools
+ * refuse paths outside the working directories. The plugin's MCP server runs outside the sandbox: it is our code.
+ */
+export function confine(ws, pluginDir, scratch) {
+  const allow = [ws, ...(pluginDir ? [pluginDir] : [])].map((d) => fs.realpathSync(d) + '/');
+  return {
+    sandbox: {
+      enabled: true, failIfUnavailable: true, allowUnsandboxedCommands: false, autoAllowBashIfSandboxed: true,
+      filesystem: { denyRead: ['~/', fs.realpathSync(scratch) + '/'], allowRead: allow, allowWrite: [allow[0]] },
+    },
+    permissions: {
+      deny: ['Read(~/**)', 'Edit(~/**)'],
+      additionalDirectories: allow.slice(1),
+      blockReadsOutsideWorkingDirectories: true,
+      blockWritesOutsideWorkingDirectories: true,
+    },
+  };
+}
+
 function hashTree(dir) {
   const files = {};
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p); else files[path.relative(dir, p)] = sha(fs.readFileSync(p));
+      if (e.isDirectory()) { if (e.name !== '.tmp') walk(p); } else files[path.relative(dir, p)] = sha(fs.readFileSync(p));
     }
   };
   if (fs.existsSync(dir)) walk(dir);
@@ -162,8 +184,10 @@ async function session(job, o, scratch, suiteDir) {
     '--no-session-persistence', '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions',
     '--disallowedTools', 'WebSearch WebFetch Agent', '--append-system-prompt', SYSTEM, '--max-budget-usd', String(o['budget-usd'])];
   if (pluginDir) argv.push('--plugin-dir', pluginDir);
+  argv.push('--settings', JSON.stringify(confine(ws, pluginDir, scratch)));
+  fs.mkdirSync(path.join(ws, '.tmp'), { recursive: true });
   const started = Date.now();
-  const r = await run('claude', argv, { cwd: ws, timeout: Number(o.timeout), input: prompt });
+  const r = await run('claude', argv, { cwd: ws, timeout: Number(o.timeout), input: prompt, env: { TMPDIR: path.join(ws, '.tmp') } });
   const { trace, result, loaded } = parse(r.out, skillName);
   const record = {
     run_id: `${item.id}.${rep}.${condition}`, case_id: item.id, condition, repetition: rep, prompt, model: o.model,
@@ -217,6 +241,12 @@ async function main() {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-skill-eval-'));
   fs.writeFileSync(path.join(scratch, 'mcp-none.json'), JSON.stringify({ mcpServers: {} }));
 
+  if (o.rescore) {
+    const suiteDir = path.resolve(o.rescore);
+    const records = fs.readdirSync(path.join(suiteDir, 'runs')).map((f) => JSON.parse(fs.readFileSync(path.join(suiteDir, 'runs', f), 'utf8')));
+    fs.writeFileSync(path.join(suiteDir, 'scores.json'), JSON.stringify({ suite_id: path.basename(suiteDir), model: records[0]?.model, ...score(records) }, null, 2) + '\n');
+    return;
+  }
   if (o.regrade) {
     const suiteDir = path.resolve(o.regrade);
     const records = [];
@@ -243,7 +273,7 @@ async function main() {
   fs.writeFileSync(path.join(suiteDir, 'manifest.json'), JSON.stringify({
     suite_id: suite, status: 'running', source_commit: git, source_dirty: !!dirty, cases_sha256: sha(fs.readFileSync(casesFile)),
     skills_sha256: Object.fromEntries(cases.map((c) => [c.skill, sha(fs.readFileSync(path.join(repo, c.skill)))])),
-    model: o.model, judge_model: o['judge-model'], harness: { claude_code: version, setting_sources: 'project', permission: 'dangerously-skip-permissions in a temp workspace', disallowed_tools: ['WebSearch', 'WebFetch', 'Agent'], budget_usd_per_session: Number(o['budget-usd']), timeout_seconds: Number(o.timeout) },
+    model: o.model, judge_model: o['judge-model'], harness: { claude_code: version, setting_sources: 'project', permission: 'dangerously-skip-permissions, confined by sandbox and permission settings (see confine in run.mjs)', disallowed_tools: ['WebSearch', 'WebFetch', 'Agent'], budget_usd_per_session: Number(o['budget-usd']), timeout_seconds: Number(o.timeout) },
     reps, conditions, cases: cases.map((c) => c.id),
   }, null, 2) + '\n');
 
@@ -263,4 +293,6 @@ async function main() {
   console.log(`results: ${suiteDir}`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname)) {
+  main().catch((e) => { console.error(e); process.exit(1); });
+}

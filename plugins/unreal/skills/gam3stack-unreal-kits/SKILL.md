@@ -15,7 +15,9 @@ A kit is source copied into the project. After the copy the project owns it. The
    the project, the engine install, the C++ module, running editors and installed kits. Fix a `FAIL` before going on.
    Call `unreal_kits`, then `unreal_kit` for the one you want and read its `readme`, `adapt` and `verified`.
 2. **Plan.** Call `unreal_install` with `dry_run: true` (the default). Read every write and its action:
-   `create`, `identical`, `update` (an old kit copy nobody edited), `conflict` (the user's file differs).
+   `create`, `identical`, `update` (an old kit copy nobody edited), `keep` (the user's edit; the kit did not
+   change that file), `merge` (both changed different lines; both are written), `conflict` (both changed the same
+   lines, or an install older than `.gam3/base`: diff against `base` when the plan names it).
    Supply anything in `missing_params`. Install what `requires_missing` lists first.
 3. **Install.** Tell the user what will be written, then call `unreal_install` with `dry_run: false`.
    A request to preview is not permission to apply. Never pass `overwrite: true` without the user's yes: it

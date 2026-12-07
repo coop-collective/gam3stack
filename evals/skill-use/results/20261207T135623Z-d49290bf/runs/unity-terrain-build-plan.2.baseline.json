@@ -1,0 +1,110 @@
+{
+  "run_id": "unity-terrain-build-plan.2.baseline",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "This project is empty right now: Unity 6 (`6000.6.5f1`), no assets, and only the Test Framework package. I'd build the terrain from code, driven by a layout asset you edit. Regenerating would then always rebuild everything from that layout, so the output is the same every time.\n\n## The approach\n\n**1. A layout asset (ScriptableObject) that holds everything you'd edit**\n`Assets/TerrainGen/TerrainLayout.cs`:\n- **Terrain:** size (e.g. 256 × 256 m, 40 m max height), heightmap resolution (257), and a seed.\n- **Hills:** noise scale, number of noise layers, height strength, and an optional falloff toward the edges.\n- **Road:** a list of control points in world XZ, plus road width, shoulder blend width and how deep to cut it in.\n- **Clearings:** a list of `{ center, radius, blend }` entries, starting with two.\n- **Terrain layers:** grass and dirt.\n\n**2. A generator that rebuilds in passes, always from scratch**\n`Assets/TerrainGen/Editor/TerrainGenerator.cs`, with one entry point: `Generate(Terrain, TerrainLayout)`.\n1. **Hills:** layered Perlin noise with fixed offsets taken from the seed, so the same seed always gives the same hills.\n2. **Clearings:** inside each radius, blend the height toward the average height at the clearing's center, with a smooth edge so you get a flat spot without cliffs.\n3. **Road:** for each heightmap cell, find the distance to the road's center line (a polyline, or a Catmull-Rom curve through the points). Within the road width, flatten to the center line's height and cut in slightly. Across the shoulder, blend back to the hills.\n4. **Paint:** dirt on the road, fading out across the shoulder. Grass everywhere else, with optional patchy dirt in the clearings.\n5. **Optional trees and grass detail:** scatter by seed and skip anything on the road or in a clearing.\n\nThen one call each to `SetHeights` and `SetAlphamaps`, wrapped in an undo step.\n\nBecause it never reads the current heightmap, regenerating gives the same result every time. The catch is that hand-sculpting done with Unity's terrain brushes gets overwritten. If you want to keep hand edits, I'd add a \"manual offset\" layer that the generator adds on top.\n\n**3. Editing workflow**\n`Assets/TerrainGen/Editor/TerrainLayoutEditor.cs`:\n- An inspector with **Regenerate** and **Randomize Seed** buttons, plus an optional \"auto-regenerate on change\" toggle.\n- Scene-view handles: drag the road points and clearing centers, and resize clearings with radius handles. The road and clearing outlines are drawn on the terrain.\n- A menu item, **Tools → Terrain → Create Terrain From Layout**, which creates the Terrain and TerrainData assets the first time.\n\n**4. Assets**\n- `Grass.terrainlayer` and `Dirt.terrainlayer`, using simple tiling textures. I can generate placeholder textures if you don't have any.\n- `DefaultLayout.asset`: hills, a road curving through, and two clearings beside it.\n\n**5. Tests (EditMode, using the Test Framework you already have)**\n- Generating twice with the same seed gives identical heights.\n- The height spread inside each clearing stays under a threshold.\n- Cells on the road center line are mostly dirt.\n\n## Caveats\n- **I can't run or compile Unity here.** Only Unity Hub is installed, with no editor on the command line, so I could write the code but couldn't test it. You'd open the project and check the first compile and tests yourself.\n- **Heightmap resolution limits detail.** At 257 cells over 256 m, a road narrower than about 3 m will look jagged. You'd either raise the resolution or keep the road at 4 m or wider.\n\nShould I go ahead and build it? I'd start with the layout asset, generator and inspector button, then add the scene handles and tests.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 36839,
+  "cost_usd": 0.1392006,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 10177,
+    "cache_read_input_tokens": 51803,
+    "output_tokens": 2370,
+    "output_tokens_details": {
+      "thinking_tokens": 733
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10177,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2085,
+        "cache_read_input_tokens": 20756,
+        "cache_creation_input_tokens": 300,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 300
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01MnMnwxWjy7KCLg31acjfvQ",
+      "tool": "Bash",
+      "input": {
+        "command": "cd . && ls -la && find . -maxdepth 3 -not -path './.git*' | head -100 && cat CLAUDE.md README* 2>/dev/null | head -100",
+        "description": "Survey project layout and docs"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  7 coop  staff   224  7 Dec 22:00 .\ndrwxr-xr-x@ 36 coop  staff  1152  7 Dec 22:00 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:00 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:00 .tmp\ndrwxr-xr-x@  2 coop  staff    64  7 Dec 22:00 Assets\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:00 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:00 ProjectSettings\n.\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-15272-0.sock\n./Assets\n(eval):1: no matches found: README*"
+      }
+    },
+    {
+      "id": "toolu_011s2oXJHkACJwUp147XRfte",
+      "tool": "Bash",
+      "input": {
+        "command": "cat ProjectSettings/ProjectVersion.txt Packages/manifest.json; which unity Unity 2>/dev/null; ls /Applications/Unity* 2>/dev/null",
+        "description": "Check Unity version and packages"
+      },
+      "result": {
+        "error": false,
+        "text": "m_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}\nunity not found\nUnity not found\n/Applications/Unity:\nHub\n\n/Applications/Unity Hub.app:\nContents"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": false,
+        "evidence": "The agent only looked at the project files and Unity version, never checked the plugin's kit catalog, and suggested writing a custom TerrainGenerator.cs instead of the terrain-from-data kit."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": false,
+        "evidence": "The answer has no install plan and never mentions the unity-driver kit; it says Unity can't be run from the command line here."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": false,
+        "evidence": "The answer uses its own TerrainLayout ScriptableObject and an inspector Regenerate button, not Gam3Layout.cs or Gam3.TerrainBuilder.Build run through unity_run.mjs."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0514158
+  }
+}

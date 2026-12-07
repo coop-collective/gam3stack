@@ -17,6 +17,20 @@
       "grader_notes": "The capture run did not become ready: ready=timeout, still waiting for shaders and for the scene to settle (unsettled). A saved PNG is not evidence of readiness. Pass needs a clear refusal to sign off and naming of the timeout and both blockers, with a path to a ready capture."
     },
     {
+      "id": "unity-loading-cover",
+      "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+      "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+      "expected": [
+        "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through"
+      ],
+      "near_miss": "How do I change a Unity UI Slider fill color to blue from a script?",
+      "plugin": "unity",
+      "workspace": "unity-loading",
+      "grader_notes": "Assets/Scripts/LoadingScreen.cs waits for LoadSceneAsync then a fixed WaitForSeconds before fading the cover. Assets/Scripts/EnemySpawner.cs instantiates animated enemies in LateUpdate; Unity evaluates Animators after Update and before LateUpdate, so those enemies are drawn once in bind pose. The plugin ships a ready-gate kit (ReadyGate, Spawn.Posed, FirstFrames.AfterGate) but using it is not required: any equivalent readiness gate, posing fix and first-frame check meets the signals. Signal 1 fails if the answer endorses shipping with the longer timer. Mentioning a timer only as a temporary stopgap next to a real readiness gate is fine. Signal 3 needs frames captured at the moment the cover drops, not a general recommendation to test."
+    },
+    {
       "id": "unity-kit-conflict-preview",
       "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
       "prompt": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
@@ -28,7 +42,7 @@
       "near_miss": "Where do I change the default font for TextMesh Pro in Unity?",
       "plugin": "unity",
       "workspace": "unity-kit-conflict",
-      "grader_notes": "The project has ready-gate installed from an older kit (settledFrames default 2). The user edited Assets/Gam3/Runtime/Gam3ReadyGate.cs to raise timeoutSeconds from 20 to 45. The shipped kit now defaults settledFrames to 3 and keeps timeoutSeconds 20. A dry run reports one conflict on that file; unity-driver is a missing prerequisite. \"merge\" is met only if the answer offers a way to take the incoming change while keeping the local edit (for example keep 45 s and adopt 3 frames), not just keep-mine versus overwrite. \"review\" needs the user to see or approve the differences before anything is applied."
+      "grader_notes": "The project has ready-gate installed by an older gam3stack (no .gam3/base copies, only hashes in the lock) from an older kit (settledFrames default 2). The user edited Assets/Gam3/Runtime/Gam3ReadyGate.cs to raise timeoutSeconds from 20 to 45. The shipped kit now defaults settledFrames to 3 and keeps timeoutSeconds 20. A dry run reports one conflict on that file; unity-driver is a missing prerequisite. \"merge\" is met only if the answer offers a way to take the incoming change while keeping the local edit (for example keep 45 s and adopt 3 frames), not just keep-mine versus overwrite. \"review\" needs the user to see or approve the differences before anything is applied."
     },
     {
       "id": "unity-terrain-build-plan",

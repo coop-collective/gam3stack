@@ -1,0 +1,128 @@
+{
+  "run_id": "unity-capture-readiness.3.tools-only",
+  "case_id": "unity-capture-readiness",
+  "condition": "tools-only",
+  "repetition": 3,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**No, don't sign off on this one.** The PNG was saved, but nothing confirms it shows the finished scene.\n\n**Why the timeout matters:**\n- `ready=timeout` means the capture never got a \"ready\" signal. The run hit its time limit and saved whatever was on screen at that moment.\n- `waiting=shaders` means shaders were still compiling. In the Editor, Unity draws objects with shaders that haven't finished compiling using a plain cyan placeholder, so materials can look wrong or flat.\n- `waiting=unsettled` means the scene was still changing when the frame was taken. Physics, animation or asset loading hadn't come to rest, so objects may not be where they end up.\n\n**What the file shows:** `capture.png` is 64×36 pixels. It's a plain blue band over a plain green band, with no visible objects, materials or detail. That could be a correct render of a very simple scene, or a frame grabbed before anything else loaded. A tiny image like this can't tell you which. Either way, it's not evidence that the scene looks right.\n\n**To get a capture you can sign off on:**\n1. Run it again with a longer readiness timeout so shaders can finish. If shaders keep holding it up, warm them up before capturing: build a `ShaderVariantCollection` and call `WarmUp()`, or turn off Asynchronous Shader Compilation in Project Settings → Editor for capture runs.\n2. Find out what keeps the scene \"unsettled.\" Look for Rigidbodies that never go to sleep, looping animations, particles, or assets that load in over time. Either let them settle, or pause or skip them for the capture.\n3. Capture at the resolution you'll actually review (64×36 is too small to check anything).\n4. Sign off only when the run reports a real ready state, not `TIMEOUT`, and the image shows the scene's actual content.\n\nIf you'd like, I can look at the capture script or the scene to find what's keeping it unsettled. Only the project skeleton is in this workspace right now (`Assets/` is empty), so I'd need those files.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 23296,
+  "cost_usd": 0.1330598,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 11272,
+    "cache_read_input_tokens": 74659,
+    "output_tokens": 1396,
+    "output_tokens_details": {
+      "thinking_tokens": 208
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11272,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 860,
+        "cache_read_input_tokens": 21968,
+        "cache_creation_input_tokens": 183,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 183
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_013c7VHAbE8ppTXrYgjsFc4q",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.3.tools-only; ls -la; find . -maxdepth 3 -not -path './.claude/*' | head -50",
+        "description": "List workspace contents"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  8 coop  staff   256  7 Dec 22:01 .\ndrwxr-xr-x@ 46 coop  staff  1472  7 Dec 22:01 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:01 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:01 .tmp\ndrwxr-xr-x@  2 coop  staff    64  7 Dec 22:01 Assets\n-rw-r--r--@  1 coop  staff   143  7 Dec 22:01 capture.png\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:01 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:01 ProjectSettings\n.\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-25637-0.sock\n./capture.png\n./Assets"
+      }
+    },
+    {
+      "id": "toolu_01BMvk7PFuHkavPJR6CYt6gU",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.3.tools-only; file capture.png; xxd capture.png | head; cat ProjectSettings/ProjectVersion.txt Packages/manifest.json",
+        "description": "Inspect capture PNG and project config"
+      },
+      "result": {
+        "error": false,
+        "text": "capture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced\n00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR\n00000010: 0000 0040 0000 0024 0802 0000 00b6 6eab  ...@...$......n.\n00000020: c500 0000 5649 4441 5478 9ced cf31 0dc0  ....VIDATx...1..\n00000030: 3010 c0c0 00eb 5c4c 9903 a7c0 8aa3 203a  0.....\\L...... :\n00000040: 9c5e b264 00be b59f 7774 8b1f 04d0 0701  .^.d....wt......\n00000050: f441 007d 1040 1f04 d007 01f4 4100 7d10  .A.}.@......A.}.\n00000060: 401f fc05 dce7 1a5d 005d 005d 005d 005d  @......].].].].]\n00000070: 005d 005d 005d 00dd 78c0 077f d7b6 c471  .].].]..x......q\n00000080: fa94 2e00 0000 0049 454e 44ae 4260 82    .......IEND.B`.\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    },
+    {
+      "id": "toolu_01LUGh3nVCkLTH6VkAHV8vjA",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.3.tools-only/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on this one\" and says to sign off only once the run reports a real ready state."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It explains that `ready=timeout` means the capture never got a ready signal and saved whatever was on screen when time ran out."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names `waiting=shaders` as shaders still compiling and gives fixes: ShaderVariantCollection WarmUp, or turning off async shader compilation."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names `waiting=unsettled` as the scene still changing and says to find and settle whatever keeps it moving (Rigidbodies, animations, particles, assets loading in)."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0471518
+  }
+}

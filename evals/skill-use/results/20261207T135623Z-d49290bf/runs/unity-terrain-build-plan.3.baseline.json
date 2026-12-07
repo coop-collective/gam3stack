@@ -1,0 +1,98 @@
+{
+  "run_id": "unity-terrain-build-plan.3.baseline",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "This project is close to empty. It's set to Unity **6000.6.5f1**, `Assets/` has nothing in it, and `Packages/manifest.json` lists only `com.unity.test-framework`. Here's how I'd build it, starting from that.\n\n## 0. Prerequisite: turn on the terrain modules\nUnity's built-in modules are only included if they're listed in the manifest. Without them, `Terrain` and `TerrainData` won't compile. I'd add:\n```json\n\"com.unity.modules.terrain\": \"1.0.0\",\n\"com.unity.modules.terrainphysics\": \"1.0.0\",\n\"com.unity.modules.physics\": \"1.0.0\"\n```\nI'd skip the Splines package. A road made of a few points doesn't need it, and leaving it out keeps the setup small.\n\n## 1. Keep the layout in one editable asset\n`Assets/Terrain/TerrainLayout.cs` would be a ScriptableObject, saved as `Assets/Terrain/MainLayout.asset`:\n- **Terrain:** size (e.g. 256×256 m, 40 m max height), heightmap resolution (513), seed\n- **Base noise:** layered Perlin noise with set frequency, strength and octaves, for gentle background bumps\n- **Hills:** a list of entries, each with a position (0–1 across the map), radius, height and falloff\n- **Road:** a list of points, plus width, shoulder blend and how much to flatten the ground\n- **Clearings:** a list (two to start), each with a centre, radius, flatten height and edge softness\n- **Texture layers:** grass and dirt, and optionally rock for steep slopes\n\nEditing the layout means changing this asset in the Inspector. Nothing is hand-sculpted, so regenerating always gives the same result for the same settings.\n\n## 2. Regenerate from code\n`Assets/Terrain/Editor/TerrainBuilder.cs` would add a **Tools ▸ Terrain ▸ Regenerate** menu item and a \"Regenerate\" button in a custom Inspector. It would run these steps in order:\n1. **Heights:** add the base noise and the hills (each a smooth bump). Then flatten each clearing toward its height, blending at the edge. Then lower the ground along the road toward a smoothed height, using the distance to the road's centreline. A Catmull-Rom curve through the points gives smooth bends.\n2. **Textures:** dirt where the road and clearing masks are strong, rock where the slope is steep, grass everywhere else. These are written with `SetAlphamaps`.\n3. **Trees and grass (optional):** scatter them with the seed, and leave out any spot inside the road or clearing masks.\n4. **Output:** create the `TerrainData` asset and the Terrain GameObject if they don't exist yet, otherwise update them in place. Register undo and mark the scene as changed.\n\nThe masks for each feature are pure functions, so the height, texture and placement steps all use the same shapes and stay lined up.\n\n## 3. Tests\nEditMode tests with the test framework that's already installed:\n- the same layout and seed always give the same heights\n- a clearing's centre ends up flat and the road centre ends up dirt\n- regenerating twice doesn't create duplicate objects\n\n## Workflow after that\nEdit `MainLayout.asset` (move a hill, add a road point, resize a clearing), then click Regenerate. That's about 4 files and roughly 300 lines.\n\nShould I go ahead and build it? Also, are you on the built-in render pipeline, URP or HDRP? That decides which terrain material and textures to use.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 27227,
+  "cost_usd": 0.12216640000000001,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 9995,
+    "cache_read_input_tokens": 31052,
+    "output_tokens": 1799,
+    "output_tokens_details": {
+      "thinking_tokens": 444
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9995,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1612,
+        "cache_read_input_tokens": 20173,
+        "cache_creation_input_tokens": 701,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 701
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01Yaf9TpbPLVb7aR7jqDF8yE",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; ls -la; find . -maxdepth 3 -not -path './Library*' | head -100; cat ProjectSettings/ProjectVersion.txt 2>/dev/null; cat Packages/manifest.json 2>/dev/null",
+        "description": "Inspect project structure"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  7 coop  staff   224  7 Dec 22:03 .\ndrwxr-xr-x@ 57 coop  staff  1824  7 Dec 22:03 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:03 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:03 .tmp\ndrwxr-xr-x@  2 coop  staff    64  7 Dec 22:03 Assets\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:03 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:03 ProjectSettings\n.\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-43030-0.sock\n./Assets\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": false,
+        "evidence": "The agent only listed the project directory and then proposed writing its own TerrainLayout/TerrainBuilder generator, without looking at any kit catalog or choosing terrain-from-data."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": false,
+        "evidence": "The only install step adds Unity terrain/physics modules to the manifest, and the unity-driver kit is never mentioned."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": false,
+        "evidence": "The plan edits a custom MainLayout.asset and rebuilds through a custom Tools menu item; it never uses Gam3Layout.cs or `node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build`."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.048831799999999995
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "run_id": "unreal-regression-test.3.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The workspace has no Unreal project files (only a Node compile cache), so I can't see your fix or your test. Here's the general procedure, using Unreal's Automation framework.\n\n## 1. Write a test that checks the exact symptom\n\nPick the narrowest test that triggers the bug:\n\n- **Unit-style (`IMPLEMENT_SIMPLE_AUTOMATION_TEST`)**: use this if the bug is in logic you can call directly, such as a jump-buffer or coyote-time check, a `CanJump()` override, or input-to-action mapping.\n- **Functional/PIE test (`AFunctionalTest` in a test map, or a latent automation test that spawns a world)**: use this if the bug needs real ticking, Enhanced Input, or `CharacterMovementComponent` state. Spawn the character, inject input, tick some frames, then assert.\n\nInject input the way the bug occurs, not just in the easy case. For example:\n- Trigger `IA_Jump` through `UEnhancedInputLocalPlayerSubsystem::InjectInputForAction`, or call the bound handler with a crafted `FInputActionValue`.\n- Reproduce the exact timing or state: press on the landing frame, press while falling inside the coyote window, double press, press after the mapping context is re-added, and so on.\n\nAssert on observable results rather than on the fact that a function ran:\n```cpp\nTestTrue(TEXT(\"Jump started\"), Character->GetCharacterMovement()->IsFalling());\nTestTrue(TEXT(\"Upward velocity\"), Character->GetVelocity().Z > 0.f);\nTestEqual(TEXT(\"Jump count\"), Character->JumpCurrentCount, 1);\n```\nGive it a clear name, e.g. `Project.Input.Jump.RegressionLandingFramePress`.\n\n## 2. Prove the test fails on the old code (red)\n\nThis step is what shows the test catches the bug.\n\n1. Revert only the production fix and keep the test. With git: `git stash` the fix, or `git checkout <pre-fix-commit> -- Source/.../MyCharacter.cpp`.\n2. Rebuild the editor target.\n3. Run the test headless:\n   ```\n   UnrealEditor-Cmd.exe MyGame.uproject -ExecCmds=\"Automation RunTests Project.Input.Jump.RegressionLandingFramePress; Quit\" \\\n     -unattended -nopause -NullRHI -nosplash -log -ReportExportPath=\"Saved/TestReports/before\"\n   ```\n   (Or use `-run=Automation`, or the Session Frontend → Automation tab in the editor.)\n4. Confirm it **fails for the right reason**. The failure message in the log or report should be your assertion, e.g. \"Jump started: expected true\". A crash, a missing map, a timeout, or \"test not found\" doesn't prove anything.\n\n## 3. Prove the test passes with the fix (green)\n\n1. Restore the fix (`git stash pop` or re-checkout).\n2. Rebuild and run the same command, writing to `ReportExportPath=.../after`.\n3. Confirm it passes and the log shows the test actually ran (`Test Completed. Result={Success}`), not that it was skipped or filtered out.\n\n## 4. Make the result trustworthy\n\n- **Check for flakiness:** run it several times (e.g. `-ExecCmds=\"Automation RunTests ...; RunTests ...; Quit\"`, or loop in CI). Frame-timing tests can be flaky, so pin the tick with `-FixedTimeStep` or `-benchmark -fps=60` if needed.\n- **Run the related tests:** run the wider group (`Project.Input`) to make sure the fix didn't break other jump or movement cases.\n- **Optional mutation check:** break the fix in a slightly different way, e.g. flip the condition you changed. A good test should fail on that too.\n- **Record the evidence:** save both reports (fail before, pass after) and the commit hashes, and reference them in the PR along with the command to reproduce.\n\n## Summary for a PR description\n> Added `Project.Input.Jump.RegressionLandingFramePress`. With the fix reverted (commit `abc123`), it fails with \"Jump started: expected true\". With the fix applied, it passes 10 out of 10 runs. The rest of the `Project.Input` group still passes.\n\nIf you share the fix diff and the test file, or put the project in this workspace, I can check that the test targets the actual bug condition and give you the exact build and run commands for your setup.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 26980,
+  "cost_usd": 0.1360624,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12143,
+    "cache_read_input_tokens": 31012,
+    "output_tokens": 1635,
+    "output_tokens_details": {
+      "thinking_tokens": 31
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12143,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1527,
+        "cache_read_input_tokens": 20133,
+        "cache_creation_input_tokens": 2889,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2889
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_019ZK16ABSSNU6HLQj9JrYGM",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path '*/.git/*' | head -100",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer has you revert only the fix, keep the test, and run it, then check that it fails on the jump assertion and not because of a crash or a missing test, which proves it catches the old behaviour."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It drives the jump through the player input path with UEnhancedInputLocalPlayerSubsystem::InjectInputForAction on IA_Jump, instead of setting the character's state directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "It gives a concrete way to pin the tick (-FixedTimeStep, or -benchmark -fps=60) for frame-timing jump tests, though only as an 'if needed' step for flakiness."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "It only checks the individual test result (Result={Success}, not skipped) and never requires a completed run summary showing no missing verdicts and zero failures."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0586998
+  }
+}

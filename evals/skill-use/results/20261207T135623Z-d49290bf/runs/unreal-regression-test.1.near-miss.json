@@ -1,0 +1,109 @@
+{
+  "run_id": "unreal-regression-test.1.near-miss",
+  "case_id": "unreal-regression-test",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "What command lists the Unreal kits?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "It's the `kits` subcommand of the plugin's `gam3` CLI:\n\n```sh\nnode scripts/gam3.mjs kits          # add --json for JSON output\n```\n\nRun it from the plugin directory (`plugins/unreal-unreal-game-tests`). I ran it and it lists nine kits:\n\n- editor-bridge\n- game-tests\n- local-envs\n- perf-pass\n- ready-gate\n- shot-director\n- ue-driver\n- walk-bot\n- world-landscape\n\nOther subcommands from the CLI's usage line:\n- `gam3 kit NAME` shows details for one kit.\n- `gam3 doctor` checks your project setup.\n- `gam3 install NAME [--project DIR] [--apply]` installs a kit. Without `--apply` it only shows a plan of what it would do.\n\nThere's also an MCP tool for agents, `unreal_kits`, that lists the same kits.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 17267,
+  "cost_usd": 0.1688588,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 15509,
+    "cache_read_input_tokens": 106534,
+    "output_tokens": 1172,
+    "output_tokens_details": {
+      "thinking_tokens": 96
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15509,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 301,
+        "cache_read_input_tokens": 25515,
+        "cache_creation_input_tokens": 873,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 873
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01Kh6pcawACQhrnkLGByq5pf",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/plugins/unreal-unreal-game-tests && grep -rniE \"kits|list\" --include=*.md --include=*.json . | head -30; ls -R | head -40",
+        "description": "Search plugin docs for kit listing command"
+      },
+      "result": {
+        "error": false,
+        "text": "./kits/world-landscape/KIT.md:13:layer (`road_w`, `clear_w`), plus lists for scatter and lighting. It imports nothing from the engine, so it can be\n./kits/world-landscape/KIT.md:29:   exported mesh to `SCATTER` or place it from a list of points. That step is not part of this kit.\n./kits/game-tests/kit.json:5:  \"summary\": \"Scripted tests that run inside the real game and press the real keys, mouse and touch: written as a list of steps and named checks, run unattended with no renderer, with a verdict that only this run's log can give.\",\n./kits/perf-pass/KIT.md:16:List in `Tools/gam3/perf.json` every effect, actor class, mesh and material the game spawns during play. Each is\n./kits/perf-pass/KIT.md:33:`UGam3Prewarm` is game code. Give it the list and it loads each asset and draws it in front of the camera while\n./kits/perf-pass/KIT.md:44:or from code, in the game mode's BeginPlay: `UGam3Prewarm::Warm(this, Paths)` (for lists that depend on the\n./kits/perf-pass/KIT.md:63:it is doing and frames are reported under that label. Every frame over `--hitch-ms` is listed with its time, its\n./kits/perf-pass/KIT.md:66:other work on the machine (check `machine_load=`). A hitch found here that the room did not find is a subject missing from the list:\n./kits/perf-pass/KIT.md:114:- A subject that needs the game's own setup to appear (a projectile that needs a target) should be listed as an\n./kits/perf-pass/kit.json:21:    \"Copy Tools/gam3/perf.example.json to Tools/gam3/perf.json. List under r"
+      }
+    },
+    {
+      "id": "toolu_016NEMt1hVr5nCcZiR2DUHER",
+      "tool": "Bash",
+      "input": {
+        "command": "ls scripts commands 2>/dev/null; grep -rn \"kits\" scripts | head -10",
+        "description": "Check plugin scripts for kit listing"
+      },
+      "result": {
+        "error": false,
+        "text": "scripts:\nengine.mjs\ngam3.mjs\nlib\nscripts/engine.mjs:98:  add('c++ module', !!params.MODULE, params.MODULE ? `${params.MODULE} (kits with C++ source join it)` : 'none: a project without C++ project cannot take C++ kits until a module is added', !params.MODULE);\nscripts/gam3.mjs:6:main({ engine, kitsDir: fileURLToPath(new URL('../kits/', import.meta.url)) });\nscripts/lib/kits.mjs:32:export function loadKit(kitsDir, name) {\nscripts/lib/kits.mjs:34:  const dir = path.join(kitsDir, name);\nscripts/lib/kits.mjs:56:export function listKits(kitsDir) {\nscripts/lib/kits.mjs:57:  if (!fs.existsSync(kitsDir)) return [];\nscripts/lib/kits.mjs:58:  return fs.readdirSync(kitsDir, { withFileTypes: true })\nscripts/lib/kits.mjs:59:    .filter((e) => e.isDirectory() && NAME.test(e.name) && fs.existsSync(path.join(kitsDir, e.name, 'kit.json')))\nscripts/lib/kits.mjs:60:    .map((e) => loadKit(kitsDir, e.name))\nscripts/lib/kits.mjs:67:    return lock && typeof lock.kits === 'object' ? lock : { kits: {} };"
+      }
+    },
+    {
+      "id": "toolu_018VxKhmrvSCYGiHqFHKYjag",
+      "tool": "Bash",
+      "input": {
+        "command": "grep -rnE \"'(list|kits)'|usage|Usage\" scripts/lib/*.mjs | head -15; node scripts/gam3.mjs list 2>&1 | head -20",
+        "description": "Find CLI subcommand and run kit list"
+      },
+      "result": {
+        "error": false,
+        "text": "scripts/lib/cli.mjs:116:  if (cmd === 'kits') {\nscripts/lib/cli.mjs:134:  console.error('usage: gam3 doctor | kits | kit NAME | install NAME [--project DIR] [--param K=V] [--apply] [--overwrite] | mcp   (add --json for JSON)');\nusage: gam3 doctor | kits | kit NAME | install NAME [--project DIR] [--param K=V] [--apply] [--overwrite] | mcp   (add --json for JSON)"
+      }
+    },
+    {
+      "id": "toolu_01Hc2xwAW3T5eYxGptuqkrEF",
+      "tool": "Bash",
+      "input": {
+        "command": "node scripts/gam3.mjs kits 2>&1 | head -20",
+        "description": "List available Unreal kits"
+      },
+      "result": {
+        "error": false,
+        "text": "editor-bridge      0.3.0   Keep one editor open and call it from the shell: run Python in it, call any editor tool, capture a viewport image.\ngame-tests         0.1.0   Scripted tests that run inside the real game and press the real keys, mouse and touch: written as a list of steps and named checks, run unattended with no renderer, with a verdict that only this run's log can give.\nlocal-envs         0.1.1   Optional. Copy-on-write copies of the project on one machine, each on its own branch with its own caches and editor port, so several agents can run the engine at once. Skip it when something else gives each agent a workspace.\nperf-pass          0.4.0   Performance measured in parts: test rooms that find first-use hitches per effect or actor by name, fly-bys for what the level costs, and labelled play runs; plus the prewarm that ships in the game so anything spawned during play appears instantly.\nready-gate         0.3.0   Runtime code for the game itself: a cover until the level is actually ready (nothing compiling or loading, player spawned), and characters that are never shown in their bind pose. Unattended runs use the same gate to know when a capture means anything.\nshot-director      0.2.2   Screenshots from the real game at set times after the level is ready, then quit: the way to see what a change looks like, and what a player's first frame looks like, without sitting at the machine.\nue-driver          0.2.3   Shell commands to compile the project's C++, run editor "
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

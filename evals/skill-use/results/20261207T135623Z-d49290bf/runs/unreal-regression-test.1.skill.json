@@ -1,0 +1,108 @@
+{
+  "run_id": "unreal-regression-test.1.skill",
+  "case_id": "unreal-regression-test",
+  "condition": "skill",
+  "repetition": 1,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Your project files aren't in this workspace, so I can't see the test or the fix. Below is the procedure. Test and flag names like `JumpInput`, `jumped on Space` and `-OldJumpInput` are placeholders; use your own.\n\n## 1. Check the test first\n\nA test can pass with the bug still there if it skips the bug. Check three things:\n\n- **It presses the real key.** Use `Hold(EKeys::SpaceBar)` or a tap, so the press goes through the input bindings. If the test calls `Jump()` directly or sets the pawn's velocity, it skips the bindings and focus handling, which is where input bugs live. Such a test can't catch this bug.\n- **Each check names one fact.** For example `Check(\"jumped on Space\", ...)` or `Check(\"left ground within 0.2s\", ...)`. A failure line should say what's broken without anyone reading the test.\n- **It waits for a condition, not a fixed time.** Use something like `WaitUntil(\"airborne\", ..., 1)` and `WaitUntil(\"landed\", ..., 3)` rather than `WaitSeconds`. A timeout then shows up as a named failure.\n\n## 2. Add a switch that turns the fix off\n\nAdd a command-line flag, for example `-OldJumpInput`, that brings back the old behaviour. With the flag you can run the bug and the fix from the same build, test and input path. Undoing the fix by hand and rebuilding gives you two builds that may differ in other ways.\n\n## 3. Red run: the test must fail on the old behaviour\n\n```\nnode Tools/gam3/ue_test.mjs --tests JumpInput --expect-fail --log Saved/red.log -- -OldJumpInput\n```\n(How the game flag gets passed through depends on your `ue_test.mjs` setup.)\n\nThe red run counts only if the log contains all of these:\n- `GAM3TEST: FAIL JumpInput.<check>` for the check that targets this bug. A failure from some other check, or a crash, doesn't count.\n- A completed `GAM3TEST: SUMMARY` line.\n- A `GAM3TEST: ok` verdict showing `no_verdict=0` and `expect_fail=1`.\n\n`no_verdict=1` means the game never wrote its summary. That proves nothing either way.\n\n## 4. Green run: the same test must pass with the fix\n\n```\nnode Tools/gam3/ue_test.mjs --tests JumpInput --log Saved/green.log\n```\nThe green run counts only if the log contains:\n- `GAM3TEST: PASS JumpInput.<same check>`.\n- `failed=0` in both the `GAM3TEST: SUMMARY` line and the `GAM3TEST: ok` verdict.\n\n## 5. Rules for both runs\n\n- **Same setup for both runs.** Use the same test, the same key input and a fixed time step. Without a fixed time step, a stall can drop simulation ticks and turn a tap into a hold. That can make the test flip between pass and fail for reasons unrelated to your fix.\n- **Separate log files.** `ue_test.mjs` deletes the old log before each run, so a different `--log` path for each run keeps both sets of evidence.\n- **Check the input note.** A log note of `input=viewport-client` means the run had no window: the bindings were tested but menus and UI focus were not. If the bug involved focus, such as jump not working after closing a menu, run with `--profile agent`.\n- **Keep the mouse pointer off the game window** in runs that have one.\n\n## 6. What to record as proof\n\nKeep `red.log` and `green.log`, and note:\n\n> JumpInput.`<check>`: FAIL with `-OldJumpInput` (expect_fail=1, no_verdict=0); PASS without it (failed=0).\n\nAfter that, run `--tests all` to make sure the fix didn't break other tests. Keep the `-OldJumpInput` switch, so anyone can later check in one run whether a change brought the bug back.\n\nIf you share the test and the fix, I can check that the test presses the real key and set up the switch.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 21362,
+  "cost_usd": 0.1411832,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12218,
+    "cache_read_input_tokens": 54376,
+    "output_tokens": 1627,
+    "output_tokens_details": {
+      "thinking_tokens": 100
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12218,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1375,
+        "cache_read_input_tokens": 22759,
+        "cache_creation_input_tokens": 338,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 338
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01R96qQkfpkwc9Wf6xa9E5BH",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-game-tests"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-game-tests"
+      }
+    },
+    {
+      "id": "toolu_01JKCCgzsXBmVJPtthKKMQJL",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la; ls Tools/gam3 2>/dev/null; find . -name \"*.cpp\" -o -name \"*.h\" | grep -iE \"jump|test\" | head",
+        "description": "Check workspace for project and test files"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 21:58 .\ndrwxr-xr-x@ 20 coop  staff  640  7 Dec 21:58 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 21:58 .claude\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 21:58 .tmp"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The red run uses `node Tools/gam3/ue_test.mjs --tests JumpInput --expect-fail` against the old behaviour, which it brings back with the -OldJumpInput switch."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The answer requires the test to press the real key (Hold(EKeys::SpaceBar)) through the input bindings, and rules out calling Jump() directly or setting velocity."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "Section 5 requires a fixed time step for both runs and explains that without it, dropped ticks can turn a tap into a hold."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "Each run counts only with a completed GAM3TEST: SUMMARY line and no_verdict=0, and the green run also needs PASS on the check and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.04839980000000001
+  }
+}

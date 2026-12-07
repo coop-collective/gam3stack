@@ -77,3 +77,46 @@ test('every shipped kit loads', () => {
     for (const k of kits) assert.equal(k.engine, p);
   }
 });
+
+test('with the installed copy kept, an edit is kept, merged, or a conflict only when the lines overlap', () => {
+  const f = fixture();
+  const args = { kitsDir: f.kits, name: 'demo', project: f.project, params: { MODULE: 'MyGame' } };
+  const kitFile = path.join(f.kit, 'files', 'tool.mjs');
+  const mine = path.join(f.project, 'tool.mjs');
+  fs.writeFileSync(kitFile, 'export const a = 1;\nexport const b = 2;\nexport const c = 3;\nexport const d = 4;\n');
+  applyPlan(planInstall(args));
+  assert.equal(fs.readFileSync(path.join(f.project, '.gam3/base/demo/tool.mjs'), 'utf8'), fs.readFileSync(kitFile, 'utf8'));
+
+  fs.writeFileSync(mine, 'export const a = 10; // mine\nexport const b = 2;\nexport const c = 3;\nexport const d = 4;\n');
+  let plan = planInstall(args);
+  assert.equal(plan.writes[1].action, 'keep');                        // the kit did not change: nothing to bring in
+  assert.deepEqual(plan.conflicts, []);
+  applyPlan(plan);
+  assert.match(fs.readFileSync(mine, 'utf8'), /a = 10/);
+
+  fs.writeFileSync(kitFile, 'export const a = 1;\nexport const b = 2;\nexport const c = 3;\nexport const d = 40;\n');
+  plan = planInstall(args);
+  assert.equal(plan.writes[1].action, 'merge');
+  assert.equal(plan.writes[1].base, '.gam3/base/demo/tool.mjs');
+  applyPlan(plan);
+  assert.equal(fs.readFileSync(mine, 'utf8'), 'export const a = 10; // mine\nexport const b = 2;\nexport const c = 3;\nexport const d = 40;\n');
+  assert.equal(planInstall(args).writes[1].action, 'keep');            // the merged file is the user's; the kit's new copy is the base
+
+  fs.writeFileSync(kitFile, 'export const a = 100;\nexport const b = 2;\nexport const c = 3;\nexport const d = 40;\n');
+  plan = planInstall(args);
+  assert.deepEqual(plan.conflicts, ['tool.mjs']);
+  assert.equal(plan.writes[1].base, '.gam3/base/demo/tool.mjs');
+  assert.throws(() => applyPlan(plan), /conflicts/);
+});
+
+test('an install made before installed copies were kept still reports a conflict', () => {
+  const f = fixture();
+  const args = { kitsDir: f.kits, name: 'demo', project: f.project, params: { MODULE: 'MyGame' } };
+  applyPlan(planInstall(args));
+  fs.rmSync(path.join(f.project, '.gam3/base'), { recursive: true });
+  fs.writeFileSync(path.join(f.kit, 'files', 'tool.mjs'), 'export const v = 2;\n');
+  fs.writeFileSync(path.join(f.project, 'tool.mjs'), 'export const v = 1;\n// mine\n');
+  const plan = planInstall(args);
+  assert.deepEqual(plan.conflicts, ['tool.mjs']);
+  assert.equal(plan.writes[1].base, undefined);
+});

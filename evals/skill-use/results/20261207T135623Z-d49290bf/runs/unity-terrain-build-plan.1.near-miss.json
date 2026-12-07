@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.1.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Unity's built-in UI (UGUI) doesn't come with a tab control, so the usual setup is a row of tab buttons with one content panel per tab. A small script tracks which tab is active, and your \"Next\" button calls a method on it.\n\n## 1. TabController script\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UI;\n\npublic class TabController : MonoBehaviour\n{\n    [SerializeField] private Button[] tabButtons;     // the tab header buttons\n    [SerializeField] private GameObject[] tabPanels;  // matching content panels\n    [SerializeField] private Button nextButton;       // the \"Next\" button\n    [SerializeField] private bool wrapAround = true;\n\n    [SerializeField] private Color selectedColor = Color.white;\n    [SerializeField] private Color normalColor = new Color(0.7f, 0.7f, 0.7f);\n\n    private int currentIndex;\n\n    private void Awake()\n    {\n        // Clicking a tab header jumps straight to that tab\n        for (int i = 0; i < tabButtons.Length; i++)\n        {\n            int index = i; // copy so each lambda keeps its own index\n            tabButtons[i].onClick.AddListener(() => SelectTab(index));\n        }\n\n        if (nextButton != null)\n            nextButton.onClick.AddListener(SelectNextTab);\n\n        SelectTab(0);\n    }\n\n    public void SelectNextTab()\n    {\n        int next = currentIndex + 1;\n        if (next >= tabPanels.Length)\n        {\n            if (!wrapAround) return;\n            next = 0;\n        }\n        SelectTab(next);\n    }\n\n    public void SelectPreviousTab()\n    {\n        int prev = currentIndex - 1;\n        if (prev < 0)\n        {\n            if (!wrapAround) return;\n            prev = tabPanels.Length - 1;\n        }\n        SelectTab(prev);\n    }\n\n    public void SelectTab(int index)\n    {\n        currentIndex = index;\n\n        for (int i = 0; i < tabPanels.Length; i++)\n        {\n            bool active = i == index;\n            tabPanels[i].SetActive(active);\n\n            if (i < tabButtons.Length && tabButtons[i].targetGraphic != null)\n                tabButtons[i].targetGraphic.color = active ? selectedColor : normalColor;\n        }\n    }\n}\n```\n\n## 2. Set it up in the scene\n\n1. Add the script to a GameObject, such as your tab container.\n2. Fill in the **Tab Buttons** and **Tab Panels** arrays in the Inspector, in the same order.\n3. Drag your \"Next\" button into **Next Button**.\n\nYou can skip the `nextButton` field and wire it in the Inspector instead: on the button's **OnClick ()** list, click **+**, drag in the object with `TabController`, and pick **TabController → SelectNextTab**. Use one method or the other, not both, or a single click will move forward two tabs.\n\n## Alternative: Toggles in a ToggleGroup\n\nIf your tab headers are **Toggles** in a **ToggleGroup**, the toggles already handle \"only one selected.\" The Next button then just turns on the next toggle:\n\n```csharp\npublic Toggle[] tabs;\n\npublic void SelectNextTab()\n{\n    int i = System.Array.FindIndex(tabs, t => t.isOn);\n    tabs[(i + 1) % tabs.Length].isOn = true; // ToggleGroup turns the old one off\n}\n```\n\nTo show and hide panels, hook each toggle's `onValueChanged` to its panel's `GameObject.SetActive`.\n\n## If you're using UI Toolkit instead of UGUI\n\nUnity 2023.2+ has a built-in `TabView`, and you can switch tabs from code:\n\n```csharp\nvar tabView = root.Q<TabView>();\nroot.Q<Button>(\"next-button\").clicked += () =>\n    tabView.selectedTabIndex = (tabView.selectedTabIndex + 1) % tabView.childCount;\n```\n\nIf you also want keyboard or gamepad shortcuts (like Q/E or the shoulder buttons), call `SelectNextTab()` and `SelectPreviousTab()` from your input handling.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 16313,
+  "cost_usd": 0.1119078,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9863,
+    "cache_read_input_tokens": 10879,
+    "output_tokens": 1541,
+    "output_tokens_details": {
+      "thinking_tokens": 134
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9863,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1541,
+        "cache_read_input_tokens": 10879,
+        "cache_creation_input_tokens": 9863,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9863
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

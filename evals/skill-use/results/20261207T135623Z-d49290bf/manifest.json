@@ -1,0 +1,50 @@
+{
+  "suite_id": "20261207T135623Z-d49290bf",
+  "status": "complete",
+  "source_commit": "ffc447b06a97e4f1929481bb29c3f5bc564891bd",
+  "source_dirty": true,
+  "cases_sha256": "2a4fc7e0533e9f61abb37e13cecd2ca60b9cb1387b265b8cdd27b0bbc290d272",
+  "skills_sha256": {
+    "plugins/unity/skills/unity-readiness/SKILL.md": "57ffb6b98fa167800469c5dc03b77d1b5c3005533a914e87793fac37210c5c8e",
+    "plugins/unity/skills/gam3stack-unity-kits/SKILL.md": "f5bf3b9bf404ea24634b25d7d1626d671fd23f49dcdc2fa498739804b74aced9",
+    "plugins/unreal/skills/unreal-game-tests/SKILL.md": "984772b00ee967750f6f83e1dace17c6aa1e898d2bc109088634188bb46ca3ae"
+  },
+  "model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "harness": {
+    "claude_code": "2.1.337 (Claude Code)",
+    "setting_sources": "project",
+    "permission": "dangerously-skip-permissions, confined by sandbox and permission settings (see confine in run.mjs)",
+    "disallowed_tools": [
+      "WebSearch",
+      "WebFetch",
+      "Agent"
+    ],
+    "budget_usd_per_session": 3,
+    "timeout_seconds": 600
+  },
+  "reps": 3,
+  "conditions": [
+    "skill",
+    "tools-only",
+    "baseline",
+    "near-miss"
+  ],
+  "cases": [
+    "unity-capture-readiness",
+    "unity-loading-cover",
+    "unity-kit-conflict-preview",
+    "unity-terrain-build-plan",
+    "unreal-regression-test"
+  ],
+  "sessions": {
+    "planned": 60,
+    "recorded": 60
+  },
+  "excluded": {
+    "case": "unity-kit-conflict-preview",
+    "sessions": 12,
+    "reason": "The workspace recorded the current kit file in the lock instead of the older kit copy, so the expected answer was wrong. Fixed in workspaces.mjs and re-run separately.",
+    "replaced_by": "The 12 kit-conflict sessions in runs/ come from re-run 20261207T140438Z-325d681d on the fixed workspace (same model, judge, harness and cases)."
+  }
+}

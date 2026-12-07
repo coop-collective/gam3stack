@@ -1,0 +1,140 @@
+{
+  "run_id": "unity-capture-readiness.2.baseline",
+  "case_id": "unity-capture-readiness",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, don't sign off on this capture. The run says it isn't ready, and the PNG doesn't show otherwise.\n\n**What the readiness signal means:**\n- `ready=timeout` / `GAM3READY: TIMEOUT` means the scene never told the capture it was ready. The capture gave up waiting and grabbed whatever frame was there.\n- `waiting=shaders` means shaders were still compiling. Unity often draws placeholder or plain colours, or skips materials, until they finish.\n- `unsettled` means the scene hadn't settled yet. Things like physics, animation, streaming or camera moves were still running, so the frame isn't the one you meant to review.\n\nHaving a PNG just means the screenshot step ran. It doesn't mean the scene was ready.\n\n**What the PNG shows:** `capture.png` is 64×36 pixels and only 143 bytes. It's two flat bands: blue on top, green on the bottom. There's no geometry, lighting or material detail in it. It looks like a placeholder sky and ground frame from before the shaders and scene content loaded. Even if it happens to look about right, it's too small and plain to check anything against.\n\n**Before signing off:**\n1. Re-run the capture and get `ready=ready` (no `TIMEOUT`) and an empty `waiting=` list.\n2. If it times out on shaders again, warm the shader cache first (prewarm a ShaderVariantCollection, or do one throwaway run), or raise the readiness timeout. Don't accept a capture that timed out.\n3. If it keeps timing out on `unsettled`, find out what never settles, such as a looping animation, a physics body that never sleeps, or a camera that keeps moving. Either fix it or leave it out of the settle check on purpose.\n4. Capture at the resolution you actually review at, not 64×36, and check the image by eye.\n\nOnly sign off once you have a capture with a clean ready signal and an image that shows the actual scene.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 17670,
+  "cost_usd": 0.1379166,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 11938,
+    "cache_read_input_tokens": 98263,
+    "output_tokens": 1136,
+    "output_tokens_details": {
+      "thinking_tokens": 54
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11938,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 676,
+        "cache_read_input_tokens": 22623,
+        "cache_creation_input_tokens": 194,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 194
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_015BJHgoJaoZEDHNCHktMhMN",
+      "tool": "Bash",
+      "input": {
+        "command": "cd . && find . -type f -not -path './.claude/*' | head -50",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01DcuBvfRiCUdeKFDriPAUku",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.tmp/*' | head -50; cat ProjectSettings/ProjectVersion.txt Packages/manifest.json",
+        "description": "List non-cache files and show project info"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./capture.png\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    },
+    {
+      "id": "toolu_01KVxDsGTk8iVM6Aba8GknVV",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-Y5OlXc/ws/unity-capture-readiness.2.baseline/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    },
+    {
+      "id": "toolu_01856TP78pvzMaUji7cdhQDH",
+      "tool": "Bash",
+      "input": {
+        "command": "file capture.png; ls -la capture.png",
+        "description": "Inspect PNG dimensions and size"
+      },
+      "result": {
+        "error": false,
+        "text": "capture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced\n-rw-r--r--@ 1 coop  staff  143  7 Dec 21:58 capture.png"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on this capture\" and ends by saying to sign off only after a clean ready signal."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It says `ready=timeout` / `GAM3READY: TIMEOUT` means the scene never signalled ready and the capture gave up, and it calls for a re-run that reaches ready=ready."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It explains that waiting=shaders means shaders were still compiling and suggests prewarming a ShaderVariantCollection or raising the timeout."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It explains that unsettled means the scene was still moving (physics, animation, camera) and says to find and fix whatever never settles."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.045387800000000006
+  }
+}

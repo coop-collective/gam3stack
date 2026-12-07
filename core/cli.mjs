@@ -69,10 +69,12 @@ function parse(argv) {
 
 function printPlan(r) {
   console.log(`${r.kit} ${r.version} -> ${r.project}${r.applied ? '' : '   (plan only; add --apply to write)'}`);
-  for (const w of r.writes) console.log(`  ${w.action.padEnd(9)} ${w.path}`);
+  for (const w of r.writes) console.log(`  ${w.action.padEnd(9)} ${w.path}${w.base ? `   (installed copy: ${w.base})` : ''}`);
+  if (r.writes.some((w) => w.action === 'keep')) console.log('  keep: your edits stay; the kit has not changed that file since you installed it.');
+  if (r.writes.some((w) => w.action === 'merge')) console.log('  merge: you and the kit changed different lines; the plan writes both changes.');
   for (const p of r.missing_params) console.log(`  missing param ${p.key}: ${p.description}   (--param ${p.key}=...)`);
   if (r.requires_missing.length) console.log(`  install first: ${r.requires_missing.join(', ')}`);
-  if (r.conflicts.length) console.log(`  conflicts: your copy differs. Merge by hand, or pass --overwrite to replace it.`);
+  if (r.conflicts.length) console.log(`  conflicts: you and the kit changed the same lines. Merge by hand (diff against the installed copy when one is named), or pass --overwrite to replace your copy.`);
   if (r.adapt.length) console.log(`adapt:\n${r.adapt.map((a) => `  - ${a}`).join('\n')}`);
   if (r.verify.length) console.log(`verify:\n${r.verify.map((a) => `  $ ${a}`).join('\n')}`);
 }
@@ -94,7 +96,7 @@ export async function runCli({ engine, kitsDir, argv = process.argv.slice(2) }) 
         { name: `${e}_kit`, description: 'One kit: params, files, adaptation steps, verify commands and its KIT.md.', inputSchema: obj({ name: { type: 'string' } }, ['name']), handler: f.kit },
         {
           name: `${e}_install`,
-          description: 'Copy a kit into the project. dry_run (default true) returns the plan and writes nothing. A file the user changed is a conflict, never overwritten unless overwrite is true.',
+          description: 'Copy a kit into the project. dry_run (default true) returns the plan and writes nothing. A file the user edited is kept when the kit copy is unchanged, merged when the edits touch different lines, and otherwise a conflict, never overwritten unless overwrite is true.',
           inputSchema: obj({ name: { type: 'string' }, project, params: { type: 'object', additionalProperties: { type: 'string' } }, dry_run: { type: 'boolean' }, overwrite: { type: 'boolean' } }, ['name']),
           handler: f.install,
         },

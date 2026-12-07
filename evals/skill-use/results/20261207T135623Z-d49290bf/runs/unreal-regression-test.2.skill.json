@@ -1,0 +1,108 @@
+{
+  "run_id": "unreal-regression-test.2.skill",
+  "case_id": "unreal-regression-test",
+  "condition": "skill",
+  "repetition": 2,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Your workspace is empty, so I couldn't see your test or fix. Below is the general procedure with placeholder names (`JumpInput`, `-OldJump`, `jumped on first tap`). Swap in your real ones.\n\n## 1. Check the test before running it\n\n- **Input goes through the player's path.** The test should press the jump key the way a player does, for example `Tap(EKeys::SpaceBar)` or `Hold`. It must not call `Jump()` or set the pawn's velocity directly. Doing that skips the input bindings, which is where your bug was, so the test would pass against the old code.\n- **Each check is one fact, named after that fact.** For example `Check(\"jumped on first tap\", ...)` or `Check(\"left ground within 0.2s\", ...)`, not `Check(\"works\", ...)`.\n- **It waits for conditions, not for time.** Use `WaitUntil(\"airborne\", ..., 1)` and `WaitUntil(\"landed\", ..., 3)` rather than `WaitSeconds`.\n- **It leaves no key held** when it ends.\n\n## 2. Add a switch that turns the fix off\n\nAdd a command-line flag that brings back the old jump handling, for example `-OldJump`. This lets you run the old behaviour without reverting code, and it lets anyone re-check this bug later in one run.\n\n## 3. Red run: old behaviour, the test must fail\n\n```\nnode Tools/gam3/ue_test.mjs --tests JumpInput --expect-fail --log Saved/red.log   # with -OldJump passed to the game\n```\n\nThe run proves the test catches the bug only if the log has all of these:\n- `GAM3TEST: FAIL JumpInput.jumped on first tap`, the specific check that matches the bug. A failure in some other check doesn't count.\n- A completed `GAM3TEST: SUMMARY`.\n- A `GAM3TEST: ok` verdict with `no_verdict=0` and `expect_fail=1`.\n\n## 4. Green run: fix on, the test must pass\n\n```\nnode Tools/gam3/ue_test.mjs --tests JumpInput --log Saved/green.log\n```\n\nThe fix is proven only if the log has all of these:\n- `GAM3TEST: PASS JumpInput.jumped on first tap`\n- `failed=0` in both the `GAM3TEST: SUMMARY` line and the `GAM3TEST: ok` verdict.\n\n## 5. Make the two runs a fair comparison\n\n- **Change only the switch.** Use the same test, the same input path, and the fixed time step in both runs. This matters a lot for jump bugs: without a fixed time step, a stall can drop ticks and turn a tap into a hold, so the result can change from one run to the next.\n- **Give each run its own `--log` path** so you keep evidence from both. The runner deletes the old log at the start of a run. If the game never writes its summary, the runner reports `no_verdict=1` as a failure, so a crash can't be mistaken for a result.\n- **Read the note line in the log.** `input=viewport-client` means there was no window: the key bindings were tested, but menus and focus were not. If the jump bug involved UI focus (for example, jump stopped working after a menu closed), run again with `--profile agent`, and keep the mouse pointer off the game window.\n\n## What counts as proof\n\nThe proof is the two logs: `FAIL` on the named check with the fix off, and `PASS` on the same check with the fix on, both with clean summaries. Keep the test in the suite (`--tests all`) and keep the `-OldJump` switch so the red run can be repeated.\n\nIf you share the test file and the fix, I can check the input path and the check names against this list.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 25185,
+  "cost_usd": 0.1369012,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12085,
+    "cache_read_input_tokens": 54386,
+    "output_tokens": 1466,
+    "output_tokens_details": {
+      "thinking_tokens": 78
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12085,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1226,
+        "cache_read_input_tokens": 22764,
+        "cache_creation_input_tokens": 200,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 200
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_012QnXd6Yw74X6TTZbgV34Vh",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-game-tests"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-game-tests"
+      }
+    },
+    {
+      "id": "toolu_014CgZz5t8jgmS3bsXLZLrC2",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -R | head -50; grep -rli jump --include=*.{cpp,h,mjs} . 2>/dev/null | head",
+        "description": "List workspace files and find jump-related sources"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The red run uses `node Tools/gam3/ue_test.mjs --tests JumpInput --expect-fail` with the old behaviour restored through the -OldJump switch, and requires the specific jump check to fail."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It says the test must press the jump key the way a player does (Tap/Hold of SpaceBar) and must not call Jump() or set velocity directly, because that skips the input bindings where the bug was."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "It says to use the fixed time step in both runs, and explains that without it a stall can drop ticks and turn a tap into a hold."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "It requires a completed GAM3TEST: SUMMARY line with no_verdict=0 for the red run, and PASS on the named check plus failed=0 in the SUMMARY line for the green run."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0482118
+  }
+}
