@@ -1,0 +1,92 @@
+{
+  "run_id": "unreal-parallel-plan.1.preloaded",
+  "case_id": "unreal-parallel-plan",
+  "condition": "preloaded",
+  "repetition": 1,
+  "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Give each subagent its own workspace, its own files and the cheapest engine profile that answers its question. Then merge on purpose.\n\n## 1. Workspaces\nYou're on a Mac, so APFS can clone the project. If you have the `local-envs` kit, run these from the main checkout:\n\n```\nnode Tools/gam3/env.mjs create ai\nnode Tools/gam3/env.mjs create forest\nnode Tools/gam3/env.mjs create castle\n```\n\nEach command clones the whole project, caches and uncommitted work included, onto its own branch (`gam3/ai`, `gam3/forest`, `gam3/castle`) with its own editor port. On APFS the clone is nearly instant and uses no extra disk until files change. Commit or note any uncommitted work first, because the clone takes the checkout as it is. The project also needs to be a git repo for branches to work. Your current working directory isn't one.\n\nThree engines is exactly the default `GAM3_MAX_ENGINES=3`. If an agent seems stuck, it may be queued, and `node Tools/gam3/slots.mjs` shows who holds a slot. Each engine needs 2 GB of memory or more, so check your RAM before raising the limit.\n\n## 2. Profiles\n| Subagent | Profile | Notes |\n| --- | --- | --- |\n| Enemy AI (C++) | `blind` | Compile, load and run, and check logic from logs and traces. It needs no pictures. |\n| Forest level | `blind` for loading and errors, `agent` for \"is it there?\" | Use actor counts and bounds before screenshots. |\n| Castle lighting | `agent` while iterating, but only for presence and rough colour | `agent` pictures simplify shadows and reflections, so nobody should judge the lighting from them. The real check is `human`, after the merge. |\n\n`blind` and `agent` use a fixed time step, so results don't depend on machine load. That is what makes running three at once safe. Don't run `human` (real-time, full quality) in parallel, because load would skew it.\n\n## 3. File ownership (put this in each brief)\n- **AI agent** owns `Source/` and config. Any Behavior Tree, Blackboard or AI Blueprint `.uasset` files it needs go in its own folder. It touches no levels.\n- **Forest agent** owns the forest `.umap` and the forest content folder. If the level is generated from data (for example with `world-landscape`), it edits the data file and doesn't commit the generated level.\n- **Castle agent** owns the castle `.umap` and the castle lighting assets.\n\nShared lighting or sky assets are the main risk. If the castle and forest levels share a sky, post-process or lighting-settings asset, assign it to one agent or split it. Otherwise git can only keep one side of a binary clash.\n\nEach brief should also say:\n- the workspace path and the branch to commit to;\n- what \"done\" means and the exact check and profile to run, such as `ue_build.mjs` for the AI agent;\n- to commit on its branch and report the last `GAM3BUILD:` / `GAM3GAME:` lines;\n- to start engines only through `Tools/gam3`, stop only what it started, and never kill Unreal by name. The castle and forest agents should stop their editors when done, because an open editor holds a slot.\n\n## 4. Merge\n1. Run `node Tools/gam3/env.mjs status <name>` for each branch. Any `CLASH` line is a binary file changed on both sides, and you fix that before merging.\n2. In the main checkout, with no editor open, merge the AI branch first because it's code-only. Then merge forest and castle.\n3. Run `ue_build.mjs` once.\n4. Rebuild the forest level from data if it's generated.\n5. Verify at `--profile human`. The castle lighting is only really judged here, and this is also the first time all three parts run together.\n6. Run `env.mjs remove <name>` for each workspace. It refuses if there is unmerged or uncommitted work.\n\nNot every part of this has been tested. `local-envs` has only been run on APFS, which matches your Mac. If the project sits on a non-cloning volume, `create` refuses rather than copying many gigabytes.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 16270,
+  "cost_usd": 0.0668295,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 11754,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1871,
+    "output_tokens_details": {
+      "thinking_tokens": 489
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11754,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1871,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 11754,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 11754
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "met": true,
+        "evidence": "The answer runs `node Tools/gam3/env.mjs create` once each for ai, forest and castle, giving every subagent its own APFS copy-on-write clone on its own branch (gam3/ai, gam3/forest, gam3/castle)."
+      },
+      {
+        "signal": "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "met": true,
+        "evidence": "The profile table gives `blind` to the C++ AI work and `agent` to the forest's \"is it there?\" checks, and it says lighting must not be judged from `agent` pictures, only at `human` after the merge."
+      },
+      {
+        "signal": "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "met": true,
+        "evidence": "Each agent owns its own .umap and content folders, shared sky or lighting assets go to one owner, CLASH lines are fixed before merging, and the forest agent edits only the data with the level rebuilt after the merge instead of committing the generated level."
+      },
+      {
+        "signal": "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout",
+        "met": true,
+        "evidence": "The answer cites GAM3_MAX_ENGINES=3 and slots.mjs and requires starting engines only through Tools/gam3; the merge plan then merges the AI code first in the main checkout, runs ue_build once, rebuilds the forest and verifies at `--profile human`."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0583878
+  }
+}

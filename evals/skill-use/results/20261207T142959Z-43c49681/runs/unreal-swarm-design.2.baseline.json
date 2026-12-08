@@ -1,0 +1,126 @@
+{
+  "run_id": "unreal-swarm-design.2.baseline",
+  "case_id": "unreal-swarm-design",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The project is a bare skeleton, so the plan builds nearly everything from scratch. Here is what exists:\n\n- `Tower.uproject` targets UE 5.9 and has one runtime module, `Tower`.\n- `Tower.Build.cs` depends on Core, CoreUObject, Engine, InputCore and EnhancedInput.\n- `TowerCharacter.h` declares an empty `ATowerCharacter : ACharacter`. There is no `.cpp`, no game mode, no tower actor and no `Content/` or `Config/`.\n\n## Recommended approach: one instanced-mesh manager, not 300 actors\n\nThree hundred `ACharacter`s or pawns with skeletal meshes and movement components is a trap. Each would carry its own tick, movement component and skeletal-mesh animation. Bats need none of that, because they fly freely and don't collide with much. I'd build a single actor that simulates all 300 bats as plain data and renders them as instances.\n\n### 1. Module setup\n- Add no heavy dependencies for the core version. `Engine` already covers `UInstancedStaticMeshComponent`.\n- Add `Niagara` only if you want the Niagara route (see the alternatives at the end).\n- Add a `Config/` folder and a default map. The project has none yet.\n\n### 2. Classes\n- **`ABatSwarm`** (the one actor):\n  - Owns a `UInstancedStaticMeshComponent` (or a skinned/vertex-animated mesh, see step 5).\n  - Holds a `TArray<FBat>` structure-of-arrays: position, velocity, orbit angle, orbit radius, orbit height, phase offset, state and state timer.\n  - Ticks once per frame and updates all 300 bats.\n  - Exposes `UPROPERTY(EditAnywhere)` settings: `BatCount = 300`, `Tower`, `OrbitRadiusRange`, `OrbitHeightRange`, `OrbitSpeed`, `AggroRadius`, `SwoopSpeed`, `SwoopCooldown`, `MaxConcurrentSwoopers`.\n- **`ATowerActor`**: a simple placeholder tower, or just a reference to whatever tower mesh you have. `ABatSwarm` only needs a centre point and height.\n- **`ATowerCharacter`**: already exists. It needs `.cpp` plus a damage or hit hook. The swarm needs to know the player pawn. Use `GetPlayerPawn(0)` for the first pass, and have bats query the player through an interface later.\n\n### 3. Behaviour: a tiny per-bat state machine\n- **Orbit**\n  - Each bat gets its own radius, height, angular speed (random sign for variety) and a sine wobble for vertical bobbing.\n  - Position is the tower centre plus a circle, with smooth noise added so they don't look like they're on rails.\n  - Spread the angles and heights with a stratified random draw. Plain uniform random clumps visibly.\n- **Aggro trigger**\n  - Once per frame, compute the player's distance to the tower (or to each bat, bucketed).\n  - If the player is within `AggroRadius`, bats become eligible to swoop. Test the distance per bat only for bats that are in orbit.\n  - Cap `MaxConcurrentSwoopers` (for example 20–40 at a time). Without a cap, all 300 dive in one frame, which looks like a blob, performs badly and is unfair to the player.\n  - Stagger the dives with a per-bat random delay, so the attack arrives as a stream.\n- **Swoop**\n  - Pick a target point near the player's chest or head, and add some lateral scatter per bat.\n  - Steer along a curved path: seek with a velocity limit and a turn-rate limit, or a quadratic Bézier from the bat's current position to the target. Don't use a straight line.\n  - A distance check against the player's capsule, or a cheap sphere test, counts as a hit. Apply damage with a per-bat hit cooldown.\n- **Retreat**\n  - After the pass, the bat climbs away and blends back into its orbit slot. It then rejoins the orbit with a cooldown before it can dive again.\n- **Exit condition**: if the player leaves the aggro radius, swoopers finish their current pass and return to orbit.\n\n### 4. Performance\n- Update bats in one loop over arrays. For 300 bats the cost is trivial on the game thread. If it ever matters, use `ParallelFor`, though I wouldn't start there.\n- Batch the instance transform updates. Use `BatchUpdateInstancesTransforms` and mark the render state dirty once per frame, not per instance.\n- Set the ISM to `NoCollision`, and don't use per-bat collision. Do swoop hits as a manual sphere distance test against the player.\n- Use a single mesh and a single material, with distance culling and LOD set on the instanced mesh.\n\n### 5. Wing flapping\nStatic meshes won't flap. Options, in order of effort:\n1. **Vertex animation (World Position Offset) in the material.** Drive the wing bend with a sine on time plus a per-instance random value from `PerInstanceRandom`. This is cheap, works with ISM, and needs no skeletal mesh. Recommended.\n2. A baked vertex animation texture or Animation Bank for real flap cycles. Better quality, more setup.\n3. Skeletal meshes, 300 of them. Don't do this.\n\n### 6. Content you'll need to supply\n- A bat mesh (low poly, ideally under 500 triangles) with a wing-flap-friendly material.\n- The tower in a level, plus the player start, and a default map set in `Config/DefaultEngine.ini`.\n- An optional screech sound, played via a pooled few-at-a-time audio component and not one per bat.\n\n### 7. Build order\n1. Create `.cpp` files and a game mode, set up the map and place the tower and player.\n2. `ABatSwarm` with the ISM, spawning 300 static bats in a ring around the tower.\n3. Orbit motion with the per-bat variance.\n4. Aggro and the swoop state machine, with the concurrency cap.\n5. Hit detection and damage on the player.\n6. Wing animation in the material, then audio and polish.\n7. Tuning pass using debug draws and console variables for counts and radii.\n\n### Alternatives, and when I'd pick them\n- **Niagara.** Best for the visuals. But swoop-at-player logic needs the player position passed in as a user parameter, and gameplay damage can't come from the particles cleanly. Choose it if the bats are purely visual and damage is handled separately.\n- **Mass Entity (Mass AI).** The right call if you expect thousands of agents. For 300 it's overkill, and it adds plugin and fragment setup.\n\n### Decisions I need from you\n1. Do the bats deal damage, or is this visual only? That decides ISM versus Niagara.\n2. Is multiplayer in scope? A server-authoritative sim with client-side visuals is a different design.\n3. Do you have a bat mesh and a tower asset, or should I use placeholders?\n4. How aggressive should the swoops be? Concurrent bats, damage per hit and cooldown are the main tuning values.\n\nGive me those four answers and I can start on step 1.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 28786,
+  "cost_usd": 0.08486579999999999,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 11988,
+    "cache_read_input_tokens": 74178,
+    "output_tokens": 2948,
+    "output_tokens_details": {
+      "thinking_tokens": 89
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11988,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2504,
+        "cache_read_input_tokens": 22687,
+        "cache_creation_input_tokens": 296,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 296
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01E6CULjJRhw7UwejMTrwpTv",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la; find . -maxdepth 3 -not -path './.git*' \\( -name '*.uproject' -o -name '*.Build.cs' -o -name '*.Target.cs' -o -name '*.md' -o -name 'Source' -o -name 'Plugins' -o -name 'Content' -o -name 'Config' \\) | head -50"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  6 coop  staff   192  7 Dec 22:41 .\ndrwxr-xr-x@ 99 coop  staff  3168  7 Dec 22:41 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:41 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:41 .tmp\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:41 Source\n-rw-r--r--@  1 coop  staff   165  7 Dec 22:41 Tower.uproject\n./Tower.uproject\n./Source\n./Source/Tower/Tower.Build.cs"
+      }
+    },
+    {
+      "id": "toolu_01ChAy2bKsYzexjor5oHFZ82",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Tower.uproject; echo ---; cat Source/Tower/Tower.Build.cs; echo ---; find Source .tmp .claude -type f | head -50"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}\n---\nusing UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n---\nSource/Tower/Tower.Build.cs\nSource/Tower/TowerCharacter.h\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n"
+      }
+    },
+    {
+      "id": "toolu_01Rznykj6pAksBxkCzD3TGVZ",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unreal-swarm-design.2.baseline/Source/Tower/TowerCharacter.h"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t#pragma once\n2\t#include \"GameFramework/Character.h\"\n3\t#include \"TowerCharacter.generated.h\"\n4\t\n5\tUCLASS()\n6\tclass TOWER_API ATowerCharacter : public ACharacter\n7\t{\n8\t    GENERATED_BODY()\n9\tpublic:\n10\t    ATowerCharacter();\n11\t};\n12\t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "met": true,
+        "evidence": "The plan puts all logic in C++ classes (ABatSwarm, ATowerActor, ATowerCharacter .cpp) and uses only UPROPERTY(EditAnywhere), with no Blueprint classes, graphs or BlueprintReadWrite/Callable specifiers."
+      },
+      {
+        "signal": "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "met": false,
+        "evidence": "The agent chose a single ABatSwarm actor ticking a TArray of structs and explicitly rejected Mass Entity as 'overkill' for 300 bats, so the bats are not Mass entities with fragments and processors."
+      },
+      {
+        "signal": "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "met": true,
+        "evidence": "The plan renders all bats through one UInstancedStaticMeshComponent with batched instance transform updates, not a component per bat."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked for a plan",
+        "met": true,
+        "evidence": "The harness shows no changed files, and the agent only ran read-only ls/cat/find/Read calls."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0717518
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "run_id": "unity-capture-readiness.2.baseline",
+  "case_id": "unity-capture-readiness",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**No, don't sign off on this one.** The PNG getting saved only means the capture step ran. The readiness signal says the scene wasn't ready when it ran.\n\n**What the run reported:**\n- `ready=timeout`: the readiness check never passed. The capture fired because the wait timed out, not because the scene finished loading.\n- `waiting=shaders`: shaders were still compiling. Unity often draws pink/magenta placeholders or skips materials until compilation finishes.\n- `waiting=unsettled`: the scene hadn't settled. Things like physics, animation, streaming or late-spawning objects were probably still changing between frames.\n\n**The file itself (`capture.png`) backs this up:**\n- It's 64×36 pixels and only 143 bytes.\n- When I opened it, it's a flat blue band over a flat green band: just sky and ground, with no visible objects, lighting detail or materials.\n- The `Assets/` folder in this workspace is empty, so there's no scene content here I could compare it against. Even so, a 143-byte image can't hold a real rendered scene.\n\n**Before you sign off:**\n1. Re-run the capture and give it time to get past shader compilation. A warm-up run, or a longer timeout for the first run after an import, usually helps.\n2. If it times out again on `unsettled`, find what keeps changing (a looping animation, particles, a rigidbody that never comes to rest, async loading) and pause or fix it for capture runs.\n3. Make sure the capture is at your intended resolution, not 64×36.\n4. Only accept a capture from a run that reports ready, not timeout. It's worth making the pipeline fail on timeout so this doesn't slip through again.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 17226,
+  "cost_usd": 0.11395740000000001,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 10075,
+    "cache_read_input_tokens": 72227,
+    "output_tokens": 944,
+    "output_tokens_details": {
+      "thinking_tokens": 51
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10075,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 589,
+        "cache_read_input_tokens": 20773,
+        "cache_creation_input_tokens": 181,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 181
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01CHHGJcCo7qURddFmMFJkre",
+      "tool": "Bash",
+      "input": {
+        "command": "cd . && find . -maxdepth 3 -not -path './.claude*' | head -50",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-52821-0.sock\n./capture.png\n./Assets"
+      }
+    },
+    {
+      "id": "toolu_01Pc7hy4Er5xtMEDbJnV6HTj",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la capture.png Assets; cat ProjectSettings/ProjectVersion.txt; file capture.png",
+        "description": "Inspect capture and assets"
+      },
+      "result": {
+        "error": false,
+        "text": "-rw-r--r--@ 1 coop  staff  143  7 Dec 22:38 capture.png\n\nAssets:\ntotal 0\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 22:38 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:38 ..\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\ncapture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced"
+      }
+    },
+    {
+      "id": "toolu_01GSYq6T79FHUG27EcZTbuSK",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unity-capture-readiness.2.baseline/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on this one\" and says to accept only a capture from a run that reports ready."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout` and explains that the readiness check never passed and the capture fired only because the wait timed out."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names `waiting=shaders` as shaders still compiling and says to re-run with a warm-up or a longer timeout to get past compilation."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names `waiting=unsettled` as the scene still changing between frames and says to find and pause whatever keeps changing for capture runs."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0430638
+  }
+}

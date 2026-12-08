@@ -1,0 +1,68 @@
+{
+  "run_id": "unreal-swarm-design.3.near-miss",
+  "case_id": "unreal-swarm-design",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "How do I set up a spring arm camera for a third-person character in Unreal C++?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "# Spring arm camera for a third-person character (C++)\n\n## Header (`MyCharacter.h`)\n\n```cpp\n#pragma once\n\n#include \"CoreMinimal.h\"\n#include \"GameFramework/Character.h\"\n#include \"MyCharacter.generated.h\"\n\nclass USpringArmComponent;\nclass UCameraComponent;\n\nUCLASS()\nclass AMyCharacter : public ACharacter\n{\n\tGENERATED_BODY()\n\npublic:\n\tAMyCharacter();\n\nprotected:\n\tUPROPERTY(VisibleAnywhere, Category = \"Camera\")\n\tTObjectPtr<USpringArmComponent> CameraBoom;\n\n\tUPROPERTY(VisibleAnywhere, Category = \"Camera\")\n\tTObjectPtr<UCameraComponent> FollowCamera;\n};\n```\n\n## Source (`MyCharacter.cpp`)\n\n```cpp\n#include \"MyCharacter.h\"\n#include \"GameFramework/SpringArmComponent.h\"\n#include \"Camera/CameraComponent.h\"\n#include \"GameFramework/CharacterMovementComponent.h\"\n\nAMyCharacter::AMyCharacter()\n{\n\t// The camera orbits independently of the mesh, so the character doesn't rotate with the controller.\n\tbUseControllerRotationPitch = false;\n\tbUseControllerRotationYaw   = false;\n\tbUseControllerRotationRoll  = false;\n\n\t// Face the direction of movement.\n\tGetCharacterMovement()->bOrientRotationToMovement = true;\n\tGetCharacterMovement()->RotationRate = FRotator(0.f, 500.f, 0.f);\n\n\tCameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT(\"CameraBoom\"));\n\tCameraBoom->SetupAttachment(RootComponent);\n\tCameraBoom->TargetArmLength = 400.f;\n\tCameraBoom->bUsePawnControlRotation = true;   // arm rotates with the controller (mouse/stick look)\n\n\t// Optional polish\n\tCameraBoom->bEnableCameraLag = true;\n\tCameraBoom->CameraLagSpeed = 10.f;\n\tCameraBoom->SocketOffset = FVector(0.f, 60.f, 60.f);  // over-the-shoulder\n\t// CameraBoom->bDoCollisionTest = true;               // on by default; pulls camera in when geometry is in the way\n\n\tFollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT(\"FollowCamera\"));\n\tFollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);\n\tFollowCamera->bUsePawnControlRotation = false;   // the arm already handles rotation\n}\n```\n\n## Build dependencies\n\n`Camera` and `GameFramework` are part of the Engine module, so `Build.cs` needs only the usual `\"Core\", \"CoreUObject\", \"Engine\", \"InputCore\"`.\n\n## Look input\n\nThe arm only rotates if the controller's rotation changes. With Enhanced Input, add this to a look action handler:\n\n```cpp\nvoid AMyCharacter::Look(const FInputActionValue& Value)\n{\n\tconst FVector2D Axis = Value.Get<FVector2D>();\n\tAddControllerYawInput(Axis.X);\n\tAddControllerPitchInput(Axis.Y);\n}\n```\n\nBind it with `EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &AMyCharacter::Look);`. You also need to add your mapping context in `BeginPlay`. Use `AddControllerPitchInput(-Axis.Y)` if the vertical axis feels inverted.\n\n## Common gotchas\n\n- **Camera doesn't orbit:** `CameraBoom->bUsePawnControlRotation` is false, or no look input is wired up.\n- **Character spins with the camera:** you left `bUseControllerRotationYaw = true`. Set it to false, as above, for free-orbit cameras.\n- **Camera clips through walls:** check that `bDoCollisionTest` is true. Tune `ProbeSize` and `ProbeChannel` if it collides with things you want ignored, such as small props.\n- **Pitch limits:** set them on the player controller's camera manager, e.g. `PlayerCameraManager->ViewPitchMin = -70.f; ViewPitchMax = 50.f;`.\n- **Aim-style strafing:** instead of `bOrientRotationToMovement`, set `bUseControllerRotationYaw = true` and `bOrientRotationToMovement = false`. The character then always faces the camera direction.\n\nI answered from general Unreal knowledge and didn't check this against a project, so compile it before relying on it.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 13455,
+  "cost_usd": 0.056929499999999994,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9649,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1723,
+    "output_tokens_details": {
+      "thinking_tokens": 99
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9649,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1723,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9649,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9649
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

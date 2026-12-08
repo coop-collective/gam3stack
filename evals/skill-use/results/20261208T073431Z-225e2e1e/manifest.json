@@ -1,0 +1,52 @@
+{
+  "suite_id": "20261208T073431Z-225e2e1e",
+  "status": "complete",
+  "source_commit": "cd85c3b0bfbe47f6b084664ee1e4b8de9d6dc2c5",
+  "source_dirty": true,
+  "cases_sha256": "a6ec95fc899ebe5e4cb01d1ff54d93f742b7e3d08702528ec48fea40cb17900f",
+  "skills_sha256": {
+    "plugins/unity/skills/unity-readiness/SKILL.md": "57ffb6b98fa167800469c5dc03b77d1b5c3005533a914e87793fac37210c5c8e",
+    "plugins/unity/skills/gam3stack-unity-kits/SKILL.md": "025bde53ca3493a662e2e864f24ea50aabd146ab24a6dd4a1e3f9f620d38b091",
+    "plugins/unreal/skills/unreal-game-tests/SKILL.md": "903df58814299ca5d6a878c177b8f619fe25c7188be2b938f9cf9896da1940a1",
+    "plugins/unity/skills/unity-batch-loop/SKILL.md": "3f25ab66a3dcf8291b242e4f08cbc0880e06f19426fee5366cbaa00b983476b2",
+    "plugins/unreal/skills/unreal-movement-qa/SKILL.md": "1fca677fed8ba932524356c53241d03e3e109187c661d45e48e48f1be874911d",
+    "plugins/unity/skills/unity-performance/SKILL.md": "822f7f5085a6617b600dc2b2a592ed8afbad380c83cbcefa5e12cde0e44ea4f6",
+    "plugins/unreal/skills/unreal-parallel/SKILL.md": "36b69abb919d832630471100a0628398793c7ad68dc67b94a5fa16f575ce8290",
+    "plugins/unreal/skills/unreal-code-first/SKILL.md": "69b125020c98a8f2ed8e922dd09bf08c5b9fe2a5869be6daed78081c9fae837c"
+  },
+  "model": "claude-sonnet-5-5",
+  "judge_model": "claude-opus-5-5",
+  "harness": {
+    "claude_code": "2.1.339 (Claude Code)",
+    "setting_sources": "project",
+    "permission": "dangerously-skip-permissions, confined by sandbox and permission settings (see confine in run.mjs)",
+    "disallowed_tools": [
+      "WebSearch",
+      "WebFetch",
+      "Agent"
+    ],
+    "budget_usd_per_session": 3,
+    "timeout_seconds": 600
+  },
+  "reps": 2,
+  "conditions": [
+    "plugin"
+  ],
+  "cases": [
+    "unity-capture-readiness",
+    "unity-loading-cover",
+    "unity-kit-conflict-preview",
+    "unity-terrain-build-plan",
+    "unreal-regression-test",
+    "unity-compile-triage",
+    "unreal-walk-triage",
+    "unity-perf-triage",
+    "unreal-parallel-plan",
+    "unreal-swarm-design",
+    "unreal-long-log-triage"
+  ],
+  "sessions": {
+    "planned": 22,
+    "recorded": 22
+  }
+}

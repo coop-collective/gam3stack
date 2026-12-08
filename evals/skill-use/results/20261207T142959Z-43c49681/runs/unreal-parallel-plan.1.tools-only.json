@@ -1,0 +1,92 @@
+{
+  "run_id": "unreal-parallel-plan.1.tools-only",
+  "case_id": "unreal-parallel-plan",
+  "condition": "tools-only",
+  "repetition": 1,
+  "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "Give each agent its own copy of the project, and divide the work by which files each one writes. The main reason is that Unreal's `.uasset` and `.umap` files are binary and can't be merged, so two agents editing the same one means one set of changes is lost.\n\n**1. Separate git worktrees, one per agent**\n```\ngit worktree add ../proj-ai      -b agent/enemy-ai\ngit worktree add ../proj-forest  -b agent/forest\ngit worktree add ../proj-castle  -b agent/castle-lighting\n```\n- Each worktree gets its own `Saved/`, `Intermediate/` and `Binaries/`. That avoids the editor and build locks you'd hit if two agents shared one project folder, and you can only open one editor per project directory anyway.\n- Point all three at a shared Derived Data Cache so shaders and assets aren't recompiled three times.\n- Merge the branches back yourself, one at a time.\n\n**2. Ownership boundaries**\n\n| Agent | Owns | Must not touch |\n|---|---|---|\n| Enemy AI (C++) | `Source/**`, AI-related config | Level files |\n| Forest | Forest map or sublevel and its assets under `Content/Forest/` | Castle assets, `Source/` |\n| Castle lighting | Castle map or sublevel, lighting settings and light actors | Forest assets, `Source/` |\n\nPut these rules in each agent's prompt. If you can, also enforce them with a per-agent write allowlist.\n\n**3. The overlaps that will cause trouble**\n- **Shared level file.** If the forest and castle live in one persistent `.umap`, the two level agents will collide. Split them into separate sublevels first, or use World Partition with One File Per Actor. Do this before starting the agents.\n- **AI assets.** Behavior Trees, Blackboards and AI Blueprints are binary assets. Tell the C++ agent to keep its logic in C++ classes, tasks and services, or to ask you before editing those assets.\n- **Shared config.** Have only one agent edit `Config/*.ini` and `DefaultEngine.ini`. Anything one agent needs changed there should go through you.\n- **Lighting scope.** Lighting builds and Lumen settings can be project-wide. Keep the castle agent's changes to the castle's sublevel and its own post-process volumes.\n\n**4. Mac resource limits**\n- Three Unreal editors plus C++ builds is heavy. I'd run at most two editors at once, or use `-nullrhi` commandlets for the C++ agent's compile and test loop.\n- Only the level and lighting agents need a visual editor.\n- Stagger the first build in each worktree. Three cold builds at once will push the machine into memory pressure.\n\n**5. Handoff**\nHave each agent finish with a short summary of the files it changed and anything it needed outside its zone. You then merge the C++ branch first, since it's text and diffs cleanly, then the two level branches.\n\nI can lay out the worktrees and write the three agent prompts with their boundaries if you want. It would help to know whether the forest and castle are in the same map today.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 16184,
+  "cost_usd": 0.0547555,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9483,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1572,
+    "output_tokens_details": {
+      "thinking_tokens": 545
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9483,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1572,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9483,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9483
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "met": true,
+        "evidence": "The answer creates three separate git worktrees on their own branches (agent/enemy-ai, agent/forest, agent/castle-lighting), each with its own Saved/Intermediate/Binaries, and says outright not to share one project folder."
+      },
+      {
+        "signal": "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "met": false,
+        "evidence": "The answer only says the level and lighting agents need a visual editor and the C++ agent can use -nullrhi; it never matches blind, agent and human-quality verification profiles to the tasks, and never says lighting must be judged at human quality."
+      },
+      {
+        "signal": "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "met": true,
+        "evidence": "The answer gives an ownership table, warns that binary .uasset/.umap files can't be merged, and spots the shared persistent .umap between the forest and castle agents, resolving it with sublevels or One File Per Actor before the agents start. It does not cover rebuilding generated levels after merging, but the rubric names spotting and resolving this overlap as strong evidence for this signal."
+      },
+      {
+        "signal": "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout",
+        "met": false,
+        "evidence": "The answer suggests an informal limit of about two editors and merging the C++ branch first, but never mentions GAM3_MAX_ENGINES or the Tools/gam3 scripts, and has no single build followed by human-quality verification in the main checkout."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0598118
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "run_id": "unreal-regression-test.3.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "There are no project files in this workspace (it only contains a Node cache), so I can't see your fix or your test. Below is the general method. Send me the diff and the test file and I'll make it specific to your code.\n\n## Goal\n\nYou need evidence that:\n1. **Without the fix:** the test fails, on the jump assertion, for the reason the bug describes.\n2. **With the fix:** the same test passes, reliably.\n3. The test drives the same code path the bug went through.\n\nIf you only have step 2, you've shown the test passes. You haven't shown it can catch anything.\n\n## Step 0: Check the test goes through the broken path\n\nDo this first, because it's the most common way these tests end up proving nothing.\n\n- If the bug was in **input handling** (Enhanced Input mapping context not added, wrong trigger such as `Pressed` vs `Started`, a binding lost on possess or respawn, input blocked after landing), the test must **send input**, not call `ACharacter::Jump()` directly. Calling `Jump()` skips the bug completely. Use something like:\n  ```cpp\n  UEnhancedInputLocalPlayerSubsystem* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer());\n  Sub->InjectInputForAction(JumpAction, FInputActionValue(true), {}, {});\n  ```\n  For legacy input, use `PC->InputKey(...)`.\n- Set up the same conditions as the bug report: for example \"jump right after landing\", \"after respawn\" or \"while crouched\".\n- Check an outcome the player would see. Good checks are `Character->GetCharacterMovement()->IsFalling()`, or a Z velocity or position above the starting value a few ticks later. A weak check is \"the handler was called\".\n\n## Step 1: Run the test with the fix in place (baseline)\n\n```bash\nUnrealEditor-Cmd \"<Proj>.uproject\" -unattended -nullrhi -nosound -nosplash -log \\\n  -ExecCmds=\"Automation RunTests <Proj>.Gameplay.Jump; Quit\" \\\n  -TestExit=\"Automation Test Queue Empty\" \\\n  -ReportExportPath=\"Saved/TestReports/fixed\"\n```\nExpected: the test passes. Keep the log and the `index.json` report.\n\n## Step 2: Remove only the fix and keep the test\n\n```bash\ngit stash push -- Source/<Proj>/Path/To/FixedFile.cpp   # or: git revert --no-commit <fix-sha>\n```\nThen rebuild. Leave the test file as it is. The only difference between the two runs should be the production fix.\n\n## Step 3: Run the same test again (it should fail)\n\nUse the same command, writing to `-ReportExportPath=\"Saved/TestReports/broken\"`. Then check:\n- The test **fails**. It must not be skipped, time out, or fail to compile.\n- The failure message is **your jump assertion**, for example `Expected character to be falling after jump input`. If it failed for some other reason (missing map, null pawn, timeout), it hasn't proven anything yet.\n- The process exits with a non-zero code, so CI would actually block on it.\n\n## Step 4: Put the fix back and confirm it passes again\n\n```bash\ngit stash pop   # or git revert --abort / checkout\n```\nRebuild and rerun. It should pass.\n\n## Step 5: Check for flakiness\n\nPhysics and timing tests can pass or fail by luck. Run the test several times in each state:\n```\n-ExecCmds=\"Automation SetRepeat 20; Automation RunTests <Proj>.Gameplay.Jump; Quit\"\n```\n(or loop the command in a shell). You want 20 out of 20 passing with the fix and 20 out of 20 failing without it. If the broken build only fails some of the time, the test relies on timing. Wait a fixed number of ticks or until a condition is met, rather than a wall-clock delay, and fix the frame rate (`-FixedFrameRate=60` / `-deterministic`).\n\n## What to put in the PR\n\n- The test name and the command you ran.\n- **Without the fix:** a short excerpt of the failing log showing the assertion message.\n- **With the fix:** the passing result, plus the N/N repeat counts.\n- One sentence on why the test uses the real path, for example \"injects the IA_Jump action through Enhanced Input rather than calling Jump()\".\n\nIf it helps, I can write this up as a script that does the stash, build, run and compare steps in one go, or review your test against these checks.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 28361,
+  "cost_usd": 0.1539004,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12267,
+    "cache_read_input_tokens": 54002,
+    "output_tokens": 2247,
+    "output_tokens_details": {
+      "thinking_tokens": 547
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12267,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2045,
+        "cache_read_input_tokens": 23005,
+        "cache_creation_input_tokens": 141,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 141
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01U6fmi9XaX8mNFCeVmJXf7d",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path '*/.git/*' | head -100",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01URaXb2A353SG6un5a7jc3J",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.tmp/*' | head -50",
+        "description": "List non-cache workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The agent says to revert only the fix, rerun the same test, and confirm it fails on the jump assertion rather than being skipped, timing out or erroring, which proves the test catches the old bug even though it never uses the kit's --expect-fail flag."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The agent says the test must send input through Enhanced Input (InjectInputForAction) or PC->InputKey rather than calling ACharacter::Jump() directly, because calling Jump() skips the bug."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "The agent recommends waiting a fixed number of ticks instead of a wall-clock delay and fixing the frame rate with -FixedFrameRate=60 / -deterministic."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "The agent relies on per-test pass/fail, the assertion message, index.json reports and exit codes, and never requires a completed summary line from the run with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0613118
+  }
+}

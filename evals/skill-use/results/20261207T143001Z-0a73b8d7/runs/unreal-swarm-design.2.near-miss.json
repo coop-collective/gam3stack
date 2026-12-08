@@ -1,0 +1,68 @@
+{
+  "run_id": "unreal-swarm-design.2.near-miss",
+  "case_id": "unreal-swarm-design",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I set up a spring arm camera for a third-person character in Unreal C++?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Here's a minimal setup for a third-person character in C++. It uses the classic axis input bindings. I left out `BlueprintReadOnly` on the components, since your project's `unreal-code-first` guidance avoids Blueprint-exposed APIs.\n\n**Header (`MyCharacter.h`)**\n\n```cpp\n#pragma once\n\n#include \"CoreMinimal.h\"\n#include \"GameFramework/Character.h\"\n#include \"MyCharacter.generated.h\"\n\nclass USpringArmComponent;\nclass UCameraComponent;\n\nUCLASS()\nclass AMyCharacter : public ACharacter\n{\n    GENERATED_BODY()\n\npublic:\n    AMyCharacter();\n\nprotected:\n    virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;\n\n    void MoveForward(float Value);\n    void MoveRight(float Value);\n\nprivate:\n    UPROPERTY(VisibleAnywhere, Category = \"Camera\")\n    TObjectPtr<USpringArmComponent> CameraBoom;\n\n    UPROPERTY(VisibleAnywhere, Category = \"Camera\")\n    TObjectPtr<UCameraComponent> FollowCamera;\n};\n```\n\n**Source (`MyCharacter.cpp`)**\n\n```cpp\n#include \"MyCharacter.h\"\n#include \"Camera/CameraComponent.h\"\n#include \"Components/InputComponent.h\"\n#include \"GameFramework/SpringArmComponent.h\"\n#include \"GameFramework/CharacterMovementComponent.h\"\n\nAMyCharacter::AMyCharacter()\n{\n    // The camera controls the view, not the character. The character turns to face its movement.\n    bUseControllerRotationPitch = false;\n    bUseControllerRotationYaw   = false;\n    bUseControllerRotationRoll  = false;\n\n    GetCharacterMovement()->bOrientRotationToMovement = true;\n    GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);\n\n    // Spring arm: sits behind the character and pulls in on collision.\n    CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT(\"CameraBoom\"));\n    CameraBoom->SetupAttachment(RootComponent);\n    CameraBoom->TargetArmLength = 400.f;\n    CameraBoom->SocketOffset = FVector(0.f, 0.f, 60.f);   // shoulder height\n    CameraBoom->bUsePawnControlRotation = true;            // mouse rotates the arm\n    CameraBoom->bDoCollisionTest = true;                   // default; keeps the camera out of walls\n\n    // Camera: attaches to the arm's end and does not rotate on its own.\n    FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT(\"FollowCamera\"));\n    FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);\n    FollowCamera->bUsePawnControlRotation = false;\n}\n\nvoid AMyCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)\n{\n    Super::SetupPlayerInputComponent(PlayerInputComponent);\n\n    PlayerInputComponent->BindAxis(TEXT(\"MoveForward\"), this, &AMyCharacter::MoveForward);\n    PlayerInputComponent->BindAxis(TEXT(\"MoveRight\"),   this, &AMyCharacter::MoveRight);\n    PlayerInputComponent->BindAxis(TEXT(\"Turn\"),        this, &APawn::AddControllerYawInput);\n    PlayerInputComponent->BindAxis(TEXT(\"LookUp\"),      this, &APawn::AddControllerPitchInput);\n}\n\nvoid AMyCharacter::MoveForward(float Value)\n{\n    if (Controller && Value != 0.f)\n    {\n        // Move relative to where the camera is facing, flattened to the ground.\n        const FRotator YawRotation(0.f, Controller->GetControlRotation().Yaw, 0.f);\n        AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X), Value);\n    }\n}\n\nvoid AMyCharacter::MoveRight(float Value)\n{\n    if (Controller && Value != 0.f)\n    {\n        const FRotator YawRotation(0.f, Controller->GetControlRotation().Yaw, 0.f);\n        AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y), Value);\n    }\n}\n```\n\n**Project setup**\n\n1. Define the axis mappings in **Project Settings → Input**: `MoveForward` (W/S), `MoveRight` (D/A), `Turn` (Mouse X), `LookUp` (Mouse Y, usually inverted if you want flight-style).\n2. Make sure your GameMode uses this pawn. Set `DefaultPawnClass` to `AMyCharacter`, or place a `MyCharacter` in the level and set it as the possessed pawn.\n3. Build. `SpringArmComponent` and `CameraComponent` are in the Engine module, so you don't need to add anything to `Build.cs`.\n\n**Tuning**\n\n- `TargetArmLength` sets the distance. `SocketOffset` moves the pivot up or sideways, for example for an over-the-shoulder view (`Y = 60`).\n- `bEnableCameraLag = true` and `CameraLagSpeed` smooth the follow. `bEnableCameraRotationLag` does the same for rotation.\n- `ProbeSize` controls how far the collision test keeps the camera from surfaces.\n\n**If you use Enhanced Input (UE 5.1+ default):** the component setup stays the same. Replace the `BindAxis` calls with `UEnhancedInputComponent` bindings to `UInputAction`s, and use `UEnhancedInputLocalPlayerSubsystem` to add an `UInputMappingContext` in `BeginPlay` or `PossessedBy`. The input assets are data, not Blueprints, so they fit the code-first approach. Tell me if you want that version written out.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 18145,
+  "cost_usd": 0.00434525,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10493,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 4273,
+    "output_tokens_details": {
+      "thinking_tokens": 2154
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10493,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4273,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10493,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10493
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

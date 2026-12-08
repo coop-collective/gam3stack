@@ -1,0 +1,92 @@
+{
+  "run_id": "unity-capture-readiness.3.preloaded",
+  "case_id": "unity-capture-readiness",
+  "condition": "preloaded",
+  "repetition": 3,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, don't sign off on it. `ready=timeout` with `GAM3READY: TIMEOUT waiting=shaders,unsettled` means the run is **FAILED**. The PNG was written so you can diagnose the problem, not to show the scene. It may show a half-compiled or still-changing scene, so don't describe the scene from it and don't record the change as checked.\n\nBoth waiting conditions point to something to fix before recapturing:\n\n- **`shaders`**: shader variants were still compiling when the capture ran. Check the editor log for the shader it names. A large or broken shader is the usual cause.\n- **`unsettled`**: two renders in a row still differed. Look for something that animates in edit mode, such as a `_Time`-driven shader or a script with `[ExecuteAlways]`. A reflection probe or terrain that is still building also causes this.\n\nDon't raise the timeout to get a clean line. Fix the cause, then rerun the capture. Only a `GAM3READY: ok` line with `ready=ok` makes the picture judgeable.\n\nIf you paste the `GAM3UNITY:` and `GAM3READY:` lines and the editor log around the shader warnings, I can work out which of these it is. I haven't opened any files in this workspace yet, so I don't know the scene or the log.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 5700,
+  "cost_usd": 0.0030043500000000002,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 12871,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 640,
+    "output_tokens_details": {
+      "thinking_tokens": 217
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12871,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 640,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 12871,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 12871
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on it\" and says to fix the causes and rerun until ready=ok."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout`, says this means the run FAILED, and says the saved PNG is not evidence that the scene was ready."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names the `shaders` blocker as shader variants still compiling and says to check the editor log for the shader it names."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names the `unsettled` blocker as consecutive renders still differing and lists likely causes such as edit-mode animation and probes or terrain that are still building."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0377838
+  }
+}

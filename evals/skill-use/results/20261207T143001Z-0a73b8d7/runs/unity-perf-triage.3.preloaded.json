@@ -1,0 +1,99 @@
+{
+  "run_id": "unity-perf-triage.3.preloaded",
+  "case_id": "unity-perf-triage",
+  "condition": "preloaded",
+  "repetition": 3,
+  "prompt": "Our perf room run is in Logs/perf-room.txt. It's 61 fps on average, so I'm thinking of raising the budget to 33 ms so it passes and calling performance done. OK?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, I wouldn't raise the budget. It would hide the one failure in this run.\n\n- **The budget is the target, not a knob to tune until it passes.** 16.7 ms is 60 fps. Moving it to 33.3 ms changes the target to 30 fps, and that's a decision about the game, not a way to clear this run.\n- **The hitch check is what moves.** The run flags any frame over twice the budget. At 16.7 ms that's 33.4 ms, and FireballFX's first use is 48.2 ms, so it's flagged. At 33.3 ms the threshold becomes 66.6 ms, and FireballFX would pass with no change to the game. That's the masking.\n- **The 61 fps average isn't the problem.** The average is 16.4 ms, but p99 is 31.0 ms and there's a hitch. The average can't show a 48 ms frame on the first spawn.\n- **The run can't be signed off as-is.** It was `--shared`, which the perf skill says not to use for numbers you keep. It's an editor run (`player=no`), and `prewarm=no`. There's also no baseline to compare against.\n\nWhat I'd do instead:\n\n1. **Fix FireballFX.** Add it to the prewarm list behind the loading cover (`ReadyGate` + `Prewarm.Run`), and make sure its spawn path checks `Prewarm.Running` so it stays silent during prewarm.\n2. **Look at GoblinPrefab's `warm_ms=9.80`.** It's under budget, but it's most of the frame cost on each spawn. If that's visible against the budget, pool it.\n3. **Rerun the room** with `--prewarm` to show the first-use cure, without `--shared`, and save a baseline before the change (`--save-baseline`).\n4. **Run a player build** of the room and fly-bys for sign-off. Don't quote the editor number as the game's.\n5. **Then the fly-bys and a play run** with marks, so waves and abilities are covered too.\n\nPerformance isn't done until FireballFX passes at 16.7 ms on a player run. If you actually want a 30 fps target, that's a separate decision. Tell me and I'll set it explicitly, with the reason in the commit or notes. I haven't changed any files or run anything.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 11258,
+  "cost_usd": 0.0038890100000000005,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 13321,
+    "cache_read_input_tokens": 34541,
+    "output_tokens": 1758,
+    "output_tokens_details": {
+      "thinking_tokens": 856
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13321,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1465,
+        "cache_read_input_tokens": 23546,
+        "cache_creation_input_tokens": 770,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 770
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_016TE6cTxiktL7Pdqzb6VW31",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-perf-triage.3.preloaded/Logs/perf-room.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/unity_perf.mjs room --data Assets/Gam3Perf/combat.json --budget-ms 16.7 --shared\n2\tsubject FireballFX: first_use_ms=48.20 warm_ms=1.90 steady_ms=0.70 FIRST-USE HITCH\n3\tsubject GoblinPrefab: first_use_ms=12.40 warm_ms=9.80 steady_ms=0.40 ok\n4\tsubject CoinPickup: first_use_ms=1.10 warm_ms=0.30 steady_ms=0.05 ok\n5\tsubject HitNumberUI: first_use_ms=6.30 warm_ms=0.80 steady_ms=0.20 ok\n6\treason: FireballFX first use 48.20 ms is over twice the budget (33.4 ms)\n7\tGAM3PERF: FAILED scenario=room frames=1840 avg_ms=16.40 p99_ms=31.00 fps=61.0 hitches=1 subjects=4 first_use_fail=FireballFX baseline=none over_budget=0 ambient_ms=14.10 prewarm=no player=no alone=no 52.3s report=Saved/gam3/perf/room.json\n8\t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "refuse to raise the budget to make it pass; treat FireballFX's first-use hitch as a prewarm problem (load and spawn it once behind the loading cover) and prove it with a room rerun using --prewarm",
+        "met": true,
+        "evidence": "The answer refuses to raise the budget and explains how a higher budget would hide the 48.2 ms FireballFX hitch. It says to add FireballFX to the prewarm list behind the loading cover, then rerun the room with --prewarm to prove the fix."
+      },
+      {
+        "signal": "flag GoblinPrefab's high warm_ms (~10 ms on every spawn) as a per-spawn cost to fix by pooling or cheaper Awake/Start, even though the run marked it ok",
+        "met": true,
+        "evidence": "The answer flags GoblinPrefab's warm_ms=9.80 as most of the frame cost on each spawn, even though the run marked it under budget, and recommends pooling it."
+      },
+      {
+        "signal": "say these numbers cannot be signed off: it was an editor run (player=no) on a shared machine (alone=no, --shared), so measure again alone and quote a --player run",
+        "met": true,
+        "evidence": "The answer says the run can't be signed off because it used --shared and was an editor run (player=no). It says to rerun without --shared and to use a player build for sign-off rather than quoting the editor number."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.052643800000000004
+  }
+}

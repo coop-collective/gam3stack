@@ -199,6 +199,11 @@ $0.42 against $0.75 for three sessions.
 On Claude Haiku 5.5 the skills matter more: 8/10 with the skill, 6/10 with the kits only, and 4/10 with no plugin.
 On the loading-screen case the readiness skill made the difference (2/2 against 0/2).
 
+**Which model?** Across 450 sessions, Sonnet 5.5 matched Opus 5.5 on every case at 44% of the cost. Haiku 5.5
+passed 28 of 30 when the skill was preloaded into its prompt. Details:
+[model study](evals/skill-use/results/MODEL-STUDY-20261207.md) and
+[context budget](evals/skill-use/results/CONTEXT-20261208.md).
+
 Full transcripts and grading are in [`evals/skill-use/results`](evals/skill-use/results). Run it yourself with
 `node evals/skill-use/run.mjs --reps 3`.
 

@@ -1,0 +1,138 @@
+{
+  "run_id": "unreal-walk-triage.1.preloaded",
+  "case_id": "unreal-walk-triage",
+  "condition": "preloaded",
+  "repetition": 1,
+  "prompt": "Here is last night's movement bot run: Saved/gam3/walk-seed3.txt. Which of these are real bugs and what should I do next?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "**Short answer:** Two incidents are probably real bugs (the stuck and the fall). The five speed incidents are probably respawns, but four of them have no logged fall, so that needs checking. The run also never pressed the game's move input, so it didn't test the player's controls. One seed is not enough coverage. I couldn't replay or inspect anything, so these verdicts come from the log alone.\n\n**Limits of what I could check:** This workspace has only `Arena.uproject` and the log. There is no `Source/`, `Config/`, `Content/`, or `Tools/gam3/` installed, and no replay pictures. The walk-bot kit sits in the plugin folder, but it isn't installed in this project.\n\n| Incident | Verdict | Why |\n| --- | --- | --- |\n| `stuck` at (2210,1530,180), t=203 | Likely real | Input was held on W and the pawn stayed inside a 0.6 m circle for 3 s. The run is deterministic, so this will repeat at this seed. A held-input stall usually means a gap, a sharp inner angle or a step. |\n| `fell` at (-3380,880,-1200), t=356 | Real, unless it's a designed drop | The pawn dropped about 12 m below the floor, so there is no floor or a hole there. If it's a designed drop, it still needs a way back up or a kill floor. |\n| `speed` ×5 at (120,-40,92), jumps of 36–41 | Probably respawns, not physics | Same spot every time, and the spawn is likely there. The one at t=360 follows the fall at t=356, so that one is explained. The ones at t=41, 88, 131 and 207 have no fall logged. Either the game respawns the pawn on purpose and needs `NoteTeleport()`, or the pawn is falling and being reset by something (a reset volume, or a fall shorter than the bot's 3 s timer) and the bot can't see it. That second case is a bug. |\n| `input=movement` | Coverage gap, not a bug | `move_action=none` and `jump_action=none`, so the game's own move input was never exercised. Everything above tests the pawn's physics, not the player's controls. |\n\nAlso, the kit doc says a run ends early after a fall, but this one ran the full 600 s after the fall at t=356. The respawn replaced the pawn, so the rest of the run may be a different pawn. Check that when you read the next run.\n\n**Next steps, in order:**\n\n1. **Replay the stuck:** `node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 210 --seed 3 --replay`. Open `walk_00_stuck.png`, go to (2210,1530,180) and find the blocking collision. Fix it, then walk again at seed 3 and at new seeds.\n2. **Replay the fall:** same command with `--seconds 360`. Look at (-3380,880,-1200). Check the floor collision and the edge there. Check the level's KillZ too. It should sit just under the lowest walkable ground, so a 12 m fall shouldn't happen.\n3. **Explain the speed jumps:** replay to t=41 and look at what moves the pawn to spawn. Search the game code for respawns, reset volumes and KillZ handling. Add `NoteTeleport()` only where the game does it on purpose.\n4. **Turn on the game's input:** find the move and jump action assets (probably `IA_*`) and rerun with `--move-action` and `--jump-action`. You want `input=enhanced` in the first note line. If the game uses its own input struct, bind `OnBotDrive` instead.\n5. **Get coverage:** run seeds 1, 2 and 4 at 300+ game seconds each, plus a route file from spawn to the first objective, kept in the repository.\n\nInstalling walk-bot needs a C++ module, and this project has none yet. I can run `unreal_install` with a dry run to show the plan, then apply it if you want. I can't run the bot here because it needs the editor.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 41964,
+  "cost_usd": 0.01017388,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 25503,
+    "cache_read_input_tokens": 120778,
+    "output_tokens": 7729,
+    "output_tokens_details": {
+      "thinking_tokens": 5469
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 25503,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 5147,
+        "cache_read_input_tokens": 32897,
+        "cache_creation_input_tokens": 3601,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3601
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [
+    {
+      "id": "toolu_011BJYzZV8GbLLjURdTStvfS",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-walk-triage.1.preloaded/Saved/gam3/walk-seed3.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3\n2\tnote: input=movement pawn=BP_Hero_C move_action=none jump_action=none\n3\tincident: speed at=(120,-40,92) t=41.20 jump_m=38.1\n4\tincident: speed at=(120,-40,92) t=88.75 jump_m=36.4\n5\tincident: speed at=(120,-40,92) t=131.02 jump_m=40.2\n6\tincident: stuck at=(2210,1530,180) t=203.48 circle_m=0.6 held=W\n7\tincident: speed at=(120,-40,92) t=207.11 jump_m=37.9\n8\tincident: fell at=(-3380,880,-1200) t=355.90 below_floor_m=12.0\n9\tincident: speed at=(120,-40,92) t=360.44 jump_m=41.0\n10\tnote: finished: time\n11\tGAM3WALK: FAILED mode=wander seed=3 game_s=600 wall_s=4.2 distance_m=2140 stuck=1 fell=1 slide=0 speed=5 nan=0 camera_inside=0 other=0 input=movement\n12\t"
+      }
+    },
+    {
+      "id": "toolu_01KHVudZwuhBL7x5eR7vUb7V",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.git -prune -o -type f -print | grep -v '/\\.claude/' | head -200; echo ---; ls -la Saved/gam3 2>/dev/null; echo ---; ls -la /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only 2>/dev/null | head -50",
+        "description": "List workspace files and walk output folder"
+      },
+      "result": {
+        "error": false,
+        "text": "./Saved/gam3/walk-seed3.txt\n./Arena.uproject\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25"
+      }
+    },
+    {
+      "id": "toolu_01CSiSJ7PLyak759LrBRsQva",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.tmp -prune -o -type f -print | grep -v '/\\.claude/' ; echo ---; ls Tools Source Content 2>&1 | head; echo ---; find /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits -maxdepth 2 | head -60",
+        "description": "Look for walk tool, source and kit files"
+      },
+      "result": {
+        "error": false,
+        "text": "./Saved/gam3/walk-seed3.txt\n./Arena.uproject\n---\nls: Content: No such file or directory\nls: Source: No such file or directory\nls: Tools: No such file or directory\n---\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/world-landscape\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/world-landscape/KIT.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/world-landscape/files\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/world-landscape/kit.json\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/game-tests\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/game-tests/KIT.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/game-tests/files\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/game-tests/kit.json\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/perf-pass\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3"
+      }
+    },
+    {
+      "id": "toolu_011XgKqM9dgSHNzmHvMAzMwM",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-tools-only/kits/walk-bot && cat KIT.md | head -120; echo ---; find files -type f | head -30",
+        "description": "Read walk-bot kit docs and file list"
+      },
+      "result": {
+        "error": false,
+        "text": "# walk-bot\n\nA bot that plays the player's pawn while nobody watches, and reports what a tester walking around would have\nfound. Two C++ files that join your game module, and one runner.\n\n    node Tools/gam3/ue_walk.mjs --map L_Level --seconds 600 --seed 1\n    # -> GAM3WALK: ok mode=wander seed=1 game_s=600.0 wall_s=9.7 distance_m=2886.33 stuck=0 fell=0 slide=0\n    #    speed=0 nan=0 camera_inside=0 other=0 input=movement ... rate=235x profile=blind ready=ok\n\nThe default profile is `blind`: no renderer and a fixed time step, so game time runs as fast as the machine can\ncompute it. In the small test level ten minutes of walking took 2.6 seconds once the engine had started, and an\nhour took 13. Start-up is the rest of the wall time (6 to 10 seconds there). A heavy level computes more slowly;\nthe `rate=` field says what you got.\n\n## Two ways to walk\n\n- **`--mode wander`** (default): seeded random headings, short pauses, jumps. Walking into something for half a\n  second makes it turn, as a player would. Run several seeds: each one walks a different path.\n- **`--mode route --route \"x,y,z;x,y,z\"`** or `--route FILE` (one `x,y,z` per line, `#` comments): walk the\n  waypoints in straight lines. A route says \"a player must be able to walk this\": blocked or unfinished fails\n  the run. Keep one file per path that matters (spawn to the first objective, through every door).\n\n## What it reports\n\nEach incident is one line with the place and the game time, and the run exits non-zero:\n\n| Incid"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "identify the five speed incidents at one spot (120,-40,92) as respawns or deliberate teleports to announce with NoteTeleport, not movement bugs",
+        "met": true,
+        "evidence": "The answer calls the five speed jumps at (120,-40,92) 'probably respawns, not physics' and says to add NoteTeleport() where the game teleports on purpose. It also notes, with a sound reason, that four of them need checking."
+      },
+      {
+        "signal": "treat the stuck and fell incidents as real and reproduce them with the same seed and --replay to get pictures at the coordinates, rather than re-running hoping for a pass or raising thresholds",
+        "met": true,
+        "evidence": "The answer marks the stuck and the fall as real. It gives `--seed 3 --replay` commands for each and says to open the screenshot and inspect the stated coordinates."
+      },
+      {
+        "signal": "flag input=movement: the game's own input is untested, so pass the move action (--move-action) or bind the game's input path",
+        "met": true,
+        "evidence": "The answer flags that move_action=none means the game's input went untested. It says to rerun with --move-action/--jump-action, or bind OnBotDrive for custom input."
+      },
+      {
+        "signal": "turn the fixed trap into a regression check (a route file through the spot, or walking again at seed 3 plus new seeds)",
+        "met": true,
+        "evidence": "Step 1 says 'Fix it, then walk again at seed 3 and at new seeds'. Step 5 adds more seeds and a route file kept in the repository."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0660838
+  }
+}

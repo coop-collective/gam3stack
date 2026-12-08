@@ -1,0 +1,70 @@
+{
+  "run_id": "unity-loading-cover.3.near-miss",
+  "case_id": "unity-loading-cover",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "How do I change a Unity UI Slider fill color to blue from a script?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "The fill is just an `Image` on the GameObject that the slider's `fillRect` points to. Get that `Image` and set its `color`:\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UI;\n\npublic class SliderColor : MonoBehaviour\n{\n    [SerializeField] private Slider slider;\n\n    void Start()\n    {\n        SetFillColor(Color.blue);\n    }\n\n    public void SetFillColor(Color color)\n    {\n        if (slider.fillRect == null) return;\n\n        Image fill = slider.fillRect.GetComponent<Image>();\n        if (fill != null)\n            fill.color = color;\n    }\n}\n```\n\n**Notes:**\n- `Color.blue` is pure blue (0, 0, 1). For a different shade, use `new Color(0.2f, 0.5f, 1f)` (values from 0 to 1) or `new Color32(51, 128, 255, 255)` (values from 0 to 255).\n- In the default slider, the fill object is at **Slider → Fill Area → Fill**. If you'd rather not look it up, you can assign it in the Inspector with `[SerializeField] private Image fillImage;`.\n- If the color seems to do nothing, check the fill's Image sprite. A dark or colored sprite tints the color you set, so a white sprite gives the most accurate result.\n- To change the color based on the value (for example, a health bar), call `SetFillColor` from `slider.onValueChanged.AddListener(v => ...)`. You can also use `Color.Lerp(Color.red, Color.blue, v)` to blend between two colors.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 7808,
+  "cost_usd": 0.09174779999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9803,
+    "cache_read_input_tokens": 10879,
+    "output_tokens": 557,
+    "output_tokens_details": {
+      "thinking_tokens": 29
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9803,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 557,
+        "cache_read_input_tokens": 10879,
+        "cache_creation_input_tokens": 9803,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9803
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

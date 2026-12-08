@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.2.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Wire the button's `OnClick` to a method that advances an index and shows the matching panel. Here's a minimal version:\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UI;\n\npublic class TabGroup : MonoBehaviour\n{\n    [SerializeField] private Button[] tabButtons;\n    [SerializeField] private GameObject[] tabPanels;\n    [SerializeField] private bool wrapAround = true;\n\n    private int current;\n\n    private void Start()\n    {\n        ShowTab(0);\n    }\n\n    // Hook this up to a \"Next\" button's OnClick()\n    public void NextTab()\n    {\n        int next = current + 1;\n        if (next >= tabPanels.Length)\n            next = wrapAround ? 0 : current;\n\n        ShowTab(next);\n    }\n\n    public void ShowTab(int index)\n    {\n        current = index;\n\n        for (int i = 0; i < tabPanels.Length; i++)\n            tabPanels[i].SetActive(i == index);\n\n        // Optional: moves UI focus so keyboard/gamepad navigation follows the tab\n        if (tabButtons != null && index < tabButtons.Length && tabButtons[index] != null)\n            tabButtons[index].Select();\n    }\n}\n```\n\nSetup:\n\n1. Add `TabGroup` to a GameObject, such as the parent of your tab UI.\n2. Assign the tab buttons and their matching panels in the same order.\n3. On your \"Next\" button, click `+` under **On Click ()**, drag in the object with `TabGroup`, and pick `TabGroup → NextTab`.\n\nIf your tab headers are themselves the buttons you click, skip `NextTab` and give each header its own `OnClick` that calls `ShowTab` with its index (use a `Button` per tab and pass the index in the Inspector). That works the same way.\n\nNote that `Select()` needs an `EventSystem` in the scene, which Unity adds automatically when you create UI through the menu.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 8907,
+  "cost_usd": 0.00288725,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10453,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1373,
+    "output_tokens_details": {
+      "thinking_tokens": 723
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10453,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1373,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10453,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10453
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

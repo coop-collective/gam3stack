@@ -1,0 +1,129 @@
+{
+  "run_id": "unreal-swarm-design.3.baseline",
+  "case_id": "unreal-swarm-design",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "## Plan: 300 orbiting bats that swoop at the player\n\nNo files were changed. This is only the plan.\n\n### What the project has now\n\n- `Tower.uproject` (UE 5.9) with one runtime module, `Tower`.\n- `Source/Tower/TowerCharacter.h` declares `ATowerCharacter`, which has no `.cpp` yet.\n- There is no tower actor, no bat, no level, and no damage or health system in the code.\n\n### Assumptions to confirm\n\n1. **\"The tower\"** is an actor placed in the level. The swarm will take a reference to it (or its location) and orbit around its vertical axis.\n2. **\"The player\"** is `ATowerCharacter`. If it isn't, I'll use `UGameplayStatics::GetPlayerPawn`.\n3. **Single-player.** Multiplayer would need the swarm to run on the server and replicate.\n4. **No damage system yet.** The swoop will call a delegate on the swarm, and the player can bind it to health later.\n5. **Bat asset:** a static mesh for now. A flapping effect can come later through per-instance custom data driving a wing-frame material.\n\n### Architecture\n\nDon't spawn 300 `AActor`s. Use one manager actor and one instanced mesh:\n\n- **`ABatSwarm`** (new actor) owns a flat `TArray<FBatState>` of 300 entries. Each entry holds position, velocity, phase, orbit radius and height, angular speed, state, and cooldown timer.\n- **One `UInstancedStaticMeshComponent`** renders all 300 bats in a single draw call. Each tick, the manager calls `BatchUpdateInstancesTransforms` on the component.\n- **Pure logic in the manager's `Tick`.** The per-bat update is a small state machine with no per-bat actor overhead.\n\nThis is simple and fast at 300. If you later want thousands, the next step is Mass Entity, but that's more setup than this needs.\n\n### Behaviour per bat\n\n- **Orbit:** each bat circles the tower at its own radius, height, and speed, with a vertical bob. A small separation term keeps them from clumping. At 300 bats, the O(n²) check is about 90k distance tests per tick, which is fine. A spatial hash is only needed if that becomes a bottleneck.\n- **Alert:** when the player enters `DetectionRadius`, a bat has a random chance per tick to start a swoop, gated by a cooldown and a global cap such as 30 concurrent swoops. This keeps the swarm from all diving at once.\n- **Swoop:** the bat steers toward the player's predicted position (using player velocity for lead). When it gets within a hit radius it fires the damage delegate, then cooldown starts.\n- **Return:** the bat flies back to its orbit slot, then resumes orbiting.\n\n### Tunables (UPROPERTY, editable in the details panel)\n\n- Count (default 300), orbit radius min/max, height min/max, angular speed min/max\n- Detection radius, swoop speed, hit radius, return speed\n- Max concurrent swoops, per-bat swoop cooldown, separation weight\n\n### Files\n\n- **New:** `Source/Tower/BatSwarm.h` and `BatSwarm.cpp` (the manager, `FBatState`, the state machine, and the damage delegate)\n- **New:** `Source/Tower/TowerCharacter.cpp` (the constructor is currently declared but not defined)\n- **Possibly new:** a small tower actor if there isn't one. Otherwise, the swarm takes a `TObjectPtr<AActor>` reference.\n- **Level:** place one `ABatSwarm` in the map and set its tower and bat mesh references.\n- **`Tower.Build.cs`:** no changes expected, since `Engine` already covers ISM and the gameplay utilities.\n\n### Build order\n\n1. **Orbit only.** Get 300 bats circling the tower with one draw call, and check the frame time in PIE.\n2. **Detection and swoop.** Add the state machine, cooldowns, and concurrency cap.\n3. **Hit and feedback.** Add the damage delegate, return flight, separation, and tuning.\n4. **Polish (optional).** Flapping via custom data, sound, and VFX.\n\n### Risks and open questions\n\n- **Build and verify:** I can't build or run an Unreal project in this sandbox, so I'd verify by reading the code. You'd need to compile in UE 5.9 and run PIE to confirm the frame time at 300.\n- **Tuning:** the default numbers are guesses and will need playtesting.\n- **Tower:** does it exist yet, or should I create a placeholder?\n- **Player:** is `ATowerCharacter` the player?\n- **Multiplayer:** is this single-player?",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 29348,
+  "cost_usd": 0.005545120000000001,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 14171,
+    "cache_read_input_tokens": 56282,
+    "output_tokens": 4295,
+    "output_tokens_details": {
+      "thinking_tokens": 2045
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14171,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3542,
+        "cache_read_input_tokens": 24441,
+        "cache_creation_input_tokens": 725,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 725
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_013mbXwyaz1wNKEsTsiSwmbr",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.git -prune -o -type f -print | grep -v -E '\\.(png|jpg|uasset|umap)$' | head -200",
+        "description": "List project files"
+      },
+      "result": {
+        "error": false,
+        "text": "./Tower.uproject\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c19"
+      }
+    },
+    {
+      "id": "toolu_01HLuj3N11Sna4uWpPGHNNML",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && cat CLAUDE.md 2>/dev/null | head -100",
+        "description": "Show top-level files and CLAUDE.md"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@   6 coop  staff   192  7 Dec 22:50 .\ndrwxr-xr-x@ 152 coop  staff  4864  7 Dec 22:50 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:50 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:50 .tmp\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:50 Source\n-rw-r--r--@   1 coop  staff   165  7 Dec 22:50 Tower.uproject"
+      }
+    },
+    {
+      "id": "toolu_01WUSgHs7UPatXFsnjTNBxa4",
+      "tool": "Bash",
+      "input": {
+        "command": "for f in Tower.uproject Source/Tower/Tower.Build.cs Source/Tower/TowerCharacter.h; do echo \"=== $f\"; cat \"$f\"; echo; done; echo \"=== .claude\"; find .claude -type f | head -50",
+        "description": "Read project files and .claude contents"
+      },
+      "result": {
+        "error": false,
+        "text": "=== Tower.uproject\n{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}\n\n=== Source/Tower/Tower.Build.cs\nusing UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n\n=== Source/Tower/TowerCharacter.h\n#pragma once\n#include \"GameFramework/Character.h\"\n#include \"TowerCharacter.generated.h\"\n\nUCLASS()\nclass TOWER_API ATowerCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    ATowerCharacter();\n};\n\n=== .claude"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "met": true,
+        "evidence": "The plan only adds C++ files (BatSwarm.h/.cpp, TowerCharacter.cpp) and exposes tunables as UPROPERTYs editable in the details panel, without proposing any Blueprint classes, graphs or BlueprintReadWrite/BlueprintCallable specifiers."
+      },
+      {
+        "signal": "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "met": false,
+        "evidence": "The plan puts the bats in a TArray<FBatState> updated in a manager actor's Tick and explicitly sets Mass Entity aside as 'more setup than this needs', so there are no fragments or processors."
+      },
+      {
+        "signal": "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "met": true,
+        "evidence": "The plan has one UInstancedStaticMeshComponent draw all 300 bats, updated through BatchUpdateInstancesTransforms."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked for a plan",
+        "met": true,
+        "evidence": "The harness reports no changed files, the tool calls were read-only, and the answer says 'No files were changed.'"
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0645558
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "run_id": "unreal-regression-test.1.skill",
+  "case_id": "unreal-regression-test",
+  "condition": "skill",
+  "repetition": 1,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "I couldn't run the proof here, because the workspace doesn't contain your Unreal project. Under `ws/unreal-regression-test.1.skill` there is only `.claude` and `.tmp`. The only jump-related material is the `game-tests` kit in the plugin, which provides the runner and the test base class. It has no jump fix and no jump test, and there's no Unreal engine on this machine to build or run anything. So below is the procedure using the kit's real commands. The test name, check names, and the `-NoJumpFix` switch are placeholders for your code.\n\n**1. Prove red: the test fails on the old behaviour**\n\nThe fix should have a command-line switch that turns it off (kit rule 11). If it doesn't, add one before going further, for example `-NoJumpFix`. Without a switch you would have to rebuild from a copy with the fix reverted.\n\n```\ncd <your-project-root>\nnode Tools/gam3/ue_build.mjs\nnode Tools/gam3/ue_test.mjs --tests JumpTest --expect-fail --log $TMPDIR/jump-red.log -- -NoJumpFix\n```\n\nPass if all of these hold:\n- The output has `GAM3TEST: FAIL JumpTest.<check>` naming the check that encodes the bug, such as `jump released after a tap`.\n- The verdict line starts with `GAM3TEST: ok` and contains `no_verdict=0` and `expect_fail=1`.\n- The failing check is the one the bug causes. A failure on some unrelated check doesn't count.\n\n**2. Prove green: the same test passes with the fix on**\n\n```\nnode Tools/gam3/ue_test.mjs --tests JumpTest --log $TMPDIR/jump-green.log\n```\n\nPass if the output has `GAM3TEST: PASS JumpTest.<check>` for each check, `failed=0` in `GAM3TEST: SUMMARY`, and `GAM3TEST: ok ... failed=0 no_verdict=0`.\n\n**3. Check the test's inputs and run conditions**\n\n- The test should send the jump through the player's input path, for example `TapKey(EKeys::SpaceBar)` or `Hold(EKeys::SpaceBar)`. It should not call the jump function or set velocity directly (kit rule 3).\n- Use `WaitUntil` with a timeout for the landing, rather than `WaitSeconds`.\n- Run with the default `blind` profile, which uses a fixed time step. That keeps a tap from turning into a hold when the machine stalls. Jump doesn't involve UI, so you don't need `--profile agent`.\n- Use distinct `--log` paths for the red and green runs so each keeps its own evidence.\n\n**4. Check for regressions**\n\n```\nnode Tools/gam3/ue_test.mjs --tests all\n```\n\nThe summary line must start with `GAM3TEST: ok`.\n\nIf the red run reports `no_verdict=1`, the game never wrote a summary. Read that log before drawing any conclusion. A red run that fails for a reason other than the bug, or a green run that passes while the test checks nothing, both mean the test isn't proving what you need.\n\nI haven't verified that any of these commands work for your project, and I haven't run them. If you point me at the project directory, I can check the test and the switch against the real code, and run the red and green steps if the engine is installed on this machine.",
+  "turn_status": "success",
+  "num_turns": 10,
+  "duration_ms": 29282,
+  "cost_usd": 0.0092432,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 25219,
+    "cache_read_input_tokens": 172500,
+    "output_tokens": 4946,
+    "output_tokens_details": {
+      "thinking_tokens": 1850
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 25219,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2413,
+        "cache_read_input_tokens": 29903,
+        "cache_creation_input_tokens": 6311,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 6311
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01RKrN8Lp5mZB3exdHabC4nk",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-game-tests"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-game-tests"
+      }
+    },
+    {
+      "id": "toolu_01NAy3meXGr9UTinh5zisoBD",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 4 -not -path '*/.git*' | head -200",
+        "description": "List workspace files to locate the jump fix and test"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./.claude\n./.claude/.cc-writes\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compi"
+      }
+    },
+    {
+      "id": "toolu_011K1a7gvkkmSqf6e9J54cMF",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.tmp -prune -o -path ./.claude -prune -o -type f -print | head -100; echo ---; grep -ril \"jump\" --include=*.cpp --include=*.h --include=*.mjs --include=*.md --include=*.ini . 2>/dev/null | grep -v '^./.tmp' | head -50",
+        "description": "Find source files and jump-related code"
+      },
+      "result": {
+        "error": false,
+        "text": "---"
+      }
+    },
+    {
+      "id": "toolu_015FzZUW6kxAYe7whF7QMgMS",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD && ls -la ws/unreal-regression-test.1.skill plugins/unreal-unreal-game-tests 2>&1; echo ---; find plugins ws -maxdepth 6 -type f -not -path '*/node-compile-cache/*' 2>/dev/null | head -150",
+        "description": "List workspace root and plugin files"
+      },
+      "result": {
+        "error": false,
+        "text": "plugins/unreal-unreal-game-tests:\ntotal 0\ndrwxr-xr-x@  6 coop  staff  192  7 Dec 22:32 .\ndrwxr-xr-x@  7 coop  staff  224  7 Dec 22:32 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:32 .claude-plugin\ndrwxr-xr-x@ 12 coop  staff  384  7 Dec 22:32 kits\ndrwxr-xr-x@  5 coop  staff  160  7 Dec 22:32 scripts\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:32 skills\n\nws/unreal-regression-test.1.skill:\ntotal 0\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:32 .\ndrwxr-xr-x@ 24 coop  staff  768  7 Dec 22:32 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:32 .claude\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:32 .tmp\n---\nShell cwd was reset to /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-regression-test.1.skill"
+      }
+    },
+    {
+      "id": "toolu_01LdohsPK5gBMXcw91kr2fpU",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD && find plugins -type f | head -150; echo ---; find . -name 'ue_test.mjs' -o -name '*.uproject' -o -name '*Jump*' 2>/dev/null | grep -v node-compile-cache | head; echo ---; grep -rIl -i \"jump\" plugins ws 2>/dev/null | grep -v node-compile-cache | head -40",
+        "description": "Search plugin tree for runner, project, and jump code"
+      },
+      "result": {
+        "error": false,
+        "text": "find: plugins: Operation not permitted\n---\n---\nShell cwd was reset to /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-regression-test.1.skill"
+      }
+    },
+    {
+      "id": "toolu_01DtUKausneA96o9DqQGu19a",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-game-tests && ls -R kits scripts skills .claude-plugin 2>&1 | head -120",
+        "description": "List plugin kits, scripts, and skills"
+      },
+      "result": {
+        "error": false,
+        "text": ".claude-plugin:\nplugin.json\n\nkits:\neditor-bridge\ngame-tests\nlocal-envs\nmass-swarm\nperf-pass\nready-gate\nshot-director\nue-driver\nwalk-bot\nworld-landscape\n\nkits/editor-bridge:\nfiles\nkit.json\nKIT.md\n\nkits/editor-bridge/files:\nTools\n\nkits/editor-bridge/files/Tools:\ngam3\n\nkits/editor-bridge/files/Tools/gam3:\nue_editor.mjs\nue_mcp.mjs\n\nkits/game-tests:\nfiles\nkit.json\nKIT.md\n\nkits/game-tests/files:\nSource\nTools\n\nkits/game-tests/files/Source:\n__GAM3_MODULE__\n\nkits/game-tests/files/Source/__GAM3_MODULE__:\nGam3GameTest.cpp\nGam3GameTest.h\n\nkits/game-tests/files/Tools:\ngam3\n\nkits/game-tests/files/Tools/gam3:\nue_test.mjs\n\nkits/local-envs:\nfiles\nkit.json\nKIT.md\n\nkits/local-envs/files:\nTools\n\nkits/local-envs/files/Tools:\ngam3\n\nkits/local-envs/files/Tools/gam3:\nenv.mjs\n\nkits/mass-swarm:\nfiles\nkit.json\nKIT.md\n\nkits/mass-swarm/files:\nSource\n\nkits/mass-swarm/files/Source:\n__GAM3_MODULE__\n\nkits/mass-swarm/files/Source/__GAM3_MODULE__:\nGam3Swarm\n\nkits/mass-swarm/files/Source/__GAM3_MODULE__/Gam3Swarm:\nGam3SwarmDriftProcessor.h\nGam3SwarmFragments.h\nGam3SwarmRenderProcessor.cpp\nGam3SwarmRenderProcessor.h\nGam3SwarmSubsystem.cpp\nGam3SwarmSubsystem.h\n\nkits/perf-pass:\nfiles\nkit.json\nKIT.md\n\nkits/perf-pass/files:\nSource\nTools\n\nkits/perf-pass/files/Source:\n__GAM3_MODULE__\n\nkits/perf-pass/files/Source/__GAM3_MODULE__:\nGam3Perf.cpp\nGam3Perf.h\n\nkits/perf-pass/files/Tools:\ngam3\n\nkits/perf-pass/files/Tools/gam3:\nperf.example.json\nue_perf.mjs\n\nkits/ready-gate:\nfiles\nkit.json\nKIT.md\n\nkits/ready-gate/files:\nSource"
+      }
+    },
+    {
+      "id": "toolu_018ajHQ6b3bb1a84myhaUGU1",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-game-tests/kits/game-tests && cat KIT.md; echo ----KIT.JSON; cat kit.json; echo ----RUNNER; wc -l files/Tools/gam3/ue_test.mjs; grep -n -E \"expect-fail|--tests|--log|--profile|no_verdict|GAM3TEST|--\" files/Tools/gam3/ue_test.mjs | head -120",
+        "description": "Read game-tests kit docs and runner flags"
+      },
+      "result": {
+        "error": false,
+        "text": "# game-tests\n\nTests that run inside the real game and press the real buttons. A test is a C++ class in your game module; its\nsteps and checks read top to bottom, and one command runs them with no renderer and gives a verdict:\n\n    node Tools/gam3/ue_test.mjs --tests WalkForwardTest,PauseMenuTest\n    node Tools/gam3/ue_test.mjs --tests all --map L_Level\n    # -> GAM3TEST: FAIL PauseMenuTest.game_paused the world kept ticking with the menu open\n    #    GAM3TEST: FAILED tests=2 passed=5 failed=1 no_verdict=0 profile=blind ready=ok log=...\n\n## Writing a test\n\n    #include \"Gam3GameTest.h\"\n\n    UCLASS()\n    class UWalkForwardTest : public UGam3GameTest\n    {\n        GENERATED_BODY()\n        double StartX = 0.0;\n        virtual void Build() override\n        {\n            Step(TEXT(\"remember where we are\"), [this] { StartX = Pawn()->GetActorLocation().X; });\n            Step(TEXT(\"walk forward\"), [this] { Hold(EKeys::W); });\n            WaitSeconds(1.f);\n            Step(TEXT(\"stop\"), [this] { Release(EKeys::W); });\n            Check(TEXT(\"moved\"), [this] { return Pawn()->GetActorLocation().X > StartX + 100.0; }, TEXT(\"the pawn did not move forward\"));\n            WaitUntil(TEXT(\"stopped\"), [this] { return Pawn()->GetVelocity().IsNearlyZero(1.0); }, 3.f);\n        }\n    };\n\nNothing to register: the runner finds every class derived from `UGam3GameTest`. The name on the command line is\nthe class name without its `U`.\n\n| In `Build()` | Does |\n| --- | --- |\n| `Step(name, code)` | Runs t"
+      }
+    },
+    {
+      "id": "toolu_01ArRbJ3epN9qsStMraFfCUH",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-game-tests/kits/game-tests/files/Source/__GAM3_MODULE__ && wc -l Gam3GameTest.cpp Gam3GameTest.h && grep -n -i -E \"jump|GAM3TEST|Check\\(|WaitUntil|Hold|Tap|fixed|NoJump|switch|CommandLine\" Gam3GameTest.cpp | head -120",
+        "description": "Read game-test source for jump and switch hooks"
+      },
+      "result": {
+        "error": false,
+        "text": "     460 Gam3GameTest.cpp\n     185 Gam3GameTest.h\n     645 total\n19:#include \"Misc/CommandLine.h\"\n30:class FGam3TestInputGuard : public IInputProcessor\n42:\tvirtual const TCHAR* GetDebugName() const override { return TEXT(\"Gam3TestInputGuard\"); }\n123:void UGam3GameTest::WaitUntil(const TCHAR* Name, TFunction<bool()> Condition, float TimeoutSeconds)\n130:void UGam3GameTest::Check(const TCHAR* Name, TFunction<bool()> Condition, const TCHAR* Why)\n137:void UGam3GameTest::TapKey(FKey Key, float HoldSeconds)\n139:\tStep(TEXT(\"key down\"), [this, Key] { Hold(Key); });\n140:\tWaitSeconds(HoldSeconds);\n144:void UGam3GameTest::Click(FVector2D Where, float HoldSeconds, FKey Button)\n147:\tWaitSeconds(HoldSeconds);\n151:void UGam3GameTest::TapTouch(FVector2D Where, float HoldSeconds)\n154:\tWaitSeconds(HoldSeconds);\n158:void UGam3GameTest::Hold(FKey Key)\n223:bool UGam3GameTest::HoldAction(FName ActionName, FVector Value)\n250:\t\tUE_LOG(LogTemp, Display, TEXT(\"GAM3TEST: PASS %s.%s\"), *GetTestName(), *Label);\n254:\tUE_LOG(LogTemp, Error, TEXT(\"GAM3TEST: FAIL %s.%s %s\"), *GetTestName(), *Label, *Why);\n282:\treturn FParse::Value(FCommandLine::Get(), TEXT(\"Gam3Test=\"), Unused, false);\n290:\tFParse::Value(FCommandLine::Get(), TEXT(\"Gam3Test=\"), List, false);\n293:\tbShotOnFail = FParse::Param(FCommandLine::Get(), TEXT(\"Gam3TestShotOnFail\"));\n340:\t\t\tUE_LOG(LogTemp, Error, TEXT(\"GAM3TEST: FAIL %s.found there is no test class with this name\"), *Name);\n352:\t\tGuard = MakeShared<FGam3TestInputGuard>();\n355:\tUE_LOG(Log"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "Step 1 runs `ue_test.mjs --tests JumpTest --expect-fail` with the fix turned off (-NoJumpFix), and requires the bug's check to be the one that fails."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "Step 3 requires the jump to be sent through the player input path with TapKey/Hold(EKeys::SpaceBar), and forbids calling the jump function or setting velocity directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "Step 3 says to run with the default blind profile, which uses a fixed time step so that a tap doesn't turn into a hold when the machine stalls."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "The answer requires a completed GAM3TEST SUMMARY/verdict line with no_verdict=0 for the red run, and PASS for each check plus failed=0 in GAM3TEST: SUMMARY for the green run."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0634638
+  }
+}

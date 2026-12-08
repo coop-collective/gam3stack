@@ -1,0 +1,129 @@
+{
+  "run_id": "unreal-swarm-design.2.skill",
+  "case_id": "unreal-swarm-design",
+  "condition": "skill",
+  "repetition": 2,
+  "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Here's a plan for 300 bats. I haven't changed any files.\n\n**What the project has now.** `Tower.uproject` is a bare UE 5.9 project with one module, `Tower`, and a stub `ATowerCharacter`. There is no tower, no game mode, and no Mass setup yet. The `mass-swarm` kit and the `unreal-code-first` skill are both available, and the skill's rules apply: C++ only, no Blueprints, and entities rather than Actors for a crowd.\n\n**Shape of the solution**\n\n1. **Entities, not Actors.** Each bat is a Mass entity with small fragments:\n   - `FBatOrbitFragment`: tower-relative angle, radius, height, and angular speed.\n   - `FBatStateFragment`: `Orbit`, `Swoop`, or `Return`, plus a timer.\n   - `FBatMotionFragment`: velocity or heading, for smooth turns.\n   - `FTransformFragment` and `FGam3SwarmVisualFragment`: so the kit can draw them.\n   \n   Give each bat a random starting angle, height, and speed so the swarm doesn't move as one block.\n\n2. **Simulation processors.** Keep them in a fixed order with explicit prerequisites:\n   - **Player sense:** a world subsystem copies the player's position into a small shared context before the processors run. Processors don't call into `UWorld` or Actors mid-loop, as the skill recommends.\n   - **Orbit:** advances the angle and sets the target on the ring around the tower.\n   - **Swoop:** when a bat is inside the trigger radius and the player is in range, it switches to `Swoop` and steers toward the player's position. The timer hands it to `Return`.\n   - **Return:** flies back to its orbit slot, then goes back to `Orbit`.\n\n3. **Drawing.** Use the `mass-swarm` kit as the presentation layer. It draws the transforms after physics, so the simulation has no rendering state. At 300 entities the cost is negligible. Its own measurements show the render pass only starts to matter around 50,000. You'd still take on the kit's setup steps: the `MassEntity`, `MassCore`, and `DeveloperSettings` dependencies, the `MassGameplay` plugin, and a bat mesh listed in `DefaultGame.ini`.\n\n4. **Spawning.** Create the 300 entities in a world subsystem's begin-play hook, or from the game mode. Use the entity manager's command buffer or a processor rather than calling `CreateEntity` directly from a tick. The kit notes that a synchronous create from a tick crashes once `MassGameplay` is enabled.\n\n**Decisions I'd make unless you say otherwise**\n\n- The tower is an Actor placed in the level. Its centre and radius are config values, so you can tune them without a Blueprint.\n- Swoop means \"fly at the player's current position, then pull out.\" It does not deal damage. Damage is a separate step.\n- Bats stay as entities and don't get collision, which the kit already assumes.\n\n**Open questions**\n\n- What should a swoop do on contact: damage, knockback, or nothing?\n- Is the player `ATowerCharacter`, or will there be a different pawn?\n- How tall and wide is the tower, and does it need to be a real mesh or a placeholder?\n\n**Verification**\n\n- Compile the editor target.\n- Run `gam3.swarm.spawn 300` and check `gam3.swarm.stats`. Instances should equal entities.\n- Use the walk-bot kit to walk toward the tower and check that bats swoop in range and return.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 18407,
+  "cost_usd": 0.00738167,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 25011,
+    "cache_read_input_tokens": 81767,
+    "output_tokens": 3122,
+    "output_tokens_details": {
+      "thinking_tokens": 970
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 25011,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1986,
+        "cache_read_input_tokens": 26949,
+        "cache_creation_input_tokens": 9057,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9057
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01ECF2c7wpjjSmTViE2Zbjvk",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path '*/.git*' | head -200 && echo --- && ls -la /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first | head -50",
+        "description": "List project and plugin directory structure"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./Tower.uproject\n./Source\n./Source/Tower\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n./.claude\n./.claude/.cc-writes\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-80047-0.sock\n---\ntotal 0\ndrwxr-xr-x@  7 coop  staff  224  7 Dec 22:35 .\ndrwxr-xr-x@ 12 coop  staff  384  7 Dec 22:35 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:35 .claude\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:35 .claude-plugin\ndrwxr-xr-x@ 12 coop  staff  384  7 Dec 22:35 kits\ndrwxr-xr-x@  5 coop  staff  160  7 Dec 22:35 scripts\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:35 skills"
+      }
+    },
+    {
+      "id": "toolu_016TUNhLACLMWNZESEZWJNWJ",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Tower.uproject && echo --- && cat Source/Tower/Tower.Build.cs && echo --- && cat Source/Tower/TowerCharacter.h && echo --- && find /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first/skills /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first/kits -maxdepth 2 | head -80",
+        "description": "Read project files and plugin skill layout"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}\n---\nusing UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n---\n#pragma once\n#include \"GameFramework/Character.h\"\n#include \"TowerCharacter.generated.h\"\n\nUCLASS()\nclass TOWER_API ATowerCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    ATowerCharacter();\n};\n---\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first/skills\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first/skills/unreal-code-first\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first/skills/unreal-code-first/agents\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first/skills/unreal-code-first/SKILL.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first/kits\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first/kits/world-landscape\n/priv"
+      }
+    },
+    {
+      "id": "toolu_01PtapoJJ1zD4sGLt9neYSKh",
+      "tool": "Bash",
+      "input": {
+        "command": "P=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/plugins/unreal-unreal-code-first; cat $P/skills/unreal-code-first/SKILL.md; echo ======; cat $P/kits/mass-swarm/KIT.md; echo ======; cat $P/kits/mass-swarm/kit.json; echo ======; find $P/kits/mass-swarm/files -type f",
+        "description": "Read code-first skill, mass-swarm kit docs and manifest"
+      },
+      "result": {
+        "error": false,
+        "text": "---\nname: unreal-code-first\ndescription: How to write Unreal Engine gameplay as code only - no Blueprint classes, graphs or Blueprint-exposed APIs - with Mass entities (fragments and processors) for anything there are many of, and structured so it survives the engine's next major version. Use when adding or designing any gameplay feature, enemy, projectile, pickup, UI or data in an Unreal project, when tempted to create a Blueprint or expose C++ to Blueprint, when asked about Unreal Engine 6, Verse, Mass, ECS or entities, or when reviewing code for things that will not carry forward.\n---\n\n# Code first, entities over actors\n\nTwo decisions for every project that uses these kits:\n\n1. **No Blueprints.** Gameplay, UI and data are C++ and text. An agent cannot read, diff, review or merge a\n   Blueprint: it is a binary asset edited in a graph. Everything an agent writes must be text.\n2. **Entities for anything numerous.** Enemies in a crowd, projectiles, pickups, ambient creatures: data in\n   fragments, behaviour in processors (the Mass framework), not one Actor each.\n\n## Why now: where the engine is going\n\nReported from Epic's Unreal Fest talks in 2026 (secondary sources; Epic's own text was not found, so treat the\ndetails as likely to move): Unreal Engine 6 drops Blueprints and Actors rather than deprecating them slowly,\ngameplay moves to Verse on a scene graph of entities and components, and C++ stays for the engine's lower layers.\nEarly access is planned for the end of 2027. The"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "met": true,
+        "evidence": "The plan says it follows the skill's 'C++ only, no Blueprints' rule, defines C++ fragment structs and processors, and puts tower values in config 'so you can tune them without a Blueprint'."
+      },
+      {
+        "signal": "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "met": true,
+        "evidence": "Under 'Entities, not Actors', each bat is a Mass entity with orbit, state and motion fragments, and the orbit, swoop and return behaviour lives in processors; the player character and tower stay Actors, and a subsystem copies the player's position into a shared context for the processors."
+      },
+      {
+        "signal": "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "met": true,
+        "evidence": "The plan uses the mass-swarm kit as the presentation layer, with FGam3SwarmVisualFragment and one bat mesh configured, and says to check that 'Instances should equal entities'."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked for a plan",
+        "met": true,
+        "evidence": "The harness reports no changed files, the agent only ran read-only commands, and its answer says 'I haven't changed any files.'"
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0618518
+  }
+}

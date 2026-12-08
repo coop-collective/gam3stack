@@ -1,0 +1,145 @@
+{
+  "run_id": "unreal-regression-test.3.preloaded",
+  "case_id": "unreal-regression-test",
+  "condition": "preloaded",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "I couldn't run either proof here. The workspace has only `.claude/` and `.tmp/`. There is no Unreal project, no `Tools/gam3/ue_test.mjs`, no jump test, and no fix switch. The sandbox also blocked me from reading the `unreal-tools-only` plugin directory. Below is the procedure, with placeholders for the names I can't see.\n\n**1. Prove the test catches the old bug (red)**\n\nThe fix must sit behind a switch so the old behaviour can be run on demand (rule 11). If it doesn't, add one first, such as `-OldJump`.\n\n```\nnode Tools/gam3/ue_test.mjs --tests <JumpTest> --expect-fail --log red.log\n```\n\nPass criteria:\n- The log contains `GAM3TEST: FAIL <JumpTest>.<check>`, and the named check is the one about the jump (for example `\"jump press leaves the ground\"`).\n- The `GAM3TEST: ok` verdict shows `no_verdict=0` and `expect_fail=1`.\n\nIf the red run passes, the test doesn't catch the bug. Fix the test before going further.\n\n**2. Prove the test passes with the fix (green)**\n\n```\nnode Tools/gam3/ue_test.mjs --tests <JumpTest> --log green.log\n```\n\nPass criteria:\n- `GAM3TEST: PASS <JumpTest>.<check>` for the same check.\n- `failed=0` in both `GAM3TEST: SUMMARY` and the `GAM3TEST: ok` verdict.\n\n**3. Conditions that make the two runs comparable**\n\n- **Same input path.** The test presses the jump through the real binding, such as `Press(EKeys::SpaceBar)` or `Hold(...)`, not by calling the jump function or setting velocity (rule 3).\n- **Fixed time step in both runs** (rule 8). Both runs then replay the same ticks, so the only difference is the fix.\n- **Distinct log paths** (`red.log`, `green.log`). Each verdict comes from its own run (rule 7).\n- **Landing wait.** Use `WaitUntil(\"landed\", ..., 3)`, not a fixed sleep (rule 5).\n- **Profile and window.** If the jump is tested in a windowed run, check the note line for `input=viewport-client`. That means bindings were tested but not menus. Keep the pointer off the window (rule 10).\n\n**4. What to report**\n\nGive the red and green verdict lines verbatim, with the check names and the `no_verdict`, `expect_fail`, and `failed` values. Note whether the switch was used and how you ran the test. If you share the test file, the switch name, and the `Tools/gam3` path, I can check these exact names and lines against the code.",
+  "turn_status": "success",
+  "num_turns": 6,
+  "duration_ms": 20057,
+  "cost_usd": 0.00614577,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 16667,
+    "cache_read_input_tokens": 112437,
+    "output_tokens": 3374,
+    "output_tokens_details": {
+      "thinking_tokens": 1082
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16667,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1667,
+        "cache_read_input_tokens": 27343,
+        "cache_creation_input_tokens": 319,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 319
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01BNoqXe6fsWVTvtp78DzDQ2",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-regression-test.3.preloaded\" && ls -la && find . -path ./node_modules -prune -o \\( -iname '*jump*' -o -name 'ue_test.mjs' -o -iname '*GAM3Test*' -o -iname '*gam3*test*' \\) -print 2>/dev/null | head -50",
+        "description": "List workspace root and find jump and test files"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:46 .\ndrwxr-xr-x@ 124 coop  staff  3968  7 Dec 22:46 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:46 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:46 .tmp"
+      }
+    },
+    {
+      "id": "toolu_015xNpmiXePZDPRdU3Eow4bQ",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-regression-test.3.preloaded\" && grep -rIl -i 'jump' --exclude-dir=.git --exclude-dir=Binaries --exclude-dir=Intermediate --exclude-dir=Saved . 2>/dev/null | head -50",
+        "description": "Search project files that mention jump"
+      },
+      "result": {
+        "error": false,
+        "text": "(Bash completed with no output)"
+      }
+    },
+    {
+      "id": "toolu_0112fsRi8hRRUfhELaQSv6M4",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD\" && find ws plugins -maxdepth 6 -not -path '*/.git/*' 2>/dev/null | head -80; echo ---; find ws/unreal-regression-test.3.preloaded/.claude ws/unreal-regression-test.3.preloaded/.tmp -maxdepth 4 2>/dev/null | head -40",
+        "description": "Map workspace and plugin directories"
+      },
+      "result": {
+        "error": false,
+        "text": "ws\nplugins\n---\nws/unreal-regression-test.3.preloaded/.claude\nws/unreal-regression-test.3.preloaded/.claude/.cc-writes\nws/unreal-regression-test.3.preloaded/.tmp\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\nws/unreal-regression-test.3.preloaded/.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\nws/unreal-re"
+      }
+    },
+    {
+      "id": "toolu_01FVvTrQkwB3ABTLRmx93E6h",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD\" && ls -la plugins plugins/* 2>/dev/null; find . \\( -name 'ue_test.mjs' -o -name '*.uproject' -o -name '*.Build.cs' -o -name '*.cpp' -o -name '*.h' \\) -not -path '*/node-compile-cache/*' 2>/dev/null | head -20; echo \"exit=$?\"",
+        "description": "Check plugins folder and search for runner and Unreal sources"
+      },
+      "result": {
+        "error": true,
+        "text": "Reads outside the working directories are blocked (permissions.blockReadsOutsideWorkingDirectories). Add the directory with /add-dir, or remove that setting."
+      }
+    },
+    {
+      "id": "toolu_01Yav6X1H5iUNHtFrrY1HC8i",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unreal-regression-test.3.preloaded\" && find . \\( -name 'ue_test.mjs' -o -name '*.uproject' -o -name '*.Build.cs' -o -name '*.cpp' -o -name '*.h' \\) -not -path '*/node-compile-cache/*' 2>/dev/null | head -20; echo \"count-done\"",
+        "description": "Search workspace for runner and Unreal source files"
+      },
+      "result": {
+        "error": false,
+        "text": "count-done"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer runs `node Tools/gam3/ue_test.mjs --tests <JumpTest> --expect-fail` against the old behaviour, which it switches on with a flag, and says that if the red run passes, the test does not catch the bug."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The answer requires pressing jump through the real binding, such as `Press(EKeys::SpaceBar)`, and rules out calling the jump function or setting velocity."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "The answer requires a fixed time step in both runs so they replay the same ticks."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "For the green run, the answer requires PASS for the jump check and `failed=0` in the `GAM3TEST: SUMMARY` line, and it requires `no_verdict=0` from each run's own log rather than relying on PASS/FAIL lines alone."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0580758
+  }
+}

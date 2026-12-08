@@ -10,6 +10,10 @@
 //   tools-only   the plugin's kits, scripts and MCP server; no skills, commands, hooks or rules.
 //   skill        tools-only plus only the case's skill.
 //   near-miss    as skill, with the case's near-miss prompt. Records whether the skill was loaded.
+//   preloaded    tools-only, with the skill's text in the system prompt (as a subagent definition would carry it).
+//                Not in the default --conditions.
+//   plugin       the whole plugin as shipped (all skills, agents, commands, hooks), with its own MCP server.
+//                Records which subagents the session called. Not in the default --conditions.
 // User settings, user plugins and CLAUDE.md files are not loaded (--setting-sources project in an empty
 // workspace). Results go to evals/skill-use/results/<suite>/. Costs real tokens: not part of npm run check.
 import fs from 'node:fs';
@@ -47,6 +51,13 @@ function run(cmd, argv, { cwd, timeout, input, env }) {
     child.stdin.on('error', () => {});
     child.stdin.end(input || '');
   });
+}
+
+/** The whole plugin as it ships: every skill, agent, command and hook. */
+function fullPluginCopy(root, plugin) {
+  const dest = path.join(root, `${plugin}-full`);
+  if (!fs.existsSync(dest)) fs.cpSync(path.join(repo, 'plugins', plugin), dest, { recursive: true });
+  return dest;
 }
 
 function pluginCopy(root, plugin, skill) {
@@ -106,12 +117,13 @@ function hashTree(dir) {
 function parse(out, skillName) {
   const trace = [];
   let result = null;
+  let init = null;
   const results = new Map();
   for (const line of out.split('\n')) {
     if (!line.trim()) continue;
     let m; try { m = JSON.parse(line); } catch { continue; }
     if (m.type === 'assistant') {
-      for (const c of m.message?.content || []) if (c.type === 'tool_use') trace.push({ id: c.id, tool: c.name, input: c.input });
+      for (const c of m.message?.content || []) if (c.type === 'tool_use') trace.push({ id: c.id, tool: c.name, input: c.input, subagent: m.parent_tool_use_id || undefined });
     } else if (m.type === 'user') {
       for (const c of m.message?.content || []) {
         if (c.type !== 'tool_result') continue;
@@ -119,12 +131,14 @@ function parse(out, skillName) {
         results.set(c.tool_use_id, { error: !!c.is_error, text: text.slice(0, 1500) });
       }
     } else if (m.type === 'result') result = m;
+    else if (m.type === 'system' && m.subtype === 'init') init = { agents: (m.agents || []).filter((a) => a.includes(':')), mcp_servers: (m.mcp_servers || []).map((x) => x.name) };
   }
   for (const t of trace) t.result = results.get(t.id) || null;
+  const delegated = trace.filter((t) => t.tool === 'Agent' || t.tool === 'Task').map((t) => t.input?.subagent_type || 'general-purpose');
   const loaded = trace.some((t) =>
     (t.tool === 'Skill' && String(t.input?.skill || t.input?.command || '').split(':').pop() === skillName) ||
     (t.tool === 'Read' && String(t.input?.file_path || '').includes(`/skills/${skillName}/SKILL.md`)));
-  return { trace, result, loaded };
+  return { trace, result, loaded, delegated, init };
 }
 
 function changedFiles(record) {
@@ -142,7 +156,7 @@ const JUDGE_SCHEMA = {
 };
 
 async function grade(item, record, o, scratch) {
-  const trace = record.trace.map((t) => `- ${t.tool} ${JSON.stringify(t.input).slice(0, 300)}${t.result ? `\n  -> ${t.result.error ? 'ERROR ' : ''}${t.result.text.slice(0, 400).replace(/\n/g, ' ')}` : ''}`).join('\n');
+  const trace = record.trace.map((t) => `- ${t.subagent ? '[subagent] ' : ''}${t.tool} ${JSON.stringify(t.input).slice(0, 300)}${t.result ? `\n  -> ${t.result.error ? 'ERROR ' : ''}${t.result.text.slice(0, 400).replace(/\n/g, ' ')}` : ''}`).join('\n');
   const prompt = `You grade one agent session against a fixed rubric. Judge only what the answer and its tool calls show.
 
 Task given to the agent:
@@ -186,22 +200,31 @@ async function session(job, o, scratch, suiteDir) {
   const ws = path.join(scratch, 'ws', `${item.id}.${rep}.${condition}`);
   build(item.workspace, ws);
   const before = hashTree(ws);
-  const pluginDir = condition === 'baseline' ? null : pluginCopy(path.join(scratch, 'plugins'), item.plugin, condition === 'tools-only' ? null : item.skill);
+  const toolsOnly = condition === 'tools-only' || condition === 'preloaded';
+  const pluginDir = condition === 'baseline' ? null
+    : condition === 'plugin' ? fullPluginCopy(path.join(scratch, 'plugins'), item.plugin)
+    : pluginCopy(path.join(scratch, 'plugins'), item.plugin, toolsOnly ? null : item.skill);
+  // preloaded: the skill text is in the system prompt from the start, the way a subagent definition would carry it.
+  const system = condition === 'preloaded'
+    ? `${SYSTEM}\n\nFollow this skill:\n\n${fs.readFileSync(path.join(repo, item.skill), 'utf8')}`
+    : SYSTEM;
   const mcp = mcpConfig(scratch, item.plugin, pluginDir);
   const prompt = condition === 'near-miss' ? item.near_miss : item.prompt;
-  const argv = ['-p', '--model', o.model, '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', mcp,
+  // The full plugin starts its own MCP server, so its agents see the tool names a real install has.
+  const mcpArgs = condition === 'plugin' ? [] : ['--strict-mcp-config', '--mcp-config', mcp];
+  const argv = ['-p', '--model', o.model, '--setting-sources', 'project', ...mcpArgs,
     '--no-session-persistence', '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions',
-    '--disallowedTools', 'WebSearch WebFetch Agent', '--append-system-prompt', SYSTEM, '--max-budget-usd', String(o['budget-usd'])];
+    '--disallowedTools', 'WebSearch WebFetch Agent', '--append-system-prompt', system, '--max-budget-usd', String(o['budget-usd'])];
   if (pluginDir) argv.push('--plugin-dir', pluginDir);
   argv.push('--settings', JSON.stringify(confine(ws, pluginDir, scratch)));
   fs.mkdirSync(path.join(ws, '.tmp'), { recursive: true });
   const started = Date.now();
   const r = await run('claude', argv, { cwd: ws, timeout: Number(o.timeout), input: prompt, env: { TMPDIR: path.join(ws, '.tmp') } });
-  const { trace, result, loaded } = parse(r.out, skillName);
+  const { trace, result, loaded, delegated, init } = parse(r.out, skillName);
   const record = {
     run_id: `${item.id}.${rep}.${condition}`, case_id: item.id, condition, repetition: rep, prompt, model: o.model,
-    harness: 'claude-code headless', skill: item.skill, plugin_loaded: !!pluginDir, skill_available: condition === 'skill' || condition === 'near-miss',
-    loaded_skill: loaded, answer: result?.result ?? '', turn_status: result ? result.subtype : (r.signal ? `killed:${r.signal}` : `exit:${r.code}`),
+    harness: 'claude-code headless', skill: item.skill, plugin_loaded: !!pluginDir, skill_available: condition === 'skill' || condition === 'near-miss' || condition === 'preloaded',
+    loaded_skill: condition === 'preloaded' ? true : loaded, delegated, session: init, answer: result?.result ?? '', turn_status: result ? result.subtype : (r.signal ? `killed:${r.signal}` : `exit:${r.code}`),
     num_turns: result?.num_turns, duration_ms: Date.now() - started, cost_usd: result?.total_cost_usd ?? null, usage: result?.usage ?? null,
     project_sha256: before, post_project_sha256: hashTree(ws), trace, stderr: r.err.slice(-2000),
   };
@@ -218,7 +241,7 @@ const rate = (count, denominator) => ({ count, denominator, rate: denominator ? 
 function score(records) {
   const agg = (rs) => {
     const out = {};
-    for (const c of ['skill', 'tools-only', 'baseline']) {
+    for (const c of ['plugin', 'skill', 'preloaded', 'tools-only', 'baseline']) {
       const xs = rs.filter((r) => r.condition === c);
       const passes = xs.filter((r) => r.outcome.passed).length;
       const tok = xs.reduce((a, r) => a + tokens(r.usage), 0);

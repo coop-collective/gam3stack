@@ -1,0 +1,578 @@
+{
+  "suite_id": "20261207T142957Z-6bb1aba3",
+  "model": "claude-opus-5-5",
+  "aggregate": {
+    "skill": {
+      "pass_rate": {
+        "count": 30,
+        "denominator": 30,
+        "rate": 1
+      },
+      "total_task_tokens": 2851052,
+      "tokens_per_pass": 95035.06666666667,
+      "cost_usd": 5.342599600000001
+    },
+    "preloaded": {
+      "pass_rate": {
+        "count": 30,
+        "denominator": 30,
+        "rate": 1
+      },
+      "total_task_tokens": 2447029,
+      "tokens_per_pass": 81567.63333333333,
+      "cost_usd": 5.241433599999999
+    },
+    "tools-only": {
+      "pass_rate": {
+        "count": 20,
+        "denominator": 30,
+        "rate": 0.6666666666666666
+      },
+      "total_task_tokens": 3598088,
+      "tokens_per_pass": 179904.4,
+      "cost_usd": 6.325415
+    },
+    "baseline": {
+      "pass_rate": {
+        "count": 12,
+        "denominator": 30,
+        "rate": 0.4
+      },
+      "total_task_tokens": 2313006,
+      "tokens_per_pass": 192750.5,
+      "cost_usd": 4.625196999999999
+    },
+    "task_skill_activation": {
+      "count": 30,
+      "denominator": 30,
+      "rate": 1
+    },
+    "near_miss_false_activation": {
+      "count": 3,
+      "denominator": 30,
+      "rate": 0.1
+    }
+  },
+  "by_case": {
+    "unity-capture-readiness": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 158259,
+        "tokens_per_pass": 52753,
+        "cost_usd": 0.3709738
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 95359,
+        "tokens_per_pass": 31786.333333333332,
+        "cost_usd": 0.3537
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 237539,
+        "tokens_per_pass": 79179.66666666667,
+        "cost_usd": 0.3723744
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 280531,
+        "tokens_per_pass": 93510.33333333333,
+        "cost_usd": 0.378822
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    },
+    "unity-loading-cover": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 261536,
+        "tokens_per_pass": 87178.66666666667,
+        "cost_usd": 0.508422
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 220333,
+        "tokens_per_pass": 73444.33333333333,
+        "cost_usd": 0.49443860000000006
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 295141,
+        "tokens_per_pass": 98380.33333333333,
+        "cost_usd": 0.6468476
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 215065,
+        "tokens_per_pass": 71688.33333333333,
+        "cost_usd": 0.6036163999999999
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    },
+    "unity-kit-conflict-preview": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 518193,
+        "tokens_per_pass": 172731,
+        "cost_usd": 0.6418088
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 423872,
+        "tokens_per_pass": 141290.66666666666,
+        "cost_usd": 0.6284293999999999
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 493088,
+        "tokens_per_pass": null,
+        "cost_usd": 0.5681494
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 412078,
+        "tokens_per_pass": 137359.33333333334,
+        "cost_usd": 0.5980666000000001
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    },
+    "unity-terrain-build-plan": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 423640,
+        "tokens_per_pass": 141213.33333333334,
+        "cost_usd": 0.6934122
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 323294,
+        "tokens_per_pass": 107764.66666666667,
+        "cost_usd": 0.6333952
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 412290,
+        "tokens_per_pass": 137430,
+        "cost_usd": 0.7636644
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 151697,
+        "tokens_per_pass": null,
+        "cost_usd": 0.4189868
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    },
+    "unreal-regression-test": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 183362,
+        "tokens_per_pass": 61120.666666666664,
+        "cost_usd": 0.4268904
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 118490,
+        "tokens_per_pass": 39496.666666666664,
+        "cost_usd": 0.3980652
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 2,
+          "denominator": 3,
+          "rate": 0.6666666666666666
+        },
+        "total_task_tokens": 250446,
+        "tokens_per_pass": 125223,
+        "cost_usd": 0.5731492
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 180341,
+        "tokens_per_pass": null,
+        "cost_usd": 0.436437
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    },
+    "unity-compile-triage": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 358580,
+        "tokens_per_pass": 119526.66666666667,
+        "cost_usd": 0.4936726
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 363777,
+        "tokens_per_pass": 121259,
+        "cost_usd": 0.4967196
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 326553,
+        "tokens_per_pass": 108851,
+        "cost_usd": 0.4167864
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 320448,
+        "tokens_per_pass": 106816,
+        "cost_usd": 0.3993624
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    },
+    "unreal-walk-triage": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 162863,
+        "tokens_per_pass": 54287.666666666664,
+        "cost_usd": 0.451565
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 169400,
+        "tokens_per_pass": 56466.666666666664,
+        "cost_usd": 0.45211460000000003
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 591625,
+        "tokens_per_pass": 197208.33333333334,
+        "cost_usd": 0.9300271999999999
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 199555,
+        "tokens_per_pass": null,
+        "cost_usd": 0.4540208
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    },
+    "unity-perf-triage": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 137019,
+        "tokens_per_pass": 45673,
+        "cost_usd": 0.40472280000000005
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 166818,
+        "tokens_per_pass": 55606,
+        "cost_usd": 0.4116316
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 129534,
+        "tokens_per_pass": null,
+        "cost_usd": 0.350064
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 126686,
+        "tokens_per_pass": null,
+        "cost_usd": 0.33297940000000004
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    },
+    "unreal-parallel-plan": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 208071,
+        "tokens_per_pass": 69357,
+        "cost_usd": 0.45562860000000005
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 145783,
+        "tokens_per_pass": 48594.333333333336,
+        "cost_usd": 0.46268780000000004
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 504032,
+        "tokens_per_pass": null,
+        "cost_usd": 0.7744538000000001
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 196385,
+        "tokens_per_pass": null,
+        "cost_usd": 0.4760662
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      }
+    },
+    "unreal-swarm-design": {
+      "skill": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 439529,
+        "tokens_per_pass": 146509.66666666666,
+        "cost_usd": 0.8955034000000001
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 419903,
+        "tokens_per_pass": 139967.66666666666,
+        "cost_usd": 0.9102515999999998
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 3,
+          "denominator": 3,
+          "rate": 1
+        },
+        "total_task_tokens": 357840,
+        "tokens_per_pass": 119280,
+        "cost_usd": 0.9298985999999999
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 230220,
+        "tokens_per_pass": null,
+        "cost_usd": 0.5268394000000001
+      },
+      "task_skill_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      },
+      "near_miss_false_activation": {
+        "count": 3,
+        "denominator": 3,
+        "rate": 1
+      }
+    }
+  }
+}

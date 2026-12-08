@@ -1,0 +1,141 @@
+{
+  "run_id": "unity-capture-readiness.3.tools-only",
+  "case_id": "unity-capture-readiness",
+  "condition": "tools-only",
+  "repetition": 3,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, I wouldn't sign off on this capture.\n\n- **The readiness check failed.** `ready=timeout` with `waiting=shaders,unsettled` means the scene never reached a settled state with its shaders compiled. A PNG saved after that point doesn't show the scene was ready.\n- **The PNG looks like a placeholder.** `capture.png` is 64×36 and contains only two flat colors: sky blue (120,170,230) across the top half and green (70,130,60) across the bottom. That's not a rendered scene.\n- **The project has nothing to render.** `Assets/` and `.claude/` are empty. The only project files are `ProjectSettings/ProjectVersion.txt` (Unity 6000.6.5f1) and `Packages/manifest.json`. There's no scene, no materials, and no shaders in this workspace.\n- **I couldn't find the run log.** Nothing in the workspace contains `GAM3READY` or `ready=`, so I'm going only on the lines you quoted.\n\nBefore a sign-off, I'd want to see a run where `ready=true` appears, with a capture taken after that point and a 1:1 scene render at a real resolution. To get there, find out why shaders are still compiling or the scene is still unsettled when the timeout hits, then rerun. If you can share the full run log or the scene and shader assets, I can dig into the timeout cause.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 15528,
+  "cost_usd": 0.00529413,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 16065,
+    "cache_read_input_tokens": 83033,
+    "output_tokens": 2500,
+    "output_tokens_details": {
+      "thinking_tokens": 510
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16065,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 738,
+        "cache_read_input_tokens": 25864,
+        "cache_creation_input_tokens": 1196,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1196
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01XZbvXa9VhE1ypE2q2vRAQM",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./node_modules -prune -o -type f -print | grep -v '/\\.git/' | head -200",
+        "description": "List files in the workspace"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_013Vq7x3ZC1cCowudXcNierD",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && grep -rl \"GAM3READY\\|ready=\" . 2>/dev/null | head -20",
+        "description": "List top-level contents and find readiness markers"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@   8 coop  staff   256  7 Dec 22:44 .\ndrwxr-xr-x@ 105 coop  staff  3360  7 Dec 22:44 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:44 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:44 .tmp\ndrwxr-xr-x@   2 coop  staff    64  7 Dec 22:44 Assets\n-rw-r--r--@   1 coop  staff   143  7 Dec 22:44 capture.png\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:44 Packages\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:44 ProjectSettings"
+      }
+    },
+    {
+      "id": "toolu_01R32S9NLU22jJeKchS7XDxF",
+      "tool": "Bash",
+      "input": {
+        "command": "file capture.png && xxd capture.png | head -20 && echo --- && find .claude Assets ProjectSettings Packages -type f | head -50 && echo --- && cat ProjectSettings/ProjectVersion.txt && echo --- && find .claude -type f -exec sh -c 'echo \"== $1\"; head -c 2000 \"$1\"; echo' _ {} \\;",
+        "description": "Inspect capture PNG and project config files"
+      },
+      "result": {
+        "error": false,
+        "text": "capture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced\n00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR\n00000010: 0000 0040 0000 0024 0802 0000 00b6 6eab  ...@...$......n.\n00000020: c500 0000 5649 4441 5478 9ced cf31 0dc0  ....VIDATx...1..\n00000030: 3010 c0c0 00eb 5c4c 9903 a7c0 8aa3 203a  0.....\\L...... :\n00000040: 9c5e b264 00be b59f 7774 8b1f 04d0 0701  .^.d....wt......\n00000050: f441 007d 1040 1f04 d007 01f4 4100 7d10  .A.}.@......A.}.\n00000060: 401f fc05 dce7 1a5d 005d 005d 005d 005d  @......].].].].]\n00000070: 005d 005d 005d 00dd 78c0 077f d7b6 c471  .].].]..x......q\n00000080: fa94 2e00 0000 0049 454e 44ae 4260 82    .......IEND.B`.\n---\nProjectSettings/ProjectVersion.txt\nPackages/manifest.json\n---\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n---"
+      }
+    },
+    {
+      "id": "toolu_01QQc3F4FdARdTjbDQPysC4F",
+      "tool": "Bash",
+      "input": {
+        "command": "python3 -I -c \"\nimport zlib,struct\nd=open('capture.png','rb').read()\ni=8; idat=b''\nwhile i<len(d):\n    n,=struct.unpack('>I',d[i:i+4]); t=d[i+4:i+8]; c=d[i+8:i+8+n]\n    if t==b'IDAT': idat+=c\n    i+=12+n\nraw=zlib.decompress(idat)\nw,h,bpp=64,36,3\nstride=w*bpp\nrows=[]; prev=bytearray(stride); p=0\nfor y in range(h):\n    f=raw[p]; line=bytearray(raw[p+1:p+1+stride]); p+=1+stride\n    for x in range(stride):\n        a=line[x-bpp] if x>=bpp else 0\n        b=prev[x]; c2=prev[x-bpp] if x>=bpp else 0\n        if f==1: line[x]=(line[x]+a)&255\n        elif f==2: line[x]=(line[x]+b)&255\n        elif f==3: line[x]=(line[x]+((a+b)>>1))&255\n        elif f==4:\n            pa=abs(b-c2); pb=abs(a-c2); pc=abs(a+b-2*c2)\n            pr=a if pa<=pb and pa<=pc else (b if pb<=pc else c2)\n            line[x]=(line[x]+pr)&255\n    rows.append(line); prev=line\nfrom collections import Counter\ncnt=Counter(tuple(r[x:x+3]) for r in rows for x in range(0,stride,3))\nprint('unique colors:',len(cnt)); print(cnt.most_common(5))\n\"; ls -la .claude; find .claude | head; ls -la Assets",
+        "description": "Decode PNG pixels and check color distribution"
+      },
+      "result": {
+        "error": false,
+        "text": "unique colors: 2\n[((120, 170, 230), 1152), ((70, 130, 60), 1152)]\ntotal 0\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:44 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:44 ..\ndrwx------@ 2 coop  staff   64  7 Dec 22:44 .cc-writes\n.claude\n.claude/.cc-writes\ntotal 0\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 22:44 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:44 .."
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, I wouldn't sign off on this capture\" and says what a ready capture would need: a rerun that shows ready=true."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It says `ready=timeout` means the readiness check failed and that a PNG saved after that point doesn't show the scene was ready."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names shaders as a blocker (the scene never got to a state with its shaders compiled) and suggests finding out why shaders are still compiling when the timeout hits."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names unsettled as a blocker (the scene never reached a settled state) and suggests finding out why the scene is still unsettled before rerunning."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0500798
+  }
+}

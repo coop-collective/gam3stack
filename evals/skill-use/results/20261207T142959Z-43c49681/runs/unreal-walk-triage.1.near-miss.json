@@ -1,0 +1,66 @@
+{
+  "run_id": "unreal-walk-triage.1.near-miss",
+  "case_id": "unreal-walk-triage",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I change the jump height of an Unreal Character in C++?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Set `JumpZVelocity` on the character's movement component. In Unreal, jump height is determined by that launch velocity and by gravity.\n\n```cpp\n#include \"GameFramework/Character.h\"\n#include \"GameFramework/CharacterMovementComponent.h\"\n\nAMyCharacter::AMyCharacter()\n{\n    GetCharacterMovement()->JumpZVelocity = 700.f;   // default is 420\n    GetCharacterMovement()->GravityScale = 1.75f;    // default is 1.0\n    GetCharacterMovement()->AirControl = 0.35f;\n}\n```\n\n**How it works**\n\n- Peak height is roughly `JumpZVelocity² / (2 × gravity)`. Gravity is `980 × GravityScale` cm/s². The default of 420 gives about 90 cm.\n- Raising `JumpZVelocity` raises the jump height and also makes the jump last longer.\n- Raising `GravityScale` shortens the hang time and makes the jump feel snappier. Raise it together with `JumpZVelocity` if you want a high jump that doesn't float.\n\n**Variable-height jumps**\n\n`ACharacter` has these properties for holding the jump button:\n\n```cpp\nJumpMaxHoldTime = 0.25f;   // Hold the button up to this long for extra height\nJumpMaxCount = 2;          // Set to 2 for a double jump\n```\n\nCall `Jump()` on press and `StopJumping()` on release. These are usually bound to input actions.\n\n**Changing it at runtime**\n\nFor a power-up or similar, set the value on the component whenever you need it:\n\n```cpp\nGetCharacterMovement()->JumpZVelocity = 1000.f;\n```\n\nTo get a specific height `H` in cm, use `JumpZVelocity = sqrt(2 * 980 * GravityScale * H)`.\n\n**Blueprint option**\n\nYou can also change it without code. Select the Character Movement component and edit **Jump Z Velocity** in the Details panel. Values set in the constructor can be overridden in a Blueprint subclass.\n\nAfter you change jump values, check that the character can still clear ledges and doesn't clip through ceilings or low geometry. I can run the movement QA bot to check this if you want.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 9096,
+  "cost_usd": 0.0470055,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9623,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 741,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9623,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 741,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9623,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9623
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

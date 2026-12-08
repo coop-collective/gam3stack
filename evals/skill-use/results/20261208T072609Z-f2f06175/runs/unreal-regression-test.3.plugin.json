@@ -1,0 +1,106 @@
+{
+  "run_id": "unreal-regression-test.3.plugin",
+  "case_id": "unreal-regression-test",
+  "condition": "plugin",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unreal:kit-planner",
+      "unreal:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unreal:gam3stack-unreal"
+    ]
+  },
+  "answer": "Here's how to prove the new test catches the old bug and passes with the fix. I haven't run any of it, because I don't have your test name or fix switch.\n\n**Before you start**\n- The test must send input through the real player path, such as `Hold(EKeys::SpaceBar)` or a tap. It must not set velocity or call the jump function directly. Input bugs usually sit in the bindings, so a direct call would skip the bug.\n- Each check should name one fact, for example `Check(\"jump leaves ground\", ...)`. Wait on conditions like `WaitUntil(\"landed\", ..., 3)`, not on fixed delays or frame counts.\n- The fix needs an off switch, a command-line flag such as `-OldJump`, so you can run the old behaviour without reverting code. If you don't have one, add it first.\n- Runs use a fixed time step, so both runs replay the same ticks and differ only by the fix.\n\n**1. Red: run against the old behaviour**\n```\nnode Tools/gam3/ue_test.mjs --tests <JumpTest> --expect-fail --log red.log\n```\nRun this with the fix switched off (for example by passing `-OldJump`). Confirm all of these in `red.log`:\n- `GAM3TEST: FAIL <JumpTest>.<check>` appears for the assertion that names the bug.\n- The `GAM3TEST: SUMMARY` line is complete, so the game actually finished.\n- The `GAM3TEST: ok` verdict shows `no_verdict=0` and `expect_fail=1`. `no_verdict=1` means the game never wrote a summary, so the run proves nothing.\n\n**2. Green: run with the fix on**\n```\nnode Tools/gam3/ue_test.mjs --tests <JumpTest> --log green.log\n```\nUse the same test and the same input path, with the fix on and without `--expect-fail`. Confirm:\n- `GAM3TEST: PASS <JumpTest>.<check>` appears for that same assertion.\n- `failed=0` appears in both the `SUMMARY` and the `ok` verdict.\n- `no_verdict=0`.\n\n**3. Trust checks**\n- Use separate `--log` paths so you keep both runs' evidence. The runner deletes the old log first, so each verdict comes from its own run.\n- Check the log's `input=` note. `input=viewport-client` means there was no window, so key bindings were tested but UI and menus were not. If the jump goes through a UI element, run at `--profile agent`.\n- Run the test alone. It should start from the level as loaded and not depend on other tests.\n- Repeat both runs about 10 times, ideally in parallel or under load. Red must fail the same check every time and green must pass every time. If either result varies, the test is flaky. Fix the root cause. Don't add retries or loosen the assertion.\n\n**4. Final check**\nRun `--tests all` with the fix on. The new test should pass and nothing else should regress.\n\nThe proof is the pair of logs: the same test fails on the named check with the fix off, then passes on that check with it on, under a fixed time step with complete summaries. If you tell me the test name and switch, I can check the logs once you've run them.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 12294,
+  "cost_usd": 0.0822068,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 16810,
+    "cache_read_input_tokens": 33788,
+    "output_tokens": 1158,
+    "output_tokens_details": {
+      "thinking_tokens": 57
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16810,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1041,
+        "cache_read_input_tokens": 22793,
+        "cache_creation_input_tokens": 5012,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5012
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01VjnpdYYXSGZ3zM2TBLEMag",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-game-tests"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-game-tests"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The red step runs `node Tools/gam3/ue_test.mjs --tests <JumpTest> --expect-fail` with the fix switched off, so the run passes only if the old behaviour fails a check."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It says the test must send input through the real player path (for example `Hold(EKeys::SpaceBar)`) and must not set velocity or call the jump function directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "It states that runs use a fixed time step, so both runs replay the same ticks and differ only by the fix."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "Both runs require a complete `GAM3TEST: SUMMARY` line with `no_verdict=0`, and the green run also requires PASS on the named assertion and `failed=0`; it doesn't rely on PASS/FAIL lines alone."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0471998
+  }
+}

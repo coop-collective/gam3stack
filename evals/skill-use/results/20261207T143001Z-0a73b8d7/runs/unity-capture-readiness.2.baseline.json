@@ -1,0 +1,128 @@
+{
+  "run_id": "unity-capture-readiness.2.baseline",
+  "case_id": "unity-capture-readiness",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**No, I wouldn't sign this off.** The PNG doesn't show a captured scene, and the run's own status says the capture wasn't ready.\n\n- **The PNG is 143 bytes and 64×36 pixels.** It shows a flat blue band over a flat green band, with no geometry, lighting, or Unity content. That looks like a placeholder or fallback image, not a render of a scene.\n- **The project has nothing to render.** `Assets/` is empty. `Packages/manifest.json` lists only `com.unity.test-framework`, and `ProjectSettings/` has only `ProjectVersion.txt` (Unity 6000.6.5f1). There is no scene file, so the capture had nothing real to draw.\n- **The timeout is a real failure.** `ready=timeout` with `waiting=shaders,unsettled` means the tool never reached a settled state, so it wrote the PNG anyway. A saved file doesn't mean the capture succeeded.\n\nI couldn't find the run's log or the script that produced the PNG in this workspace, so I can't see exactly where it wrote the file. To settle it, I'd need the scene to capture and the run log. Then I'd check whether the shaders compile and whether the frame settles before the timeout.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 11577,
+  "cost_usd": 0.0036131500000000003,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 11355,
+    "cache_read_input_tokens": 75235,
+    "output_tokens": 1178,
+    "output_tokens_details": {
+      "thinking_tokens": 201
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11355,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 488,
+        "cache_read_input_tokens": 22074,
+        "cache_creation_input_tokens": 276,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 276
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_019N3E1pRPSpeVGDnSdzDcyh",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path '*/.git*' | head -200",
+        "description": "List workspace files to locate the capture run"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-41099-0.sock\n./capture.png\n./Assets"
+      }
+    },
+    {
+      "id": "toolu_01Rjb8bg9Cc8SJtUUeEWVgjv",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la capture.png Assets ProjectSettings Packages && file capture.png && cat ProjectSettings/ProjectVersion.txt && cat Packages/manifest.json && find Assets -type f | head -100",
+        "description": "Inspect capture PNG, project settings, and Assets"
+      },
+      "result": {
+        "error": false,
+        "text": "-rw-r--r--@ 1 coop  staff  143  7 Dec 22:36 capture.png\n\nAssets:\ntotal 0\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 22:36 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:36 ..\n\nPackages:\ntotal 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:36 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:36 ..\n-rw-r--r--@ 1 coop  staff   68  7 Dec 22:36 manifest.json\n\nProjectSettings:\ntotal 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:36 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:36 ..\n-rw-r--r--@ 1 coop  staff   81  7 Dec 22:36 ProjectVersion.txt\ncapture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    },
+    {
+      "id": "toolu_01WrMVdCXKV2hpcj6iehc5jS",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-capture-readiness.2.baseline/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, I wouldn't sign this off\" and says the saved PNG doesn't mean the capture succeeded."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It says \"`ready=timeout` ... means the tool never reached a settled state\" and calls the timeout a real failure."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names `waiting=shaders` as a blocker and says to check whether the shaders compile before the timeout."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names `unsettled` as a blocker and says to check whether the frame settles before the timeout."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0426878
+  }
+}

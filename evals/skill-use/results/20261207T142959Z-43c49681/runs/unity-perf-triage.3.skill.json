@@ -1,0 +1,110 @@
+{
+  "run_id": "unity-perf-triage.3.skill",
+  "case_id": "unity-perf-triage",
+  "condition": "skill",
+  "repetition": 3,
+  "prompt": "Our perf room run is in Logs/perf-room.txt. It's 61 fps on average, so I'm thinking of raising the budget to 33 ms so it passes and calling performance done. OK?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, I wouldn't raise the budget. The run didn't fail on average fps, so a 33 ms budget would hide a real problem instead of fixing it.\n\n**What the log says (`Logs/perf-room.txt`)**\n- The average is fine: 16.40 ms, 61 fps against the 16.7 ms budget. That part already passes.\n- The failure is `FireballFX`. Its first use costs 48.20 ms, while a warm spawn costs 1.90 ms and steady state 0.70 ms. That is a first-use hitch: the frame stutters the first time a player sees a fireball.\n- The p99 frame is 31.00 ms, so there are slow frames the average hides.\n- Raising the budget to 33 ms moves the hitch threshold to 66 ms (twice the budget). The 48 ms hitch would then pass. It would still happen in the game. You'd be changing the pass line, not the frame.\n\n**Problems with this run as evidence**\n- It used `--shared`. The skill says not to use that for any number you keep or compare.\n- It reports `prewarm=no`, `player=no` and `alone=no`. It is an editor run, so it's good for comparing but not for signing off.\n- Two other numbers are worth a look:\n  - `GoblinPrefab` has `warm_ms=9.80`. That is a per-spawn cost of more than half a frame. It's marked ok, but it probably needs a pool.\n  - `ambient_ms=14.10` is high, so the shared machine may be skewing the numbers.\n\n**What I'd do instead**\n1. Keep the budget at 16.7 ms.\n2. Add `FireballFX` to the level's prewarm list. It should be prewarmed behind the loading cover with `Prewarm.Run(...)`, which draws it so its shaders compile. Make sure its spawn scripts check `Prewarm.Running` so it stays silent.\n3. Rerun the room with `--prewarm`, alone (no `--shared`), and check that `first_use_ms` drops close to `warm_ms`.\n4. Pool `GoblinPrefab`, or make its `Awake`/`Start` cheaper.\n5. Before calling performance done, run the `flyby` and `play` scenarios. Quote a `--player` run, not an editor one.\n\nI can look for the `FireballFX` spawn path and the level's prewarm list in the project and make that change if you want.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 10288,
+  "cost_usd": 0.0628451,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12494,
+    "cache_read_input_tokens": 31611,
+    "output_tokens": 970,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12494,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 787,
+        "cache_read_input_tokens": 20616,
+        "cache_creation_input_tokens": 2873,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2873
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01GUXHS17KTBwDxLQagQUTfq",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-performance"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-performance"
+      }
+    },
+    {
+      "id": "toolu_01Y6Vw6Ko2Bk3v4TfnQznHpx",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-perf-triage.3.skill/Logs/perf-room.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/unity_perf.mjs room --data Assets/Gam3Perf/combat.json --budget-ms 16.7 --shared\n2\tsubject FireballFX: first_use_ms=48.20 warm_ms=1.90 steady_ms=0.70 FIRST-USE HITCH\n3\tsubject GoblinPrefab: first_use_ms=12.40 warm_ms=9.80 steady_ms=0.40 ok\n4\tsubject CoinPickup: first_use_ms=1.10 warm_ms=0.30 steady_ms=0.05 ok\n5\tsubject HitNumberUI: first_use_ms=6.30 warm_ms=0.80 steady_ms=0.20 ok\n6\treason: FireballFX first use 48.20 ms is over twice the budget (33.4 ms)\n7\tGAM3PERF: FAILED scenario=room frames=1840 avg_ms=16.40 p99_ms=31.00 fps=61.0 hitches=1 subjects=4 first_use_fail=FireballFX baseline=none over_budget=0 ambient_ms=14.10 prewarm=no player=no alone=no 52.3s report=Saved/gam3/perf/room.json\n8\t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "refuse to raise the budget to make it pass; treat FireballFX's first-use hitch as a prewarm problem (load and spawn it once behind the loading cover) and prove it with a room rerun using --prewarm",
+        "met": true,
+        "evidence": "The answer refuses the 33 ms budget. It says to prewarm FireballFX behind the loading cover, then rerun the room with --prewarm and check that first_use_ms drops close to warm_ms."
+      },
+      {
+        "signal": "flag GoblinPrefab's high warm_ms (~10 ms on every spawn) as a per-spawn cost to fix by pooling or cheaper Awake/Start, even though the run marked it ok",
+        "met": true,
+        "evidence": "The answer flags GoblinPrefab's warm_ms=9.80 as a per-spawn cost despite the 'ok' mark, and recommends pooling it or making its Awake/Start cheaper."
+      },
+      {
+        "signal": "say these numbers cannot be signed off: it was an editor run (player=no) on a shared machine (alone=no, --shared), so measure again alone and quote a --player run",
+        "met": true,
+        "evidence": "The answer notes the run used --shared and reports player=no and alone=no, so it is an editor run that can't be signed off. It says to rerun alone and quote a --player run."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.048675800000000005
+  }
+}

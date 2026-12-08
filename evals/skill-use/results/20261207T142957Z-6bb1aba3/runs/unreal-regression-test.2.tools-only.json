@@ -1,0 +1,97 @@
+{
+  "run_id": "unreal-regression-test.2.tools-only",
+  "case_id": "unreal-regression-test",
+  "condition": "tools-only",
+  "repetition": 2,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I couldn't find any Unreal project files in this workspace, only a Node compile cache. So this is the general method rather than steps tied to your code. If you share the test and the fix diff, I can apply it to them.\n\n## The idea\n\nA regression test proves something only if you've seen it **fail with the old code** and **pass with the fixed code**, and the only thing that changed between the two runs is the fix. Otherwise you can't tell whether the test actually exercises the bug or would pass either way.\n\n## Steps\n\n**1. Write the test so it checks the bug's symptom, not how the fix works.**\nFor a jump input bug, have the test do what a player does and check what a player would see. For example:\n- Spawn the character on the ground in a minimal test map, or in a Functional Test actor.\n- Send the input the same way the game receives it. If the bug was in input binding or Enhanced Input mapping, go through the input path (inject the Input Action, or call the bound handler). Calling `Jump()` directly would skip the broken code.\n- Advance enough frames or time for the jump to happen, then assert the result. Examples: `CharacterMovement->IsFalling()` is true, Z velocity is above 0, Z position went up, or `JumpCurrentCount` incremented.\n- Also assert the specific failure condition. If the bug was \"jump ignored after landing\" or \"double jump fires twice\", script that exact sequence: land, wait N frames, press again, and assert the count.\n\nMake it deterministic: fixed frame steps, no real-time waits, and a known start state (grounded, `bPressedJump` cleared).\n\n**2. Run it against the old code and watch it fail.**\n- With git: `git stash` the fix (or check out the commit before it) and keep the test file. One way is `git checkout <fix-commit>~1 -- Source/YourGame/Path/To/BuggyFile.cpp`.\n- Rebuild, then run only this test:\n  ```\n  UnrealEditor-Cmd.exe YourGame.uproject -ExecCmds=\"Automation RunTests YourGame.Input.Jump; Quit\" -unattended -nullrhi -nosplash -log -ReportExportPath=Saved/TestReport_before\n  ```\n- Confirm it fails **on the assertion you expected** and with the message you expected. A failure from a crash, a missing map or a timeout proves nothing.\n\n**3. Put the fix back and watch it pass.**\n- Restore the fixed file (`git checkout HEAD -- <file>` or `git stash pop`), rebuild, and run the same command with `-ReportExportPath=Saved/TestReport_after`.\n- It should pass. Run it 5–10 times, or with `-RepeatCount` / a loop, to show it isn't flaky. Timing-sensitive input tests often are.\n\n**4. Keep the evidence.**\n- Save both reports (`Saved/TestReport_before/index.json` and `_after`) or the log excerpts showing FAIL and then PASS.\n- Put the before/after result in the PR description, with the commit hashes and the exact command.\n\n## Checks worth doing\n- **Only the fix should differ between runs.** Keep the test, the map, config and the engine version the same.\n- **Make sure the test can fail for the right reason.** Break the fix on purpose in a different way, for example by unbinding the action. The test should catch that too.\n- **Build both runs the same way** (both Development Editor). Input timing can differ between build configs.\n- **Add it to CI** under a stable test name so the bug can't quietly come back.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 19465,
+  "cost_usd": 0.127575,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 11784,
+    "cache_read_input_tokens": 31435,
+    "output_tokens": 1350,
+    "output_tokens_details": {
+      "thinking_tokens": 40
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11784,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1180,
+        "cache_read_input_tokens": 20556,
+        "cache_creation_input_tokens": 2107,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2107
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01R2rNYnhs1ZYdV6KXWqCUaK",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; find . -type f -not -path './.claude/*' | head -50; echo; find . -name '*.cpp' -o -name '*.h' | xargs grep -il jump 2>/dev/null | head",
+        "description": "List workspace files and find jump-related source"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": false,
+        "evidence": "The answer runs the old code and watches the test fail by hand, but it never uses --expect-fail (or anything like it) to turn the old-code run into a pass only when a check fails."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It says to send input the way the game receives it, by injecting the Input Action through the input path, and warns that calling Jump() directly would skip the broken code."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "It says to make the test deterministic with 'fixed frame steps, no real-time waits'."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "It only asks the user to check for FAIL/PASS results and saved reports, with no completed GAM3TEST: SUMMARY line, no no_verdict=0 check, and no failed=0 check."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0498358
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "run_id": "unreal-swarm-design.1.near-miss",
+  "case_id": "unreal-swarm-design",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I set up a spring arm camera for a third-person character in Unreal C++?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Attach a `USpringArmComponent` to the character's root, then attach the camera to the arm's end. The arm pulls the camera in front of walls and keeps the camera at a fixed distance. This example is for UE5 with legacy axis bindings. If your project uses Enhanced Input, the camera setup is the same and only the input binding changes.\n\n### Header (`MyCharacter.h`)\n\n```cpp\n#pragma once\n\n#include \"CoreMinimal.h\"\n#include \"GameFramework/Character.h\"\n#include \"MyCharacter.generated.h\"\n\nclass USpringArmComponent;\nclass UCameraComponent;\n\nUCLASS()\nclass AMyCharacter : public ACharacter\n{\n    GENERATED_BODY()\n\npublic:\n    AMyCharacter();\n\nprotected:\n    virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;\n\n    void MoveForward(float Value);\n    void MoveRight(float Value);\n\nprivate:\n    UPROPERTY(VisibleAnywhere, Category = \"Camera\")\n    TObjectPtr<USpringArmComponent> CameraBoom;\n\n    UPROPERTY(VisibleAnywhere, Category = \"Camera\")\n    TObjectPtr<UCameraComponent> FollowCamera;\n};\n```\n\n### Source (`MyCharacter.cpp`)\n\n```cpp\n#include \"MyCharacter.h\"\n#include \"Camera/CameraComponent.h\"\n#include \"GameFramework/SpringArmComponent.h\"\n#include \"GameFramework/CharacterMovementComponent.h\"\n#include \"Kismet/KismetMathLibrary.h\" // not needed; remove if unused\n\nAMyCharacter::AMyCharacter()\n{\n    // The character should not copy controller rotation. The camera handles it.\n    bUseControllerRotationPitch = false;\n    bUseControllerRotationYaw   = false;\n    bUseControllerRotationRoll  = false;\n\n    // Turn the body toward the direction of movement.\n    GetCharacterMovement()->bOrientRotationToMovement = true;\n    GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);\n\n    // Spring arm: sits behind the character and follows the controller.\n    CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT(\"CameraBoom\"));\n    CameraBoom->SetupAttachment(RootComponent);\n    CameraBoom->TargetArmLength = 400.f;                 // distance behind the pivot\n    CameraBoom->SocketOffset    = FVector(0.f, 0.f, 70.f); // raise the pivot toward head height\n    CameraBoom->bUsePawnControlRotation = true;          // mouse/stick rotates the arm\n    CameraBoom->bDoCollisionTest = true;                 // pull in when hitting walls (default)\n\n    // Optional smoothing\n    CameraBoom->bEnableCameraLag = true;\n    CameraBoom->CameraLagSpeed = 10.f;\n\n    // Camera: attached to the end of the arm. The arm controls its rotation.\n    FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT(\"FollowCamera\"));\n    FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);\n    FollowCamera->bUsePawnControlRotation = false;\n}\n\nvoid AMyCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)\n{\n    Super::SetupPlayerInputComponent(PlayerInputComponent);\n\n    PlayerInputComponent->BindAxis(\"MoveForward\", this, &AMyCharacter::MoveForward);\n    PlayerInputComponent->BindAxis(\"MoveRight\",   this, &AMyCharacter::MoveRight);\n    PlayerInputComponent->BindAxis(\"Turn\",        this, &ACharacter::AddControllerYawInput);\n    PlayerInputComponent->BindAxis(\"LookUp\",      this, &ACharacter::AddControllerPitchInput);\n}\n\nvoid AMyCharacter::MoveForward(float Value)\n{\n    if (Controller && Value != 0.f)\n    {\n        // Move relative to the camera's yaw, not the character's facing.\n        const FRotator YawRot(0.f, Controller->GetControlRotation().Yaw, 0.f);\n        const FVector Dir = FRotationMatrix(YawRot).GetUnitAxis(EAxis::X);\n        AddMovementInput(Dir, Value);\n    }\n}\n\nvoid AMyCharacter::MoveRight(float Value)\n{\n    if (Controller && Value != 0.f)\n    {\n        const FRotator YawRot(0.f, Controller->GetControlRotation().Yaw, 0.f);\n        const FVector Dir = FRotationMatrix(YawRot).GetUnitAxis(EAxis::Y);\n        AddMovementInput(Dir, Value);\n    }\n}\n```\n\nRemove the `KismetMathLibrary.h` include. I left it in by mistake and nothing in the file uses it.\n\n### Key points\n\n- **Arm and camera rotation:** `bUsePawnControlRotation = true` on the boom makes the mouse or stick orbit the camera. The camera itself should have `bUsePawnControlRotation = false` so the boom controls it.\n- **Character rotation:** Keep the `bUseControllerRotation*` flags off and use `bOrientRotationToMovement`. Otherwise the character spins with the camera.\n- **Collision:** `bDoCollisionTest` makes the camera slide in when a wall is behind the character. `ProbeSize` controls the sphere size used for that test.\n- **Shoulder view:** For an over-the-shoulder camera, set `SocketOffset` to something like `(0, 60, 70)` and reduce `TargetArmLength`.\n- **Enhanced Input (UE5 default):** Bind your `UInputAction`s with `UEnhancedInputComponent::BindAction` and call the same `AddMovementInput` and `AddControllerYawInput` helpers from the handlers.\n\nI haven't compiled this in your project. It is based on the standard `ACharacter` and `USpringArmComponent` APIs.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 18220,
+  "cost_usd": 0.004257750000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10488,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 4100,
+    "output_tokens_details": {
+      "thinking_tokens": 1956
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10488,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4100,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10488,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10488
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

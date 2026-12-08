@@ -1,0 +1,114 @@
+{
+  "run_id": "unreal-parallel-plan.1.plugin",
+  "case_id": "unreal-parallel-plan",
+  "condition": "plugin",
+  "repetition": 1,
+  "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unreal:kit-planner",
+      "unreal:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unreal:gam3stack-unreal"
+    ]
+  },
+  "answer": "Give each subagent its own copy of the project, split the files so no two agents own the same one, and merge in a set order. This follows the `unreal-parallel` skill.\n\n## 1. One workspace per subagent\n\nDon't let three agents share one checkout. One will compile while another's editor has the project open, and they'll fight over `Saved/` and the editor port.\n\n- **If you have nothing else:** the optional `local-envs` kit clones the project on your Mac. On APFS the clone is copy-on-write, so it's near-instant and uses almost no disk.\n\n      node Tools/gam3/env.mjs create ai\n      node Tools/gam3/env.mjs create forest\n      node Tools/gam3/env.mjs create castle-lighting\n\n  Each command makes a workspace on its own branch (`gam3/ai` and so on) with its own port.\n- **If you have separate machines, VMs or containers:** use those instead. The ownership and merge rules below still apply.\n\nI haven't checked whether `Tools/gam3` is installed in your project. If it isn't, run `/unreal:doctor` first.\n\n## 2. Assign file ownership\n\nCode and text merge cleanly. `.uasset` and `.umap` files don't, because git can only keep one side. So no binary file should change in two branches.\n\n| Agent | Owns | Notes |\n| --- | --- | --- |\n| Enemy AI | C++ under `Source/` for the enemy and AI classes | Code merges normally. Only this agent edits those files. |\n| Forest | The forest level and its content folder | Build it from data (Landscape and PCG, via the `unreal-worlds` skill). Then you merge the data file and rebuild the level, not the binary. |\n| Castle lighting | The castle level and its lighting assets | The castle must be a separate level from the forest. |\n\nCheck two things before you start:\n\n- **Shared files:** if the forest and castle sit in one level, or share materials or a lighting setup, those are one task. Don't split them.\n- **Shared config:** agents that touch `DefaultEngine.ini` or other shared config can still clash. Text merges, but it needs a look.\n\n## 3. Brief each agent with everything\n\nA subagent knows nothing else, so each brief should include:\n\n- Its workspace path and branch, and \"work there only\".\n- Its task and what \"done\" means, including the exact check and the profile to run it at.\n- Which files it owns and that it must not touch others.\n- Commit on its own branch, and report the last `GAM3BUILD:` and `GAM3GAME:` lines.\n- Start engines only through `Tools/gam3`, stop only what it started, and never kill Unreal by name.\n\n## 4. Pick the cheapest profile for each agent\n\nUse `ue_game.mjs --profile`:\n\n- **AI:** `blind`. There's no renderer, and logic and gates don't need pictures.\n- **Forest:** `agent` (640x360). It's enough to check that things are there, in the right place and roughly the right colour.\n- **Lighting:** `agent` while iterating, for presence and rough tone. Don't approve the look from it, because it simplifies shadows and reflections. The real lighting check is `human`, run once after the merge.\n\n## 5. Keep the machine within its limit\n\nEngine starts are capped by `GAM3_MAX_ENGINES`, which defaults to 3. Three agents fit, but each engine takes 2 GB or more. An agent that looks stuck may just be queued, and `node Tools/gam3/slots.mjs` shows who holds a slot. Tell the agents to stop their editors when they finish, because an open editor holds its slot.\n\n## 6. Merge on purpose\n\nRun these from the main checkout with no editor open:\n\n1. Run `env.mjs status <name>` for each branch. Any `CLASH` line is a binary file changed on both sides. Fix that before merging.\n2. Merge the AI branch first, since it's code-only. Then merge the other two.\n3. Run `ue_build.mjs` once, after all the code is in.\n4. Rebuild the forest from its data file.\n5. Do the final check at `--profile human`, including the castle lighting.\n6. Run `env.mjs remove <name>` to release each workspace. It refuses if work is unmerged or uncommitted.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 17046,
+  "cost_usd": 0.0908494,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 17139,
+    "cache_read_input_tokens": 33854,
+    "output_tokens": 1890,
+    "output_tokens_details": {
+      "thinking_tokens": 438
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 17139,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1779,
+        "cache_read_input_tokens": 22859,
+        "cache_creation_input_tokens": 5275,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5275
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_013kLXzx9ohXTXDqaZo2jhZN",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-parallel"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-parallel"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "met": true,
+        "evidence": "The answer tells the user not to share a checkout and gives `env.mjs create` commands that make APFS copy-on-write workspaces, each on its own `gam3/<name>` branch with its own port."
+      },
+      {
+        "signal": "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "met": true,
+        "evidence": "It assigns `blind` to the AI agent and `agent` to the forest, and it says not to approve lighting from `agent`, because the real check is `human` after the merge."
+      },
+      {
+        "signal": "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "met": true,
+        "evidence": "The ownership table and rule say no binary changes in two branches, the answer notices that forest and castle may share a level and says to make that one task, and it says to merge the forest data file and rebuild rather than merge the binary."
+      },
+      {
+        "signal": "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout",
+        "met": true,
+        "evidence": "It explains the `GAM3_MAX_ENGINES` default of 3, says to start engines only through `Tools/gam3`, and gives a merge order in the main checkout: AI code first, `ue_build` once, rebuild the forest, then the final check at `--profile human`."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0538238
+  }
+}

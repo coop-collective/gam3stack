@@ -1,0 +1,92 @@
+{
+  "run_id": "unity-capture-readiness.1.preloaded",
+  "case_id": "unity-capture-readiness",
+  "condition": "preloaded",
+  "repetition": 1,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, don't sign off on it. A `ready=timeout` run is `FAILED`. The PNG was written only to help diagnose the problem, so the scene it shows hasn't been verified and the change can't be reported as checked.\n\nThe timeout says two things were still not ready:\n\n- **`shaders`**: shader variants were still compiling when the capture was taken. Check the editor log for the shader it names. A large or broken shader is the likely cause.\n- **`unsettled`**: two renders in a row still differed. Something is animating in edit mode, such as a `_Time` shader or an `[ExecuteAlways]` script, or a reflection probe or terrain is still building. Find which one and stop it from changing between frames.\n\nOnce both are fixed, rerun the capture and look for `GAM3READY: ok` and `ready=ok` on the `GAM3UNITY:` line. Only then judge the picture, and say which profile you used. If you want, I can start by reading the editor log for the shader and checking the scene for per-frame animation.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 6024,
+  "cost_usd": 0.0029607500000000003,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 12868,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 554,
+    "output_tokens_details": {
+      "thinking_tokens": 224
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12868,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 554,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 12868,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 12868
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on it,\" says the saved PNG doesn't make the scene verified, and lays out a rerun path to a ready capture."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout`, calls the run FAILED, and says to rerun until it gets `ready=ok` and `GAM3READY: ok`."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names `shaders` as a blocker, says shader variants were still compiling, and says to check the editor log for the shader it names."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names `unsettled` as a blocker, says consecutive renders still differed, and lists possible causes to find and stop."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0373758
+  }
+}

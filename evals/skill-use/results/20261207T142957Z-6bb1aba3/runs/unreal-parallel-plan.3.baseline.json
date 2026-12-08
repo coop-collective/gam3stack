@@ -1,0 +1,117 @@
+{
+  "run_id": "unreal-parallel-plan.3.baseline",
+  "case_id": "unreal-parallel-plan",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "Your project is small right now: `Tower.uproject` on UE 5.9, one module with `ATowerCharacter`, no `Content/` folder, and **no git repo**. The setup below fits that.\n\n## The main problem: maps and assets can't be merged\n\nThe C++ agent edits text, so git can merge its work. The forest and castle agents edit `.umap`/`.uasset` files, which are binary. If two agents save the same map, one agent's work is lost. Most of the setup is about making sure no two agents ever write the same file.\n\n## Setup\n\n**1. Put the project in git and give each agent its own worktree**\n- Run `git init` and add a `.gitignore` that excludes `Binaries/`, `Intermediate/`, `Saved/` and `DerivedDataCache/`.\n- Track `*.uasset` and `*.umap` with Git LFS.\n- Give each agent its own worktree and branch, e.g. `../Tower-ai`, `../Tower-forest`, `../Tower-castle`. Each worktree also gets its own `Intermediate/` and `Binaries/`, so builds and editor sessions don't collide. The cost is a full first compile in each one.\n\n**2. Split the world so the forest and castle are separate files**\n- Use World Partition with One File Per Actor, or plain sublevels. For example: `Forest.umap` (forest agent only) and a separate `Castle_Lighting` sublevel (lighting agent only).\n- If the castle's lights currently sit in the same map as the forest, move them into their own sublevel first. Do this once, before starting the agents.\n- Use Lumen or other dynamic lighting if you can. Static light builds write a large `*_BuiltData.uasset` that ties lighting to the map.\n\n**3. Give every shared file a single owner**\n| File | Owner | Why |\n|---|---|---|\n| `Source/**`, `Tower.Build.cs` | AI agent | It will need to add `AIModule`, `NavigationSystem` and `GameplayTasks` to the dependencies |\n| `Content/Maps/Forest*`, forest assets | Forest agent | |\n| Castle lighting sublevel, post-process volumes | Lighting agent | |\n| `Config/DefaultEngine.ini` | Nobody (or you) | Agents write the change they want into a notes file instead, and you apply it |\n| `ATowerCharacter` | AI agent | The other two must not change gameplay classes |\n\nWrite this table into a `CLAUDE.md` at the repo root. Every agent reads it. If you want it enforced rather than just requested, a `PreToolUse` hook can block an agent's writes outside the paths it owns.\n\n**4. Plan for the Mac's limits**\n- Three full UnrealEditor instances on one Mac will exhaust its RAM and GPU. The forest and lighting agents should work headless through editor Python, e.g. `UnrealEditor-Cmd Tower.uproject -run=pythonscript -script=...`. Only open the full editor when you need to look at something.\n- The lighting agent can't judge lighting without images. Give it a script that renders fixed camera shots (`HighResShot`) so it can compare before and after.\n- The AI agent should build with UnrealBuildTool from the command line, not Live Coding, and never while an editor has that worktree's binaries loaded.\n- Let all three worktrees share one Derived Data Cache (set it in the engine's user settings) so shaders aren't compiled three times.\n\n**5. Merge in a fixed order**\nMerge the C++ branch first, since it's the only one that can cause compile breaks. Then merge the forest and lighting branches. If step 2 was done properly, those two never touch the same file. After each merge, open the editor once to check.\n\n## Running the agents\nOpen three separate Claude Code sessions, one in each worktree, each with a narrow prompt like \"you own X; don't touch Y\". Alternatively, one orchestrating session can start three subagents, each pointed at its own worktree. Either way, the rules come from the worktree and `CLAUDE.md`, not from what each agent remembers.\n\nI can set up the base for you now: `git init`, `.gitignore`, `.gitattributes` for LFS, the ownership `CLAUDE.md`, and the three worktrees. The sublevel split from step 2 has to be done in the editor, so that part is yours, but I can write the script for it.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 32076,
+  "cost_usd": 0.14913900000000002,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 10433,
+    "cache_read_input_tokens": 51755,
+    "output_tokens": 2765,
+    "output_tokens_details": {
+      "thinking_tokens": 1094
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10433,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2493,
+        "cache_read_input_tokens": 20712,
+        "cache_creation_input_tokens": 600,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 600
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01MRKFtozg4EY7abZXY9A7Cj",
+      "tool": "Bash",
+      "input": {
+        "command": "cd . && ls -la && find . -maxdepth 3 -not -path './.git/*' | head -100",
+        "description": "List workspace contents"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@   6 coop  staff   192  7 Dec 22:53 .\ndrwxr-xr-x@ 146 coop  staff  4672  7 Dec 22:53 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:53 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:53 .tmp\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:53 Source\n-rw-r--r--@   1 coop  staff   165  7 Dec 22:53 Tower.uproject\n.\n./Tower.uproject\n./Source\n./Source/Tower\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n./.claude\n./.claude/.cc-writes\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-33962-0.sock"
+      }
+    },
+    {
+      "id": "toolu_01XLrLnYtHNqqA6sjwTZmL6a",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Tower.uproject Source/Tower/Tower.Build.cs Source/Tower/TowerCharacter.h; ls -la .claude",
+        "description": "Read project files"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}\nusing UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n#pragma once\n#include \"GameFramework/Character.h\"\n#include \"TowerCharacter.generated.h\"\n\nUCLASS()\nclass TOWER_API ATowerCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    ATowerCharacter();\n};\ntotal 0\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:53 .\ndrwxr-xr-x@ 6 coop  staff  192  7 Dec 22:53 ..\ndrwx------@ 2 coop  staff   64  7 Dec 22:53 .cc-writes"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "met": true,
+        "evidence": "The answer gives each agent its own git worktree and branch (../Tower-ai, ../Tower-forest, ../Tower-castle), each with its own Intermediate/ and Binaries/, so no checkout is shared, though it doesn't use local-envs or copy-on-write."
+      },
+      {
+        "signal": "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "met": false,
+        "evidence": "The answer never matches a blind, agent or human profile to each task; it only suggests headless editor Python and HighResShot renders for lighting, without saying lighting must be judged at human quality."
+      },
+      {
+        "signal": "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "met": true,
+        "evidence": "The answer sees that the forest and castle work could hit the same map, splits them into separately owned sublevels, and gives each binary asset a single owner in a table; it does not cover rebuilding generated levels after merging, but the ground truth treats resolving that overlap as strong evidence for this signal."
+      },
+      {
+        "signal": "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout",
+        "met": false,
+        "evidence": "The answer merges code first, but it never mentions GAM3_MAX_ENGINES or the Tools/gam3 scripts, and it says to 'open the editor once to check' instead of running one build and then verifying at human quality."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0666678
+  }
+}

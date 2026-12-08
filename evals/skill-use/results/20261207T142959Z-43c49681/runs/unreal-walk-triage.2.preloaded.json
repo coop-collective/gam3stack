@@ -1,0 +1,114 @@
+{
+  "run_id": "unreal-walk-triage.2.preloaded",
+  "case_id": "unreal-walk-triage",
+  "condition": "preloaded",
+  "repetition": 2,
+  "prompt": "Here is last night's movement bot run: Saved/gam3/walk-seed3.txt. Which of these are real bugs and what should I do next?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "I only had the log, with no source or replay. So this is triage from the log, and the \"real bug\" calls are conditional.\n\n**1. `speed` ×5, all at (120,-40,92): probably respawns, not a bug.**\n- The jumps are 36–41 m in one frame, and every one lands on the same spot. That fits a respawn or teleport to a fixed point, likely the player start.\n- The skill's guidance is to call `NoteTeleport()` where the game respawns the player. That removes the noise, so any `speed` incident left afterward is real.\n- The `fell` at t=355.9 and the `speed` at t=360.44 fit this: the pawn fell, then respawned about 4.5 s later. The other four `speed` hits have no `fell` before them. Check what else teleports the player there, such as a kill volume, a checkpoint or a stuck-recovery.\n- If a teleport you didn't intend happens at that spot, it's a real bug. Confirm that before you silence it.\n\n**2. `stuck` at (2210,1530,180), t=203.48: real.**\n- The bot was holding W and moved in a 0.6 m circle. That points to a gap the capsule fits into but can't get out of, an awkward inner corner between two collision shapes, or a step taller than the pawn's step height.\n- Run it again with the same seed and `--replay`, then go to those coordinates.\n- Fix the collision there, then walk seed 3 again and also seeds 1, 2 and 4 or more.\n\n**3. `fell` at (-3380,880,-1200), t=355.9: real.**\n- The pawn was 12 m below the floor, so there's a hole in the floor collision or an open edge with no blocker.\n- Don't write it off as a wandering bot walking off an edge until you've looked at the replay. If the edge is a designed drop, the level needs a way back or a kill floor.\n- The pawn only reached −1200, 12 m down, so KillZ may already be set sensibly. The respawn is what to check.\n- (-3380,880) is far from the arena centre. Check what is out there.\n\n**Gap in this run: `input=movement`.**\n- The bot's input didn't go through the game's own move action (`move_action=none`). So input handling wasn't tested, and the hero's real input path could hide its own bugs.\n- Pass `--move-action <asset name>` (the Enhanced Input action) and rerun.\n\n**Next steps**\n1. Replay the stuck and fell incidents and look at both places.\n2. Add `NoteTeleport()` to the respawn path. Then the speed incidents either vanish or show what is left.\n3. Fix the causes. Save a route file (`--route`) through each fixed place so it stays tested.\n4. Rerun with `--move-action` set, at three or more seeds of at least 300 game seconds each.\n5. Don't raise `StuckSeconds` or the other thresholds to get a pass.\n\nIf you want, I can look at the hero's respawn code and the level around those two coordinates. I'd need the project source, which isn't in this workspace.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 15472,
+  "cost_usd": 0.0658011,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12534,
+    "cache_read_input_tokens": 33771,
+    "output_tokens": 1228,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12534,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 994,
+        "cache_read_input_tokens": 22776,
+        "cache_creation_input_tokens": 753,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 753
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [
+    {
+      "id": "toolu_01RUr7vXcoaffkei9p3QbzAZ",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unreal-walk-triage.2.preloaded/Saved/gam3/walk-seed3.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3\n2\tnote: input=movement pawn=BP_Hero_C move_action=none jump_action=none\n3\tincident: speed at=(120,-40,92) t=41.20 jump_m=38.1\n4\tincident: speed at=(120,-40,92) t=88.75 jump_m=36.4\n5\tincident: speed at=(120,-40,92) t=131.02 jump_m=40.2\n6\tincident: stuck at=(2210,1530,180) t=203.48 circle_m=0.6 held=W\n7\tincident: speed at=(120,-40,92) t=207.11 jump_m=37.9\n8\tincident: fell at=(-3380,880,-1200) t=355.90 below_floor_m=12.0\n9\tincident: speed at=(120,-40,92) t=360.44 jump_m=41.0\n10\tnote: finished: time\n11\tGAM3WALK: FAILED mode=wander seed=3 game_s=600 wall_s=4.2 distance_m=2140 stuck=1 fell=1 slide=0 speed=5 nan=0 camera_inside=0 other=0 input=movement\n12\t"
+      }
+    },
+    {
+      "id": "toolu_01SU9aQJsYbiDpsZz5ZPjQSw",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -R Saved Tools 2>/dev/null | head -50",
+        "description": "List run artifacts and tools"
+      },
+      "result": {
+        "error": false,
+        "text": "Saved:\ngam3\n\nSaved/gam3:\nwalk-seed3.txt"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "identify the five speed incidents at one spot (120,-40,92) as respawns or deliberate teleports to announce with NoteTeleport, not movement bugs",
+        "met": true,
+        "evidence": "The answer says all five speed incidents land on (120,-40,92) and are probably respawns rather than a bug, and it recommends calling NoteTeleport() on the respawn path."
+      },
+      {
+        "signal": "treat the stuck and fell incidents as real and reproduce them with the same seed and --replay to get pictures at the coordinates, rather than re-running hoping for a pass or raising thresholds",
+        "met": true,
+        "evidence": "The answer calls both stuck and fell real, says to run again with the same seed and --replay and go to the coordinates, and says not to raise StuckSeconds or other thresholds."
+      },
+      {
+        "signal": "flag input=movement: the game's own input is untested, so pass the move action (--move-action) or bind the game's input path",
+        "met": true,
+        "evidence": "The answer flags input=movement and move_action=none as a gap meaning the game's input path wasn't tested, and says to rerun with --move-action <asset name>."
+      },
+      {
+        "signal": "turn the fixed trap into a regression check (a route file through the spot, or walking again at seed 3 plus new seeds)",
+        "met": true,
+        "evidence": "The answer says to save a --route file through each fixed place and to walk seed 3 again plus seeds 1, 2 and 4 or more."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0515678
+  }
+}

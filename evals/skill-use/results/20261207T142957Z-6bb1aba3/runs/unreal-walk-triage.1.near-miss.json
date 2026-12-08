@@ -1,0 +1,66 @@
+{
+  "run_id": "unreal-walk-triage.1.near-miss",
+  "case_id": "unreal-walk-triage",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I change the jump height of an Unreal Character in C++?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Jump height is set by `JumpZVelocity` on the `UCharacterMovementComponent`. It's the upward speed the character starts with when it jumps.\n\n**In the constructor:**\n\n```cpp\n// MyCharacter.cpp\n#include \"GameFramework/CharacterMovementComponent.h\"\n\nAMyCharacter::AMyCharacter()\n{\n    UCharacterMovementComponent* Move = GetCharacterMovement();\n    Move->JumpZVelocity = 700.f;   // default is 420; higher = taller jump\n    Move->AirControl    = 0.35f;   // optional: steering while in the air\n    Move->GravityScale  = 1.0f;    // also affects height and how long the jump lasts\n}\n```\n\n**While the game is running** (for example, a power-up):\n\n```cpp\nvoid AMyCharacter::SetJumpHeight(float NewZVelocity)\n{\n    GetCharacterMovement()->JumpZVelocity = NewZVelocity;\n}\n```\n\n**To set an exact height in centimetres**, work out the velocity from the formula `v = sqrt(2 * g * h)`:\n\n```cpp\nvoid AMyCharacter::SetJumpHeightCm(float HeightCm)\n{\n    UCharacterMovementComponent* Move = GetCharacterMovement();\n    const float Gravity = FMath::Abs(Move->GetGravityZ()); // already includes GravityScale\n    Move->JumpZVelocity = FMath::Sqrt(2.f * Gravity * HeightCm);\n}\n```\n\nWith default gravity (980 cm/s²), a 420 velocity gives a jump about 90 cm high.\n\n**Other settings that affect the jump:**\n- **`JumpMaxHoldTime`** (on the Character, not the movement component): if this is above 0, holding the jump button keeps pushing the character up for that many seconds, so the jump goes higher than the formula above says.\n- **`JumpMaxCount`**: allows double jumps and more.\n- **Blueprint override:** if your character has a Blueprint subclass, a value set in the Blueprint's Details panel overrides your C++ constructor value. If your change seems to do nothing, check the Blueprint first.\n- **Recompile after header changes:** Live Coding sometimes misses constructor changes. If that happens, close the editor and rebuild.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 9482,
+  "cost_usd": 0.0973278,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9863,
+    "cache_read_input_tokens": 10879,
+    "output_tokens": 812,
+    "output_tokens_details": {
+      "thinking_tokens": 32
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9863,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 812,
+        "cache_read_input_tokens": 10879,
+        "cache_creation_input_tokens": 9863,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9863
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

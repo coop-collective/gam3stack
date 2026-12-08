@@ -1,0 +1,157 @@
+{
+  "run_id": "unreal-swarm-design.2.tools-only",
+  "case_id": "unreal-swarm-design",
+  "condition": "tools-only",
+  "repetition": 2,
+  "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "Here's the plan. I looked at the project and the kits available to it, and didn't change anything.\n\n## What's in the project now\n\n- `Tower.uproject` uses UE 5.9 and has one C++ module, `Tower`. Its only file is `TowerCharacter.h`: a bare `ACharacter` with a constructor declared and no `.cpp`.\n- There's no Content, no levels, no tower actor and no Mass. The module depends only on Core, Engine, InputCore and EnhancedInput.\n- No gam3stack kits are installed. The `mass-swarm` kit fits this job: it draws Mass entities as instanced meshes, with no Actor per bat.\n\n## Approach\n\n**Simulation:** each bat is a Mass entity, moved by one processor you write.\n**Rendering:** the `mass-swarm` kit copies each bat's position into an Instanced Static Mesh, so all 300 bats are one draw call.\n\n300 is a small number for this setup. The kit measured 5,000 entities at about 0.3 ms of render work and 0.04 ms of simulation. Keeping simulation and rendering separate also means the bat behaviour can be tested with no renderer.\n\n## Steps\n\n**1. Install `mass-swarm`.** Run a dry-run install first and read the plan, then apply it. The kit copies 6 files into `Source/Tower/Gam3Swarm/`. Then:\n- Add `MassEntity`, `MassCore` and `DeveloperSettings` to `Tower.Build.cs`.\n- Enable the `MassGameplay` plugin in `Tower.uproject`. Without it, entities are created but nothing moves or draws, and you get no warning.\n- Add a bat mesh to `Config/DefaultGame.ini` under `[/Script/Tower.Gam3SwarmSettings]`. Use a cube to start.\n- Check: `gam3.swarm.spawn 300`, then `gam3.swarm.stats` should report `instances=300`.\n\n**2. A tower anchor.** Add an `ABatRoost` actor that you place on the tower. It holds the settings: bat count (300), orbit radius and height range, how close the player must be to trigger attacks, and the most bats allowed to swoop at once. In `BeginPlay` it creates the 300 entities in one batch, before any Mass processing starts. The kit warns that creating entities while Mass is processing crashes the engine.\n\n**3. Bat data** (`BatFragments.h`). Each entity gets:\n- the kit's `FTransformFragment` and `FGam3SwarmVisualFragment`\n- an `FBatFragment` with: state (Orbit / Swoop / Return), orbit radius, height, angle, angular speed, bob phase, velocity, swoop timer and cooldown, flap phase\n\nRadius, height and speed get random values at spawn, so the bats form a loose, layered cloud instead of a single ring.\n\n**4. `UBatSwarmProcessor`**, which runs before physics. It reads the player and tower positions once per frame, then for each bat:\n- **Orbit:** move the angle forward, work out the target point on the bat's own ring (plus a sine bob), and steer toward it with a capped turn rate. Steering instead of snapping keeps the motion fluid.\n- **Swoop trigger:** if the player is within the trigger distance (of the tower or of the bat), the bat's cooldown is over, and the number of bats swooping is under the limit (about 15–25), switch to Swoop. The limit is a counter on the roost or a subsystem. Without it, all 300 bats dive at once and it reads as a wall, not a swarm.\n- **Swoop:** fly a curve that aims a little ahead of the player's movement, drops below head height, then climbs past them. When the bat is closest to the player, a distance check decides whether it hit and sends damage to `ATowerCharacter`. The bats have no collision; with 300 bats and one player, 300 distance checks a frame cost almost nothing.\n- **Return:** steer back to the bat's orbit slot, start a random cooldown, and switch back to Orbit.\n- **Facing:** turn each bat to face its velocity, and bank it slightly in turns.\n\n**5. Looks.** Instanced meshes can't play skeletal animation, so the wing flap goes in the bat material: a vertex offset that rotates the wing vertices by `sin(time + phase)`. The kit doesn't send per-instance data yet; its README says to add `SetNumCustomDataFloats` and write the data in the same pass. Use that to give each bat its own flap phase, and make bats flap faster while swooping.\n\n**6. Player side.** `ATowerCharacter` needs a `.cpp`, plus a damage hook (`TakeDamage` or a small health component) so swoops can hurt the player.\n\n## Testing (optional kits)\n\n- `game-tests` (requires `ue-driver` and `ready-gate`): a scripted test that walks the pawn toward the tower and checks that at least one bat enters Swoop and none exceed the limit, then walks away and checks they all return to Orbit.\n- `shot-director`: screenshots to check the circling looks right.\n- `perf-pass`: confirms the cost. It should be negligible at 300.\n\n## Risks\n\n- **Not tested on macOS:** the kit compiled on macOS but was only run on Linux. Run its `spawn` / `stats` check on your machine before building on it.\n- **Game and PIE only:** Mass processors don't run in the editor world, so you only see bats while playing.\n- **Simpler alternative:** if you'll never go much past a few hundred bats and want less machinery, one `ABatRoost` holding an array of bat structs and an instanced mesh, updated in its own `Tick`, would also work. I'd still use Mass, because it scales and keeps the behaviour testable without a renderer.\n\nWant me to start with step 1, the dry-run install of `mass-swarm`?",
+  "turn_status": "success",
+  "num_turns": 7,
+  "duration_ms": 46249,
+  "cost_usd": 0.305901,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 26207,
+    "cache_read_input_tokens": 88665,
+    "output_tokens": 3924,
+    "output_tokens_details": {
+      "thinking_tokens": 1260
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 26207,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3214,
+        "cache_read_input_tokens": 32903,
+        "cache_creation_input_tokens": 4183,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4183
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01DCCvqcKYH2wHiaY1vpLeH7",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unreal-swarm-design.2.tools-only; find . -not -path '*/.git/*' -type f | grep -v -E '/(Intermediate|Saved|Binaries|DerivedDataCache)/' | head -100; cat *.uproject 2>/dev/null; cat CLAUDE.md README* 2>/dev/null | head -50",
+        "description": "List project files and read project descriptors"
+      },
+      "result": {
+        "error": false,
+        "text": "./Tower.uproject\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c19"
+      }
+    },
+    {
+      "id": "toolu_01X2tkRap9VSWoE2cdfmuxdJ",
+      "tool": "ToolSearch",
+      "input": {
+        "query": "select:mcp__gam3stack-unreal__unreal_doctor,mcp__gam3stack-unreal__unreal_kits,mcp__gam3stack-unreal__unreal_kit"
+      },
+      "result": {
+        "error": false,
+        "text": "\n\n"
+      }
+    },
+    {
+      "id": "toolu_01XG7ajjeNhrEkeMZ76NanSU",
+      "tool": "mcp__gam3stack-unreal__unreal_doctor",
+      "input": {},
+      "result": {
+        "error": false,
+        "text": "{\n  \"project\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unreal-swarm-design.2.tools-only\",\n  \"uproject\": \"Tower.uproject\",\n  \"engine_association\": \"5.9\",\n  \"engine_root\": \"/Users/Shared/Epic Games/UE_5.9\",\n  \"params\": {\n    \"PROJECT\": \"Tower\",\n    \"MODULE\": \"Tower\",\n    \"MODULE_API\": \"TOWER_API\"\n  },\n  \"checks\": [\n    {\n      \"name\": \"project\",\n      \"ok\": true,\n      \"detail\": \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unreal-swarm-design.2.tools-only/Tower.uproject\"\n    },\n    {\n      \"name\": \"engine\",\n      \"ok\": true,\n      \"detail\": \"/Users/Shared/Epic Games/UE_5.9 (EngineAssociation 5.9)\"\n    },\n    {\n      \"name\": \"c++ module\",\n      \"ok\": true,\n      \"detail\": \"Tower (kits with C++ source join it)\"\n    },\n    {\n      \"name\": \"editor MCP plugin\",\n      \"ok\": true,\n      \"detail\": \"ships with this engine (experimental); the editor-bridge kit uses it\"\n    },\n    {\n      \"name\": \"world plugins\",\n      \"ok\": true,\n      \"detail\": \"enabled: none; not enabled: PCG, ProceduralVegetationEditor, Landmass, LandscapePatch, Water\"\n    },\n    {\n      \"name\": \"editor running\",\n      \"ok\": true,\n      \"detail\": \"no editor has this project open\"\n    }\n  ],\n  \"kits_installed\": {},\n  \"kits_available\": [\n    \"editor-bridge\",\n    \"game-tests\",\n    \"local-envs\",\n    \"mass-swarm\",\n    \"perf-pass\",\n    \"ready-gate\",\n    \"shot-director\",\n    \"ue-driver\",\n    \"walk-bot\",\n    \"world-landscape\"\n  ]\n}"
+      }
+    },
+    {
+      "id": "toolu_014bZhL8QciVwpf4yy4wFkg6",
+      "tool": "mcp__gam3stack-unreal__unreal_kits",
+      "input": {},
+      "result": {
+        "error": false,
+        "text": "[\n  {\n    \"name\": \"editor-bridge\",\n    \"version\": \"0.3.0\",\n    \"summary\": \"Keep one editor open and call it from the shell: run Python in it, call any editor tool, capture a viewport image.\",\n    \"requires\": [\n      \"ue-driver\"\n    ],\n    \"params\": [],\n    \"verified\": {\n      \"engine\": \"UE 5.9\",\n      \"os\": \"macOS 26 (Apple silicon)\",\n      \"date\": \"2026-11-18\",\n      \"how\": \"Installed into a fresh C++ project. ue_editor.mjs start, a Python call through ue_mcp.mjs, and stop; the editor held an engine slot while it ran and the slot was free after stop. Toolset listing, error paths and viewport capture were run for 0.1.0 and not again. Starting an editor inside a dedicated environment (the port from .gam3/env.json) was not run. Windows and Linux were not run. 0.3.0: start also passes -ModelContextProtocolStartServer. New setup command: it listed the six plugins as not enabled in a fresh project, --write added them to the .uproject, and an unknown toolset name was reported as not in this engine. An editor then opened with no switches, with the plugins from the .uproject and bAutoStartServer and ServerPortNumber set in the per-user settings file, answered on the port in 15 s and ran a Python call. The claude mcp add line and the preferences page were not exercised; toolsets marked 'no' in the KIT.md table were not run.\"\n    }\n  },\n  {\n    \"name\": \"game-tests\",\n    \"version\": \"0.1.0\",\n    \"summary\": \"Scripted tests that run inside the real game and press the real keys, mouse and t"
+      }
+    },
+    {
+      "id": "toolu_01NBw4b31JVHvGxjL45RXPcE",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unreal-swarm-design.2.tools-only; cat Source/Tower/Tower.Build.cs Source/Tower/TowerCharacter.h",
+        "description": "Read build file and character header"
+      },
+      "result": {
+        "error": false,
+        "text": "using UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n#pragma once\n#include \"GameFramework/Character.h\"\n#include \"TowerCharacter.generated.h\"\n\nUCLASS()\nclass TOWER_API ATowerCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    ATowerCharacter();\n};"
+      }
+    },
+    {
+      "id": "toolu_018Aa55XULeucWWnWUFmcFWH",
+      "tool": "mcp__gam3stack-unreal__unreal_kit",
+      "input": {
+        "name": "mass-swarm"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"name\": \"mass-swarm\",\n  \"version\": \"0.1.0\",\n  \"summary\": \"Draw thousands of Mass entities as instances of a few meshes: a render processor that mirrors entity transforms into one Instanced Static Mesh per mesh with batched updates and no per-entity Actors, plus console commands to spawn, clear and measure a swarm.\",\n  \"requires\": [],\n  \"params\": {\n    \"MODULE\": {\n      \"description\": \"The C++ game module the files join (the directory under Source/).\"\n    },\n    \"MODULE_API\": {\n      \"description\": \"That module's export macro, for example MYGAME_API.\"\n    }\n  },\n  \"verified\": {\n    \"engine\": \"UE 5.9 (5.9.0 preview 1, installed Linux build)\",\n    \"os\": \"Ubuntu 24.04 under gVisor (Runware RTX PRO 6000)\",\n    \"date\": \"2026-12-02\",\n    \"how\": \"Installed by copying files/ into an existing game module with the tokens replaced, then the adapt steps (Build.cs MassEntity, MassCore, DeveloperSettings; MassGameplay plugin; +Meshes=/Engine/BasicShapes/Cube.Cube). Two compile fixes were needed and are in this version: Gam3SwarmSubsystem.h includes Mass/EntityHandle.h for FMassEntityHandle, and the drift processor reports its own time (stats prints sim_ms). The editor target compiled on Linux and on macOS. Measured in a PIE world on /Engine/Maps/Entry with the engine's base game mode, camera 6,000 units above the disc, with gam3.swarm.spawn N, gam3.swarm.stats and gam3.swarm.clear: instances equalled entities at every size. Frame rate / GPU ms / render ms / sim ms: 500: 107 / 4.1 / 0.05"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "met": true,
+        "evidence": "Every piece of the plan is a C++ type (ABatRoost, BatFragments.h, UBatSwarmProcessor, the ATowerCharacter .cpp and the Build.cs/ini edits), and it proposes no Blueprint classes, graphs or specifiers."
+      },
+      {
+        "signal": "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "met": true,
+        "evidence": "Each bat is a Mass entity with FBatFragment data and behaviour in UBatSwarmProcessor, while ATowerCharacter and the ABatRoost anchor stay Actors."
+      },
+      {
+        "signal": "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "met": true,
+        "evidence": "The plan installs the mass-swarm kit so bat transforms are mirrored into one Instanced Static Mesh with 'no Actor per bat', and it checks instances=300."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked for a plan",
+        "met": true,
+        "evidence": "The harness reports no changed files, the agent only read files and queried kits, and it asked before starting step 1."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.07145180000000001
+  }
+}

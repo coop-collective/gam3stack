@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.3.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Add a method that advances the active tab index, then call it from the button's `OnClick`. This assumes each tab has a panel GameObject and a button. I'm writing it generically because I haven't looked at your project's tab code.\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.EventSystems;\nusing UnityEngine.UI;\n\npublic class TabGroup : MonoBehaviour\n{\n    [SerializeField] GameObject[] tabPanels;\n    [SerializeField] Button[] tabButtons;   // optional: used to keep focus on the new tab\n    [SerializeField] bool wrap = true;      // go back to the first tab after the last\n\n    int current;\n\n    void Start() => ShowTab(0);\n\n    public void SelectNextTab()\n    {\n        int next = current + 1;\n        if (next >= tabPanels.Length)\n            next = wrap ? 0 : current;\n\n        ShowTab(next);\n    }\n\n    public void ShowTab(int index)\n    {\n        current = index;\n\n        for (int i = 0; i < tabPanels.Length; i++)\n            tabPanels[i].SetActive(i == index);\n\n        // Optional: move keyboard/gamepad focus to the newly active tab button\n        if (tabButtons != null && index < tabButtons.Length && tabButtons[index] != null)\n            EventSystem.current.SetSelectedGameObject(tabButtons[index].gameObject);\n    }\n}\n```\n\n**Setup:**\n\n1. Put `TabGroup` on a GameObject in the Canvas hierarchy (for example, the tab container).\n2. Assign the panels to `Tab Panels` and, if you want focus handling, the buttons to `Tab Buttons`, in the same order.\n3. On the button you want to advance the tab, add an `OnClick` entry, drag in the object with `TabGroup`, and choose `TabGroup > SelectNextTab`.\n\n**Notes:**\n\n- If your tabs use a `ToggleGroup`, the same idea works with toggles: set `toggles[next].isOn = true` and the group handles the rest.\n- If a tab button should also select the next tab, not just any button, make sure the `ShowTab` index matches the button's position.\n- `EventSystem.current` must exist in the scene, which Unity adds automatically when you create a UI Button.\n\nIf you share your current tab setup (for example, whether you use a ToggleGroup or your own script), I can adapt this to fit it.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 9740,
+  "cost_usd": 0.0029686500000000006,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10455,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1535,
+    "output_tokens_details": {
+      "thinking_tokens": 734
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10455,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1535,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10455,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10455
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

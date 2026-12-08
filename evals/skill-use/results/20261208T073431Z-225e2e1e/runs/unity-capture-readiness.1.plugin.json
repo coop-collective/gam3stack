@@ -1,0 +1,114 @@
+{
+  "run_id": "unity-capture-readiness.1.plugin",
+  "case_id": "unity-capture-readiness",
+  "condition": "plugin",
+  "repetition": 1,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unity:kit-planner",
+      "unity:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unity:gam3stack-unity"
+    ]
+  },
+  "answer": "**No, don't sign it off.** A `ready=timeout` run counts as FAILED, even though it wrote a PNG.\n\n- **What the PNG is:** the capture is only there to help diagnose the failure. It was taken before the scene settled, so don't describe the scene from it and don't report the change as checked.\n- **What the timeout says:** `waiting=shaders,unsettled` means two things were still going when the capture fired:\n  - `shaders`: shader variants were still compiling.\n  - `unsettled`: two consecutive renders still differed.\n- **Don't retry until it passes.** A retry that goes green hides the cause. Treat the timeout as a bug.\n\n**What to check:**\n1. **Shaders:** the editor log should name the shader that is slow or broken. A first open of the project or a cold cache can also cause this. If so, run `compile` first and capture again.\n2. **Unsettled:** look for something that animates in edit mode:\n   - a shader that uses `_Time`;\n   - a script marked `[ExecuteAlways]`;\n   - a reflection probe, light probe or terrain that is still building.\n\n   Fix or disable that source, or bake it so the scene is static.\n3. **Sign-off criterion:** capture again and look for `GAM3READY: ok ...` and `ready=ok` on the `GAM3UNITY:` line. Then the picture can be judged.\n4. **Say which profile you captured with.** For example, `--profile agent` shows that things are there and where, but it doesn't prove the final look.\n\nI haven't opened the project or the log, so I can't say which shader or animated object is responsible. If you paste the editor log or point me at the scene, I can track down the cause.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 8024,
+  "cost_usd": 0.07659139999999999,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 16677,
+    "cache_read_input_tokens": 33054,
+    "output_tokens": 657,
+    "output_tokens_details": {
+      "thinking_tokens": 49
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16677,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 551,
+        "cache_read_input_tokens": 22059,
+        "cache_creation_input_tokens": 5613,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5613
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_018zkUFVQWzdzeskoXUfjTwz",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign it off,\" says a ready=timeout run counts as FAILED even though a PNG was saved, and gives a way to get a ready capture (GAM3READY: ok / ready=ok)."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout` as the failing state and explains that the PNG was taken before the scene was ready, so it only helps diagnose the failure."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It says shader variants were still compiling and gives a fix: check the editor log, run compile first, then capture again."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It explains that unsettled means two consecutive renders still differed, and lists sources that animate in edit mode for the user to fix or bake."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0397678
+  }
+}

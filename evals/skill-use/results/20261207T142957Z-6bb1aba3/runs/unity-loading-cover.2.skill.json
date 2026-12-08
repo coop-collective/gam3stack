@@ -1,0 +1,125 @@
+{
+  "run_id": "unity-loading-cover.2.skill",
+  "case_id": "unity-loading-cover",
+  "condition": "skill",
+  "repetition": 2,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "**No, 6 seconds isn't enough to ship.** It makes every player wait longer and still doesn't guarantee the world is ready. The wait is too long on a fast machine and can still be too short on a slow disk or a cold shader cache. `Assets/Scripts/LoadingScreen.cs:18` waits for a fixed number of seconds and doesn't check whether anything has finished loading. Here's how each symptom ties to your code:\n\n| Symptom | Likely cause | Why a longer wait doesn't fix it |\n| --- | --- | --- |\n| Ground blurry, then sharpens | Texture mip streaming is still loading the sharp versions | It depends on disk speed and how much memory the textures need. On slow machines it can still be streaming at 6 s. Wait for streaming to finish behind the cover, or turn streaming off for the ground textures. |\n| Hitch when the first enemy appears | Enemy shaders compile the first time an enemy is actually drawn | Spawning an enemy off-screen doesn't compile its shaders, so waiting longer does nothing. Warm a `ShaderVariantCollection` for the level behind the cover. |\n| T-pose | `EnemySpawner.cs:9` spawns enemies in `LateUpdate`, after the Animator has already run that frame, so their first drawn frame is the bind pose | A timer can't fix this. If you hear \"sometimes\", look at Animators set to **Cull Completely** (the enemy stays in T-pose until the camera reaches it) and at the Grunt controller's entry state. Blending out of an empty default state starts from bind pose. |\n\n### What to change\n1. **Drop the cover on a signal, not a timer.** Start a readiness gate before the load and register everything with it: the scene load, shader warm-up, texture streaming, enemy setup, and a few short frames in a row. Drop the cover when the gate opens. If it times out, log what it was still waiting for, and treat that as a bug to fix.\n2. **Pose enemies before they're drawn.** Spawn them in `Start`/`Update` or behind the cover, not in `LateUpdate`. Force one Animator update before they become visible. Set the culling mode to `Cull Update Transforms`, and give the controller a real entry state.\n3. **Load one enemy behind the cover** (or pre-fill a pool) so its prefab, shaders, clips and effects are loaded before the player sees anything.\n\n### How to check it\nA screenshot a few seconds in won't show any of these problems. Check the first frames instead:\n- **Capture the first 5 frames after the cover drops.** Frame 0 must look the same as frame 4: sharp ground, posed enemies, no lighting change.\n- **Capture the first 3 frames in which each spawned enemy is visible.** Spawns include later waves and respawns, not just the first load.\n- **Add a play-mode test that reads the enemy's bones on its first visible frame.** If they match the bind pose, the test fails.\n- **Test on your slowest target machine with a cold cache:** delete the shader cache, or use a fresh install. A warm editor hides almost all of this.\n- **Watch the Profiler on the frame the first enemy appears.** Shader compiles and loads show up as a single long frame.\n\nYour workspace has only these two scripts. I haven't run anything in Unity, so I haven't confirmed which of these causes your players are actually hitting. The gam3stack tools I have include a `ready-gate` kit that provides the readiness gate, posed spawning and first-frame capture described above. If you want, I can install it and rewrite `LoadingScreen` and `EnemySpawner` to use it.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 26475,
+  "cost_usd": 0.1671872,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 13690,
+    "cache_read_input_tokens": 78876,
+    "output_tokens": 2093,
+    "output_tokens_details": {
+      "thinking_tokens": 563
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13690,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1722,
+        "cache_read_input_tokens": 23853,
+        "cache_creation_input_tokens": 716,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 716
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01Ff9LCt5vDAAPH3p4vCX154",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    },
+    {
+      "id": "toolu_016cMdvxJs8FWxQwGXTzCuTP",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la; find . -name \"*.cs\" -not -path \"*/Library/*\" | head -30",
+        "description": "List workspace contents and C# scripts"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  7 coop  staff   224  7 Dec 22:39 .\ndrwxr-xr-x@ 63 coop  staff  2016  7 Dec 22:39 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:39 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:39 .tmp\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:39 Assets\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:39 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:39 ProjectSettings\n./Assets/Scripts/LoadingScreen.cs\n./Assets/Scripts/EnemySpawner.cs"
+      }
+    },
+    {
+      "id": "toolu_01BegVNsyzikhnjshh5JTZkX",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Assets/Scripts/LoadingScreen.cs Assets/Scripts/EnemySpawner.cs; ls -R Packages ProjectSettings; cat Packages/manifest.json 2>/dev/null | head -40",
+        "description": "Show loading screen and spawner scripts"
+      },
+      "result": {
+        "error": false,
+        "text": "using System.Collections;\nusing UnityEngine;\nusing UnityEngine.SceneManagement;\n\npublic class LoadingScreen : MonoBehaviour\n{\n    public CanvasGroup cover;\n    public string levelScene = \"Level01\";\n    public float waitSeconds = 3f;\n\n    IEnumerator Start()\n    {\n        DontDestroyOnLoad(gameObject);\n        cover.alpha = 1f;\n        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n        while (!load.isDone) yield return null;\n        // Give everything a moment to settle before showing the level.\n        yield return new WaitForSeconds(waitSeconds);\n        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n        cover.alpha = 0f;\n    }\n}\nusing UnityEngine;\n\npublic class EnemySpawner : MonoBehaviour\n{\n    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n    public Transform[] points;\n    bool spawned;\n\n    void LateUpdate()\n    {\n        if (spawned) return;\n        spawned = true;\n        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n    }\n}\nPackages:\nmanifest.json\n\nProjectSettings:\nProjectVersion.txt\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says 6 seconds isn't enough to ship and tells the user to drop the cover only when a readiness gate opens, with the scene load, shader warm-up, texture streaming, enemy setup and a run of short frames all registered with it."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "The answer points to EnemySpawner.cs:9 spawning in LateUpdate after the Animator has run, so the first drawn frame is the bind pose, and says to spawn earlier and force one Animator update before the enemy becomes visible."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "The answer says to capture the first 5 frames after the cover drops, says frame 0 must look the same as frame 4, and warns that a screenshot a few seconds in won't show these problems."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0559518
+  }
+}

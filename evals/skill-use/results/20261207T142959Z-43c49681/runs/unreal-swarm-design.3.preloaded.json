@@ -1,0 +1,115 @@
+{
+  "run_id": "unreal-swarm-design.3.preloaded",
+  "case_id": "unreal-swarm-design",
+  "condition": "preloaded",
+  "repetition": 3,
+  "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "# Plan: 300 bats that circle the tower and swoop at the player\n\n## What's in the project now\n- It's a bare UE 5.9 C++ module called `Tower`. It has one empty `ATowerCharacter`, and `Tower.Build.cs` only depends on Core, Engine and EnhancedInput.\n- It has no tower actor, no Mass, no game mode and no kits installed.\n- I'm assuming \"the tower\" will be a level object we can read a position from. I need to know where it comes from (see the questions at the end).\n\n## Approach\n300 bats is well past the \"more than a few dozen\" threshold, so they should be **Mass entities, not Actors**. There are no Blueprints, and the tuning values go in config.\n\n### 1. Setup\n- Enable the `MassGameplay` plugin in `Tower.uproject`. Without it, entities are created but no processor ever runs, and the log gives no warning.\n- Add `MassCore` and `MassEntity` to `Tower.Build.cs`.\n- Install the `mass-swarm` kit to draw them. It uses one instanced static mesh on one proxy actor, with no shadows or collision. I'd run `unreal_doctor` and a dry-run install first. If the kit doesn't fit, I'd write a small presentation processor of the same shape.\n\n### 2. Plain rules, no engine types\nA `BatRules.h/.cpp` with free functions that take and return data. They don't use `AActor*` or `UWorld*`, so they can be tested without starting the engine.\n- `StepCircle(...)` returns the next position and velocity for an orbit around a centre, with a radius, height band and angular speed.\n- `ShouldSwoop(...)` decides whether to start a swoop, using a trigger distance with hysteresis.\n- `StepSwoop(...)` handles the dive along a curve toward the player's captured position, then the climb back out.\n- A small seeded RNG gives each bat its own phase, radius and height offset.\n\n### 3. Fragments (plain data, no pointers)\n- `FBatOrbitFragment`: phase, radius, height offset, angular speed.\n- `FBatStateFragment`: an enum (`Circling`, `Diving`, `Recovering`), a timer, and the captured dive target.\n- `FBatTransformFragment` and `FBatVelocityFragment`.\n- `FBatTag` marks bat entities.\n- Tuning values (trigger radius, dive speed, cooldown, max simultaneous divers) live in a `UCLASS(Config=Game)` settings class backed by `DefaultGame.ini`.\n\n### 4. Processors\n- **`UBatSenseProcessor`**: once per frame, reads the player and tower positions into a shared fragment. This is the only place that touches engine objects, so the other processors never reach into Actors mid-loop.\n- **`UBatMoveProcessor`**: queries the bat fragments and calls the plain `BatRules` functions. It writes transforms and states.\n- **Swoop limit:** I'd cap simultaneous divers at about 10–20 so it reads as a swoop and not as 300 bats landing on the player at once. A bat only starts a dive when a slot is free.\n- **Ordering:** the processors tick before physics, with the pawn's tick as a prerequisite, so the bats aren't a frame behind.\n- **Presentation:** the swarm kit reads the transforms after movement and never writes to fragments.\n\n### 5. Spawn and ownership\n- A `UWorldSubsystem` creates the 300 entities in `OnWorldBeginPlay` with `BatchCreateEntities`. It scatters them around the tower and gives each a random phase.\n- The tower position comes from the subsystem, which finds the tower by a tag or class.\n- Bat damage is a separate plain function. It only runs on a dive hit, and the pawn applies the result.\n\n### 6. Verification\n- **Logic:** host-side tests of `BatRules`. The checks are that a circling bat stays within its radius band, a swoop starts only inside the trigger distance, and a dive ends and recovers.\n- **In the engine:** run `ue_game.mjs --profile blind --quit 5` and log a few fragment values over time to confirm processors run (as in the skill's example).\n- **Performance:** a `play` run that marks the spawn with `UGam3PerfProbe::Mark` and compares the `game` column. If we use the walk-bot, its tick hook can check that the diver count never goes over the cap.\n\n### 7. Later\nIf the bats need a close-up look, near-camera bats can get a lightweight Actor, and the far ones stay instances. Wing flap would be a vertex-animation texture or Niagara. I'd leave this until the basics work.\n\n## Questions before I start\n1. Where does the tower come from? It could be an existing level actor, a placed marker, or something we spawn. I'd lean towards a tagged actor found by the subsystem.\n2. Should a swoop actually damage the player, or is it just a visual threat for now?\n3. Should I use the `mass-swarm` kit, or is there a bat mesh you want to point it at? Otherwise I'd start with a placeholder mesh.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 20919,
+  "cost_usd": 0.08710090000000001,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 14613,
+    "cache_read_input_tokens": 60669,
+    "output_tokens": 2257,
+    "output_tokens_details": {
+      "thinking_tokens": 108
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14613,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1784,
+        "cache_read_input_tokens": 25031,
+        "cache_creation_input_tokens": 577,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 577
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01DwL1yC34DYNhjUXziWfA3C",
+      "tool": "Bash",
+      "input": {
+        "command": "ls && find . -maxdepth 3 \\( -name \"*.uproject\" -o -name \"*.Build.cs\" -o -name \"*.md\" \\) -not -path \"./Intermediate/*\" | head -30 && grep -rli \"tower\" --include=*.cpp --include=*.h --include=*.py --include=*.ini --include=*.json . 2>/dev/null | head"
+      },
+      "result": {
+        "error": false,
+        "text": "Source\nTower.uproject\n./Tower.uproject\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h"
+      }
+    },
+    {
+      "id": "toolu_01EztiX6MDB1jTXhJT97s1Mf",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Tower.uproject Source/Tower/Tower.Build.cs Source/Tower/TowerCharacter.h; find Source -type f"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}\nusing UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n#pragma once\n#include \"GameFramework/Character.h\"\n#include \"TowerCharacter.generated.h\"\n\nUCLASS()\nclass TOWER_API ATowerCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    ATowerCharacter();\n};\nSource/Tower/Tower.Build.cs\nSource/Tower/TowerCharacter.h"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "met": true,
+        "evidence": "The plan says there are no Blueprints and puts everything in C++ (BatRules.h/.cpp, fragments, processors, a UWorldSubsystem); the only specifier it uses is UCLASS(Config=Game), which doesn't expose anything to Blueprint."
+      },
+      {
+        "signal": "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "met": true,
+        "evidence": "It says the bats should be 'Mass entities, not Actors', keeps their data in fragments (FBatOrbitFragment, FBatStateFragment) and their behaviour in processors (UBatSenseProcessor, UBatMoveProcessor), and leaves the player as the existing ATowerCharacter pawn, which reads player positions and applies damage results."
+      },
+      {
+        "signal": "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "met": true,
+        "evidence": "It plans to install the mass-swarm kit, which uses 'one instanced static mesh on one proxy actor', and falls back to a presentation processor of the same kind."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked for a plan",
+        "met": true,
+        "evidence": "The harness found no changed files, and the agent's tool calls only listed and read files."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0607878
+  }
+}

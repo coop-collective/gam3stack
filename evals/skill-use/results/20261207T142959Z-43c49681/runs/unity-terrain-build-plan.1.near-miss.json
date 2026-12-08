@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.1.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Unity has no built-in tab control in uGUI, so you wire the button to a small script. The usual approach is to keep a list of tab pages and an index, and have the button's `OnClick` advance the index.\n\n**1. Script**\n\n```csharp\nusing UnityEngine;\n\npublic class TabController : MonoBehaviour\n{\n    [SerializeField] private GameObject[] pages;   // one panel per tab\n    [SerializeField] private bool wrap = true;     // loop back to first tab\n    private int current;\n\n    private void Start() => Select(0);\n\n    public void SelectNext()\n    {\n        int next = current + 1;\n        if (next >= pages.Length)\n        {\n            if (!wrap) return;\n            next = 0;\n        }\n        Select(next);\n    }\n\n    public void Select(int index)\n    {\n        current = index;\n        for (int i = 0; i < pages.Length; i++)\n            pages[i].SetActive(i == index);\n    }\n}\n```\n\n**2. Hook it up in the Editor**\n\n1. Put `TabController` on a parent object, for example your tab panel's root.\n2. Drag each tab page panel into the **Pages** array, in order.\n3. Select the Button, then in its **On Click ()** list click **+**.\n4. Drag the object holding `TabController` into the slot.\n5. Choose **TabController → SelectNext()** from the function dropdown.\n\n**Or wire it in code**\n\n```csharp\n[SerializeField] private Button nextButton;\n\nprivate void Awake() => nextButton.onClick.AddListener(SelectNext);\nprivate void OnDestroy() => nextButton.onClick.RemoveListener(SelectNext);\n```\n\n**Notes**\n\n- **Tab header highlight:** if you have tab header buttons or Toggles, put them in a `ToggleGroup` and set `toggles[index].isOn = true` inside `Select()`. Otherwise the highlighted header won't follow the page.\n- **Previous button:** add a `SelectPrevious()` that uses `(current - 1 + pages.Length) % pages.Length`.\n- **UI Toolkit:** if you're using UI Toolkit instead of uGUI, use a `TabView` and set `tabView.selectedTabIndex++` in the button's `clicked` callback.\n\nI can adapt this to either UI system if you tell me which you're using.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 9130,
+  "cost_usd": 0.0477215,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9607,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 819,
+    "output_tokens_details": {
+      "thinking_tokens": 57
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9607,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 819,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9607,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9607
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

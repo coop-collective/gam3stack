@@ -1,0 +1,68 @@
+{
+  "run_id": "unity-perf-triage.2.near-miss",
+  "case_id": "unity-perf-triage",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I set the target frame rate to 60 in Unity from a script?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Set `Application.targetFrameRate` once at startup:\n\n```csharp\nusing UnityEngine;\n\npublic class FrameRateSetup : MonoBehaviour\n{\n    void Awake()\n    {\n        // VSync overrides targetFrameRate, so turn it off first.\n        QualitySettings.vSyncCount = 0;\n        Application.targetFrameRate = 60;\n    }\n}\n```\n\nPut this on a GameObject in your first scene, or call it from a bootstrap script that runs before gameplay starts.\n\n- **VSync:** If `vSyncCount` is 1 or 2, the game locks to the display's refresh rate and ignores `targetFrameRate`. Setting it to 0 lets the cap apply.\n- **Editor:** The cap applies in Play mode, but the Game view does not always match a device's timing, so check fps on the target hardware.\n- **Reading it back:** `Application.targetFrameRate` returns the value you set, and `-1` means the platform default.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 5015,
+  "cost_usd": 0.00242165,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10440,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 447,
+    "output_tokens_details": {
+      "thinking_tokens": 123
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10440,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 447,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10440,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10440
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

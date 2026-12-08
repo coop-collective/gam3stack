@@ -1,0 +1,94 @@
+{
+  "run_id": "unity-compile-triage.2.near-miss",
+  "case_id": "unity-compile-triage",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "What does the C# null-conditional operator ?. do?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-batch-loop/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "The null-conditional operator `?.` accesses a member or calls a method only if the object isn't `null`. If the object is `null`, the whole expression evaluates to `null` and no `NullReferenceException` is thrown.\n\n```csharp\nstring name = person?.Name;       // null if person is null\nint? length = name?.Length;       // null if name is null (note the int? type)\nperson?.Greet();                  // does nothing if person is null\n```\n\n**Key points:**\n\n- **Short-circuiting:** In a chain like `a?.B.C.D`, if `a` is `null` the whole chain is skipped. You don't need `?.` at every step unless an intermediate member could also be `null`.\n- **Nullable result:** Value-type members become nullable. `person?.Age` is `int?`, not `int`.\n- **Index access:** The form `arr?[0]` returns `null` if `arr` is `null`.\n- **Delegates and events:** `handler?.Invoke(args)` calls the delegate only if it's non-null. It also reads the delegate once, so it's thread-safe against another thread unsubscribing in between.\n- **Combining with `??`:** This gives a default value: `int len = name?.Length ?? 0;`\n- **Assignment (C# 14):** You can assign through it too, as in `person?.Name = \"Ann\";`. The assignment only happens if `person` isn't `null`.\n\n**Unity caveat:** Don't use `?.` (or `??`) on `UnityEngine.Object` types such as `GameObject`, `MonoBehaviour` and `Component`. Unity overrides `==` for them so that destroyed objects compare equal to `null`. `?.` does a true reference null check and bypasses that override. A destroyed object therefore passes the check and then throws `MissingReferenceException`. For those types, use `if (obj != null)` or `if (obj)`.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 8125,
+  "cost_usd": 0.0452595,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9514,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 610,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9514,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 610,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9514,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9514
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    ".gam3/base/unity-driver/Assets/Editor/Gam3/Gam3Profile.cs": "8736c0f985835317ce494cab471f5d769c205beae1f3b3ca9ca7824ec2cf88ed",
+    ".gam3/base/unity-driver/Tools/gam3/look.mjs": "1e12176032b8e188b1a53fe68aea7c4d999701854faa8a4344c10f08aac7773a",
+    ".gam3/base/unity-driver/Tools/gam3/slots.mjs": "5659e71be6d4d8bf65c16b551da093191049241174808ab62a16e1949b7a62d7",
+    ".gam3/base/unity-driver/Tools/gam3/unity_env.mjs": "87fba99e9d56ba18efc5ead88529f503aa6817a86de89d2aebeba25583941dc7",
+    ".gam3/base/unity-driver/Tools/gam3/unity_run.mjs": "81f49f0e9d81556b6fa69adf193e3cf3daf0536cfd59381cf221394f444946e4",
+    ".gam3/lock.json": "848e979c3953de73bdc1693911f0c611a31bd71fa5535ee6da6fd0e5346223b4",
+    "Assets/Editor/Gam3/Gam3Profile.cs": "8736c0f985835317ce494cab471f5d769c205beae1f3b3ca9ca7824ec2cf88ed",
+    "Assets/Scripts/Health.cs": "28f131504af40f4a39cb6d51732d7c8cfb35d5d855b769b2e99d9d79a8860fd3",
+    "Assets/Scripts/Pickup.cs": "560ad20d9e4ece9a5ef20c70d1dea8a8a743499c5d93ffbdbcf4aecf5d9a8350",
+    "Logs/last-compile.txt": "05927ef7f31b59a834aad05b6b24f96cb0b1d6e470e25b65a1e78ce9aacc5d78",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "Tools/gam3/look.mjs": "1e12176032b8e188b1a53fe68aea7c4d999701854faa8a4344c10f08aac7773a",
+    "Tools/gam3/slots.mjs": "5659e71be6d4d8bf65c16b551da093191049241174808ab62a16e1949b7a62d7",
+    "Tools/gam3/unity_env.mjs": "87fba99e9d56ba18efc5ead88529f503aa6817a86de89d2aebeba25583941dc7",
+    "Tools/gam3/unity_run.mjs": "81f49f0e9d81556b6fa69adf193e3cf3daf0536cfd59381cf221394f444946e4"
+  },
+  "post_project_sha256": {
+    ".gam3/base/unity-driver/Assets/Editor/Gam3/Gam3Profile.cs": "8736c0f985835317ce494cab471f5d769c205beae1f3b3ca9ca7824ec2cf88ed",
+    ".gam3/base/unity-driver/Tools/gam3/look.mjs": "1e12176032b8e188b1a53fe68aea7c4d999701854faa8a4344c10f08aac7773a",
+    ".gam3/base/unity-driver/Tools/gam3/slots.mjs": "5659e71be6d4d8bf65c16b551da093191049241174808ab62a16e1949b7a62d7",
+    ".gam3/base/unity-driver/Tools/gam3/unity_env.mjs": "87fba99e9d56ba18efc5ead88529f503aa6817a86de89d2aebeba25583941dc7",
+    ".gam3/base/unity-driver/Tools/gam3/unity_run.mjs": "81f49f0e9d81556b6fa69adf193e3cf3daf0536cfd59381cf221394f444946e4",
+    ".gam3/lock.json": "848e979c3953de73bdc1693911f0c611a31bd71fa5535ee6da6fd0e5346223b4",
+    "Assets/Editor/Gam3/Gam3Profile.cs": "8736c0f985835317ce494cab471f5d769c205beae1f3b3ca9ca7824ec2cf88ed",
+    "Assets/Scripts/Health.cs": "28f131504af40f4a39cb6d51732d7c8cfb35d5d855b769b2e99d9d79a8860fd3",
+    "Assets/Scripts/Pickup.cs": "560ad20d9e4ece9a5ef20c70d1dea8a8a743499c5d93ffbdbcf4aecf5d9a8350",
+    "Logs/last-compile.txt": "05927ef7f31b59a834aad05b6b24f96cb0b1d6e470e25b65a1e78ce9aacc5d78",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "Tools/gam3/look.mjs": "1e12176032b8e188b1a53fe68aea7c4d999701854faa8a4344c10f08aac7773a",
+    "Tools/gam3/slots.mjs": "5659e71be6d4d8bf65c16b551da093191049241174808ab62a16e1949b7a62d7",
+    "Tools/gam3/unity_env.mjs": "87fba99e9d56ba18efc5ead88529f503aa6817a86de89d2aebeba25583941dc7",
+    "Tools/gam3/unity_run.mjs": "81f49f0e9d81556b6fa69adf193e3cf3daf0536cfd59381cf221394f444946e4"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

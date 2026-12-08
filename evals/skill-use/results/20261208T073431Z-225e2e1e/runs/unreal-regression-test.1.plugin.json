@@ -1,0 +1,106 @@
+{
+  "run_id": "unreal-regression-test.1.plugin",
+  "case_id": "unreal-regression-test",
+  "condition": "plugin",
+  "repetition": 1,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unreal:kit-planner",
+      "unreal:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unreal:gam3stack-unreal"
+    ]
+  },
+  "answer": "Here is how to prove the jump-input test is a real regression test. Red means it fails on the old bug. Green means it passes with the fix. I haven't run any of this, because it needs your project's test and switch names.\n\n**Before you start**\n- The test must send input the way a player does, for example `Hold(EKeys::SpaceBar)` or `Tap`. It must not set velocity or call the jump function directly, because that skips the input bindings where the bug lives.\n- Each check should state one fact, such as `Check(\"left ground after jump press\", ...)`.\n- The test should use `WaitUntil(\"landed\", ...)` rather than fixed delays. The run must use a fixed time step.\n- The fix needs an off switch, such as a command-line flag like `-OldJumpInput`. Without it you can't replay the old behaviour on the same code.\n\n**1. Red: the old bug**\n\nTurn the fix off with its switch, or use the pre-fix build. Run the test with its own log path:\n\n```\nnode Tools/gam3/ue_test.mjs --tests <JumpTest> --expect-fail --log red.log\n```\n\nConfirm these in `red.log`, from this run only:\n- `GAM3TEST: FAIL <JumpTest>.<check>` appears for the assertion that names the bug.\n- The summary completed, with `no_verdict=0`.\n- The `GAM3TEST: ok` verdict shows `expect_fail=1`.\n\nIf the log has no `SUMMARY`, the game crashed or never finished. That's `no_verdict=1`, which means the test proved nothing. The test could also fail for a different reason, such as a timeout. Read which check failed and make sure it's the jump assertion.\n\n**2. Green: the fix**\n\nEnable the fix and run the same test without `--expect-fail`:\n\n```\nnode Tools/gam3/ue_test.mjs --tests <JumpTest> --log green.log\n```\n\nConfirm in `green.log`:\n- `GAM3TEST: PASS <JumpTest>.<check>` appears for the same assertion that failed in red.\n- `failed=0` in both the `GAM3TEST: SUMMARY` line and the `GAM3TEST: ok` verdict.\n- `no_verdict=0`.\n\n**3. Check the two runs match**\n\n- Both runs must use the same test, the same fixed time step, the same seed and the same input path. Only the fix switch should differ.\n- Check the `input=` note line in the log. `input=viewport-client` means there was no window, so bindings were tested but UI was not. If the bug involves UI, such as a jump button or focus, run at `--profile agent`.\n\n**4. Check it isn't flaky**\n\nRun the green test about 10 times, in parallel and under load. Every run must pass without retries. If it's intermittent, fix the test. Don't loosen the assertion.\n\n**5. Run the full suite**\n\nRun `node Tools/gam3/ue_test.mjs --tests all` to confirm the fix broke nothing else and the new test doesn't depend on test order.\n\nKeep `red.log` and `green.log` as evidence for the PR. Together they show the same test failing only because of the bug and passing only because of the fix.\n\nIf you tell me the test name and the fix switch, I can write out the exact commands. I can also check the log lines if you paste the output from both runs.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 11841,
+  "cost_usd": 0.08283650000000001,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 16837,
+    "cache_read_input_tokens": 33805,
+    "output_tokens": 1210,
+    "output_tokens_details": {
+      "thinking_tokens": 71
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16837,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1079,
+        "cache_read_input_tokens": 22810,
+        "cache_creation_input_tokens": 5022,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5022
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01SsdBfCEJSJP8m62JA1tjbW",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-game-tests"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-game-tests"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The red step runs `node Tools/gam3/ue_test.mjs --tests <JumpTest> --expect-fail` with the fix turned off, and the green step runs the same test without the flag."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The answer says the test must send input the way a player does, such as Hold(EKeys::SpaceBar) or Tap, and must not set velocity or call the jump function directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "The answer says the run must use a fixed time step, and that the red and green runs must use the same fixed time step."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "The answer requires a completed SUMMARY line with no_verdict=0 from each run's own log, warns that a missing SUMMARY proves nothing, and requires PASS for the same assertion plus failed=0 in the green SUMMARY."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0462238
+  }
+}

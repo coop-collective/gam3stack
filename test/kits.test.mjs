@@ -120,3 +120,20 @@ test('an install made before installed copies were kept still reports a conflict
   assert.deepEqual(plan.conflicts, ['tool.mjs']);
   assert.equal(plan.writes[1].base, undefined);
 });
+
+test('a conflict carries its diff: both sides with an installed copy, local against kit without one', () => {
+  const f = fixture();
+  const args = { kitsDir: f.kits, name: 'demo', project: f.project, params: { MODULE: 'MyGame' } };
+  const kitFile = path.join(f.kit, 'files', 'tool.mjs');
+  fs.writeFileSync(kitFile, 'export const a = 1;\nexport const b = 2;\n');
+  applyPlan(planInstall(args));
+  fs.writeFileSync(path.join(f.project, 'tool.mjs'), 'export const a = 10;\nexport const b = 2;\n');
+  fs.writeFileSync(kitFile, 'export const a = 100;\nexport const b = 2;\n');
+  let w = planInstall(args).writes[1];
+  assert.equal(w.action, 'conflict');
+  assert.equal(w.your_changes, '@@ line 1\n- export const a = 1;\n+ export const a = 10;');
+  assert.equal(w.kit_changes, '@@ line 1\n- export const a = 1;\n+ export const a = 100;');
+  fs.rmSync(path.join(f.project, '.gam3/base'), { recursive: true });
+  w = planInstall(args).writes[1];
+  assert.equal(w.diff_local_to_kit, '@@ line 1\n- export const a = 10;\n+ export const a = 100;');
+});

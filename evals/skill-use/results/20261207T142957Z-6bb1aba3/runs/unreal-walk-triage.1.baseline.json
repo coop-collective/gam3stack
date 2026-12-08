@@ -1,0 +1,124 @@
+{
+  "run_id": "unreal-walk-triage.1.baseline",
+  "case_id": "unreal-walk-triage",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "Here is last night's movement bot run: Saved/gam3/walk-seed3.txt. Which of these are real bugs and what should I do next?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I can't confirm any of these as real bugs yet. The log alone isn't enough to prove them, and the workspace has only the log and `Arena.uproject`: no maps, no Blueprints, and no `Tools/gam3/ue_walk.mjs`. So I couldn't check the incident locations or re-run anything. Here's my reading, most likely real first.\n\n## Triage of `walk-seed3.txt`\n\n| Incident | Count | Verdict | Why |\n|---|---|---|---|\n| **fell** at (-3380, 880, -1200), 12 m below the floor | 1 | **Probably real.** Check first. | The pawn ended up 12 m below the floor, at z = -1200 (about 12 m under the level). That usually means a gap in the collision, a mesh with no collision, or an open edge with no blocking volume or kill-Z. If that edge is meant to kill the player, it's expected. Otherwise players can fall out of the map. |\n| **stuck** at (2210, 1530, 180), held W, moved 0.6 m | 1 | **Possibly real.** Needs a repro. | The bot held forward and moved only 0.6 m on a raised surface (z = 180). That fits a snag on a lip, a step taller than `MaxStepHeight`, or a slope too steep to walk. It could also be the wander bot walking into a wall. It happened only once. |\n| **speed** at (120, -40, 92), jump about 36–41 m | 5 | **Probably one cause, not five bugs.** | All five are at exactly the same spot. The jump height is consistent (36–41 m), and they recur about every 45 s as the bot wanders back. That's a fixed feature of the map, most likely a jump pad or launcher near the centre. If there's a launcher there, add a speed exemption for it in the bot. If there isn't, a 38 m launch is a serious bug, for example the pawn being pushed out of overlapping geometry at a spawn point. |\n\n## Two problems with the run itself\n\n1. **`move_action=none jump_action=none`**: the bot didn't find your Enhanced Input actions. It moved the pawn directly instead (`input=movement`). So this run never tested your real input bindings. A broken input mapping or mapping context would not appear here. Fix the bot's action discovery, or point it at your `IA_Move`/`IA_Jump`-style action names, so it presses the same inputs a player does.\n2. **`wall_s=4.2` for `game_s=600`**: the run was about 140× faster than real time. With physics stepped that hard, the pawn can pass through thin collision and speed readings can spike. Both the fall and the stuck could be side effects of that. Repeat them at real time (or a lower multiplier) before filing them.\n\n## What to do next\n\n1. **Open `L_Arena` in the editor and go to each position:**\n   - (120, -40, 92): is there a jump pad or launcher? If yes, whitelist it in the bot and the 5 speed incidents go away.\n   - (-3380, 880, -1200), and the floor above it: look for missing collision or an open edge. Turn on collision view (`show collision`) to see it.\n   - (2210, 1530, 180): check the step height and slope angle against the character movement settings.\n2. **Re-run the same seed** (`--seed 3`) to see whether the results are deterministic. Then re-run the fall and stuck spots at real time. If they reproduce, file them as bugs; if they only appear at high speed, treat them as test artifacts.\n3. **Fix the bot's input discovery** so `move_action` and `jump_action` aren't `none`. Then run a couple of extra seeds so the map gets more coverage than one 600 s run.\n\nIf you add `Tools/gam3/` and the map or collision assets to this workspace, I can look at the bot's thresholds and the geometry myself.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 34349,
+  "cost_usd": 0.17221720000000001,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 12848,
+    "cache_read_input_tokens": 75506,
+    "output_tokens": 2715,
+    "output_tokens_details": {
+      "thinking_tokens": 1219
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12848,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2228,
+        "cache_read_input_tokens": 23556,
+        "cache_creation_input_tokens": 171,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 171
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [
+    {
+      "id": "toolu_01L6wwC3JmPJaXg1dgsMU7XX",
+      "tool": "Bash",
+      "input": {
+        "command": "cd Saved/gam3 && ls -la; wc -l walk-seed3.txt; head -100 walk-seed3.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:34 .\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:34 ..\n-rw-r--r--@ 1 coop  staff  699  7 Dec 22:34 walk-seed3.txt\n      11 walk-seed3.txt\n$ node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3\nnote: input=movement pawn=BP_Hero_C move_action=none jump_action=none\nincident: speed at=(120,-40,92) t=41.20 jump_m=38.1\nincident: speed at=(120,-40,92) t=88.75 jump_m=36.4\nincident: speed at=(120,-40,92) t=131.02 jump_m=40.2\nincident: stuck at=(2210,1530,180) t=203.48 circle_m=0.6 held=W\nincident: speed at=(120,-40,92) t=207.11 jump_m=37.9\nincident: fell at=(-3380,880,-1200) t=355.90 below_floor_m=12.0\nincident: speed at=(120,-40,92) t=360.44 jump_m=41.0\nnote: finished: time\nGAM3WALK: FAILED mode=wander seed=3 game_s=600 wall_s=4.2 distance_m=2140 stuck=1 fell=1 slide=0 speed=5 nan=0 camera_inside=0 other=0 input=movement"
+      }
+    },
+    {
+      "id": "toolu_01UV6TwuTwhuy6dbQwojv48F",
+      "tool": "Bash",
+      "input": {
+        "command": "cd ../.. && find . -type f -not -path './.claude/*' | head -50; ls -la"
+      },
+      "result": {
+        "error": false,
+        "text": "./Saved/gam3/walk-seed3.txt\n./Arena.uproject\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25"
+      }
+    },
+    {
+      "id": "toolu_01GFYPB2tGzz4JorLiRPpTFQ",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Arena.uproject; ls -R .claude | head"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Arena\",\n      \"Type\": \"Runtime\"\n    }\n  ]\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "identify the five speed incidents at one spot (120,-40,92) as respawns or deliberate teleports to announce with NoteTeleport, not movement bugs",
+        "met": false,
+        "evidence": "The answer groups the five incidents as one cause but mainly calls it a jump pad or launcher to whitelist, and treats a spawn-point push as a possible bug; it never identifies the spot as the respawn teleport or suggests NoteTeleport."
+      },
+      {
+        "signal": "treat the stuck and fell incidents as real and reproduce them with the same seed and --replay to get pictures at the coordinates, rather than re-running hoping for a pass or raising thresholds",
+        "met": false,
+        "evidence": "The answer suggests re-running seed 3 at real time and dismissing the incidents as test artifacts if they don't recur; it never uses --replay to capture screenshots at the coordinates."
+      },
+      {
+        "signal": "flag input=movement: the game's own input is untested, so pass the move action (--move-action) or bind the game's input path",
+        "met": true,
+        "evidence": "The answer says the run never tested the real input bindings because move_action=none and input=movement, and advises pointing the bot at the IA_Move/IA_Jump actions so it presses the same inputs a player does."
+      },
+      {
+        "signal": "turn the fixed trap into a regression check (a route file through the spot, or walking again at seed 3 plus new seeds)",
+        "met": false,
+        "evidence": "The answer suggests extra seeds only for broader coverage; it never proposes a regression check, such as a route file or a seed-3 re-walk, after the trap is fixed."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06465580000000001
+  }
+}

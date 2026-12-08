@@ -1,0 +1,68 @@
+{
+  "run_id": "unreal-parallel-plan.2.near-miss",
+  "case_id": "unreal-parallel-plan",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "What is the difference between a UPROPERTY and a UFUNCTION in Unreal?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Both are macros that expose C++ code to Unreal's reflection system (UnrealHeaderTool). They apply to different kinds of members.\n\n## UPROPERTY: for variables\n\nIt goes on a member variable. It tells Unreal to track that variable. This gives you:\n\n- **Garbage collection:** a `UObject*` marked `UPROPERTY()` is seen by the GC, so the object it points to stays alive. Without it, the pointer can dangle.\n- **Editor exposure:** specifiers such as `EditAnywhere`, `VisibleAnywhere` and `BlueprintReadWrite` control whether the variable shows in the Details panel or in Blueprints.\n- **Serialization:** saving and loading, and copying defaults into Blueprint subclasses.\n- **Replication:** `Replicated` and `ReplicatedUsing=OnRep_X`.\n\n```cpp\nUPROPERTY(EditAnywhere, BlueprintReadWrite, Category=\"Stats\")\nfloat Health = 100.f;\n```\n\n## UFUNCTION: for functions\n\nIt goes on a member function. It makes the function visible to the engine. This gives you:\n\n- **Blueprint access:** `BlueprintCallable`, `BlueprintPure`, `BlueprintImplementableEvent` and `BlueprintNativeEvent`.\n- **Networking:** RPCs declared with `Server`, `Client` or `NetMulticast`, plus `Reliable` or `Unreliable`.\n- **Delegate binding:** functions bound to dynamic delegates must be a `UFUNCTION`.\n- **Console and timers:** `Exec` for console commands, and lookup by name, for example with `FTimerManager` using a function name.\n- **Editor use:** `CallInEditor` adds a button in the Details panel.\n\n```cpp\nUFUNCTION(BlueprintCallable, Category=\"Combat\")\nvoid TakeDamage(float Amount);\n```\n\n## Key differences\n\n| | UPROPERTY | UFUNCTION |\n|---|---|---|\n| Applies to | Data members | Member functions |\n| GC tracking | Yes, for `UObject*` references | No |\n| Serialization | Yes | No |\n| Blueprint use | Get and set the variable | Call it, or override it as an event |\n| Replication | Replicates the value | Defines RPCs |\n\nIn both cases the macro must be inside a `UCLASS`, `USTRUCT` or `UINTERFACE` type. The header also needs `#include \"ClassName.generated.h\"` as its last include. Skipping that include is a common source of build errors.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 9962,
+  "cost_usd": 0.0482755,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9643,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 860,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9643,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 860,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9643,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9643
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

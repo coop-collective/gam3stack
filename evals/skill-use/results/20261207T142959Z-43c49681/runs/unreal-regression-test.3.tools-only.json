@@ -1,0 +1,97 @@
+{
+  "run_id": "unreal-regression-test.3.tools-only",
+  "case_id": "unreal-regression-test",
+  "condition": "tools-only",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The workspace has no Unreal project, no test and no git history, so this is the general procedure. I haven't run any of it. Swap in your actual test name and fix commit.\n\n## Prove the test catches the bug and passes with the fix\n\n**1. Run the test against the old code (it should fail).**\n- Keep the new test and revert only the fix. Either `git stash` the fix, or check out the pre-fix version of the gameplay files (the character, controller or input component) and keep the test file.\n- Build the editor target and run the test headless:\n  ```\n  UnrealEditor-Cmd <Project>.uproject -ExecCmds=\"Automation RunTests <TestName>; Quit\" -unattended -nullrhi -nosplash -log\n  ```\n  You can also use the Session Frontend's Automation tab.\n- It should **fail**, and fail for the bug's reason. For example, the assertion `character is falling after jump input` should fail, not a setup or timeout error. Save the log.\n- If it passes here, the test doesn't exercise the bug. Common causes:\n  - The test calls `Jump()` directly and skips the input path where the bug lives.\n  - The test doesn't wait enough ticks.\n  - The test runs in the wrong world or with the wrong default pawn.\n\n**2. Run the same test against the fixed code (it should pass).**\n- Restore the fix, rebuild, and run the identical command.\n- It should **pass**. Run it a few times (for example `Automation RunTests <TestName>` with `-repeat`, or in a loop) to rule out timing flakiness.\n\n**3. Check the test fails for the right reason.**\n- Read the failure output from step 1. It should name the same symptom as the original bug report, such as no jump, a double jump, or jump stuck after landing.\n- You can also revert the fix partially, or reintroduce the bug in a different way. A good test fails on each.\n\n**4. Check the test follows the real input path.**\n- Drive input through the same route the player uses: the Enhanced Input action injection, or `InputKey` on the player controller. Don't set `bPressedJump` or call `Jump()` yourself.\n- Assert on observable results, such as `CharacterMovement->IsFalling()`, the Z velocity, or the height after N ticks.\n- Then check the test breaks if you change the binding or the input mapping, and that it needs the fix to pass.\n\n**5. Run the wider suite.**\n- Run the full `Project.` automation group with the fix in place. This confirms the fix and the new test don't break other tests.\n\n**Evidence to keep:** the failing log from step 1 (old code, test fails with the expected message) and the passing log from step 2 (fixed code, same test passes). Put both in the PR description. In CI, a pair of runs against the pre-fix and post-fix commits gives the same proof automatically.\n\nIf you point me at the project, or add it to this workspace, I can find the test and fix and tell you exactly which lines to revert for step 1.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 14921,
+  "cost_usd": 0.061966400000000005,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 11549,
+    "cache_read_input_tokens": 31424,
+    "output_tokens": 1262,
+    "output_tokens_details": {
+      "thinking_tokens": 123
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11549,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 985,
+        "cache_read_input_tokens": 20429,
+        "cache_creation_input_tokens": 2115,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2115
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01XsV7NTxMkRnbLBFQkS8458",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 4 -not -path './.claude*' | head -50",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "Step 1 has the user revert only the fix, run the test against the old code, and confirm it fails because of the bug's assertion rather than a setup or timeout error; it does not use the kit's --expect-fail flag, but the manual run still shows the test catches the old bug."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "Step 4 says to drive input the way a player does, through Enhanced Input action injection or InputKey on the player controller, and not to set bPressedJump or call Jump() directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "The answer never says to use a fixed time step; for timing it only suggests waiting enough ticks and repeating runs to rule out flakiness."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "The answer relies on saving pass/fail logs and never requires a completed GAM3TEST: SUMMARY line with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0570198
+  }
+}

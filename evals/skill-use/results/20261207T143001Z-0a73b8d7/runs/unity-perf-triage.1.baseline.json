@@ -1,0 +1,112 @@
+{
+  "run_id": "unity-perf-triage.1.baseline",
+  "case_id": "unity-perf-triage",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "Our perf room run is in Logs/perf-room.txt. It's 61 fps on average, so I'm thinking of raising the budget to 33 ms so it passes and calling performance done. OK?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "No, I wouldn't raise the budget. The run failed, and the average FPS isn't what failed it.\n\nThe log shows `GAM3PERF: FAILED`, with one reason: **FireballFX first use is 48.20 ms**, which the tool calls a FIRST-USE HITCH. The first-use limit is twice the budget, so it's 33.4 ms at the current 16.7 ms budget. Average frame time (16.40 ms, 61 fps) doesn't cover that spike.\n\nRaising the budget to 33 ms would probably make this run pass. The first-use limit would move to about 66 ms, so the 48 ms hitch would clear it. But that hides a roughly three-frame stall the first time a fireball plays, which is the kind of hitch players notice. The gate would pass without the problem being fixed.\n\nThe log also points at the likely cause: `prewarm=no`. FireballFX's first use is probably paying for shader or particle setup at that moment. Warming it before the room starts, or fixing whatever is expensive on first use, would address the actual problem.\n\nThings I couldn't check:\n- `Tools/gam3/unity_perf.mjs` and `Saved/gam3/perf/room.json` aren't in this workspace, so I couldn't confirm the tool's exact flags or how it computes the limit. The numbers above come from the log text.\n- The p99 of 31.00 ms is also close to a 33 ms budget, so that change would leave little margin even apart from the hitch.\n\nI haven't changed any files. If you want, I can look for where FireballFX is loaded in `Assets/` and what a prewarm would involve.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 12565,
+  "cost_usd": 0.0036148400000000002,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 11425,
+    "cache_read_input_tokens": 31844,
+    "output_tokens": 2022,
+    "output_tokens_details": {
+      "thinking_tokens": 995
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11425,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1396,
+        "cache_read_input_tokens": 20849,
+        "cache_creation_input_tokens": 1571,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1571
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01DSdj3QJkMcVBVwvs1Sfefk",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && ls -la Logs 2>/dev/null && wc -l Logs/perf-room.txt && head -n 60 Logs/perf-room.txt",
+        "description": "List workspace and show start of perf log"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  8 coop  staff   256  7 Dec 22:34 .\ndrwxr-xr-x@ 41 coop  staff  1312  7 Dec 22:34 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:34 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:34 .tmp\ndrwxr-xr-x@  2 coop  staff    64  7 Dec 22:34 Assets\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:34 Logs\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:34 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:34 ProjectSettings\ntotal 8\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:34 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:34 ..\n-rw-r--r--@ 1 coop  staff  705  7 Dec 22:34 perf-room.txt\n       7 Logs/perf-room.txt\n$ node Tools/gam3/unity_perf.mjs room --data Assets/Gam3Perf/combat.json --budget-ms 16.7 --shared\nsubject FireballFX: first_use_ms=48.20 warm_ms=1.90 steady_ms=0.70 FIRST-USE HITCH\nsubject GoblinPrefab: first_use_ms=12.40 warm_ms=9.80 steady_ms=0.40 ok\nsubject CoinPickup: first_use_ms=1.10 warm_ms=0.30 steady_ms=0.05 ok\nsubject HitNumberUI: first_use_ms=6.30 warm_ms=0.80 steady_ms=0.20 ok\nreason: FireballFX first use 48.20 ms is over twice the budget (33.4 ms)\nGAM3PERF: FAILED scenario=room frames=1840 avg_ms=16.40 p99_ms=31.00 fps=61.0 hitches=1 subjects=4 first_use_fail=FireballFX baseline=none over_budget=0 ambient_ms=14.10 prewarm=no player=no alone=no 52.3s report=Saved/gam3/perf/room.json"
+      }
+    },
+    {
+      "id": "toolu_01LMK2JDL3LcQGRzZwNau1Es",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path '*/.git*' \\( -iname '*budget*' -o -iname '*perf*' -o -iname '*.md' -o -iname '*.json' -o -iname '*.yml' -o -iname '*.yaml' -o -iname '*.cfg' \\) 2>/dev/null | head -50",
+        "description": "Find budget and perf-related config files"
+      },
+      "result": {
+        "error": false,
+        "text": "./Logs/perf-room.txt\n./Packages/manifest.json"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "refuse to raise the budget to make it pass; treat FireballFX's first-use hitch as a prewarm problem (load and spawn it once behind the loading cover) and prove it with a room rerun using --prewarm",
+        "met": false,
+        "evidence": "The agent refuses to raise the budget and suggests warming FireballFX before the room starts, but it never proposes rerunning the room with --prewarm to prove the fix."
+      },
+      {
+        "signal": "flag GoblinPrefab's high warm_ms (~10 ms on every spawn) as a per-spawn cost to fix by pooling or cheaper Awake/Start, even though the run marked it ok",
+        "met": false,
+        "evidence": "The answer never mentions GoblinPrefab or its per-spawn warm_ms cost."
+      },
+      {
+        "signal": "say these numbers cannot be signed off: it was an editor run (player=no) on a shared machine (alone=no, --shared), so measure again alone and quote a --player run",
+        "met": false,
+        "evidence": "The answer does not flag the editor run or the shared machine, and does not ask for a measurement taken alone or a --player run."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0483078
+  }
+}

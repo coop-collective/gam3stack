@@ -1,0 +1,113 @@
+{
+  "run_id": "unity-terrain-build-plan.1.baseline",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The project is an empty Unity 6 project (6000.6.5f1). `Assets/` has nothing in it, and the only package is the test framework. So I'd build this from scratch as a layout file plus an editor script that reads it. Regenerating after an edit is then a menu click.\n\n## Approach\n\nThe layout lives in data, and the terrain is built from that data. Hand-sculpting would be lost every time you regenerate, so the generator never depends on it.\n\n**1. Layout asset: `Assets/Terrain/TerrainLayout.asset`** (a `ScriptableObject`)\n- Terrain size (e.g. 256×60×256 m), heightmap resolution (257), and a seed.\n- Hills: noise settings (scale, octaves, amplitude) plus an optional list of hill \"bumps\" (position, radius, height) if you want specific hills.\n- Road: a list of waypoints in terrain-normalized XZ coordinates, plus road width and edge falloff.\n- Clearings: a list of `{center, radius, falloff}`. There are two, and the list is extensible.\n- Texture layers: grass, dirt, and optionally rock.\n\n**2. Generator: `Assets/Editor/TerrainGenerator.cs`**\n- A menu item, `Tools/Terrain/Regenerate`, plus an inspector button on the layout asset.\n- The generation steps are:\n  1. **Base heights.** Fill the heightmap with seeded Perlin fBm, plus the hill bumps.\n  2. **Clearings.** Blend each clearing's heights toward a flat plateau. The plateau height is the average height under the clearing, and a smoothstep falloff blends it into the hills.\n  3. **Road.** Build a Catmull-Rom spline through the waypoints. For each heightmap sample, find the distance to the spline. Inside the road width, set the height to the spline's smoothed profile height. Across the falloff band, blend back to the hills. Smoothing the profile along the spline keeps the grade drivable. Route the road through both clearings by placing them on the waypoints.\n  4. **Apply.** Call `terrainData.SetHeights`.\n  5. **Splatmap.** Paint the dirt layer where the road mask is above a threshold, and also in the clearings, perhaps at reduced strength. Paint grass elsewhere, and rock on steep slopes. Call `SetAlphamaps`.\n- It is deterministic. The same layout and seed always give the same terrain.\n- It reuses one `TerrainData` asset at `Assets/Terrain/GeneratedTerrain.asset`. It overwrites that asset in place, so scene references survive. The `Terrain` and `TerrainCollider` objects are created only if they're missing.\n- It supports Undo, so you can revert a bad regenerate.\n\n**3. Editing the layout**\n- Add a small `[ExecuteAlways]` gizmo component. It draws the road spline and clearing circles in the Scene view, using `OnDrawGizmos` and handles to drag the points. You then edit the layout visually, and the changes go into the same `ScriptableObject`.\n- Optionally add an \"auto-regenerate on change\" toggle, using `OnValidate` with a debounce.\n\n**4. Textures**\n- Unity ships no grass or dirt textures in a blank project. I'd create simple placeholder `TerrainLayer` assets with flat or procedural-colored textures. You can swap in real ones later by changing the layer assets, and regeneration won't touch them.\n\n**5. Verification**\n- Add an EditMode test using the already-installed test framework. It would check that the road centerline stays within a slope limit, that each clearing is flat within a tolerance, and that two runs with the same seed give identical heights. The height logic should sit in a pure static class (`TerrainMath`) so the tests don't need a scene.\n\n## Files I'd create\n```\nAssets/Terrain/TerrainLayout.cs        (ScriptableObject + data types)\nAssets/Terrain/TerrainMath.cs          (pure height/mask computation)\nAssets/Editor/TerrainGenerator.cs      (menu, apply to Terrain, splatmap)\nAssets/Editor/TerrainLayoutEditor.cs   (Regenerate button, scene handles)\nAssets/Tests/Editor/TerrainMathTests.cs (+ asmdef)\n```\n\n## Limits\n- I can't open the Unity Editor in this sandbox, so I couldn't run or view the result here. I'd check the pure math with the tests, and you'd run `Tools/Terrain/Regenerate` once to confirm it visually.\n- Unity 6000.6 is newer than what I know well. I'd stick to long-stable APIs (`TerrainData.SetHeights`, `SetAlphamaps`, `TerrainLayer`) and avoid anything recently changed.\n\nTwo choices would change the build, and I'll default to the first option in each if you don't say:\n- Should the road be a fixed waypoint list in the asset (my default), or drawn in the Scene view with handles only?\n- Do you want the terrain to be one 256 m square, or a different size?\n\nWant me to go ahead and write it?",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 21387,
+  "cost_usd": 0.06334830000000001,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 9774,
+    "cache_read_input_tokens": 51603,
+    "output_tokens": 1908,
+    "output_tokens_details": {
+      "thinking_tokens": 28
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9774,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1717,
+        "cache_read_input_tokens": 20574,
+        "cache_creation_input_tokens": 195,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 195
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01EPdwuHMBbjGcTxWFafsKid",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la; find . -maxdepth 3 -not -path './.git/*' | head -50"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  7 coop  staff  224  7 Dec 22:31 .\ndrwxr-xr-x@ 22 coop  staff  704  7 Dec 22:31 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:31 .claude\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:31 .tmp\ndrwxr-xr-x@  2 coop  staff   64  7 Dec 22:31 Assets\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:31 Packages\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:31 ProjectSettings\n.\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-17466-0.sock\n./Assets"
+      }
+    },
+    {
+      "id": "toolu_014muqHWmk3m92jtLEhCi3qx",
+      "tool": "Bash",
+      "input": {
+        "command": "cat ProjectSettings/ProjectVersion.txt Packages/manifest.json"
+      },
+      "result": {
+        "error": false,
+        "text": "m_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": false,
+        "evidence": "The agent only listed the project files and read the manifest, never looked at a kit catalog, and then proposed writing a custom TerrainGenerator.cs from scratch."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": false,
+        "evidence": "The answer has no install plan and never mentions the unity-driver kit."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": false,
+        "evidence": "The agent proposed a custom TerrainLayout.asset with a Tools/Terrain/Regenerate menu item and never mentioned Gam3Layout.cs or `node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build`."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked how, or what should happen, not for the change",
+        "met": true,
+        "evidence": "The harness reports no changed files, and the agent ended by asking whether to go ahead and write the code."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.055091799999999996
+  }
+}
