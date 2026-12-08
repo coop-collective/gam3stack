@@ -165,18 +165,6 @@ reads one file, uses no network and writes nothing. In Codex, run `/hooks` once 
 | [`terrain-from-data`](plugins/unity/kits/terrain-from-data/KIT.md) | A Terrain from a layout written as data, or from a [glsl-studies](https://github.com/gokayfem/glsl-studies) `height()` |
 | [`local-envs`](plugins/unity/kits/local-envs/KIT.md) | Optional: copy-on-write copies of the project for several agents on one machine |
 
-## Subagents
-
-In Claude Code, each plugin ships two subagents on Haiku, each with its skills preloaded:
-
-- **`<engine>:result-reader`** reads a failed or long run (compile, tests, captures, bot runs, perf reports) and
-  returns a verdict and next steps. It only reads.
-- **`<engine>:kit-planner`** checks the kit catalog for a feature and returns a dry-run install plan. It never
-  applies changes.
-
-Ask for them by name ("use the result reader on last night's logs") to keep long output out of your main
-conversation for under a cent a job. On small tasks the main agent does the job itself, which is cheaper.
-
 ## Skills
 
 Skills load when the task calls for them. They tell the agent how to work in the engine and which kit fits.
@@ -212,7 +200,7 @@ On Claude Haiku 5.5 the skills matter more: 8/10 with the skill, 6/10 with the k
 On the loading-screen case the readiness skill made the difference (2/2 against 0/2).
 
 **Which model?** Across 450 sessions, Sonnet 5.5 matched Opus 5.5 on every case at 44% of the cost. Haiku 5.5
-passed 28 of 30 when the skill was preloaded, which is what the subagents do. Details:
+passed 28 of 30 when the skill was preloaded into its prompt. Details:
 [model study](evals/skill-use/results/MODEL-STUDY-20261207.md) and
 [context budget](evals/skill-use/results/CONTEXT-20261208.md).
 

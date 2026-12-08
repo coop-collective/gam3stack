@@ -31,7 +31,7 @@ Use identical inputs for paired conditions. Do not run these model evaluations i
 
 ## Results
 
-- [Context and subagents](results/CONTEXT-20261208.md): what the plugin costs in context, what 0.6.2 cut, and the plugin subagents. With the full plugin as shipped, Sonnet passed 22/22 and never delegated on its own.
+- [Context and subagents](results/CONTEXT-20261208.md): what the plugin costs in context, what 0.6.2 cut, and the plugin subagents. With the full plugin, Sonnet passed 22/22. It never called the trial subagents on its own, so they were not shipped.
 - [Model study](results/MODEL-STUDY-20261207.md): Opus, Sonnet and Haiku 5.5 on all ten cases in five setups, including `preloaded`. Sonnet matched Opus (30/30) at 44% of the cost. Haiku passed 28/30 with the skill preloaded and 22/30 when left to load it, at $0.006 a session.
 - [`20261207T135623Z-d49290bf`](results/20261207T135623Z-d49290bf/): Claude Opus 5.5, five cases, three sandboxed sessions per cell. The skill setup passed 15/15, kits and tools only 13/15, and no plugin 9/15. The skill loaded in 15/15 tasks and 0/15 near-misses. The kit-conflict sessions come from a re-run after a workspace fix (see `manifest.json`).
 - [`20261207T140458Z-7e7b9cf4`](results/20261207T140458Z-7e7b9cf4/): Claude Haiku 5.5 on the same five cases with the 0.6.0 skills, two sessions per cell, judged by Opus. The skill setup passed 8/10, kits and tools only 6/10, and no plugin 4/10. The readiness skill made the difference on the loading-cover case (2/2 against 0/2). Haiku loaded the skill in 8/10 tasks.
