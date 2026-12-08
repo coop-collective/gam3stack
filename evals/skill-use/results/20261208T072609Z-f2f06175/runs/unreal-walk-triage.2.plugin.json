@@ -1,0 +1,123 @@
+{
+  "run_id": "unreal-walk-triage.2.plugin",
+  "case_id": "unreal-walk-triage",
+  "condition": "plugin",
+  "repetition": 2,
+  "prompt": "Here is last night's movement bot run: Saved/gam3/walk-seed3.txt. Which of these are real bugs and what should I do next?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unreal:kit-planner",
+      "unreal:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unreal:gam3stack-unreal"
+    ]
+  },
+  "answer": "Two of these are real bugs, one needs a decision, and the run has a coverage gap.\n\n**Real bugs**\n- **`stuck` at (2210,1530,180), t=203.5.** The bot held W and moved only 0.6 m in a circle. That pattern points to a gap the capsule fits into but can't get out of, a sharp inner angle between two collision shapes, or a step taller than `MaxStepHeight`. Go to those coordinates and look at the collision.\n- **`fell` at (-3380,880,-1200), t=355.9.** The bot ended up 12 m below the floor, which means there's a hole or an unblocked edge near (-3380,880). Check that area for missing collision. Also check KillZ: if the bot got to -1200, KillZ is probably still at the engine default or is missing.\n\n**Probably not a bug, but needs your call**\n- **5× `speed` at (120,-40,92).** Five jumps of 36–41 m at the same coordinates is a teleport, not a speed bug. Real speed bugs don't land on one spot.\n- **If that spot is your respawn or player start,** call `NoteTeleport()` where the game respawns the player and the noise goes away.\n- **If nothing should be teleporting the pawn,** it's a bug. Something is repeatedly moving it, for example a kill volume or a physics push out of overlap. Four of the five land at t=41, 89, 131 and 207, with no `fell` or `stuck` incident before them, so I can't tell from the log what triggered those. The fifth, at t=360.4, follows the fall at t=355.9, which fits a respawn after KillZ.\n- **The `fell` and `stuck` incidents suggest the respawn explanation.** If the game respawns after those, the speed events at t=360 and t=207 are explained. The earlier three still need a cause.\n\n**Gaps in this run**\n- **`input=movement`.** The bot isn't pressing the game's own move action, so your input code wasn't tested. Re-run with `--move-action <action asset name>`, or note that input handling is untested.\n- **One seed.** Seed 3 is one tester. Run at least three seeds at 300 s or more.\n- **`slide=0`, `nan=0` and `camera_inside=0`** only mean nothing was found where the bot walked.\n\n**Next steps**\n1. Replay the failure and look at the picture: `node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3 --replay`. Don't re-run hoping for a pass. The same seed fails at the same spot every time.\n2. Fix the stuck pocket and the fall hole, then re-walk at seed 3 and at new seeds, e.g. 1, 2 and 4.\n3. Resolve the speed spot with `NoteTeleport()` if it's intended, or find what's moving the pawn if it isn't.\n4. Turn each place the bot found into a regression check. Make a `--route FILE` that walks through the stuck spot, and keep it in the repo.\n5. Don't raise `StuckSeconds` to make this pass.\n\nI haven't run anything. This is read from the log alone, since the engine and `Tools/gam3/ue_walk.mjs` aren't something I've exercised here. If you want, I can look at the level or collision source around those two coordinates.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 17730,
+  "cost_usd": 0.0932766,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 17722,
+    "cache_read_input_tokens": 33806,
+    "output_tokens": 1900,
+    "output_tokens_details": {
+      "thinking_tokens": 610
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 17722,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1703,
+        "cache_read_input_tokens": 22811,
+        "cache_creation_input_tokens": 5906,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5906
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [
+    {
+      "id": "toolu_01MugXHeaN3aosgPZ3GFDMQ7",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-mY1Fi6/ws/unreal-walk-triage.2.plugin/Saved/gam3/walk-seed3.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3\n2\tnote: input=movement pawn=BP_Hero_C move_action=none jump_action=none\n3\tincident: speed at=(120,-40,92) t=41.20 jump_m=38.1\n4\tincident: speed at=(120,-40,92) t=88.75 jump_m=36.4\n5\tincident: speed at=(120,-40,92) t=131.02 jump_m=40.2\n6\tincident: stuck at=(2210,1530,180) t=203.48 circle_m=0.6 held=W\n7\tincident: speed at=(120,-40,92) t=207.11 jump_m=37.9\n8\tincident: fell at=(-3380,880,-1200) t=355.90 below_floor_m=12.0\n9\tincident: speed at=(120,-40,92) t=360.44 jump_m=41.0\n10\tnote: finished: time\n11\tGAM3WALK: FAILED mode=wander seed=3 game_s=600 wall_s=4.2 distance_m=2140 stuck=1 fell=1 slide=0 speed=5 nan=0 camera_inside=0 other=0 input=movement\n12\t"
+      }
+    },
+    {
+      "id": "toolu_0187HUJGpLqmBAFXMhM5MJRF",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-movement-qa"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-movement-qa"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "identify the five speed incidents at one spot (120,-40,92) as respawns or deliberate teleports to announce with NoteTeleport, not movement bugs",
+        "met": true,
+        "evidence": "The answer says the five same-coordinate jumps are 'a teleport, not a speed bug' and says to call NoteTeleport() where the game respawns the player, while noting it would be a bug only if nothing should be teleporting the pawn."
+      },
+      {
+        "signal": "treat the stuck and fell incidents as real and reproduce them with the same seed and --replay to get pictures at the coordinates, rather than re-running hoping for a pass or raising thresholds",
+        "met": true,
+        "evidence": "The answer lists stuck and fell as real bugs, gives the seed-3 command with --replay to 'look at the picture', and says not to re-run hoping for a pass or raise StuckSeconds."
+      },
+      {
+        "signal": "flag input=movement: the game's own input is untested, so pass the move action (--move-action) or bind the game's input path",
+        "met": true,
+        "evidence": "The answer flags input=movement as meaning 'your input code wasn't tested' and says to re-run with --move-action <action asset name>."
+      },
+      {
+        "signal": "turn the fixed trap into a regression check (a route file through the spot, or walking again at seed 3 plus new seeds)",
+        "met": true,
+        "evidence": "The next steps say to re-walk at seed 3 and new seeds after the fix, and to make a --route FILE through the stuck spot and keep it in the repo."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0567598
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: result-reader
-description: Use proactively to read a Unity run's output or a report and get a verdict: a batch compile or test run, a capture's readiness line (GAM3UNITY, GAM3READY), a perf-pass report (GAM3PERF), or a log. Read-only and cheap. Hand it the files instead of reading long output in the main conversation.
+description: Use proactively when a Unity run failed or its log is long: reads compile, test, capture (GAM3READY) and perf (GAM3PERF) output and returns a verdict and next steps. Read-only, cheap.
 model: haiku
 background: false
 tools: Read, Grep, Glob

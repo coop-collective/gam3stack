@@ -1,0 +1,35 @@
+{
+  "suite_id": "20261208T073249Z-76dbbb9d",
+  "status": "complete",
+  "source_commit": "cd85c3b0bfbe47f6b084664ee1e4b8de9d6dc2c5",
+  "source_dirty": true,
+  "cases_sha256": "a6ec95fc899ebe5e4cb01d1ff54d93f742b7e3d08702528ec48fea40cb17900f",
+  "skills_sha256": {
+    "plugins/unreal/skills/unreal-game-tests/SKILL.md": "903df58814299ca5d6a878c177b8f619fe25c7188be2b938f9cf9896da1940a1"
+  },
+  "model": "claude-sonnet-5-5",
+  "judge_model": "claude-opus-5-5",
+  "harness": {
+    "claude_code": "2.1.339 (Claude Code)",
+    "setting_sources": "project",
+    "permission": "dangerously-skip-permissions, confined by sandbox and permission settings (see confine in run.mjs)",
+    "disallowed_tools": [
+      "WebSearch",
+      "WebFetch",
+      "Agent"
+    ],
+    "budget_usd_per_session": 3,
+    "timeout_seconds": 600
+  },
+  "reps": 3,
+  "conditions": [
+    "plugin"
+  ],
+  "cases": [
+    "unreal-long-log-triage"
+  ],
+  "sessions": {
+    "planned": 3,
+    "recorded": 3
+  }
+}

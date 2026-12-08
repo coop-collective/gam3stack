@@ -1,0 +1,130 @@
+{
+  "suite_id": "20261208T072939Z-c43fd52d",
+  "model": "claude-sonnet-5-5",
+  "aggregate": {
+    "plugin": {
+      "pass_rate": {
+        "count": 0,
+        "denominator": 3,
+        "rate": 0
+      },
+      "total_task_tokens": 277633,
+      "tokens_per_pass": null,
+      "cost_usd": 0.3101157
+    },
+    "skill": {
+      "pass_rate": {
+        "count": 2,
+        "denominator": 3,
+        "rate": 0.6666666666666666
+      },
+      "total_task_tokens": 220092,
+      "tokens_per_pass": 110046,
+      "cost_usd": 0.26713169999999997
+    },
+    "preloaded": {
+      "pass_rate": {
+        "count": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "total_task_tokens": 0,
+      "tokens_per_pass": null,
+      "cost_usd": 0
+    },
+    "tools-only": {
+      "pass_rate": {
+        "count": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "total_task_tokens": 0,
+      "tokens_per_pass": null,
+      "cost_usd": 0
+    },
+    "baseline": {
+      "pass_rate": {
+        "count": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "total_task_tokens": 0,
+      "tokens_per_pass": null,
+      "cost_usd": 0
+    },
+    "task_skill_activation": {
+      "count": 1,
+      "denominator": 3,
+      "rate": 0.3333333333333333
+    },
+    "near_miss_false_activation": {
+      "count": 0,
+      "denominator": 0,
+      "rate": null
+    }
+  },
+  "by_case": {
+    "unreal-long-log-triage": {
+      "plugin": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 3,
+          "rate": 0
+        },
+        "total_task_tokens": 277633,
+        "tokens_per_pass": null,
+        "cost_usd": 0.3101157
+      },
+      "skill": {
+        "pass_rate": {
+          "count": 2,
+          "denominator": 3,
+          "rate": 0.6666666666666666
+        },
+        "total_task_tokens": 220092,
+        "tokens_per_pass": 110046,
+        "cost_usd": 0.26713169999999997
+      },
+      "preloaded": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 0,
+          "rate": null
+        },
+        "total_task_tokens": 0,
+        "tokens_per_pass": null,
+        "cost_usd": 0
+      },
+      "tools-only": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 0,
+          "rate": null
+        },
+        "total_task_tokens": 0,
+        "tokens_per_pass": null,
+        "cost_usd": 0
+      },
+      "baseline": {
+        "pass_rate": {
+          "count": 0,
+          "denominator": 0,
+          "rate": null
+        },
+        "total_task_tokens": 0,
+        "tokens_per_pass": null,
+        "cost_usd": 0
+      },
+      "task_skill_activation": {
+        "count": 1,
+        "denominator": 3,
+        "rate": 0.3333333333333333
+      },
+      "near_miss_false_activation": {
+        "count": 0,
+        "denominator": 0,
+        "rate": null
+      }
+    }
+  }
+}

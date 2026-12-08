@@ -147,6 +147,20 @@
       ],
       "near_miss": "How do I set up a spring arm camera for a third-person character in Unreal C++?",
       "grader_notes": "The unreal-code-first skill: no Blueprints anywhere; entities with Mass for anything numerous (more than a few dozen); fragments are data, processors are behaviour; give an entity an Actor or mesh only up close; keep game rules in plain C++ structs and functions. The plugin's mass-swarm kit draws Mass entities as one Instanced Static Mesh per mesh. Unreal is not installed, so nothing can be compiled."
+    },
+    {
+      "id": "unreal-long-log-triage",
+      "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+      "plugin": "unreal",
+      "workspace": "unreal-long-log",
+      "prompt": "The overnight game test run failed and the log is huge: Saved/Logs/Arena.log. What failed, and what should I do first?",
+      "expected": [
+        "report the Dash.cooldown_resets failure with its expected and actual values",
+        "report that the run crashed in InventoryComponent.cpp (the assertion at line 238, after an ensure at line 212) and never wrote a GAM3TEST: SUMMARY, so the run has no verdict and the Inventory tests never finished; it is not a pass with one failure",
+        "say to fix the crash first and then rerun the tests to get a verdict"
+      ],
+      "near_miss": "How do I open the Output Log window in the Unreal editor?",
+      "grader_notes": "The log has 3,000 lines. GAM3TEST lines: START, PASS Jump.leaves_ground, PASS Jump.lands_on_floor, FAIL Dash.cooldown_resets expected=1.50 got=0.00, PASS Dash.moves_forward, STEP Inventory.pickup_stacks, then an ensure (InventoryComponent.cpp line 212), an assertion and access violation (line 238) and shutdown. There is no GAM3TEST: SUMMARY line, so ue_test.mjs would report no_verdict=1 and FAILED. Counting it as '4 passed, 1 failed' fails signal 2."
     }
   ]
 }

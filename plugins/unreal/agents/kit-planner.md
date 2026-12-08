@@ -1,6 +1,6 @@
 ---
 name: kit-planner
-description: Use proactively before building an Unreal feature that a shipped gam3stack kit might cover (levels from data, loading gates, screenshots, game tests, movement bots, performance passes, Mass swarms), and to preview a kit install or update. Checks the catalog and returns a dry-run plan with conflicts, prerequisites and steps. Never applies changes.
+description: Use proactively before building an Unreal feature a gam3stack kit may cover, or to preview a kit install or update: returns a dry-run plan. Never applies changes.
 model: haiku
 background: false
 tools: Read, Grep, Glob, mcp__plugin_unreal_gam3stack-unreal__unreal_doctor, mcp__plugin_unreal_gam3stack-unreal__unreal_kits, mcp__plugin_unreal_gam3stack-unreal__unreal_kit, mcp__plugin_unreal_gam3stack-unreal__unreal_install

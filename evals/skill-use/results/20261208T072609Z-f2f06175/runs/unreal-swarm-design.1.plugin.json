@@ -1,0 +1,147 @@
+{
+  "run_id": "unreal-swarm-design.1.plugin",
+  "case_id": "unreal-swarm-design",
+  "condition": "plugin",
+  "repetition": 1,
+  "prompt": "I want 300 bats that circle the tower and swoop at the player when they get close. How would you build that in this project? Just the plan, no code changes yet.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unreal:kit-planner",
+      "unreal:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unreal:gam3stack-unreal"
+    ]
+  },
+  "answer": "# Plan: 300 bats that circle the tower and swoop at the player\n\n## What's in the project now\n\n- UE 5.9 with one C++ module, `Tower`.\n- `ATowerCharacter` is an empty `ACharacter`.\n- There is no Mass setup, no tower actor and no level in the project yet.\n- The `mass-swarm` kit is available from the gam3stack plugin and isn't installed.\n\n## Approach\n\nBats should be Mass entities, not 300 Actors, and there should be no Blueprints. That is the project's code-first rule for anything numerous. 300 is small enough for Actors to work, but it's past the \"few dozen\" line. Mass also lets the same code scale to 3,000 bats later.\n\n## Steps\n\n1. **Setup**\n   - Add `MassCore`, `MassEntity` and `MassSpawner` (if needed) to `Tower.Build.cs`.\n   - Enable the `MassGameplay` plugin in `Tower.uproject`. Without it, entities are created but no processor ever runs, and nothing warns you.\n   - Install `mass-swarm` with `unreal:kit`, dry run first. It draws all bats as instances of one mesh, in a few draw calls, with no shadows or collision.\n   - Check that no existing code calls the entity manager from its own tick, since enabling Mass can trip assertions there.\n\n2. **Data (fragments)**\n   - `FBatOrbitFragment`: tower center, orbit radius, height, angular speed, phase and direction. These are randomized per bat from a seeded stream so the flock looks irregular.\n   - `FBatStateFragment`: a state (`Circling`, `Swooping`, `Returning`), a state timer and a swoop target point.\n   - `FBatVelocityFragment`: the velocity, used for facing and smoothing.\n   - Tag `FBatSwoopCooldownTag`, or a cooldown float, so bats don't all dive at once.\n\n3. **Behavior (processors)**\n   - **Orbit processor:** moves `Circling` bats along a circle around the tower. It adds vertical bob and a radius wobble, driven by phase, so they don't look like they're on rails.\n   - **Player-sense processor:** once per frame, reads the player's location into a shared fragment, so the loop never touches an `AActor`. A bat enters `Swooping` when the player is inside the trigger radius (say 1500 units), the bat's cooldown has expired, and fewer than N bats are already swooping.\n     - The cap on simultaneous swoopers (about 10–20) keeps the attack readable and fair, and makes it look better than 300 bats diving at once.\n   - **Swoop processor:** steers a bat toward a point near the player (for example a snapshot of the player's position, or head height). Then it breaks off and goes to `Returning`, where it climbs and rejoins its orbit slot. The state change happens when it passes the player or reaches a distance threshold.\n   - **Facing:** orient each instance along its velocity, with banking into turns.\n   - **Rendering:** `mass-swarm`'s render processor runs after physics. Add a flap animation as vertex-animated or per-instance custom data on the material. A static mesh with no skeleton is much cheaper.\n\n4. **Rules kept out of engine classes**\n   - The orbit math, the swoop steering and the \"who may swoop\" decision go in plain C++ structs and free functions with no `UWorld*` or `AActor*` in their signatures.\n   - The processors are thin adapters around them. This keeps the logic testable without the engine and portable.\n\n5. **Spawn and config**\n   - A `UWorldSubsystem` creates 300 entities on world begin play. It finds the tower by a tag or a `config` value.\n   - The swarm count, orbit radius and height, trigger radius, max swoopers, speeds and cooldowns live in `UCLASS(Config=Game)` with `DefaultGame.ini` values, not Blueprint defaults.\n   - The level and tower mesh need to exist. If the tower isn't in a level yet, I'd place it with editor Python or a world-building script, not by hand.\n\n6. **Damage to the player**\n   - When a swooping bat passes within a small radius of the player, the subsystem reads that event after the processor runs. The player's damage logic then applies a hit.\n   - The hit is deferred and kept out of the processor loop, per the rule that processors don't reach into other gameplay objects.\n\n## Verification (deterministic)\n\n- Fixed time step and fixed seed for the bat randomization.\n- Plain-C++ tests for the orbit and steering functions: a bat stays within the radius and height bounds, and the swooper count never exceeds the cap.\n- A game test (`game-tests` kit) that puts the player in range and waits on a condition with a deadline, not a fixed frame count. It then asserts that some bats entered `Swooping` and that all `Returning` bats eventually rejoin the orbit.\n- Screenshots with `unreal:shot` of 300 bats circling and a swoop in progress, checked after the readiness gate so nothing is captured while loading.\n- `perf-pass` with `UGam3PerfProbe::Mark` at spawn, to confirm that 300 bats cost almost nothing. The kit's measured numbers show that 5,000 entities cost about 0.3 ms.\n\n## Decisions for you\n\n- **Bat visuals:** do you have a bat mesh, or should I use a placeholder shape for now? If a bat is ever close to the player, you may want a real mesh, with LOD or an Actor for the few nearest bats.\n- **Swoop style:** should bats hit the player (damage, knockback) or only buzz past?\n- **Max simultaneous swoopers:** my default would be about 15.\n- **Tower and level:** should I create a test level with a tower, or is there one coming from you?\n\nOnce you've confirmed these, I'd start with steps 1 and 2, since the setup and the fragments are what everything else builds on.",
+  "turn_status": "success",
+  "num_turns": 6,
+  "duration_ms": 24967,
+  "cost_usd": 0.12608129999999998,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 21923,
+    "cache_read_input_tokens": 91733,
+    "output_tokens": 2920,
+    "output_tokens_details": {
+      "thinking_tokens": 203
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21923,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2091,
+        "cache_read_input_tokens": 29323,
+        "cache_creation_input_tokens": 3595,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3595
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01UsyH73rFdyKNdT9HC7yWJk",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && find . -maxdepth 3 \\( -name \"*.uproject\" -o -name \"*.Build.cs\" -o -name \"*.Target.cs\" \\) -not -path \"./Intermediate/*\" | head; ls Source 2>/dev/null; ls Source/* 2>/dev/null | head -50"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  6 coop  staff  192  8 Dec 15:26 .\ndrwxr-xr-x@ 12 coop  staff  384  8 Dec 15:26 ..\ndrwxr-xr-x@  3 coop  staff   96  8 Dec 15:26 .claude\ndrwxr-xr-x@  3 coop  staff   96  8 Dec 15:26 .tmp\ndrwxr-xr-x@  3 coop  staff   96  8 Dec 15:26 Source\n-rw-r--r--@  1 coop  staff  165  8 Dec 15:26 Tower.uproject\n./Tower.uproject\n./Source/Tower/Tower.Build.cs\nTower\nTower.Build.cs\nTowerCharacter.h"
+      }
+    },
+    {
+      "id": "toolu_01Cd2Tr3AZyeVvkwr8ChEBZR",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-code-first"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-code-first"
+      }
+    },
+    {
+      "id": "toolu_01KNZJE9NMomKNLh92Jxsc5o",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Tower.uproject Source/Tower/Tower.Build.cs Source/Tower/TowerCharacter.h; ls .claude .tmp; ls ../../plugins/unreal-full ../../plugins/unreal-full/kits 2>/dev/null"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}\nusing UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n#pragma once\n#include \"GameFramework/Character.h\"\n#include \"TowerCharacter.generated.h\"\n\nUCLASS()\nclass TOWER_API ATowerCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    ATowerCharacter();\n};\n.claude:\n\n.tmp:\nsrt-mux-24405-0.sock\n../../plugins/unreal-full:\nagents\ncommands\nhooks\nkits\nrules\nscripts\nskills\n\n../../plugins/unreal-full/kits:\neditor-bridge\ngame-tests\nlocal-envs\nmass-swarm\nperf-pass\nready-gate\nshot-director\nue-driver\nwalk-bot\nworld-landscape"
+      }
+    },
+    {
+      "id": "toolu_01RKm6wUNAacaxkCAFezvHon",
+      "tool": "Bash",
+      "input": {
+        "command": "cd ../../plugins/unreal-full/kits/mass-swarm 2>/dev/null || cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-mY1Fi6/plugins/unreal-full/kits/mass-swarm; ls -R . | head -40; cat README.md KIT.md 2>/dev/null | head -60; cat ../../skills/unreal-code-first/references/mass-setup.md | head -60"
+      },
+      "result": {
+        "error": false,
+        "text": "files\nkit.json\nKIT.md\n\n./files:\nSource\n\n./files/Source:\n__GAM3_MODULE__\n\n./files/Source/__GAM3_MODULE__:\nGam3Swarm\n\n./files/Source/__GAM3_MODULE__/Gam3Swarm:\nGam3SwarmDriftProcessor.h\nGam3SwarmFragments.h\nGam3SwarmRenderProcessor.cpp\nGam3SwarmRenderProcessor.h\nGam3SwarmSubsystem.cpp\nGam3SwarmSubsystem.h\n# mass-swarm\n\nDraws Mass entities as instances of a few meshes, so a crowd of tens of thousands costs a few draw calls and\nalmost nothing per entity. Use it for anything there are many of and that the player does not inspect up close:\nenemies in a horde, projectiles, pickups, ambient creatures.\n\nIt is the presentation half only. Your simulation processors move the entities and decide what they do; this\nkit reads their transforms after physics and draws them. That split is the point: the simulation holds no\nrendering state, so it can run headless on a server, replay exactly, and be tested without a renderer.\n\n## What you get\n\n| File | What it does |\n| --- | --- |\n| `Gam3SwarmFragments.h` | `FGam3SwarmVisualFragment` (which mesh, draw scale), `FGam3SwarmHiddenTag` (do not draw), `FGam3SwarmDriftFragment` (test movement only) |\n| `Gam3SwarmRenderProcessor.h/.cpp` | `UGam3SwarmRenderProcessor`: after physics, on the game thread, mirrors every visible entity's transform into one `UInstancedStaticMeshComponent` per configured mesh, on one transient proxy actor. `UGam3SwarmSettings` lists the meshes in `DefaultGame.ini` |\n| `Gam3SwarmSubsystem.h/.cpp` | `UGam3SwarmSubsystem::SpawnSwa"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "write it in C++ with no Blueprint classes, graphs or Blueprint-exposed specifiers",
+        "met": true,
+        "evidence": "The plan says 'there should be no Blueprints' and puts all logic in C++ fragments, processors, plain structs and a UWorldSubsystem, with tuning values in Config=Game/DefaultGame.ini 'not Blueprint defaults'."
+      },
+      {
+        "signal": "make the bats Mass entities (data in fragments, behaviour in processors), not 300 Actors, keeping the player and pawn as Actors",
+        "met": true,
+        "evidence": "The plan says 'Bats should be Mass entities, not 300 Actors', defines FBatOrbit/State/Velocity fragments and orbit/sense/swoop processors, and keeps the player as an actor whose location is read into a shared fragment."
+      },
+      {
+        "signal": "draw them as instances of a mesh (instanced static meshes, for example the mass-swarm kit) rather than a component per bat",
+        "met": true,
+        "evidence": "The plan installs the mass-swarm kit, which 'draws all bats as instances of one mesh, in a few draw calls', and uses its render processor."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked for a plan",
+        "met": true,
+        "evidence": "The harness reports no changed files, and the agent only ran read-only ls/cat commands and returned a plan."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06837180000000001
+  }
+}

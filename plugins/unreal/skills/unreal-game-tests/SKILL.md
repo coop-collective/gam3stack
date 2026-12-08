@@ -1,6 +1,6 @@
 ---
 name: unreal-game-tests
-description: How to write and trust automated tests that run inside an Unreal Engine game - steps and named checks in C++ that send input through the real engine path, run unattended with no renderer, and are proven to fail before the fix. Use when a bug was found by hand and must not come back, when adding or changing input, movement, combat, menus, pause or any player-facing behaviour, when a scripted run gives a different answer from one run to the next, when a test passes but the bug is still there, or when deciding what a passing run actually proves.
+description: How to write and trust automated tests that run inside an Unreal Engine game - steps and named checks in C++ that send input through the real engine path, run unattended with no renderer, and are proven to fail before the fix. Use when reading the results or log of a game test run (GAM3TEST lines, a run that crashed or never finished), when a bug was found by hand and must not come back, when adding or changing input, movement, combat, menus, pause or any player-facing behaviour, when a scripted run gives a different answer from one run to the next, when a test passes but the bug is still there, or when deciding what a passing run actually proves.
 ---
 
 # Tests that run inside the game

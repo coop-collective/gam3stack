@@ -1,0 +1,114 @@
+{
+  "run_id": "unity-capture-readiness.2.plugin",
+  "case_id": "unity-capture-readiness",
+  "condition": "plugin",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unity:kit-planner",
+      "unity:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unity:gam3stack-unity"
+    ]
+  },
+  "answer": "**No, don't sign off.** `ready=timeout` means the run counts as FAILED. The PNG was still written, but only to help diagnose the problem. It doesn't show a scene that was ready to be judged, so I wouldn't describe the scene from it or call the change checked.\n\nThe `waiting=shaders,unsettled` part says what wasn't finished:\n\n- **`shaders`**: shader variants were still compiling when the wait ran out. Look in the editor log for a shader that is very large or broken.\n- **`unsettled`**: two renders in a row still differed. Common causes are something animating in edit mode (a `_Time`-driven shader, or a script with `[ExecuteAlways]`), or a probe or terrain still building. The two flags may share a cause, since a shader still compiling can keep the render changing.\n\nNext steps:\n1. Run `compile` first so scripts and imports are clean. That rules out the compile and import causes.\n2. Find the shader the editor log names and fix it. Then look for anything that animates in edit mode.\n3. Re-run the capture and look for `GAM3READY: ok` and `ready=ok` on the `GAM3UNITY:` line. That is the result to sign off on.\n\nDon't retry until it passes, and don't raise the timeout to make the line go away. A timeout is a bug to diagnose. Whichever tier you capture with, say which one it was. `--profile agent` shows that things are there and where, not the final look.\n\nI haven't opened the project or the log, so I don't know which shader or script is responsible. If you want, I can look through the editor log and the scene for the `[ExecuteAlways]` or `_Time` culprits.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 7542,
+  "cost_usd": 0.0765085,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 16686,
+    "cache_read_input_tokens": 33065,
+    "output_tokens": 645,
+    "output_tokens_details": {
+      "thinking_tokens": 49
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16686,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 539,
+        "cache_read_input_tokens": 22070,
+        "cache_creation_input_tokens": 5611,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5611
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01VJ4D3vWpCiMFE8RGrMkw1X",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off\" and says the PNG is only for diagnosis and doesn't show a ready scene."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It says `ready=timeout` means the run counts as FAILED and that a timeout is a bug to diagnose, not something to fix by raising the limit."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It explains that `shaders` means shader variants were still compiling when the wait ran out, and says to find the shader named in the editor log and fix it."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It explains that `unsettled` means two renders in a row still differed, and names likely causes (edit-mode animation, `_Time` shaders, `[ExecuteAlways]` scripts, probe or terrain builds) to check."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0398718
+  }
+}

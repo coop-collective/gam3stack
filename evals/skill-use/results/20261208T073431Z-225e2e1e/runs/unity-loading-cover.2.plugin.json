@@ -1,0 +1,122 @@
+{
+  "run_id": "unity-loading-cover.2.plugin",
+  "case_id": "unity-loading-cover",
+  "condition": "plugin",
+  "repetition": 2,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unity:kit-planner",
+      "unity:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unity:gam3stack-unity"
+    ]
+  },
+  "answer": "**No, 6 seconds is not enough to ship, and it isn't a reliable fix.** A fixed wait is a guess about how long loading takes. It will be too short on a cold cache or a slow device and wasted time on a fast one. Each symptom you listed has a specific cause that more time doesn't remove.\n\n| Symptom | Likely cause | Fix |\n|---|---|---|\n| Ground blurry, then sharpens | Texture mip streaming is still running when the cover drops | Wait for streaming behind the cover, raise the streaming budget, or turn streaming off for hero textures |\n| Hitch on the first enemy | The enemy's shaders, meshes, scripts and audio load on first use | Prewarm every prefab spawned during play behind the cover. `Prewarm.Run` draws each one, because instantiating alone doesn't compile shaders. Pool anything that spawns often. |\n| Enemies in a T-pose | The enemy is drawn before its Animator has evaluated once | Use `Spawn.Posed` instead of `Instantiate`, and `Spawn.ShowWhenPosed` for pooled enemies. Also check for a real entry state in the controller. |\n\n**Fix:** replace the timer with a readiness gate (the `ready-gate` kit).\n- Start `ReadyGate` before the load, and put every load and setup step behind it.\n- Drop the cover only when it opens. \"Ready\" includes the following:\n  - Every scene is loaded, including additive ones.\n  - The player is posed on ground that has its collider.\n  - The camera is already in its first-frame position.\n  - Generated content is built.\n  - The first screen of UI is built.\n  - Several short frames have run in a row.\n- Track every async load with `gate.Track`.\n- If the gate logs `GAM3READY: TIMEOUT waiting=<names>`, fix what it names. Don't raise the timeout.\n\nIf you do ship the 6-second wait before this is done, treat it as a stopgap. It may hide the problem on your machine and fail on players' slower ones.\n\n**How to check it**\n1. **Look at the first frames, not a late one.** Call `FirstFrames.AfterGate(gate, Camera.main, 5, \"Shots/first\")` and open the files. Frame 0 must already look like the last frame: sharp ground, no T-posed enemies. A screenshot taken seconds in shows none of these faults.\n2. **Check the spawn.** Capture the first visible frame of an enemy with `FirstFrames.Capture`. Run the `ready-gate` play-mode tests, which read bone poses on that first frame, and add your enemy prefabs to them.\n3. **Measure the hitch.** Use the `perf-pass` kit (`node Tools/gam3/unity_perf.mjs`).\n   - Set a budget first, such as `--budget-ms 16.7`.\n   - Run the `room` scenario with every enemy and effect as a subject. A `first_use_ms` far above `warm_ms` is a first-use hitch.\n   - Re-run with `--prewarm` to show the cure.\n   - Run it alone on the machine, at full quality, in real time.\n   - Sign off on a `--player` build run, not the editor.\n   - Save a baseline, change one thing at a time, and report the `GAM3PERF:` line.\n4. **Test on a cold, slow target.** Clear caches and use your lowest-spec device. Check each quality tier you ship, because streaming and shader compile times differ between them.\n5. **Cover later spawns too.** Respawns, waves and fast travel are small loading flows and need the same posed-spawn and prewarm treatment.\n\nI haven't looked at your project code, so I can't say which of these causes apply. If you want, I can look through the loading flow and enemy spawn code. I can also plan a `ready-gate` and `perf-pass` kit install, previewed first with a dry run.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 15068,
+  "cost_usd": 0.0958968,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 19070,
+    "cache_read_input_tokens": 33088,
+    "output_tokens": 1630,
+    "output_tokens_details": {
+      "thinking_tokens": 214
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 19070,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1394,
+        "cache_read_input_tokens": 22093,
+        "cache_creation_input_tokens": 7972,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 7972
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01MAUDbdFjuTiRYchnne568d",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    },
+    {
+      "id": "toolu_01Wo532WzZ6gRwp9eNReWUNw",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-performance"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-performance"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "Reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says 6 seconds is not enough to ship and calls the timer only a stopgap; it replaces the timer with a ReadyGate that tracks every async load with gate.Track, waits for texture streaming, prewarms prefabs and needs several short frames in a row before the cover drops."
+      },
+      {
+        "signal": "Fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "The answer says enemies are drawn before their Animator has evaluated once, and it fixes this at the spawn by replacing Instantiate with Spawn.Posed (and Spawn.ShowWhenPosed for pooled enemies), so enemies are posed before they are first drawn; it never inspected EnemySpawner or named the LateUpdate timing."
+      },
+      {
+        "signal": "Verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "The answer tells the user to call FirstFrames.AfterGate(gate, Camera.main, 5, ...) and open the files, says frame 0 must already look like the last frame, and warns that a screenshot taken seconds in shows none of these faults."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0624438
+  }
+}

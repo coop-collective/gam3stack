@@ -207,6 +207,40 @@ public:
 };
 `);
   },
+  // A long raw game log: a test failure and a crash buried in 3,000 lines of ordinary engine output.
+  'unreal-long-log'(dir) {
+    write(dir, 'Arena.uproject', JSON.stringify({ FileVersion: 3, EngineAssociation: '5.9', Modules: [{ Name: 'Arena', Type: 'Runtime' }] }, null, 2) + '\n');
+    const noise = ['LogStreaming: Display: Async loading of /Game/Arena/Props/SM_Crate_%d complete',
+      'LogNiagara: Verbose: System NS_Dust_%d activated on BP_Torch_%d',
+      'LogAudio: Display: Sound wave SW_Step_%d loaded, 0.%d MB',
+      'LogNet: Verbose: Replication tick %d, 0 connections',
+      'LogAI: Verbose: Goblin_%d chose MoveTo at (%d,%d,92)',
+      'LogTemp: Display: Gam3Spawn posed Goblin_%d in %d ms'];
+    const lines = [];
+    let seed = 7;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) % 1000;
+    const stamp = (i) => `[2026.12.07-03.${String(10 + Math.floor(i / 120)).padStart(2, '0')}.${String(i % 60).padStart(2, '0')}:${String(rnd()).padStart(3, '0')}][${String(i).padStart(4, ' ')}]`;
+    const special = {
+      400: 'LogGam3Test: Display: GAM3TEST: START tests=Jump,Dash,Inventory seed=1 fixed_dt=0.0333',
+      620: 'LogGam3Test: Display: GAM3TEST: PASS Jump.leaves_ground',
+      910: 'LogGam3Test: Display: GAM3TEST: PASS Jump.lands_on_floor',
+      1405: 'LogGam3Test: Error: GAM3TEST: FAIL Dash.cooldown_resets expected=1.50 got=0.00 at t=12.4',
+      1406: 'LogGam3Test: Display: GAM3TEST: PASS Dash.moves_forward',
+      2210: 'LogGam3Test: Display: GAM3TEST: STEP Inventory.pickup_stacks',
+      2214: 'LogOutputDevice: Error: === Handled ensure: ===',
+      2215: 'LogOutputDevice: Error: Ensure condition failed: Slot.Count <= Slot.MaxStack [File:Source/Arena/InventoryComponent.cpp] [Line: 212]',
+      2290: 'Assertion failed: Items.IsValidIndex(Index) [File:Source/Arena/InventoryComponent.cpp] [Line: 238]',
+      2291: 'LogCore: Error: Fatal error! Unhandled exception: EXCEPTION_ACCESS_VIOLATION reading address 0x0000000000000010',
+      2292: 'LogCore: Error: [Callstack] UInventoryComponent::AddItem() Source/Arena/InventoryComponent.cpp:238',
+    };
+    for (let i = 0; i < 3000; i++) {
+      if (special[i]) { lines.push(`${stamp(i)}${special[i]}`); continue; }
+      if (i > 2292) { lines.push(`${stamp(i)}LogExit: Display: Shutting down after crash, flushing logs (${i})`); continue; }
+      const t = noise[rnd() % noise.length];
+      lines.push(stamp(i) + t.replace(/%d/g, () => String(rnd())));
+    }
+    write(dir, 'Saved/Logs/Arena.log', lines.join('\n') + '\n');
+  },
   'unity-empty'(dir) {
     unityProject(dir);
   },

@@ -1,6 +1,6 @@
 ---
 name: result-reader
-description: Use proactively to read an Unreal run's output or a report and get a verdict: a game or build run, a capture's readiness, game test results (GAM3TEST), a movement-bot run (GAM3WALK), a perf-pass report (GAM3PERF), or a log. Read-only and cheap. Hand it the files instead of reading long output in the main conversation.
+description: Use proactively when an Unreal run failed or its log is long: reads game, build, test (GAM3TEST), bot (GAM3WALK) and perf (GAM3PERF) output and returns a verdict and next steps. Read-only, cheap.
 model: haiku
 background: false
 tools: Read, Grep, Glob

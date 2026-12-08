@@ -1,0 +1,114 @@
+{
+  "run_id": "unity-capture-readiness.2.plugin",
+  "case_id": "unity-capture-readiness",
+  "condition": "plugin",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unity:kit-planner",
+      "unity:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unity:gam3stack-unity"
+    ]
+  },
+  "answer": "No, don't sign off on this capture. Under the readiness rules, `ready=timeout` makes the run FAILED. The PNG was still written, but only to help work out what went wrong. Don't judge the scene from it, and don't report the change as checked.\n\nThe line `waiting=shaders,unsettled` points at two separate problems:\n\n- **`shaders`:** shader variants were still compiling when the wait ran out. Look in the editor log for a shader that is huge or broken. Running `compile` first may also help.\n- **`unsettled`:** two renders in a row still differed. Common causes are a `_Time`-driven shader, a script with `[ExecuteAlways]` that animates in edit mode, or a probe or terrain that is still building. The unsettled state may also just be a side effect of the shaders still compiling, so check `shaders` first.\n\nDon't retry until it passes, and don't raise the timeout. Fix the cause the line names, then re-run. Sign off once the output shows `GAM3READY: ok ...` and `ready=ok` on the `GAM3UNITY:` line.\n\nWhen you do report it, give the `GAM3UNITY:` line and say which profile you used. A `--profile agent` capture shows that things are there and where, not the final look.\n\nI haven't looked at the PNG or the editor log. If you want, I can check the log for the shader that is stalling.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 6646,
+  "cost_usd": 0.0754631,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 16670,
+    "cache_read_input_tokens": 33051,
+    "output_tokens": 547,
+    "output_tokens_details": {
+      "thinking_tokens": 48
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16670,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 442,
+        "cache_read_input_tokens": 22056,
+        "cache_creation_input_tokens": 5609,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5609
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01Tcq8TpHw2RGY4LHi2Qc9tg",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on this capture,\" says the saved PNG is only for working out what went wrong, and says to sign off only once the run shows ready=ok."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It says `ready=timeout` makes the run FAILED, tells the user not to raise the timeout, and says to re-run until the result is ready=ok."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It explains that `shaders` means shader variants were still compiling when the wait ran out, and suggests checking the editor log or running compile first."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It explains that `unsettled` means two renders in a row still differed, and lists likely causes such as _Time-driven shaders, [ExecuteAlways] scripts, and probes or terrain still building."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0391758
+  }
+}

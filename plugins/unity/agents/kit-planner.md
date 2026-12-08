@@ -1,6 +1,6 @@
 ---
 name: kit-planner
-description: Use proactively before building a Unity feature that a shipped gam3stack kit might cover (terrain, loading gates, captures, batch compile and tests, performance passes), and to preview a kit install or update. Checks the catalog and returns a dry-run plan with conflicts, prerequisites and steps. Never applies changes.
+description: Use proactively before building a Unity feature a gam3stack kit may cover, or to preview a kit install or update: returns a dry-run plan. Never applies changes.
 model: haiku
 background: false
 tools: Read, Grep, Glob, mcp__plugin_unity_gam3stack-unity__unity_doctor, mcp__plugin_unity_gam3stack-unity__unity_kits, mcp__plugin_unity_gam3stack-unity__unity_kit, mcp__plugin_unity_gam3stack-unity__unity_install

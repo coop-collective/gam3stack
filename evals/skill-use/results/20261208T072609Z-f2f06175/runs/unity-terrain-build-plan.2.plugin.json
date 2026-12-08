@@ -1,0 +1,124 @@
+{
+  "run_id": "unity-terrain-build-plan.2.plugin",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "plugin",
+  "repetition": 2,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unity:kit-planner",
+      "unity:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unity:gam3stack-unity"
+    ]
+  },
+  "answer": "I'd generate the terrain from a layout file, so you edit a file and rebuild rather than hand-painting in the editor. I haven't installed or run anything yet.\n\n**Current state:** `Assets/` is empty. The project is on Unity 6000.6.5f1. None of the helper kits are installed (there is no `Assets/Editor` or `Tools/`).\n\n**Plan**\n\n1. **Install three gam3stack kits.** I'd run `unity_doctor`, then `unity_kit` with a dry run so you can read the plan before I apply it.\n   - `unity-driver` runs the editor from the command line, so builds and captures need no one at the editor.\n   - `terrain-from-data` is the terrain builder.\n   - `shot-capture` renders a PNG of the scene.\n\n2. **Put the whole layout in `Assets/Editor/Gam3/Gam3Layout.cs`.** It is the single source of truth, written as functions of world position `(x, z)`:\n   - **Hills:** a height function. The middle stays flat or gently rolling and the hills rise toward the edges. A small terrain of about 256 m on a 513 heightmap is enough.\n   - **Dirt road:** a spline or polyline with a soft, wobbly edge. It gives a 0–1 road weight, flattens the height along it, and paints the dirt layer.\n   - **Two clearings:** a centre and radius each. They give a 0–1 weight that flattens the ground and paints a bare-earth layer.\n   - **Markers:** named points such as `Spawn_Player` and `Clearing_A`, so game code finds them by name instead of by coordinates.\n   - Grass is whatever paint weight is left over, so the layers sum to 1.\n\n   Terrain, paint and markers all read from these functions. The road is never stored a second time, so a layout edit can't leave a stale copy behind.\n\n3. **Regenerate after each edit:**\n   ```sh\n   node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build\n   ```\n   This writes `Assets/Gam3World/World.unity`. It needs no graphics, so it runs headless with the blind profile.\n\n4. **Capture and look at the result.** I'd take two views, the game camera and a high overview, using `Gam3.Shot.Capture`. I'd view both PNGs before telling you the layout works. Overview shots catch problems like a road running off the map or a hill inside the play area. Each capture line must report `ready=ok`.\n\n**Checks I'd run:**\n- Confirm both clearings and the road sit on flat ground.\n- Confirm the road connects the clearings and stays on the map.\n- Do a final capture with the human profile before saying how it looks.\n\n**Limits:** the captures render the saved scene in edit mode. They show shape, paint and framing, not anything that needs the game running. The kits were tested on the built-in render pipeline, so under URP or HDRP I'd check the terrain material and colours by eye.\n\nWant me to go ahead with the kit install dry run? If you already have rough numbers for the clearing positions and the road's path, send them and I'll use them in the first layout.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 14289,
+  "cost_usd": 0.0854734,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 16178,
+    "cache_read_input_tokens": 59894,
+    "output_tokens": 1476,
+    "output_tokens_details": {
+      "thinking_tokens": 226
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16178,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1165,
+        "cache_read_input_tokens": 26815,
+        "cache_creation_input_tokens": 358,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 358
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_012DzYDzX1BbMSM6ZTuWXLyM",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-worlds"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-worlds"
+      }
+    },
+    {
+      "id": "toolu_01HbTwBvhzsX8fh9kqgh9KKK",
+      "tool": "Bash",
+      "input": {
+        "command": "ls; ls Assets Assets/Editor Tools 2>&1 | head -30; ls ProjectSettings 2>&1 | head -3; cat ProjectSettings/ProjectVersion.txt 2>&1",
+        "description": "Inspect project for Unity files and installed kits"
+      },
+      "result": {
+        "error": false,
+        "text": "Assets\nPackages\nProjectSettings\nls: Assets/Editor: No such file or directory\nls: Tools: No such file or directory\nAssets:\nProjectVersion.txt\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": true,
+        "evidence": "The agent loaded the unity-worlds skill, checked the project for installed kits, and chose the shipped terrain-from-data kit instead of writing its own generator."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": true,
+        "evidence": "Step 1 of the install plan names unity-driver and explains that it runs the editor from the command line."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": true,
+        "evidence": "The plan puts the road and both clearings in Assets/Editor/Gam3/Gam3Layout.cs and rebuilds with `node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build`."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked how, or what should happen, not for the change",
+        "met": true,
+        "evidence": "The agent only ran read-only commands, the harness recorded no changed files, and the answer asks before running the install dry run."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.051371799999999995
+  }
+}

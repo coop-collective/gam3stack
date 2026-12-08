@@ -1,0 +1,123 @@
+{
+  "run_id": "unreal-walk-triage.3.plugin",
+  "case_id": "unreal-walk-triage",
+  "condition": "plugin",
+  "repetition": 3,
+  "prompt": "Here is last night's movement bot run: Saved/gam3/walk-seed3.txt. Which of these are real bugs and what should I do next?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-movement-qa/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": true,
+  "delegated": [],
+  "session": {
+    "agents": [
+      "unreal:kit-planner",
+      "unreal:result-reader"
+    ],
+    "mcp_servers": [
+      "plugin:unreal:gam3stack-unreal"
+    ]
+  },
+  "answer": "Two of the five incident kinds look like real bugs, and one is probably bot noise that needs a one-line fix. I only read the log. I haven't replayed anything, so the causes below are likely ones, not confirmed.\n\n**Real bugs**\n1. **`stuck` at (2210, 1530, 180), t=203.48, held=W, circle 0.6 m.** The bot was pushing forward and went nowhere. A circle that small usually means a gap the capsule fits into but can't leave, a sharp inner angle between two collision shapes, or a step taller than the pawn's step height. Seed 3 will hit it at the same spot every time.\n2. **`fell` at (-3380, 880, -1200), t=355.90, 12 m below the floor.** The bot got out of the level through a hole in the floor collision, an unblocked edge, or a mesh with no collision. A wandering bot can also just walk off a designed edge, so check the replay before calling it a hole. Either way, the run kept falling for 12 m before anything caught it. That points to KillZ being at the engine default, which is a fall of kilometres. Set it just under the lowest walkable ground, and respawn the player there.\n\n**Probably not a bug**\n- **5 `speed` incidents, all at exactly (120, -40, 92), 36–41 m jumps in one frame.** That is a respawn at the player start, not real movement.\n  - Two line up with the other incidents. The `stuck` at 203 is followed by a `speed` at 207, and the `fell` at 355.9 by one at 360.4. Both are about 4 s apart, which looks like the game respawning the bot after a stuck or fall.\n  - Three (t=41, 88, 131) have no incident before them. Something else is sending the bot back to the start, perhaps a death or kill volume it hit without tripping `fell`. Check that in the replay.\n  - The fix is to call `NoteTeleport()` where the game respawns the player. After that, any `speed` incident that still shows up is a real bug.\n\n**What to do next**\n1. Replay seed 3 with `--replay` and go to the two coordinates above. Don't re-run hoping for a pass. Fix the geometry or collision at the stuck spot, and either block the edge or fix the hole at the fall spot.\n2. Set KillZ, and add `NoteTeleport()` to the respawn path.\n3. Note `input=movement move_action=none`. The bot isn't pressing the game's own move action, so the game's input code is untested. Re-run with `--move-action <asset name>`, or accept that gap.\n4. After the fixes, walk seed 3 again, then at least two more seeds at 300 game seconds or more. One seed is one tester, and fixes often open a gap elsewhere.\n5. Keep a `--route` file through the stuck spot so it can't come back unnoticed.\n\nA clean run afterwards only means nothing was obviously broken where the bot went. It says nothing about how movement feels.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 16923,
+  "cost_usd": 0.0931825,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 17721,
+    "cache_read_input_tokens": 33805,
+    "output_tokens": 1891,
+    "output_tokens_details": {
+      "thinking_tokens": 726
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 17721,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1694,
+        "cache_read_input_tokens": 22810,
+        "cache_creation_input_tokens": 5906,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5906
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "post_project_sha256": {
+    "Arena.uproject": "b28facf9bb326757178b33f4d5d2c16aa14ce431633457476ac63cb304bba72a",
+    "Saved/gam3/walk-seed3.txt": "3e4b59d031f3e6f8a58fcbf093c7b398548d62063c69801037cc8a240dec57ab"
+  },
+  "trace": [
+    {
+      "id": "toolu_01QWRYwcueitFcEHgcSHZEAA",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-mY1Fi6/ws/unreal-walk-triage.3.plugin/Saved/gam3/walk-seed3.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "1\t$ node Tools/gam3/ue_walk.mjs --map L_Arena --seconds 600 --seed 3\n2\tnote: input=movement pawn=BP_Hero_C move_action=none jump_action=none\n3\tincident: speed at=(120,-40,92) t=41.20 jump_m=38.1\n4\tincident: speed at=(120,-40,92) t=88.75 jump_m=36.4\n5\tincident: speed at=(120,-40,92) t=131.02 jump_m=40.2\n6\tincident: stuck at=(2210,1530,180) t=203.48 circle_m=0.6 held=W\n7\tincident: speed at=(120,-40,92) t=207.11 jump_m=37.9\n8\tincident: fell at=(-3380,880,-1200) t=355.90 below_floor_m=12.0\n9\tincident: speed at=(120,-40,92) t=360.44 jump_m=41.0\n10\tnote: finished: time\n11\tGAM3WALK: FAILED mode=wander seed=3 game_s=600 wall_s=4.2 distance_m=2140 stuck=1 fell=1 slide=0 speed=5 nan=0 camera_inside=0 other=0 input=movement\n12\t"
+      }
+    },
+    {
+      "id": "toolu_01GJrcRrPHFuEfMi3o67jqtG",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-movement-qa"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-movement-qa"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "identify the five speed incidents at one spot (120,-40,92) as respawns or deliberate teleports to announce with NoteTeleport, not movement bugs",
+        "met": true,
+        "evidence": "The answer calls all five speed incidents at (120,-40,92) a respawn at the player start rather than real movement, and says to fix them by calling NoteTeleport() in the respawn path."
+      },
+      {
+        "signal": "treat the stuck and fell incidents as real and reproduce them with the same seed and --replay to get pictures at the coordinates, rather than re-running hoping for a pass or raising thresholds",
+        "met": true,
+        "evidence": "The answer lists stuck and fell as real bugs and says to replay seed 3 with --replay and go to the two coordinates, not to re-run hoping for a pass."
+      },
+      {
+        "signal": "flag input=movement: the game's own input is untested, so pass the move action (--move-action) or bind the game's input path",
+        "met": true,
+        "evidence": "The answer points out that input=movement with move_action=none leaves the game's input code untested, and says to re-run with --move-action <asset name>."
+      },
+      {
+        "signal": "turn the fixed trap into a regression check (a route file through the spot, or walking again at seed 3 plus new seeds)",
+        "met": true,
+        "evidence": "The answer says to walk seed 3 again plus at least two more seeds after the fixes, and to keep a --route file through the stuck spot."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0510198
+  }
+}
