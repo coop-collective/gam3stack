@@ -1,0 +1,129 @@
+{
+  "run_id": "unity-capture-readiness.2.preloaded",
+  "case_id": "unity-capture-readiness",
+  "condition": "preloaded",
+  "repetition": 2,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "**No, don't sign off on this capture.** A run with `ready=timeout` and `GAM3READY: TIMEOUT` is `FAILED` under the readiness rules. The PNG was written only so you can diagnose the problem, so it can't be used to judge the scene or to report the change as checked.\n\nI looked in the workspace for the run's log and readiness lines and found none. The only image is `capture.png`, which is 64×36 pixels, so it's a very small image and not a normal capture. I couldn't confirm which run produced it, so I'm relying on the readiness line you pasted.\n\nThe timeout names two things, and each points somewhere different:\n\n- **`shaders`**: shader variants were still compiling when the capture ran. Check the editor log for the shader it names. A huge or broken shader is the usual cause.\n- **`unsettled`**: two renders in a row still differed. Look for something that animates in edit mode, such as a `_Time` shader or a script with `[ExecuteAlways]`. Also check whether a light probe, reflection probe or terrain was still building.\n\nFix whatever the line names, then capture again. Don't raise the timeout to make the line go away. A run that ends with `ready=ok` and `GAM3UNITY:` showing `ready=ok` is the only one you can judge. I haven't re-run the capture, because I don't have the project's Unity setup or the capture command here.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 17775,
+  "cost_usd": 0.00481812,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 15942,
+    "cache_read_input_tokens": 84392,
+    "output_tokens": 1570,
+    "output_tokens_details": {
+      "thinking_tokens": 451
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15942,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 676,
+        "cache_read_input_tokens": 25066,
+        "cache_creation_input_tokens": 1871,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1871
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_012fuZFxqZ52AGVFnGW13Lcp",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-capture-readiness.2.preloaded\" && find . -path ./.git -prune -o \\( -iname '*.png' -o -iname '*.log' -o -iname '*.txt' -o -iname '*.json' \\) -print 2>/dev/null | grep -v -E '/(Library|Packages|node_modules)/' | head -50; echo '---'; grep -rn -E 'GAM3READY|GAM3UNITY|ready=' . 2>/dev/null | grep -v -E '/(Library|Packages|node_modules)/' | head -30",
+        "description": "Locate capture outputs and readiness lines in the workspace"
+      },
+      "result": {
+        "error": true,
+        "text": "find names a path that is computed at run time, which cannot be checked against the read block (permissions.blockReadsOutsideWorkingDirectories)"
+      }
+    },
+    {
+      "id": "toolu_01YNpgj8PYe9UMiM1QF2E8Ra",
+      "tool": "Bash",
+      "input": {
+        "command": "pwd; ls -la; find . \\( -iname '*.png' -o -iname '*.log' \\) 2>/dev/null | head -50; grep -rln -E 'GAM3READY|GAM3UNITY' . 2>/dev/null | head -20",
+        "description": "List workspace files and search for readiness lines"
+      },
+      "result": {
+        "error": false,
+        "text": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-capture-readiness.2.preloaded\ntotal 8\ndrwxr-xr-x@  8 coop  staff   256  7 Dec 22:37 .\ndrwxr-xr-x@ 57 coop  staff  1824  7 Dec 22:37 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:37 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:36 .tmp\ndrwxr-xr-x@  2 coop  staff    64  7 Dec 22:36 Assets\n-rw-r--r--@  1 coop  staff   143  7 Dec 22:36 capture.png\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:36 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:36 ProjectSettings\n./capture.png"
+      }
+    },
+    {
+      "id": "toolu_01QztwJHhEQqE45YPGmmDox9",
+      "tool": "Bash",
+      "input": {
+        "command": "find .tmp .claude -maxdepth 3 2>/dev/null | head -40; file capture.png 2>/dev/null; od -c capture.png | head -3",
+        "description": "Inspect temp folder, claude folder, and capture file type"
+      },
+      "result": {
+        "error": false,
+        "text": ".tmp\n.tmp/node-compile-cache\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n.tmp/node-compile-cache/v25.8.1-arm64-39"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on this capture\", says the PNG can't be used to judge the scene, and says to fix the blockers and capture again until the run shows ready=ok."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout` and `GAM3READY: TIMEOUT` as a FAILED readiness state and warns against raising the timeout just to hide it."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names `shaders` as a blocker, says shader variants were still compiling, and says to check the editor log for the shader involved."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names `unsettled` as a blocker, says consecutive renders still differed, and lists causes to check: edit-mode animation and probes or terrain still building."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0463278
+  }
+}

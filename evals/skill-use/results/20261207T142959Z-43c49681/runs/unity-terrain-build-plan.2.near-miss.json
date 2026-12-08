@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.2.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Add a method to a script that advances an index, then hook it to the button's `OnClick` event.\n\n**1. Create the script** (e.g. `TabController.cs`):\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UI;\n\npublic class TabController : MonoBehaviour\n{\n    [SerializeField] private GameObject[] tabPages;       // one panel per tab\n    [SerializeField] private Button[] tabButtons;         // optional: tab header buttons\n    [SerializeField] private bool wrap = true;            // loop from last back to first\n\n    private int current;\n\n    private void Start() => Select(0);\n\n    public void SelectNext()\n    {\n        int next = current + 1;\n        if (next >= tabPages.Length)\n        {\n            if (!wrap) return;\n            next = 0;\n        }\n        Select(next);\n    }\n\n    public void Select(int index)\n    {\n        current = index;\n        for (int i = 0; i < tabPages.Length; i++)\n            tabPages[i].SetActive(i == index);\n\n        // Optional: disable the active tab's header so it looks \"selected\"\n        for (int i = 0; i < tabButtons.Length; i++)\n            tabButtons[i].interactable = i != index;\n    }\n}\n```\n\n**2. Set it up in the editor**\n\n1. Put `TabController` on a GameObject, such as the tab container.\n2. Drag your tab panels into **Tab Pages**. Drag any header buttons into **Tab Buttons**. The header buttons are optional.\n3. Select your \"Next\" button. In its **Button** component, click **+** under **On Click ()**.\n4. Drag the GameObject with `TabController` into the object slot.\n5. Choose **TabController → SelectNext()** from the function dropdown.\n\n**Optional: wire header buttons to jump directly.** On each header button, add an `OnClick` entry that calls `Select(int)` and enter its index. You can also do this in code:\n\n```csharp\nfor (int i = 0; i < tabButtons.Length; i++)\n{\n    int index = i; // capture a copy for the closure\n    tabButtons[i].onClick.AddListener(() => Select(index));\n}\n```\n\n**Alternative: wire it in code.** To avoid the Inspector hookup, add `[SerializeField] private Button nextButton;` to the script. Then add `nextButton.onClick.AddListener(SelectNext);` in `Start()`.\n\nNotes:\n- If you use TextMeshPro or the UI Toolkit instead, the logic is the same. With UI Toolkit, use `button.clicked += SelectNext;`.\n- Make sure the scene has an **EventSystem**. Unity adds one automatically when you create a Canvas through the menu.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 9961,
+  "cost_usd": 0.048481500000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9612,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 893,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9612,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 893,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9612,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9612
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

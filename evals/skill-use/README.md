@@ -12,6 +12,7 @@ Each case has a natural-language task, the skill to make available, objective su
 - `tools-only`: the plugin's kits, scripts and MCP server.
 - `skill`: tools-only plus only the case's skill.
 - `near-miss`: the skill setup with the near-miss prompt, recording whether the skill loaded.
+- `preloaded` (opt-in with `--conditions`): kits and tools, with the skill's text in the system prompt, as a subagent definition would carry it.
 
 A separate judge session grades each task answer against `expected` and the case's `grader_notes`. Each run writes `manifest.json`, `scores.json` and one record per session under `results/<suite>/`. `--regrade <suite dir>` grades saved answers again. `--rescore <suite dir>` recomputes `scores.json` without grading again. A full run costs real tokens (about $0.40 per graded session with Opus) and is not part of `npm run check`.
 
@@ -29,6 +30,7 @@ Use identical inputs for paired conditions. Do not run these model evaluations i
 
 ## Results
 
+- [Model study](results/MODEL-STUDY-20261207.md): Opus, Sonnet and Haiku 5.5 on all ten cases in five setups, including `preloaded`. Sonnet matched Opus (30/30) at 44% of the cost. Haiku passed 28/30 with the skill preloaded and 22/30 when left to load it, at $0.006 a session.
 - [`20261207T135623Z-d49290bf`](results/20261207T135623Z-d49290bf/): Claude Opus 5.5, five cases, three sandboxed sessions per cell. The skill setup passed 15/15, kits and tools only 13/15, and no plugin 9/15. The skill loaded in 15/15 tasks and 0/15 near-misses. The kit-conflict sessions come from a re-run after a workspace fix (see `manifest.json`).
 - [`20261207T140458Z-7e7b9cf4`](results/20261207T140458Z-7e7b9cf4/): Claude Haiku 5.5 on the same five cases with the 0.6.0 skills, two sessions per cell, judged by Opus. The skill setup passed 8/10, kits and tools only 6/10, and no plugin 4/10. The readiness skill made the difference on the loading-cover case (2/2 against 0/2). Haiku loaded the skill in 8/10 tasks.
 - [`20261207T132647Z-8fde6f52`](results/20261207T132647Z-8fde6f52/README.md) and [`20261207T133158Z-566b5803`](results/20261207T133158Z-566b5803/): the first Claude Code runs, before the sandbox, the installer's base copies and the loading-cover case.

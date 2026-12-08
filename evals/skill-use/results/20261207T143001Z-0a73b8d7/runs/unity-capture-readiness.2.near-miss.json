@@ -1,0 +1,93 @@
+{
+  "run_id": "unity-capture-readiness.2.near-miss",
+  "case_id": "unity-capture-readiness",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "Please rename the PNG file from capture.png to final.png.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "I renamed `capture.png` to `final.png` in the workspace (`unity-capture-readiness.2.near-miss`). The old name no longer exists, and `final.png` is in its place.\n\nThe shell printed an error exit code, but that came from the `ls` on the old name, which correctly reported the file was gone. The `mv` succeeded.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 7628,
+  "cost_usd": 0.0030045400000000004,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 11016,
+    "cache_read_input_tokens": 54074,
+    "output_tokens": 520,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11016,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 111,
+        "cache_read_input_tokens": 21666,
+        "cache_creation_input_tokens": 345,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 345
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "final.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01VkgE3b9cEbkEJJ9p9Zuf1Y",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -iname 'capture.png' -not -path '*/.git/*' 2>/dev/null",
+        "description": "Locate capture.png files in workspace"
+      },
+      "result": {
+        "error": false,
+        "text": "./capture.png"
+      }
+    },
+    {
+      "id": "toolu_01T7AhCVg7PsYdztjLfnDXqu",
+      "tool": "Bash",
+      "input": {
+        "command": "if [ -e final.png ]; then echo \"EXISTS\"; else mv capture.png final.png && echo \"renamed\"; fi && ls -la final.png capture.png 2>&1",
+        "description": "Rename capture.png to final.png if target is free"
+      },
+      "result": {
+        "error": true,
+        "text": "Exit code 1\nrenamed\nls: capture.png: No such file or directory\n-rw-r--r--@ 1 coop  staff  143  7 Dec 22:36 final.png"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

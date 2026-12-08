@@ -1,0 +1,124 @@
+{
+  "run_id": "unity-loading-cover.1.tools-only",
+  "case_id": "unity-loading-cover",
+  "condition": "tools-only",
+  "repetition": 1,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**Short answer: no, 6 seconds is not a reliable fix, and I would not ship on it.** A fixed timer only hides the problem on the machine where you tuned it. A slower player's machine can still show the blur, hitch, and T-pose after 6 seconds, and a faster one waits longer than it needs to.\n\nI haven't run the project in Unity, so the causes below come from reading the two scripts, not from a profile.\n\n**What the code suggests**\n\n- `LoadingScreen.cs` waits for the additive scene load, then a fixed `waitSeconds`, then a 0.5 s fade. Nothing checks whether the level is actually ready.\n- `EnemySpawner.cs` instantiates the enemies in `LateUpdate` on the first frame the level exists. That happens during the opaque cover, so the enemies' first Animator evaluation and first draw are probably happening under the cover. The T-pose is most likely a frame or two where the skinned mesh shows its bind pose before the Animator has run.\n- The blur-then-sharpen is most likely texture mip streaming. The cover fades out while mips are still loading.\n- The hitch is most likely first-use work: shader variant compilation or lazy asset loading when the enemy first renders.\n\n**Replace the timer with readiness gating**\n\nKeep a minimum time, but wait for the actual conditions:\n\n```csharp\nIEnumerator Start()\n{\n    DontDestroyOnLoad(gameObject);\n    cover.alpha = 1f;\n    Texture.streamingTextureForceLoadAll = true;   // verify this exists in your Unity version\n    var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n    while (!load.isDone) yield return null;\n\n    float start = Time.realtimeSinceStartup;\n    while (Time.realtimeSinceStartup - start < minSeconds ||\n           Texture.streamingTextureLoadingCount > 0 ||\n           !EnemySpawner.Warm)                     // your flag: enemies have run Animator for 2+ frames\n    {\n        if (Time.realtimeSinceStartup - start > 15f) break;   // timeout so a bug can't hang the load\n        yield return null;\n    }\n    Texture.streamingTextureForceLoadAll = false;\n    for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n    cover.alpha = 0f;\n}\n```\n\nFor the spawner, set a `Warm` flag after two frames, and optionally use `ShaderVariantCollection.WarmUp()` before the load so shaders compile under the cover. For more reliable enemies, pre-instantiate them during loading and keep them inactive, or pool them.\n\n**How to check it**\n\n1. Use a development or release build on your lowest-spec target, not the editor.\n2. Log `Time.realtimeSinceStartup` at: load complete, enemies warm, streaming count zero, cover alpha zero. Check the gap against your minimum.\n3. Test cold starts (after a reboot or after clearing the shader cache) and warm starts. Shader and texture costs differ a lot between them.\n4. Record the screen at 60 fps from the start of the cover to about two seconds after it lifts. Check for blur, the T-pose frames, and the frame-time spike at the first enemy in the Unity Profiler or a frame-time overlay.\n5. Get a few playtests on hardware you don't own, and ask for video, not descriptions.\n\nIf you can share the enemy prefab's Animator setup and whether texture streaming is enabled in Quality settings, I can narrow down which fix matters most.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 25707,
+  "cost_usd": 0.00531822,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 11890,
+    "cache_read_input_tokens": 54262,
+    "output_tokens": 4794,
+    "output_tokens_details": {
+      "thinking_tokens": 3048
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11890,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3972,
+        "cache_read_input_tokens": 21954,
+        "cache_creation_input_tokens": 931,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 931
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01HUGKCmN4Xbv6UhYMAwDB9R",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./Library -prune -o -type f \\( -name \"*.cs\" -o -name \"*.unity\" -o -name \"*.md\" -o -name \"*.shadervariants\" \\) -print 2>/dev/null | grep -v \"/Packages/\" | head -100",
+        "description": "List project source and scene files"
+      },
+      "result": {
+        "error": false,
+        "text": "./Assets/Scripts/LoadingScreen.cs\n./Assets/Scripts/EnemySpawner.cs"
+      }
+    },
+    {
+      "id": "toolu_01GVc4AewvukK44bV2YsgLrn",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-loading-cover.1.tools-only/Assets/Scripts/LoadingScreen.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing System.Collections;\n2\tusing UnityEngine;\n3\tusing UnityEngine.SceneManagement;\n4\t\n5\tpublic class LoadingScreen : MonoBehaviour\n6\t{\n7\t    public CanvasGroup cover;\n8\t    public string levelScene = \"Level01\";\n9\t    public float waitSeconds = 3f;\n10\t\n11\t    IEnumerator Start()\n12\t    {\n13\t        DontDestroyOnLoad(gameObject);\n14\t        cover.alpha = 1f;\n15\t        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n16\t        while (!load.isDone) yield return null;\n17\t        // Give everything a moment to settle before showing the level.\n18\t        yield return new WaitForSeconds(waitSeconds);\n19\t        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n20\t        cover.alpha = 0f;\n21\t    }\n22\t}\n23\t"
+      }
+    },
+    {
+      "id": "toolu_014H7oL9LBAWTfLMLikQEUwc",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-loading-cover.1.tools-only/Assets/Scripts/EnemySpawner.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing UnityEngine;\n2\t\n3\tpublic class EnemySpawner : MonoBehaviour\n4\t{\n5\t    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n6\t    public Transform[] points;\n7\t    bool spawned;\n8\t\n9\t    void LateUpdate()\n10\t    {\n11\t        if (spawned) return;\n12\t        spawned = true;\n13\t        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n14\t    }\n15\t}\n16\t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says not to ship with 6 seconds. Its code keeps the cover up until the async load finishes, the texture streaming count reaches zero and an enemies-warm flag is set after two or more frames, and it suggests ShaderVariantCollection.WarmUp, instead of using a fixed timer."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": false,
+        "evidence": "The answer does not say that LateUpdate runs after Animator evaluation, which is why the enemies are drawn once in bind pose; instead it relies on hiding spawning under the cover with a Warm flag or pre-instantiation, and never poses the enemies at spawn time."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "Step 4 says to record at 60 fps from the start of the cover until about two seconds after it lifts, then check those frames for blur, T-pose frames and the frame-time spike, which captures the frames right after the cover drops."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06815180000000001
+  }
+}

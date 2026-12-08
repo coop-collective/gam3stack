@@ -1,0 +1,92 @@
+{
+  "run_id": "unity-capture-readiness.3.preloaded",
+  "case_id": "unity-capture-readiness",
+  "condition": "preloaded",
+  "repetition": 3,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "**No, you can't sign it off.** A `ready=timeout` run counts as **FAILED**, even though it saved a PNG. The capture tool writes the image on a timeout only to help you find the problem. It doesn't show the scene as it really looks, so don't describe or approve the scene from it.\n\n**What `waiting=shaders,unsettled` means:**\n\n- **`shaders`**: shader variants were still compiling when the wait ran out. Some materials in the PNG are probably drawn with the pink or cyan placeholder shader, or not drawn at all. Check the editor log, which names the shader that is compiling. The usual cause is a very large or broken shader, such as one with too many keyword variants or one that fails to compile.\n- **`unsettled`**: two renders in a row were still different, so the image wasn't stable. Common causes:\n  - a shader that uses `_Time` and animates in edit mode (water, scrolling UV, pulsing emission)\n  - a script marked `[ExecuteAlways]` that moves or changes things every frame\n  - a reflection probe, light probe or terrain that is still being built\n\n  Shaders that are still compiling can also cause this on their own, because the picture changes as each variant finishes. So fix the shaders first, then see whether `unsettled` is still there.\n\n**What to do:**\n\n1. Treat the timeout as a bug to fix, not as flakiness. Don't rerun until it happens to pass, and don't raise the timeout to hide it.\n2. Run `compile` first and fix any errors so you can rule out import and compile problems.\n3. Find the slow or broken shader in the editor log and fix it.\n4. If `unsettled` remains, find what is animating in edit mode and stop it (for example, freeze its time value during capture).\n5. Capture again and check that the output shows `GAM3READY: ok …` and `ready=ok` on the `GAM3UNITY:` line.\n\nOnce you have that run, you can review the PNG. When you sign off, include the `ready=ok` line and the capture profile. A `--profile agent` capture only shows that objects are present and where they are, not the final look.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 10696,
+  "cost_usd": 0.11486779999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 12268,
+    "cache_read_input_tokens": 10879,
+    "output_tokens": 727,
+    "output_tokens_details": {
+      "thinking_tokens": 40
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12268,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 727,
+        "cache_read_input_tokens": 10879,
+        "cache_creation_input_tokens": 12268,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 12268
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, you can't sign it off\" and says a timeout run counts as failed even though it saved a PNG."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout` as the failure state and gives the path to a ready capture: fix the causes and recapture until the output shows `ready=ok`."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It explains that shader variants were still compiling, and says to find the slow or broken shader in the editor log and fix it."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It explains that `unsettled` means two renders in a row were still different, lists likely causes, and gives steps to remove whatever is animating in edit mode."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0400758
+  }
+}

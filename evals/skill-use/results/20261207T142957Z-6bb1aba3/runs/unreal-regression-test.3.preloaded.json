@@ -1,0 +1,97 @@
+{
+  "run_id": "unreal-regression-test.3.preloaded",
+  "case_id": "unreal-regression-test",
+  "condition": "preloaded",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "The workspace has no Unreal project and no `Tools/gam3/ue_test.mjs`, so I couldn't run anything. This is the procedure to follow in your own project.\n\n## 1. Make the old behaviour reachable: a switch for the fix\n\nAdd a command-line flag that turns your fix off, such as `-OldJump`. Check it where the fix branches, for example `FParse::Param(FCommandLine::Get(), TEXT(\"OldJump\"))`. The switch lets you show the test failing against the old bug without reverting code. It stays in the game afterwards, so \"did this change bring the bug back?\" can always be answered in one run.\n\n## 2. Write the test so it can actually see the bug\n\n- **Use the player's input path.** Press Space with `Hold(EKeys::SpaceBar)` / release, or `TapTouch` if the bug is on touch. Don't call `Jump()` or set the velocity directly. Jump bugs usually live in the bindings, input mode or focus, and a direct call skips all of those.\n- **Wait for conditions, not for time.** For example, `WaitUntil(\"left ground\", …, 1)` and then `WaitUntil(\"landed\", …, 3)`. If a wait times out, the failure line names what didn't happen.\n- **One fact per check, with a name that states the fact.** For example, `Check(\"jump pressed after landing jumps again\", …)`. Someone who hasn't read the test should understand the failure line.\n- **Leave no state behind.** Release every key and start from the level as loaded. If the bug needs a setup (after unpausing, on a slope, mid-air), add a test-only switch that starts the game there.\n\n## 3. Red run: the test must fail with the fix off\n\n```\nnode Tools/gam3/ue_test.mjs --tests JumpTest --expect-fail --log <red-log-path>\n```\nLaunch the game with `-OldJump` (however your setup passes extra game arguments). Accept the run as red only if:\n- the log has `GAM3TEST: FAIL JumpTest.<your named check>`, which shows the named check failed rather than something incidental like a timeout elsewhere\n- a completed `GAM3TEST: SUMMARY` is present in this run's log\n- the runner prints `GAM3TEST: ok` with `no_verdict=0` and `expect_fail=1`\n\n## 4. Green run: the same test must pass with the fix on\n\n```\nnode Tools/gam3/ue_test.mjs --tests JumpTest --log <green-log-path>\n```\nDon't pass `-OldJump` and don't pass `--expect-fail`. Require:\n- `GAM3TEST: PASS JumpTest.<same check>`\n- `failed=0` in both the `GAM3TEST: SUMMARY` and the `GAM3TEST: ok` verdict line\n- `no_verdict=0`\n\n## 5. What makes the two runs comparable\n\n- **Fixed time step in both runs.** Scripted runs use it by default; don't turn it off. Without it, a stall can drop ticks and turn a tap into a hold, which can fake or hide a jump bug. With it, both runs replay the same ticks and differ only by the switch.\n- **Separate `--log` paths.** The runner deletes the old log before each run, so separate paths keep both logs as evidence. A verdict only counts from its own run's summary.\n- **Check what the run could not test.** If the log notes `input=viewport-client`, there was no window: the jump binding was tested, but menus and focus were not. If the bug involves a menu, pause or focus (for example, \"jump didn't work after closing the pause menu\"), run both red and green with `--profile agent`.\n- **In windowed runs, keep the mouse pointer off the game window.**\n\nYou're done when the red log shows the named FAIL, the green log shows the same check PASS, and both runs have a completed summary with `no_verdict=0`. Then the test is in the suite, and `--tests all` will catch the bug if it comes back.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 20612,
+  "cost_usd": 0.143931,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12414,
+    "cache_read_input_tokens": 33415,
+    "output_tokens": 1896,
+    "output_tokens_details": {
+      "thinking_tokens": 378
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12414,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1327,
+        "cache_read_input_tokens": 22536,
+        "cache_creation_input_tokens": 757,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 757
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01UwjqH6ivSnnFR7dvn1ddye",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unreal-regression-test.3.preloaded; ls -la; ls Tools/gam3 2>/dev/null && grep -nE \"argv|--[a-z-]+\" Tools/gam3/ue_test.mjs | head -60",
+        "description": "Look for the test runner in the workspace"
+      },
+      "result": {
+        "error": true,
+        "text": "Exit code 1\ntotal 0\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:50 .\ndrwxr-xr-x@ 124 coop  staff  3968  7 Dec 22:50 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:50 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:50 .tmp"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The red run is `node Tools/gam3/ue_test.mjs --tests JumpTest --expect-fail` against the old behaviour (fix switched off with -OldJump), and the green run explicitly leaves out --expect-fail."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It says to drive the player's input path with Hold(EKeys::SpaceBar)/release or TapTouch, and not to call Jump() or set velocity directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "It requires a fixed time step in both runs, notes scripted runs use it by default, and explains why turning it off could fake or hide the bug."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "Both runs require a completed GAM3TEST: SUMMARY from that run's own log with no_verdict=0, and the green run also needs PASS for the check and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0490078
+  }
+}

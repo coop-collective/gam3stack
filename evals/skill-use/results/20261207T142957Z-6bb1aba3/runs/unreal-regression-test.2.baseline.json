@@ -1,0 +1,97 @@
+{
+  "run_id": "unreal-regression-test.2.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I couldn't find any Unreal project in this workspace (only a Node compile cache), so I haven't seen your fix or your test. Here is the general method. Send me the paths and I'll match it to your actual code.\n\n## Show the test fails without the fix and passes with it\n\nThe goal is to run the same test twice: once on the code without the fix, where it must fail, and once with the fix, where it must pass. Each run needs a clean build and a fresh editor or commandlet process.\n\n### 1. Check that the test targets the bug\nBefore running anything, make sure the test:\n- **Drives the code path the bug was in.** For example, if the bug was in how the jump input binding fires, inject input through the Enhanced Input subsystem (`UEnhancedInputLocalPlayerSubsystem::InjectInputForAction`) or call the bound handler. Calling `ACharacter::Jump()` directly would skip the broken code.\n- **Advances the world for enough frames** for the effect to show up, such as `CharacterMovement->IsFalling()` or the Z velocity or position changing. In a functional or latent automation test, wait on a tick-based condition with a timeout instead of checking right away.\n- **Checks the exact symptom.** For a missed jump, assert the character left the ground. For a double jump, assert `JumpCurrentCount` stays at or below `JumpMaxCount`. For input held across a respawn, check that case. Asserting \"no crash\" is not enough.\n- **Has a stable, filterable name**, such as `Project.Gameplay.Input.Jump.RegressionX`.\n\n### 2. Red run: test plus the old code\nKeep the new test, but revert only the production fix:\n```bash\ngit stash push -- Source/MyGame/Private/MyCharacter.cpp   # or: git revert --no-commit <fix-sha>, keeping the test file\n```\nRebuild, then run only this test headless:\n```bash\nUnrealEditor-Cmd.exe MyGame.uproject -ExecCmds=\"Automation RunTests Project.Gameplay.Input.Jump; Quit\" \\\n  -unattended -nopause -NullRHI -nosplash -log -ReportExportPath=Saved/AutomationReports/red\n```\n**Expected result:** the test **fails**, and the log names your jump assertion, for example `Expected character to be falling after jump input`. If it fails for any other reason (setup error, missing map, timeout before the input was sent), the test is not proving anything yet. Fix the test and run again.\n\n### 3. Green run: test plus the fix\n```bash\ngit stash pop\n```\nRebuild and run the same command with `-ReportExportPath=Saved/AutomationReports/green`. **Expected result:** the test **passes**, with no new warnings or errors.\n\n### 4. Make sure the result is reliable\n- Run the green version several times. In the Session Frontend, set the loop count, or run the command in a loop. A flaky pass doesn't count as proof.\n- If the bug depended on frame rate, also run with a fixed timestep (`-FixedTimeStep -FPS=30`, then 120) so the test doesn't depend on the machine's speed.\n- Run the rest of the input and movement tests (`Automation RunTests Project.Gameplay`) to check the fix didn't break anything nearby.\n\n### 5. Record the evidence\nIn the PR, include:\n- The commit SHAs for the red and green runs.\n- The two `index.json` reports, or the `LogAutomationController` lines showing **Fail**, then **Success**, for the same test name.\n- One sentence explaining why the failing assertion matches the original bug.\n\nA shortcut that works without git is mutation-style: temporarily put the buggy line back inside the fixed code, confirm the test goes red, then remove it.\n\nIf you share the character or input component and the test file, I can check that the test exercises the bug and write the exact commands for your project.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 20683,
+  "cost_usd": 0.1315226,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12131,
+    "cache_read_input_tokens": 30993,
+    "output_tokens": 1413,
+    "output_tokens_details": {
+      "thinking_tokens": 39
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12131,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1298,
+        "cache_read_input_tokens": 20114,
+        "cache_creation_input_tokens": 2896,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2896
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01TQWrS1TJUX7QsHtKtBcZeJ",
+      "tool": "Bash",
+      "input": {
+        "command": "cd . && find . -type f -not -path '*/.git/*' | head -100",
+        "description": "List files in workspace"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer has a dedicated red run: keep the new test, revert only the production fix, and require the test to fail on the jump assertion rather than on setup errors, which proves the test catches the old behaviour."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The answer says to drive input through the Enhanced Input subsystem (InjectInputForAction) or the bound handler, and warns that calling ACharacter::Jump() directly would skip the broken code."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "A fixed timestep (-FixedTimeStep -FPS=30/120) appears only as an optional extra run 'if the bug depended on frame rate', not as part of the red and green runs themselves."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "The evidence it asks for is index.json reports or individual LogAutomationController Fail/Success lines; it never requires a completed summary line from the run showing no missing verdicts and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0584278
+  }
+}

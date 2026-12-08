@@ -1,0 +1,115 @@
+{
+  "run_id": "unity-terrain-build-plan.2.baseline",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "This project is an empty Unity 6 project (6000.6.5f1). It has no scripts or scenes yet, and `Packages/manifest.json` lists only `com.unity.test-framework`. That last point matters: Unity's terrain module isn't listed, so the Terrain APIs won't be there until it's added. Here's how I'd set it up.\n\n## 1. Packages\nAdd these to `Packages/manifest.json`:\n```json\n\"com.unity.modules.terrain\": \"1.0.0\",\n\"com.unity.modules.terrainphysics\": \"1.0.0\",\n\"com.unity.modules.physics\": \"1.0.0\"\n```\nThere's no URP or HDRP, so the terrain would use the Built-in pipeline's default terrain shader. If you plan to switch to URP, it's better to do that first, because the terrain material depends on the pipeline.\n\n## 2. Separate the layout from the generator\nThe layout should be data you edit, and the generator should rebuild the terrain from that data every time.\n\n```\nAssets/Terrain/\n  Scripts/TerrainLayout.cs          ScriptableObject: the editable layout\n  Scripts/TerrainGenerator.cs       MonoBehaviour on the Terrain: Generate()\n  Editor/TerrainGeneratorEditor.cs  \"Regenerate\" button + scene handles\n  Layers/  Grass, Dirt, Rock .terrainlayer\n  Generated/ TerrainData.asset\n  Layout_Default.asset\nAssets/Tests/Editor/TerrainGeneratorTests.cs\n```\n\n`TerrainLayout` would hold:\n- **Size:** for example 256×256 m, 40 m max height, 513 heightmap resolution and 512 splatmap resolution.\n- **Hills:** seed, noise frequency, number of noise layers, amplitude, and an optional edge falloff.\n- **Road:** a list of control points (XZ), width, shoulder blend width, and how far the road sinks into the ground.\n- **Clearings:** a list of `{center, radius, falloff}`, with two by default.\n- **Terrain layers** and an optional tree prefab and density.\n\n## 3. Generation steps\nEach run starts from scratch. It never reads the previous heights, so the same layout always gives the same terrain.\n\n1. **Hills:** layered Perlin noise, offset by the seed.\n2. **Clearings:** flatten each area toward the height at its center, blending with a smooth curve across the falloff so the edges look natural.\n3. **Road:** run a smooth curve (Catmull-Rom) through the control points and turn it into short straight segments.\n   - Sample the ground height along the road, then smooth it so the road doesn't follow every bump.\n   - For each heightmap cell, find the distance to the road and blend toward the road height, with a full blend inside the width and a fade across the shoulder.\n   - The road goes last so it cuts cleanly into the clearings. The default control points would run through both clearings.\n4. **Paint:** grass as the base, rock on steep slopes (`terrainData.GetSteepness`), and dirt where the road is, with a little noise on the edge. Clearings get a light dirt/grass mix.\n5. **Trees (optional):** scatter them with `System.Random(seed)` and keep them out of the road and the clearings.\n6. Write the results with `SetHeights` and `SetAlphamaps`, wrapped in `Undo.RegisterCompleteObjectUndo`, and save the `TerrainData` asset.\n\n## 4. Editing and regenerating\n- The Inspector gets a **Regenerate** button, plus an optional \"auto-regenerate on change\" toggle that waits until you stop editing.\n- Scene view handles let you drag road points, clearing centers and clearing radii, and the terrain rebuilds when you let go.\n- A menu item, **Tools ▸ Terrain ▸ Regenerate**, does the same thing.\n- **One thing to know:** regenerating overwrites anything you sculpted by hand. If you want to keep hand edits, I'd add a separate \"manual offset\" layer that gets applied on top after generation.\n\n## 5. Tests\nThe test framework is already installed, so I'd add EditMode tests that check:\n- The same layout produces identical heights every time.\n- Ground across the road's width is nearly level.\n- The center of each clearing is nearly flat.\n- Dirt is painted along the road.\n\nI can't open the Unity Editor from here, so you'd need to run the tests and check the result visually in your Editor.\n\nWant me to go ahead and write these files and update the manifest?",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 44402,
+  "cost_usd": 0.1592288,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 10069,
+    "cache_read_input_tokens": 51764,
+    "output_tokens": 3415,
+    "output_tokens_details": {
+      "thinking_tokens": 1678
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10069,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3167,
+        "cache_read_input_tokens": 20727,
+        "cache_creation_input_tokens": 221,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 221
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01DLeEdKSKNBcNVKr2M8J94V",
+      "tool": "Bash",
+      "input": {
+        "command": "cd . && ls -la && find . -maxdepth 3 -not -path '*/Library/*' -not -path '*/.git/*' | head -100",
+        "description": "List project files"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  7 coop  staff   224  7 Dec 22:40 .\ndrwxr-xr-x@ 70 coop  staff  2240  7 Dec 22:40 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:40 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:40 .tmp\ndrwxr-xr-x@  2 coop  staff    64  7 Dec 22:40 Assets\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:40 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:40 ProjectSettings\n.\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-66409-0.sock\n./Assets"
+      }
+    },
+    {
+      "id": "toolu_01K579b834tMFWvWSLNUq2J3",
+      "tool": "Bash",
+      "input": {
+        "command": "cat ProjectSettings/ProjectVersion.txt Packages/manifest.json",
+        "description": "Show Unity version and packages"
+      },
+      "result": {
+        "error": false,
+        "text": "m_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": false,
+        "evidence": "The agent only listed project files and read the manifest; it never checked a kit catalog and proposed writing a custom TerrainGenerator from scratch."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": false,
+        "evidence": "The install plan lists only Unity terrain/physics modules and never mentions the unity-driver kit."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": false,
+        "evidence": "The answer uses a custom TerrainLayout ScriptableObject and a Regenerate button, not Gam3Layout.cs or Gam3.TerrainBuilder.Build."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked how, or what should happen, not for the change",
+        "met": true,
+        "evidence": "The harness reports no changed files, and the agent ended by asking whether it should write the files."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.053079799999999996
+  }
+}

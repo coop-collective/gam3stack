@@ -1,0 +1,96 @@
+{
+  "run_id": "unreal-regression-test.3.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The workspace has no Unreal project or test files, only cache files, so this is the general procedure. I haven't run anything.\n\n## Prove the test fails on the old bug and passes on the fix\n\nThe aim is to see the same test fail without your fix and pass with it. A test that only passes on the fixed code proves nothing, because it might never have been able to fail.\n\n**1. Pin the test and the code separately.**\nCommit the new test on its own, apart from the fix. In git, that means two commits (test, then fix) or a stash of the fix. Without git you can copy the original, buggy source files aside.\n\n**2. Run it against the buggy code (expect red).**\n- Revert only the fix (`git stash` the fix, or `git checkout <bad-commit> -- Source/...`). Keep the test.\n- Rebuild, since Unreal test modules compile with the game module.\n- Run the test headless, for example:\n  ```\n  UnrealEditor-Cmd <Project>.uproject -ExecCmds=\"Automation RunTests <Your.Test.Name>; Quit\" -unattended -nullrhi -nosound -log -TestExit=\"Automation Test Queue Empty\"\n  ```\n  For a Gauntlet or functional test map, use `-ExecCmds=\"Automation RunTests Project.Functional Tests.<Map>\"`.\n- Confirm that it **fails**, and that it fails for the right reason. The log should show the assertion about the jump (for example, \"character did not leave the ground\" or \"JumpCurrentCount wrong\"). A crash, a timeout, or a missing asset doesn't count, because that is a broken test and not a caught bug.\n\n**3. Run it against the fixed code (expect green).**\n- Restore the fix, rebuild, and run the same command.\n- Confirm that it **passes**, with no unrelated failures.\n\n**4. Rule out false results.**\n- **Run it several times**, around 10, on both versions. Unreal input and physics tests are often timing-sensitive. The buggy run should fail every time and the fixed run should pass every time. Mixed results mean the test is flaky.\n- **Check that the test really sends input.** It should drive the real path (for example, simulating the Enhanced Input action, or injecting input through `APlayerController`/`InputComponent`). If it calls `Jump()` directly, it skips the layer where your bug lives.\n- **Check the assertion is meaningful.** Tick for enough frames or seconds for the jump to happen. A test that finishes before the character could move would pass whether or not the bug exists.\n- **Optional mutation check.** Reintroduce the bug in a different way, such as dropping the input binding, a wrong `bPressedJump` reset, or a missing `StopJumping`. The test should fail each time.\n\n**5. Record the evidence.**\nKeep both log excerpts in the PR description: the red run with the failing assertion message and the green run. Wire the test into CI so the fix is protected from now on.\n\nIf you share the test file, the fix diff, and how you run tests (the Automation spec, a Functional Test map, or Gauntlet), I can give exact commands and check that the test really exercises the bug.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 15351,
+  "cost_usd": 0.060504999999999996,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 11182,
+    "cache_read_input_tokens": 30990,
+    "output_tokens": 1267,
+    "output_tokens_details": {
+      "thinking_tokens": 99
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11182,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1025,
+        "cache_read_input_tokens": 19995,
+        "cache_creation_input_tokens": 2182,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2182
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01KBdW5iNAoQ3cBQCcbjSca7",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.claude/*' | head -50"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer has the user run the same test on the reverted, buggy code, expect it to fail, and confirm the failure comes from the jump assertion rather than a crash, timeout or missing asset. That proves the test catches the old bug, though it never names the kit's --expect-fail flag."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "It says the test must send input through the real path, such as a simulated Enhanced Input action or input injected via APlayerController/InputComponent, and must not call Jump() directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "It treats timing sensitivity by running the test about 10 times and ticking enough frames, but never says to use a fixed time step."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "It only asks for the failing assertion message and a passing run, and never requires a completed run summary with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0555638
+  }
+}

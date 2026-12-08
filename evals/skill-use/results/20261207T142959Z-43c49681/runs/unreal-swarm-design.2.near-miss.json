@@ -1,0 +1,80 @@
+{
+  "run_id": "unreal-swarm-design.2.near-miss",
+  "case_id": "unreal-swarm-design",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I set up a spring arm camera for a third-person character in Unreal C++?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Here's a third-person camera in C++, with no Blueprint specifiers, as this project's code-first rules require.\n\n## Header\n\n```cpp\n// OrcCharacter.h\n#pragma once\n#include \"CoreMinimal.h\"\n#include \"GameFramework/Character.h\"\n#include \"OrcCharacter.generated.h\"\n\nclass USpringArmComponent;\nclass UCameraComponent;\n\nUCLASS()\nclass AOrcCharacter : public ACharacter\n{\n\tGENERATED_BODY()\npublic:\n\tAOrcCharacter();\n\nprotected:\n\tvirtual void SetupPlayerInputComponent(UInputComponent* Input) override;\n\nprivate:\n\tUPROPERTY(VisibleAnywhere) TObjectPtr<USpringArmComponent> CameraBoom;\n\tUPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> FollowCamera;\n};\n```\n\n## Source\n\n```cpp\n// OrcCharacter.cpp\n#include \"OrcCharacter.h\"\n#include \"Camera/CameraComponent.h\"\n#include \"GameFramework/SpringArmComponent.h\"\n#include \"GameFramework/CharacterMovementComponent.h\"\n\nAOrcCharacter::AOrcCharacter()\n{\n\t// The camera orbits with the controller, the character does not rotate with it.\n\tbUseControllerRotationPitch = false;\n\tbUseControllerRotationYaw   = false;\n\tbUseControllerRotationRoll  = false;\n\n\t// Face the direction of movement.\n\tGetCharacterMovement()->bOrientRotationToMovement = true;\n\tGetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);\n\n\tCameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT(\"CameraBoom\"));\n\tCameraBoom->SetupAttachment(RootComponent);\n\tCameraBoom->TargetArmLength = 400.f;\n\tCameraBoom->bUsePawnControlRotation = true;   // arm follows the controller's look rotation\n\tCameraBoom->bDoCollisionTest = true;          // pulls the camera in when geometry is in the way\n\tCameraBoom->ProbeSize = 12.f;\n\tCameraBoom->SocketOffset = FVector(0.f, 60.f, 60.f);  // over-the-shoulder; zero it for a centred view\n\tCameraBoom->bEnableCameraLag = true;          // optional smoothing\n\tCameraBoom->CameraLagSpeed = 12.f;\n\n\tFollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT(\"FollowCamera\"));\n\tFollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);\n\tFollowCamera->bUsePawnControlRotation = false; // the arm already rotates; don't rotate twice\n}\n```\n\n## Key points\n\n- **`bUsePawnControlRotation` goes on the arm, not the camera.** Setting it on both double-applies the rotation. This is the most common mistake.\n- **Look input has to feed the controller.** The arm only follows `ControlRotation`, so bind mouse or stick input to `AddControllerYawInput` and `AddControllerPitchInput`. A pitch clamp is set on the `PlayerCameraManager` (`ViewPitchMin` and `ViewPitchMax`).\n- **Collision.** `bDoCollisionTest` uses the `Camera` trace channel by default. Set the `ProbeChannel` if your project uses a custom one.\n- **Camera possession.** The camera component is picked up automatically when the character is possessed. You don't need `SetViewTarget`.\n- **Tunables.** Hard-coded values are fine to start with. To keep them out of Blueprint defaults, move arm length and lag speed into a `UCLASS(Config=Game)` settings object or a C++ data asset class.\n\n## Input\n\nUse Enhanced Input, created in C++. In `SetupPlayerInputComponent`, cast to `UEnhancedInputComponent` and bind your look and move actions. Build the `UInputAction` and `UInputMappingContext` objects in code, because there are no editor assets here. Add the mapping context from the player controller's `BeginPlay` through `UEnhancedInputLocalPlayerSubsystem`.\n\nYou need `\"EnhancedInput\"` in your `Build.cs` dependencies. `Camera` and `GameFramework` come with the `Engine` module.\n\nIf you tell me whether you want over-the-shoulder, orbit or lock-on, I can adjust the offsets and rotation settings for it.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 17264,
+  "cost_usd": 0.07758369999999999,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 13968,
+    "cache_read_input_tokens": 31637,
+    "output_tokens": 1854,
+    "output_tokens_details": {
+      "thinking_tokens": 212
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13968,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1676,
+        "cache_read_input_tokens": 20642,
+        "cache_creation_input_tokens": 4321,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4321
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01RuYuHd38Rx5CjKw4cuEAE9",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-code-first"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-code-first"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": true
+  }
+}

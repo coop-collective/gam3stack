@@ -1,0 +1,96 @@
+{
+  "run_id": "unreal-regression-test.1.skill",
+  "case_id": "unreal-regression-test",
+  "condition": "skill",
+  "repetition": 1,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Here is how to prove the new jump test catches the old bug and passes with the fix. The steps follow the `unreal-game-tests` rules. I haven't run any of this, because it needs your project and the `game-tests` kit.\n\n## Prerequisites\n\n1. **The test sends real input.**\n   - Use `Hold(EKeys::SpaceBar)` or `Tap(...)`, the same path a player's key press takes.\n   - Don't call the jump function or set velocity directly. That would skip the input binding, and the binding is where jump input bugs usually are.\n2. **Each check states one fact.** For example, `Check(\"jump leaves ground after one tap\", ...)`. A failure line then says what broke without anyone opening the test.\n3. **It waits on conditions.** Use `WaitUntil(\"landed\", ..., 3)` instead of `WaitSeconds`. Use `WaitSeconds` only if the hold time is the subject, such as a variable-height jump.\n4. **The old behaviour has a switch.**\n   - The fix needs a command-line flag that turns it off, for example `-OldJumpInput`.\n   - Without the flag, you would have to revert your code to see the test fail.\n   - If you didn't add one, add it now. It is a small change and makes the red run repeatable.\n\n## Run 1: red (old bug, test must fail)\n\n```\nnode Tools/gam3/ue_test.mjs --tests JumpInput --expect-fail --log Saved/jump_red.log -- -OldJumpInput\n```\n\nThe exact way to pass the game flag depends on your `ue_test.mjs`. Check its usage.\n\nCheck the red log, not just the exit code. It must have all of these:\n- `GAM3TEST: FAIL JumpInput.<check name>`, and it must be the named assertion for the bug. A different failure, such as a timeout or a setup problem, doesn't count.\n- A completed `GAM3TEST: SUMMARY` from this run.\n- `no_verdict=0` and `expect_fail=1` in the `GAM3TEST: ok` verdict.\n\n`ue_test.mjs` deletes the old log first. A crash that never wrote a summary is reported as `no_verdict=1` and not as a pass.\n\n## Run 2: green (fix on, test must pass)\n\n```\nnode Tools/gam3/ue_test.mjs --tests JumpInput --log Saved/jump_green.log\n```\n\nLeave out `--expect-fail` and the old-behaviour flag. The log must have all of these:\n- `GAM3TEST: PASS JumpInput.<same check name>`\n- `failed=0` in both the `SUMMARY` line and the `GAM3TEST: ok` verdict\n- `no_verdict=0`\n\n## What makes the comparison valid\n\n- **Same test, same path, same time step.** Scripted runs use a fixed time step, so both runs replay the same ticks. The only difference between them is the fix. This matters for jump bugs, because a dropped tick can turn a tap into a hold.\n- **Separate `--log` paths.** Keep both logs as evidence.\n- **Input path.** Look for `input=viewport-client` in the log note. It means there was no window. Key bindings were tested, but menus were not. That is enough for a jump bound to a key. If the bug involves UI, such as a touch button or a pause menu, rerun at `--profile agent`.\n- **Isolation.** Run the full suite once at the end (`--tests all`). That shows the new test leaves nothing held and doesn't affect other tests.\n\n## Summary of what to report\n\n| Run | Flag state | Required lines |\n|---|---|---|\n| Red | fix off, `--expect-fail` | `FAIL JumpInput.<check>`, `no_verdict=0`, `expect_fail=1` |\n| Green | fix on | `PASS JumpInput.<check>`, `failed=0`, `no_verdict=0` |\n\nIf the red run passes, the test isn't exercising the bug. Most often it bypasses the input path or checks the wrong fact. Fix the test before trusting the green run.\n\nIf you share the test and the fix, I can check that the check names and the switch line up.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 15526,
+  "cost_usd": 0.0638959,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 11632,
+    "cache_read_input_tokens": 31599,
+    "output_tokens": 1420,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11632,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1361,
+        "cache_read_input_tokens": 20604,
+        "cache_creation_input_tokens": 2023,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2023
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01HDLvbzFYE4jEdxshBqBF3B",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-game-tests"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-game-tests"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "Run 1 uses `node Tools/gam3/ue_test.mjs --tests JumpInput --expect-fail` against the old behaviour (fix switched off with -OldJumpInput), and it requires the named assertion to be the one that fails."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "The answer requires simulated keys (`Hold(EKeys::SpaceBar)`/`Tap`) through the player path and says not to call the jump function or set velocity directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "It says scripted runs use a fixed time step so both runs replay the same ticks, and it explains why this matters for jump bugs."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "Both runs require a completed `GAM3TEST: SUMMARY` line from that run with no_verdict=0, and the green run also requires PASS on the same check and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0473878
+  }
+}

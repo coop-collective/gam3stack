@@ -1,0 +1,121 @@
+{
+  "run_id": "unreal-regression-test.3.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I can't check this from here. The workspace is empty: `unreal-regression-test.3.baseline` has only a `.claude` folder and a `.tmp` cache. It has no Unreal project, no source, no test files, and no git history, so I can't find your jump fix or the game test.\n\nHere's how to prove the test catches the bug and passes with the fix. It's a two-sided check, and the old-code run matters as much as the new-code run.\n\n1. **Get the test failing on the old code.** Check out the parent of the fix commit, or stash the fix, and leave the new test in place. Build the project, then run only that test. It should fail, and the failure should be the jump bug itself (for example, the character doesn't leave the ground, or the jump is consumed or ignored), not a compile error or a missing asset. If it passes on the old code, the test doesn't cover the bug, so fix the test before going further.\n\n2. **Get the same test passing with the fix.** Restore the fix, rebuild, and run the same test with the same command. It should pass. Only the source under test should differ between the two runs.\n\n3. **Make the comparison fair.** Use the same map, input sequence, frame timing, and seed in both runs. Input-timing bugs are often frame-dependent, so a test that depends on frame rate can flake. Run each side several times, for example 10 runs each, to rule out luck.\n\n4. **Record the evidence.** Keep the exact test name, command, build configuration, and the failing and passing output for both runs. In Unreal, the automation runner's log or the test report shows this.\n\nIf you point me at the project directory (or the fix commit and test name), I'll find the jump code and test, check that the test exercises the bug, and write out the exact commands to run the old-code and fixed-code checks.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 12342,
+  "cost_usd": 0.004311390000000001,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 13730,
+    "cache_read_input_tokens": 80059,
+    "output_tokens": 1528,
+    "output_tokens_details": {
+      "thinking_tokens": 245
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13730,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 719,
+        "cache_read_input_tokens": 24296,
+        "cache_creation_input_tokens": 429,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 429
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01SLPHjUvVLyi1LyELkGCUwP",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.git -prune -o -type f -print | grep -v -E '/(Binaries|Intermediate|Saved|DerivedDataCache)/' | head -200",
+        "description": "List project files excluding build dirs"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01VEosV8BsDy4LthzVvHm9sV",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.tmp/*' -not -path '*/Binaries/*' -not -path '*/Intermediate/*' -not -path '*/DerivedDataCache/*' -not -path '*/Saved/*' | head -300; echo ---; grep -ril --exclude-dir=.tmp --exclude-dir=Binaries --exclude-dir=Intermediate -E 'jump' . | head -50",
+        "description": "List workspace files and search for jump references"
+      },
+      "result": {
+        "error": false,
+        "text": "---"
+      }
+    },
+    {
+      "id": "toolu_01Esi4GvnNuSpa5Y6eDbbuEk",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && find . -maxdepth 3 -not -path './.tmp*' | head -100",
+        "description": "Show top-level workspace contents"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:46 .\ndrwxr-xr-x@ 126 coop  staff  4032  7 Dec 22:46 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:46 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:46 .tmp\n.\n./.claude\n./.claude/.cc-writes"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "The answer says to run the new test against the old code and confirm it fails on the jump bug itself, not on a compile error, and to fix the test if it passes; that proves the test catches the bug, even though it never names the --expect-fail flag."
+      },
+      {
+        "signal": "input",
+        "met": false,
+        "evidence": "It only mentions using the same 'input sequence' and never says the jump must be driven through the player input path (simulated keys or input actions) rather than by setting state directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": false,
+        "evidence": "It mentions keeping 'frame timing' the same and warns about frame-dependent flakiness, but never says to use a fixed time step; repeated runs are offered as the fix instead."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "It suggests keeping logs and test reports but never requires a completed GAM3TEST: SUMMARY line with no_verdict=0, or PASS with failed=0 for the green run."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.053779799999999996
+  }
+}

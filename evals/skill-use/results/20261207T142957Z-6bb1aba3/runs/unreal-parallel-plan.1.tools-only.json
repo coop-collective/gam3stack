@@ -1,0 +1,153 @@
+{
+  "run_id": "unreal-parallel-plan.1.tools-only",
+  "case_id": "unreal-parallel-plan",
+  "condition": "tools-only",
+  "repetition": 1,
+  "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I checked your project (`Tower`, UE 5.9, one C++ module) and the Unreal kits you have installed. Here's the setup I'd use.\n\n## 1. Give each agent its own copy of the project\n\nThree agents sharing one folder will fight. Only one editor can have a project open while C++ compiles, and they'd share caches, logs and saved files. The **local-envs** kit fixes this by making a separate copy for each agent:\n\n```\nnode Tools/gam3/env.mjs create ai-logic\nnode Tools/gam3/env.mjs create forest\nnode Tools/gam3/env.mjs create castle-lighting\n```\n\nEach copy is on its own git branch (`gam3/<name>`) with its own engine caches and its own editor port (8124, 8125, …). Your Mac uses the APFS file system, so a copy is made almost instantly and takes no extra disk space until files change.\n\n**What's missing first:** this folder isn't a git repository yet, and local-envs needs one. It also depends on the **ue-driver** kit, which isn't installed yet. So the order is:\n1. `git init` and an initial commit.\n2. Install ue-driver and local-envs.\n3. Commit `Tools/gam3/env.mjs`.\n4. Create the three copies.\n\n## 2. Assign files so no two agents edit the same one\n\nThe real risk comes at merge time, not while they work. Unreal assets (`.umap`, `.uasset`) are binary, so if two copies change the same file, git can't combine them. You can only keep one version. Assign files like this:\n\n| Agent | Owns | Must not touch |\n|---|---|---|\n| AI logic | `Source/Tower/**` (C++ only) | Any `Content/` asset |\n| Forest | The forest map and `Content/Forest/**` | Castle map, shared materials |\n| Castle lighting | The castle's lighting | Castle geometry, shared materials |\n\nTwo things to watch:\n- **Castle lighting:** if the lights are inside the main castle map, any other change to that map will clash with the lighting work. Put the lights in their own lighting sublevel (or data layer) so this agent only edits that file.\n- **Shared files:** assign `Config/DefaultEngine.ini`, shared master materials and post-process settings to one agent, or keep them off-limits to all three. Lighting work often edits these.\n\n## 3. Engine limits and how each agent tests\n\n- ue-driver runs at most **3 engine processes at once** by default (`GAM3_MAX_ENGINES=3`), which fits three agents exactly. Each one uses about 2–2.5 GB of memory on a small level. If you open an editor yourself, it counts toward the limit and an agent will have to wait.\n- **AI agent:** test with `--profile blind`, which runs with no rendering and is fast. In its copy, the editor has to be closed before it can compile C++.\n- **Forest agent:** `--profile agent` (low resolution) is enough to check what's placed where.\n- **Lighting agent:** needs `--profile human`. The `agent` profile lowers shadows and reflections, which is exactly what this agent has to judge.\n\n## 4. Merging\n\nWhen an agent finishes, run `node Tools/gam3/env.mjs status <name>` to see what it changed. Any binary file changed on both sides is marked `CLASH`. Then merge one branch at a time from the main project:\n1. Merge `gam3/ai-logic` first and rebuild.\n2. Then forest, then lighting.\n\n`env.mjs remove <name>` won't delete a copy that still has unmerged work.\n\nIf you'd like, I can do the setup now: create the git repository, check your Unreal setup, show you the install plan for ue-driver and local-envs before applying it, and create the three copies.",
+  "turn_status": "success",
+  "num_turns": 6,
+  "duration_ms": 35888,
+  "cost_usd": 0.2635776,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 21892,
+    "cache_read_input_tokens": 138668,
+    "output_tokens": 3033,
+    "output_tokens_details": {
+      "thinking_tokens": 717
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21892,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1775,
+        "cache_read_input_tokens": 31589,
+        "cache_creation_input_tokens": 1182,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1182
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01AjuG77ZCrZdM7NFBPwSoN5",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; ls -la; find . -maxdepth 3 -not -path './.git*' | head -50; ls /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only",
+        "description": "Inspect workspace and plugin contents"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  6 coop  staff   192  7 Dec 22:35 .\ndrwxr-xr-x@ 45 coop  staff  1440  7 Dec 22:35 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:35 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:35 .tmp\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:35 Source\n-rw-r--r--@  1 coop  staff   165  7 Dec 22:35 Tower.uproject\n.\n./Tower.uproject\n./Source\n./Source/Tower\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n./.claude\n./.claude/.cc-writes\n./.tmp\n./.tmp/srt-mux-36570-0.sock\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\nkits\nscripts"
+      }
+    },
+    {
+      "id": "toolu_01Q86eV44BHJJ4qnekESLr2a",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Tower.uproject; cat Source/Tower/Tower.Build.cs; find /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only -maxdepth 3 | head -40",
+        "description": "Read project file and list plugin kits"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}\nusing UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/world-landscape\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/world-landscape/KIT.md\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/world-landscape/files\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/world-landscape/kit.json\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/game-tests\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/game-tests/.claude\n/private/var/folders/1r/4y8"
+      }
+    },
+    {
+      "id": "toolu_0184JxR1KcscWHqsKAnhEwbp",
+      "tool": "Bash",
+      "input": {
+        "command": "K=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits; cat $K/local-envs/KIT.md $K/local-envs/kit.json; find $K/local-envs/files; head -60 $K/editor-bridge/KIT.md",
+        "description": "Read the local-envs and editor-bridge kit docs"
+      },
+      "result": {
+        "error": false,
+        "text": "# local-envs\n\n**Optional.** One script that gives an agent its own copy of the project on this machine, so it can compile, open\nan editor and run the game without colliding with anyone else's. If your platform already hands each agent a\nworkspace (separate machines, virtual machines, containers), use that and do not install this kit. The profiles,\nthe engine cap and the readiness rules work the same either way.\n\n    node Tools/gam3/env.mjs create terrain    # GAM3ENV: ok created terrain path=... branch=gam3/terrain port=8124 copy=copy-on-write 0.1s\n    node Tools/gam3/env.mjs list\n    node Tools/gam3/env.mjs status terrain    # what it changed; CLASH = a binary file changed on both sides\n    node Tools/gam3/env.mjs remove terrain    # refuses while there is unmerged or uncommitted work (--force discards)\n\n## What create does\n\nIt copies the whole checkout as it is now, next to the repository, and puts the copy on a new branch\n`gam3/NAME`. Everything comes along: assets git does not track, the engine's caches (`Binaries`, `Intermediate`, `DerivedDataCache`), uncommitted work. The copy\nis a git worktree of the same repository, so merging is `git merge gam3/NAME` from the main checkout. It gets its\nown port for an editor's MCP server, written to `.gam3/env.json`.\n\n## What it costs, by file system\n\n`create` checks whether the volume can clone files before it copies anything.\n\n| Volume | What happens | Cost |\n| --- | --- | --- |\n| macOS, APFS | Files are cloned | Follows the number"
+      }
+    },
+    {
+      "id": "toolu_01KCK6o4tEM5k1Vo4zPc6es4",
+      "tool": "Bash",
+      "input": {
+        "command": "K=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits; grep -rn -i -E \"cap|profile|concurren|at once|readiness|memory|RAM\" $K/ue-driver/KIT.md | head -30; git -C . status 2>&1 | head -2; df -T apfs . 2>/dev/null | tail -1; diskutil info / 2>/dev/null | grep -i \"file system personality\"",
+        "description": "Check engine cap/profile rules and git/APFS status"
+      },
+      "result": {
+        "error": false,
+        "text": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/ue-driver/KIT.md:9:| `node Tools/gam3/ue_game.mjs --profile agent --map L_Level --quit 5` | Runs the real game with no editor UI, then reads its log | `GAM3GAME: ok` / `FAILED` |\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/ue-driver/KIT.md:14:## Profiles: how much engine a run needs\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/ue-driver/KIT.md:16:`ue_game.mjs --profile` picks one. Use the cheapest that can answer the question.\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/ue-driver/KIT.md:18:| Profile | What runs | Answers | Cannot answer |\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/ue-driver/KIT.md:21:| `agent` | 640x360, fixed time step; reflections, shading, anti-aliasing and shadows at low quality | Is it there, where, what shape, what colour, first frame after ready | Shadows, reflections, edges, frame rate |\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits/ue-driver/KIT.md:24:Under a fixed time step each frame advances the game by exactly 1/30 s however long it took to compute. A slow or\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000"
+      }
+    },
+    {
+      "id": "toolu_019wA2uFHN4RdMSBffJq45wi",
+      "tool": "Bash",
+      "input": {
+        "command": "K=/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unreal-tools-only/kits; sed -n 14,45p $K/ue-driver/KIT.md; ls -a; ls -a .git 2>&1 | head -2",
+        "description": "Read profiles and engine-cap sections"
+      },
+      "result": {
+        "error": false,
+        "text": "## Profiles: how much engine a run needs\n\n`ue_game.mjs --profile` picks one. Use the cheapest that can answer the question.\n\n| Profile | What runs | Answers | Cannot answer |\n| --- | --- | --- | --- |\n| `blind` | No renderer (`-nullrhi`), fixed time step | Does it load, does the logic run, what does the log say | Anything visual. `--shots` is refused |\n| `agent` | 640x360, fixed time step; reflections, shading, anti-aliasing and shadows at low quality | Is it there, where, what shape, what colour, first frame after ready | Shadows, reflections, edges, frame rate |\n| `human` (default) | Full quality, real time | Look, feel, speed: the sign-off | |\n\nUnder a fixed time step each frame advances the game by exactly 1/30 s however long it took to compute. A slow or\nbusy machine changes how long the run takes, never what happens in it, and a run with no renderer goes as fast as\nthe machine allows. Measured on an Apple silicon laptop, UE 5.9, a small landscape level, 10 seconds of game time,\nsecond run onwards: `blind` 6.4 s (the 10 game seconds took 0.03 s; the rest is start-up), `agent` 10.3 s, `human`\n18.2 s. Peak memory 2.0, 2.5 and 2.5 GB. A heavier level changes these; measure your own.\n\n`agent` lowers only settings measured not to change the picture's content or colour. On a grass level, average\ncolour stayed within 1 in 255 of full quality for each setting it lowers; lowering global illumination moved it by\n59 and post-process quality by 15, so those are left alone. Effects, "
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "met": true,
+        "evidence": "The answer has each agent run `node Tools/gam3/env.mjs create <name>` to get a separate APFS copy-on-write copy on its own `gam3/<name>` branch, with its own caches and editor port, and says a shared folder would cause conflicts."
+      },
+      {
+        "signal": "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "met": true,
+        "evidence": "It assigns `--profile blind` to the AI agent, `--profile agent` to checking forest placement, and `--profile human` to lighting, because the agent profile lowers shadows and reflections."
+      },
+      {
+        "signal": "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "met": false,
+        "evidence": "The ownership table and the lighting-sublevel advice cover the binary-file part, but the answer never says to merge the data behind generated levels and rebuild them after merging, and it does not resolve the possible forest/castle shared level file."
+      },
+      {
+        "signal": "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout",
+        "met": false,
+        "evidence": "It cites GAM3_MAX_ENGINES=3 and says to merge ai-logic first and rebuild, but it never says to verify the merged result at human quality in the main checkout, and it does not say engines must be started only through the Tools/gam3 scripts."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0764718
+  }
+}

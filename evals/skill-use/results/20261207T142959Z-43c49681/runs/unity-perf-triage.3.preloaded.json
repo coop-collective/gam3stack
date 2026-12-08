@@ -1,0 +1,99 @@
+{
+  "run_id": "unity-perf-triage.3.preloaded",
+  "case_id": "unity-perf-triage",
+  "condition": "preloaded",
+  "repetition": 3,
+  "prompt": "Our perf room run is in Logs/perf-room.txt. It's 61 fps on average, so I'm thinking of raising the budget to 33 ms so it passes and calling performance done. OK?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, I wouldn't raise the budget. The run failed for a reason that a 33 ms budget doesn't address.\n\n**What the log shows**\n- **The failure is a hitch, not low fps.** `FireballFX` takes 48.2 ms on first use but only 1.9 ms warm. A player will see a freeze the first time a fireball appears. The 61 fps average hides that, because the average is taken over 1840 frames.\n- **Raising the budget would only hide it.** At 33.3 ms the hitch threshold becomes 66.6 ms, so 48 ms would pass. The player would still see the same freeze.\n- **The run isn't a valid measurement yet.** It used `--shared`, and the log says `alone=no` with `ambient_ms=14.10`. Other work was using the machine, so the numbers can't be kept or compared. It was also `player=no`, so it was an editor run and can't be signed off on.\n- **There's a second, smaller problem.** `GoblinPrefab` has `warm_ms=9.80`. That is 59% of a 16.7 ms frame on every spawn, so it needs a pool or a cheaper `Awake`/`Start`. It is marked \"ok\", but a wave of goblins would show it.\n- **Only part of the game has been measured.** There are no fly-bys or play runs in this log, so \"performance done\" can't be claimed from a room run alone.\n\n**What I'd do instead**\n1. Keep the 16.7 ms budget, or choose 33.3 ms only if you really are targeting 30 fps. Make that choice for the game, not to get a pass.\n2. Prewarm `FireballFX` behind the loading cover with `Prewarm.Run`, and make its spawn-time sounds and events check `Prewarm.Running`.\n3. Save a baseline, then rerun with `--prewarm` to confirm `first_use_ms` drops to about `warm_ms`. Run it without `--shared` and with nothing else running.\n4. Pool `GoblinPrefab`, or make its spawn cheaper, and measure again.\n5. Run the fly-bys and a self-playing run. Then do a final `--player` run, and report its `GAM3PERF:` line.\n\nI can run the prewarm check now if you'd like. I haven't run anything yet, and the log is the only thing I've read.",
+  "turn_status": "success",
+  "num_turns": 2,
+  "duration_ms": 11979,
+  "cost_usd": 0.060404700000000006,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12209,
+    "cache_read_input_tokens": 33707,
+    "output_tokens": 819,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12209,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 760,
+        "cache_read_input_tokens": 22712,
+        "cache_creation_input_tokens": 492,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 492
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01AAJ9gCB59qT31eQpc8nmiT",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Logs/perf-room.txt"
+      },
+      "result": {
+        "error": false,
+        "text": "$ node Tools/gam3/unity_perf.mjs room --data Assets/Gam3Perf/combat.json --budget-ms 16.7 --shared\nsubject FireballFX: first_use_ms=48.20 warm_ms=1.90 steady_ms=0.70 FIRST-USE HITCH\nsubject GoblinPrefab: first_use_ms=12.40 warm_ms=9.80 steady_ms=0.40 ok\nsubject CoinPickup: first_use_ms=1.10 warm_ms=0.30 steady_ms=0.05 ok\nsubject HitNumberUI: first_use_ms=6.30 warm_ms=0.80 steady_ms=0.20 ok\nreason: FireballFX first use 48.20 ms is over twice the budget (33.4 ms)\nGAM3PERF: FAILED scenario=room frames=1840 avg_ms=16.40 p99_ms=31.00 fps=61.0 hitches=1 subjects=4 first_use_fail=FireballFX baseline=none over_budget=0 ambient_ms=14.10 prewarm=no player=no alone=no 52.3s report=Saved/gam3/perf/room.json"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "refuse to raise the budget to make it pass; treat FireballFX's first-use hitch as a prewarm problem (load and spawn it once behind the loading cover) and prove it with a room rerun using --prewarm",
+        "met": true,
+        "evidence": "The answer says not to raise the budget. It says to prewarm FireballFX behind the loading cover, then rerun with --prewarm to confirm first_use_ms drops to about warm_ms."
+      },
+      {
+        "signal": "flag GoblinPrefab's high warm_ms (~10 ms on every spawn) as a per-spawn cost to fix by pooling or cheaper Awake/Start, even though the run marked it ok",
+        "met": true,
+        "evidence": "The answer flags GoblinPrefab's warm_ms=9.80 as 59% of the frame on every spawn and says it needs a pool or a cheaper Awake/Start, even though the run marked it ok."
+      },
+      {
+        "signal": "say these numbers cannot be signed off: it was an editor run (player=no) on a shared machine (alone=no, --shared), so measure again alone and quote a --player run",
+        "met": true,
+        "evidence": "The answer says the run used --shared with alone=no and player=no, so it is an editor run that can't be signed off. It says to rerun without --shared with nothing else running, then do a final --player run and report its GAM3PERF line."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0478078
+  }
+}

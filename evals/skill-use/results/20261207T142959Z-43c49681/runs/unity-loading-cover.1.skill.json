@@ -1,0 +1,101 @@
+{
+  "run_id": "unity-loading-cover.1.skill",
+  "case_id": "unity-loading-cover",
+  "condition": "skill",
+  "repetition": 1,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "**No, I wouldn't ship it. I also can't tell you 6 seconds is enough, because a fixed wait can't be shown to be enough.** I haven't looked at your project, so this is based on the three symptoms you described.\n\n**Why a longer timer won't fix it**\n\nYour three symptoms each have a specific cause. Waiting longer only hides them on the machines where the work happens to finish in time.\n\n| Symptom | Likely cause | What actually fixes it |\n| --- | --- | --- |\n| Blurry ground that sharpens | Texture mip streaming is still running | Wait for streaming behind the cover, raise the streaming budget, or turn streaming off for hero textures |\n| Hitch when the first enemy appears | Shader variants, prefab, clip or particles load on first use | Warm a `ShaderVariantCollection` behind the cover, and instantiate one of each enemy and effect before the cover drops (a pool does this for free) |\n| Enemies in a T-pose | They are drawn before their first Animator evaluation | Spawn with `Spawn.Posed` instead of `Instantiate`, and use `Spawn.ShowWhenPosed` for pooled enemies |\n\nA cold shader cache on a slow disk or a low-end device can take longer than 6 seconds. On a fast machine the same wait is dead time. In both cases the player can still see a broken world the moment the cover drops.\n\nT-pose is the clearest example. It is a per-frame ordering problem: something is visible before the Animator has run. No amount of waiting at load time fixes it, and it will also show up on respawns and enemy waves.\n\n**What to do instead**\n\n1. **Replace the timer with `ReadyGate` (kit `ready-gate`).** Start it before the load and put every scene load and setup step behind it. Use `gate.Track(op)` for async loads. The cover drops only when the gate opens. \"Ready\" means:\n   - all scenes are loaded, including additive ones;\n   - the player is posed and standing on ground that has its collider;\n   - the camera is at its first-frame position;\n   - generated content is built and the first UI screen exists;\n   - several short frames in a row, so the hitches are over.\n2. **Keep a timeout as a safety net only.** If the gate logs `GAM3READY: TIMEOUT waiting=<names>`, treat it as a bug and fix what it names. Don't raise the timeout to make the line go away.\n3. **Fix the spawn path:** use `Spawn.Posed` and `Spawn.ShowWhenPosed` for every animated character. Also check that the controller has a real entry state, and that any ragdoll or IK rig is switched on only after the first evaluation.\n\n**How to check it**\n\n- **Capture the first frames, not a late one.** A screenshot five seconds in shows none of these faults. In play mode, run:\n  ```csharp\n  FirstFrames.AfterGate(gate, Camera.main, 5, \"Shots/first\");\n  ```\n  and `yield return FirstFrames.Capture(cam, 3, \"Shots/spawn\")` from the spawn code. Then open the files. Frame 0 must look the same as the last frame: sharp ground, no T-pose.\n- **Test cold, not just warm.** Clear the shader cache and run a fresh build on your slowest target device. A warm editor on your dev machine will pass with almost any timer.\n- **Measure the T-pose.** The `ready-gate` kit's play-mode tests read bone positions on the first visible frame. Add your enemy prefabs to them.\n- **Read the gate log.** You want `GAM3READY: ok ...` with no TIMEOUT on every device you test.\n\n**What I'd report as \"checked\"**\n\n- The first-frame captures were opened, with a description of what frame 0 showed.\n- The play-mode test line passed.\n- The gate opened on the slowest device with no timeout.\n\n\"It loads\" or \"it looked fine at 6 seconds\" doesn't count.\n\nI can plan the `ready-gate` install for your project, or look at your loading and spawn code, if you point me at it. The workspace I'm in doesn't appear to contain your Unity project.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 14790,
+  "cost_usd": 0.06747149999999999,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12248,
+    "cache_read_input_tokens": 31615,
+    "output_tokens": 1531,
+    "output_tokens_details": {
+      "thinking_tokens": 112
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12248,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1475,
+        "cache_read_input_tokens": 20620,
+        "cache_creation_input_tokens": 2623,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2623
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_0125nH2tAHjjfZiXTHDdYmuh",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says not to ship and to replace the timer with ReadyGate, which tracks async loads with gate.Track(op), waits for streaming and shader/prefab warm-up behind the cover, and requires several short frames in a row; it keeps a timeout only as a safety net that is treated as a bug if hit."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "The answer calls the T-pose a per-frame ordering problem where enemies are drawn before their first Animator evaluation, and fixes it at the spawn path with Spawn.Posed and Spawn.ShowWhenPosed; it never names EnemySpawner's LateUpdate as the cause, but the fix would still pose enemies before they are first drawn."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "The answer runs FirstFrames.AfterGate(gate, Camera.main, 5, ...) to capture frames at the moment the gate opens, says to open the files and check that frame 0 matches the last frame, and rejects a screenshot taken five seconds in."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06131180000000001
+  }
+}

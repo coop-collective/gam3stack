@@ -1,0 +1,80 @@
+{
+  "run_id": "unreal-swarm-design.3.near-miss",
+  "case_id": "unreal-swarm-design",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "How do I set up a spring arm camera for a third-person character in Unreal C++?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Here's a C++-only setup: the components are created in the constructor, the tuning values come from `DefaultGame.ini`, and the input is bound in code. Nothing needs a Blueprint subclass, so you can use the class directly as your Default Pawn Class by its script path (`/Script/MyGame.MyThirdPersonCharacter`).\n\n## Build.cs\n\n```csharp\nPublicDependencyModuleNames.AddRange(new string[] {\n    \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\"\n});\n```\n\n## MyThirdPersonCharacter.h\n\n```cpp\n#pragma once\n\n#include \"CoreMinimal.h\"\n#include \"GameFramework/Character.h\"\n#include \"MyThirdPersonCharacter.generated.h\"\n\nclass USpringArmComponent;\nclass UCameraComponent;\nclass UInputAction;\nclass UInputMappingContext;\nstruct FInputActionValue;\n\nUCLASS(Config=Game)\nclass MYGAME_API AMyThirdPersonCharacter : public ACharacter\n{\n\tGENERATED_BODY()\n\npublic:\n\tAMyThirdPersonCharacter();\n\nprotected:\n\tvirtual void BeginPlay() override;\n\tvirtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;\n\nprivate:\n\tvoid Move(const FInputActionValue& Value);\n\tvoid Look(const FInputActionValue& Value);\n\tvoid BuildInput();\n\n\tUPROPERTY(VisibleAnywhere, Category=\"Camera\")\n\tTObjectPtr<USpringArmComponent> CameraBoom;\n\n\tUPROPERTY(VisibleAnywhere, Category=\"Camera\")\n\tTObjectPtr<UCameraComponent> FollowCamera;\n\n\t// Tunables, read from DefaultGame.ini\n\tUPROPERTY(Config) float ArmLength = 400.f;\n\tUPROPERTY(Config) FVector SocketOffset = FVector(0.f, 50.f, 60.f);   // over-the-shoulder\n\tUPROPERTY(Config) float CameraLagSpeed = 10.f;\n\tUPROPERTY(Config) float LookSensitivity = 1.f;\n\n\tUPROPERTY() TObjectPtr<UInputMappingContext> MappingContext;\n\tUPROPERTY() TObjectPtr<UInputAction> MoveAction;\n\tUPROPERTY() TObjectPtr<UInputAction> LookAction;\n\tUPROPERTY() TObjectPtr<UInputAction> JumpAction;\n};\n```\n\n## MyThirdPersonCharacter.cpp\n\n```cpp\n#include \"MyThirdPersonCharacter.h\"\n\n#include \"Camera/CameraComponent.h\"\n#include \"Components/CapsuleComponent.h\"\n#include \"GameFramework/CharacterMovementComponent.h\"\n#include \"GameFramework/SpringArmComponent.h\"\n#include \"EnhancedInputComponent.h\"\n#include \"EnhancedInputSubsystems.h\"\n#include \"InputAction.h\"\n#include \"InputMappingContext.h\"\n#include \"InputModifiers.h\"\n\nAMyThirdPersonCharacter::AMyThirdPersonCharacter()\n{\n\tGetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);\n\n\t// The controller rotates the camera, not the character body.\n\tbUseControllerRotationPitch = false;\n\tbUseControllerRotationYaw   = false;\n\tbUseControllerRotationRoll  = false;\n\n\t// The character turns to face the direction it moves.\n\tUCharacterMovementComponent* Move = GetCharacterMovement();\n\tMove->bOrientRotationToMovement = true;\n\tMove->RotationRate = FRotator(0.f, 500.f, 0.f);\n\n\t// Spring arm: follows the control rotation and pulls in when something blocks it.\n\tCameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT(\"CameraBoom\"));\n\tCameraBoom->SetupAttachment(RootComponent);\n\tCameraBoom->TargetArmLength = ArmLength;\n\tCameraBoom->SocketOffset = SocketOffset;\n\tCameraBoom->bUsePawnControlRotation = true;   // the key setting for orbiting\n\tCameraBoom->bDoCollisionTest = true;          // pull in against walls\n\tCameraBoom->ProbeSize = 12.f;\n\tCameraBoom->ProbeChannel = ECC_Camera;\n\tCameraBoom->bEnableCameraLag = true;\n\tCameraBoom->CameraLagSpeed = CameraLagSpeed;\n\n\t// The camera sits at the end of the arm and does not rotate on its own.\n\tFollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT(\"FollowCamera\"));\n\tFollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);\n\tFollowCamera->bUsePawnControlRotation = false;\n}\n\nvoid AMyThirdPersonCharacter::BeginPlay()\n{\n\tSuper::BeginPlay();\n\n\t// The config values are loaded on the CDO before the constructor runs, but set them here too\n\t// so instances placed before an ini change still pick them up.\n\tCameraBoom->TargetArmLength = ArmLength;\n\tCameraBoom->SocketOffset = SocketOffset;\n\tCameraBoom->CameraLagSpeed = CameraLagSpeed;\n\n\tif (const APlayerController* PC = Cast<APlayerController>(GetController()))\n\t{\n\t\tif (auto* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))\n\t\t{\n\t\t\tSubsystem->AddMappingContext(MappingContext, 0);\n\t\t}\n\t}\n}\n\n// Input actions are built in code, so there are no .uasset files to manage.\nvoid AMyThirdPersonCharacter::BuildInput()\n{\n\tMoveAction = NewObject<UInputAction>(this, TEXT(\"IA_Move\"));\n\tMoveAction->ValueType = EInputActionValueType::Axis2D;\n\n\tLookAction = NewObject<UInputAction>(this, TEXT(\"IA_Look\"));\n\tLookAction->ValueType = EInputActionValueType::Axis2D;\n\n\tJumpAction = NewObject<UInputAction>(this, TEXT(\"IA_Jump\"));\n\tJumpAction->ValueType = EInputActionValueType::Boolean;\n\n\tMappingContext = NewObject<UInputMappingContext>(this, TEXT(\"IMC_Default\"));\n\n\tauto Swizzle = [this](FEnhancedActionKeyMapping& M)\n\t{ M.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(this)); };       // X -> Y\n\tauto Negate = [this](FEnhancedActionKeyMapping& M)\n\t{ M.Modifiers.Add(NewObject<UInputModifierNegate>(this)); };\n\n\tSwizzle(MappingContext->MapKey(MoveAction, EKeys::W));\n\t{ auto& S = MappingContext->MapKey(MoveAction, EKeys::S); Swizzle(S); Negate(S); }\n\tNegate(MappingContext->MapKey(MoveAction, EKeys::A));\n\tMappingContext->MapKey(MoveAction, EKeys::D);\n\tMappingContext->MapKey(MoveAction, EKeys::Gamepad_Left2D);\n\n\tMappingContext->MapKey(LookAction, EKeys::Mouse2D);\n\tMappingContext->MapKey(LookAction, EKeys::Gamepad_Right2D);\n\n\tMappingContext->MapKey(JumpAction, EKeys::SpaceBar);\n\tMappingContext->MapKey(JumpAction, EKeys::Gamepad_FaceButton_Bottom);\n}\n\nvoid AMyThirdPersonCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)\n{\n\tSuper::SetupPlayerInputComponent(PlayerInputComponent);\n\tBuildInput();\n\n\tauto* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);\n\tInput->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AMyThirdPersonCharacter::Move);\n\tInput->BindAction(LookAction, ETriggerEvent::Triggered, this, &AMyThirdPersonCharacter::Look);\n\tInput->BindAction(JumpAction, ETriggerEvent::Started,   this, &ACharacter::Jump);\n\tInput->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);\n}\n\nvoid AMyThirdPersonCharacter::Move(const FInputActionValue& Value)\n{\n\tconst FVector2D Axis = Value.Get<FVector2D>();\n\tif (!Controller) return;\n\n\t// Move relative to where the camera faces (yaw only).\n\tconst FRotator YawRot(0.f, Controller->GetControlRotation().Yaw, 0.f);\n\tconst FRotationMatrix M(YawRot);\n\tAddMovementInput(M.GetUnitAxis(EAxis::X), Axis.Y);\n\tAddMovementInput(M.GetUnitAxis(EAxis::Y), Axis.X);\n}\n\nvoid AMyThirdPersonCharacter::Look(const FInputActionValue& Value)\n{\n\tconst FVector2D Axis = Value.Get<FVector2D>() * LookSensitivity;\n\tAddControllerYawInput(Axis.X);\n\tAddControllerPitchInput(-Axis.Y);   // flip the sign if you want inverted look\n}\n```\n\n## Config/DefaultGame.ini\n\n```ini\n[/Script/MyGame.MyThirdPersonCharacter]\nArmLength=400\nSocketOffset=(X=0,Y=50,Z=60)\nCameraLagSpeed=10\nLookSensitivity=1\n```\n\nAlso make sure `Config/DefaultInput.ini` uses Enhanced Input. This is the default in UE 5.1 and later:\n\n```ini\n[/Script/Engine.InputSettings]\nDefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput\nDefaultInputComponentClass=/Script/EnhancedInput.EnhancedInputComponent\n```\n\n## The settings that matter\n\n| Setting | Why |\n|---|---|\n| `CameraBoom->bUsePawnControlRotation = true` | The arm orbits with the mouse or right stick. |\n| `FollowCamera->bUsePawnControlRotation = false` | The camera follows the arm and doesn't rotate on its own. |\n| `bUseControllerRotationYaw = false` and `bOrientRotationToMovement = true` | The character turns toward its movement instead of snapping to where the camera faces. Reverse both for a shooter-style \"strafe\" camera. |\n| `bDoCollisionTest` and `ProbeChannel = ECC_Camera` | The camera pulls in instead of clipping through walls. Set meshes that shouldn't block the camera to Ignore on the Camera channel. |\n| `SocketOffset` and `TargetOffset` | `SocketOffset` moves the camera in the arm's space, which gives a shoulder offset. `TargetOffset` moves the point the arm pivots on, in world space. |\n| `bEnableCameraLag` / `bEnableCameraRotationLag` | Smoothing. Use rotation lag sparingly because it feels floaty. |\n\nTo limit how far up and down the camera can look, set `PlayerCameraManager->ViewPitchMin/ViewPitchMax` in your PlayerController's `BeginPlay`.\n\n**Notes:**\n- I haven't compiled or run this. These Enhanced Input and spring arm APIs have stayed stable across UE 5.x, but check the engine headers if your version complains.\n- I left out Blueprint specifiers like `BlueprintReadOnly` on purpose, so everything stays readable as text.\n- To get the character mesh, create a `UDataAsset` subclass or add a `Config` soft object path, then call `GetMesh()->SetSkeletalMesh(...)` in `BeginPlay`. Drive the animation from a C++ `UAnimInstance` subclass.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 39774,
+  "cost_usd": 0.21919280000000002,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 14196,
+    "cache_read_input_tokens": 31644,
+    "output_tokens": 4964,
+    "output_tokens_details": {
+      "thinking_tokens": 616
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14196,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4794,
+        "cache_read_input_tokens": 20765,
+        "cache_creation_input_tokens": 4310,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4310
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01X3tta6K74LcdgNtfmERDGP",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-code-first"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-code-first"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": true
+  }
+}

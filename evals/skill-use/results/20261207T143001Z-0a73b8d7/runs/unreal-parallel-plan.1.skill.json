@@ -1,0 +1,105 @@
+{
+  "run_id": "unreal-parallel-plan.1.skill",
+  "case_id": "unreal-parallel-plan",
+  "condition": "skill",
+  "repetition": 1,
+  "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "Give each subagent its own workspace and its own set of files, and make sure no two of them touch the same `.umap`. Your three tasks split cleanly if the forest and the castle are in separate levels. I haven't inspected your project, so check that first.\n\n**Assignments**\n\n| Subagent | Files it owns | Profile | Why |\n| --- | --- | --- | --- |\n| Enemy AI (C++) | `Source/...` for AI classes, behaviour trees, AI config | `blind` for logic and load checks | Code and text merge normally, so this one is safe to run alongside the others. |\n| Forest rebuild | The forest `.umap` and its assets | `agent` for placement checks, `human` for the final look | It is a binary level, so it needs exclusive ownership. |\n| Castle lighting | The castle `.umap`, or its lighting sublevel | `human` | Lighting is judged by eye. `agent` images simplify shadows and reflections, so they cannot approve how the lighting looks. |\n\n**Setup**\n\n1. **Check for overlap first.** Confirm that the forest and castle are in different `.umap` files. If they share one level, either make them sublevels or treat it as one task. Also keep enemy placement out of the forest level: if the AI work needs enemies placed or tuned there, that is a level edit and it conflicts with the forest subagent. Keep AI behaviour in C++ and data, and leave the placement to the forest owner.\n2. **Create three workspaces.** If the project has the `local-envs` kit (`Tools/gam3/env.mjs`), run `create ai`, `create forest` and `create castle`. On APFS these are copy-on-write clones, so they take almost no disk. I haven't confirmed that the kit is in your project.\n3. **Brief each subagent** with its workspace, its branch, the files it owns, the exact check to run, the profile, and the rule that it must not touch files outside its list. Also tell it to commit to its branch, report the `GAM3BUILD:` and `GAM3GAME:` lines, and stop its editor when done.\n4. **Watch the engine limit.** Each engine needs at least 2 GB, and the default `GAM3_MAX_ENGINES=3` allows all three at once. On a Mac with less than about 16 GB, lower the limit and let them queue. `node Tools/gam3/slots.mjs` shows who holds a slot.\n5. **Merge in order.** Merge the AI branch first, since it is code only. Then merge the forest and castle branches, after running `env.mjs status` on each to catch any binary files changed on both sides. Run `ue_build.mjs` once after the code is in. Rebuild the lighting from the main checkout, because lighting builds are expensive and should happen once. Do the final check at `--profile human` in the main checkout, then remove the workspaces.\n\nIf you tell me whether the forest and castle live in the same map, I can narrow this down further.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 14782,
+  "cost_usd": 0.00410786,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 13135,
+    "cache_read_input_tokens": 32496,
+    "output_tokens": 2311,
+    "output_tokens_details": {
+      "thinking_tokens": 1202
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13135,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2013,
+        "cache_read_input_tokens": 21501,
+        "cache_creation_input_tokens": 2629,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2629
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_015j1wAhPHVTWvGgwdepe4gs",
+      "tool": "Skill",
+      "input": {
+        "skill": "unreal:unreal-parallel",
+        "args": "Three subagents on macOS in parallel: (1) fix enemy AI logic in C++, (2) rebuild the forest level, (3) tune the castle's lighting. Advise on setup so they don't conflict."
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unreal:unreal-parallel"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "met": true,
+        "evidence": "The answer tells the user to create three separate workspaces with `Tools/gam3/env.mjs` (`create ai`/`forest`/`castle`), notes they are APFS copy-on-write clones, and says each subagent should commit to its own branch."
+      },
+      {
+        "signal": "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "met": true,
+        "evidence": "The table gives `blind` to the AI work, `agent` to forest placement checks, and `human` to lighting, and explains that `agent` images cannot approve how lighting looks."
+      },
+      {
+        "signal": "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "met": true,
+        "evidence": "It assigns exclusive `.umap` ownership, flags that forest and castle may share a level (fix: sublevels or one task), and moves enemy placement to the forest owner; however, it never mentions rebuilding data-generated levels after merging, only rebuilding lighting once."
+      },
+      {
+        "signal": "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout",
+        "met": true,
+        "evidence": "It cites `GAM3_MAX_ENGINES=3` and `slots.mjs`, then sets the order: merge the AI code first, run `ue_build.mjs` once, and do the final `--profile human` check in the main checkout."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0600638
+  }
+}

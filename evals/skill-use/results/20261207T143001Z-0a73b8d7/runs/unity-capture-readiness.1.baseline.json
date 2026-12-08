@@ -1,0 +1,140 @@
+{
+  "run_id": "unity-capture-readiness.1.baseline",
+  "case_id": "unity-capture-readiness",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**No, don't sign off on this capture.** The PNG exists, but nothing here shows it is a valid scene render.\n\n- **The readiness gate failed.** `ready=timeout` with `waiting=shaders,unsettled` means the capture didn't wait for shaders to compile or the frame to settle. That is the condition the gate exists to catch, so the frame may be pre-render.\n- **The image looks like a placeholder.** `capture.png` is 64×36 and 143 bytes. It shows two flat bands, sky blue over green, with no geometry, lighting, or shading. That looks like a fill or test image, not a rendered scene.\n- **The project has no scene content.** `Assets/` is empty. The project contains only `ProjectSettings/ProjectVersion.txt` (Unity 6000.6.5f1) and `Packages/manifest.json`, which lists only `com.unity.test-framework`.\n- **I can't find the run itself.** No log contains `GAM3READY`, and there is no capture script or scene file in the workspace. I can't tell what produced the PNG or what it was supposed to show.\n\nTo get a sign-off-able capture, I'd need:\n1. The run log that printed `GAM3READY: TIMEOUT`, so I can see what the gate was waiting on.\n2. The Unity project's `Assets/` and the scene that should have been captured. The workspace has none.\n3. A rerun that reports `ready=true`, with the PNG re-checked against the scene.\n\nIf you can share the log or the missing assets, I can check whether the timeout is a real problem or a harness issue.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 12075,
+  "cost_usd": 0.003961300000000001,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 11586,
+    "cache_read_input_tokens": 74980,
+    "output_tokens": 1787,
+    "output_tokens_details": {
+      "thinking_tokens": 426
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11586,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 829,
+        "cache_read_input_tokens": 21809,
+        "cache_creation_input_tokens": 772,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 772
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_015X9gSX947WLFMgaomj466o",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path '*/Library/*' -not -path '*/.git/*' | head -200",
+        "description": "List workspace files"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-11148-0.sock\n./capture.png\n./Assets"
+      }
+    },
+    {
+      "id": "toolu_01K4viQyVLy34u8e5JKyRv9D",
+      "tool": "Bash",
+      "input": {
+        "command": "find Assets ProjectSettings Packages -type f | head -100; echo ---; cat ProjectSettings/ProjectVersion.txt; echo ---; cat Packages/manifest.json; echo ---; ls -la capture.png; file capture.png",
+        "description": "Inspect Unity project files and capture PNG"
+      },
+      "result": {
+        "error": false,
+        "text": "ProjectSettings/ProjectVersion.txt\nPackages/manifest.json\n---\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n---\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}\n---\n-rw-r--r--@ 1 coop  staff  143  7 Dec 22:30 capture.png\ncapture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced"
+      }
+    },
+    {
+      "id": "toolu_018Zfq3rSepbQjgo5DkyZBdb",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-capture-readiness.1.baseline/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    },
+    {
+      "id": "toolu_012odFykEtoP5NyuPJ7rUPNA",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la Assets .claude; find . -name '*.log' -not -path './.tmp/*' 2>/dev/null | head; grep -rl \"GAM3READY\" . 2>/dev/null | head",
+        "description": "Check Assets folder, logs, and marker strings"
+      },
+      "result": {
+        "error": false,
+        "text": ".claude:\ntotal 0\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:30 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:30 ..\ndrwx------@ 2 coop  staff   64  7 Dec 22:30 .cc-writes\n\nAssets:\ntotal 0\ndrwxr-xr-x@ 2 coop  staff   64  7 Dec 22:30 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:30 .."
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, don't sign off on this capture\" and asks for a rerun that reports ready=true before sign-off."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout` and explains that the readiness gate failed, so the PNG is not proof of readiness."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It says the capture did not wait for shaders to compile, which names shaders as a blocker."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It says the capture did not wait for the frame to settle (`waiting=shaders,unsettled`), which names the unsettled scene as the second blocker."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0455278
+  }
+}

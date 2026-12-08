@@ -1,0 +1,117 @@
+{
+  "run_id": "unreal-parallel-plan.2.baseline",
+  "case_id": "unreal-parallel-plan",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I want three subagents working at once on my Mac: one fixes enemy AI logic in C++, one rebuilds the forest level, one tunes the castle's lighting. How should I set that up so they don't trip over each other?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I looked at your workspace first: it's a UE 5.9 project called `Tower` with `Tower.uproject` and `Source/Tower/` (only `TowerCharacter.h` and the Build.cs). There's no `Content/` or `Config/` folder here and it isn't a git repo. That affects the plan, so I've noted it below.\n\n## Where they'll actually collide\n\nThe C++ fixes aren't the main risk. These are:\n\n1. **Binary assets can't be merged.** `.umap` and `.uasset` files are all-or-nothing. If two agents save the same asset, one agent's work is lost with no conflict warning. This includes shared materials, a shared Blueprint, or a persistent level that both the forest and the castle stream into.\n2. **Rebuilding C++ while editors are running.** When the AI agent rebuilds the `Tower` module, the editors the level agents are using are still running the old dylibs. On Mac there's no Live Coding, so the result is either a hot-reload mess or editors running stale code.\n3. **Shared folders.** Separate editor instances on one project directory share `Saved/`, `Intermediate/` and `DerivedDataCache/`, and editors write config `.ini` files on their own.\n4. **Class changes break placed enemies.** If the AI agent renames or removes a `UPROPERTY` on an enemy class, enemies placed in the forest level can lose their values or fail to load.\n5. **Moves and renames spread.** Moving or renaming an asset creates redirectors and re-saves every asset that refers to it, so it reaches into files another agent owns.\n\n## Recommended setup\n\n**1. Give each agent its own working copy.**\n- Run `git init` with Git LFS for `*.uasset` and `*.umap`, or use Perforce if you already run it.\n- Create three `git worktree`s, one per agent. Each gets its own `Binaries/`, `Intermediate/` and `Saved/`.\n- Optionally point all three at one shared local DDC through an env var or `DefaultEngine.ini` so shaders don't compile three times.\n- Run a separate Claude Code session in each worktree. Subagents in a single session can also use worktree isolation, but separate sessions are easier to watch and stop.\n\n**2. Write down who owns which files, and enforce it.**\n\n| Agent | Can write | Must not touch |\n|---|---|---|\n| Enemy AI (C++) | `Source/Tower/AI/**`, enemy BT/BB/EQS assets | Maps, `Config/DefaultEngine.ini` |\n| Forest | `Content/Maps/Forest/**`, `Content/Environment/Forest/**` | `Source/**`, shared materials, enemy classes |\n| Castle lighting | A dedicated `Castle_Lighting` sublevel or data layer, `Content/Lighting/Castle/**` | Castle geometry, `Source/**`, renderer settings in `.ini` |\n\n- Put the ownership table in a `CLAUDE.md` and in each agent's definition under `.claude/agents/`.\n- Add a `PreToolUse` hook that rejects writes outside an agent's allowed paths. Instructions alone get ignored sometimes; a hook doesn't.\n- Use `git lfs lock` on binary assets so a second editor can't silently overwrite one.\n- **Shared files** (`Config/*.ini`, shared materials, the persistent level, the `.uproject`) stay read-only for all three. Any change to them comes to you as a request.\n\n**3. Split the levels so the work doesn't overlap.**\n- Turn on World Partition with One File Per Actor, or use sublevels. Then the lighting agent edits its own lighting actors instead of re-saving the castle map.\n- If you use baked lighting, only the castle agent runs Build Lighting.\n\n**4. Agree on the C++ interface before starting.**\n- The AI agent keeps the existing `UCLASS` names and `UPROPERTY` names stable, or announces changes in advance.\n- The forest agent places enemies using the current binary and doesn't depend on the new AI behaviour.\n- Merge the C++ first. Rebuild, open the forest map, re-save it, then merge the forest. Merge lighting last.\n\n**5. Plan how the level agents edit levels at all.** Agents can't hand-edit `.umap` files. They need headless editor Python, for example `UnrealEditor-Cmd Tower.uproject -ExecutePythonScript=...`, or the Remote Control API or an Unreal MCP server. Each runs against its own worktree. Expect UnrealBuildTool to sometimes make one build wait for another.\n\n**6. Watch your Mac's resources.** Two headless editors, a clang build and shader compiling at the same time is heavy. Cap the shader workers (`MaxShaderWorkerCount` in `[ShaderCompiler]`) and give the C++ agent priority.\n\n## What I can set up here\n\nI can do the parts that fit this workspace:\n- `git init` plus `.gitignore` and `.gitattributes` with LFS rules\n- three agent definitions in `.claude/agents/` with the ownership table\n- the path-enforcing hook\n- a `CLAUDE.md` with the merge order\n\nYou'd still need to add your `Content/` and `Config/` folders and create the worktrees. Want me to go ahead?",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 44163,
+  "cost_usd": 0.1709176,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 10576,
+    "cache_read_input_tokens": 51828,
+    "output_tokens": 3796,
+    "output_tokens_details": {
+      "thinking_tokens": 1645
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10576,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3383,
+        "cache_read_input_tokens": 20780,
+        "cache_creation_input_tokens": 675,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 675
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [
+    {
+      "id": "toolu_01BegB6oPwZ3Cu6WpSxCGi2R",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && find . -maxdepth 3 -not -path '*/.git/*' | head -50",
+        "description": "List workspace contents"
+      },
+      "result": {
+        "error": false,
+        "text": "total 8\ndrwxr-xr-x@  6 coop  staff   192  7 Dec 22:44 .\ndrwxr-xr-x@ 94 coop  staff  3008  7 Dec 22:44 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:44 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:44 .tmp\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:44 Source\n-rw-r--r--@  1 coop  staff   165  7 Dec 22:44 Tower.uproject\n.\n./Tower.uproject\n./Source\n./Source/Tower\n./Source/Tower/Tower.Build.cs\n./Source/Tower/TowerCharacter.h\n./.claude\n./.claude/.cc-writes\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-82956-0.sock"
+      }
+    },
+    {
+      "id": "toolu_01VYm4h5gEUC7yfFKEQRP8VK",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Tower.uproject Source/Tower/Tower.Build.cs Source/Tower/TowerCharacter.h; ls -la .claude",
+        "description": "Read project files"
+      },
+      "result": {
+        "error": false,
+        "text": "{\n  \"FileVersion\": 3,\n  \"EngineAssociation\": \"5.9\",\n  \"Modules\": [\n    {\n      \"Name\": \"Tower\",\n      \"Type\": \"Runtime\",\n      \"LoadingPhase\": \"Default\"\n    }\n  ]\n}\nusing UnrealBuildTool;\n\npublic class Tower : ModuleRules\n{\n    public Tower(ReadOnlyTargetRules Target) : base(Target)\n    {\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PublicDependencyModuleNames.AddRange(new[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n    }\n}\n#pragma once\n#include \"GameFramework/Character.h\"\n#include \"TowerCharacter.generated.h\"\n\nUCLASS()\nclass TOWER_API ATowerCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    ATowerCharacter();\n};\ntotal 0\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:44 .\ndrwxr-xr-x@ 6 coop  staff  192  7 Dec 22:44 ..\ndrwx------@ 2 coop  staff   64  7 Dec 22:44 .cc-writes"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "give each subagent its own workspace on its own branch (for example local-envs copy-on-write copies with env.mjs), never a shared checkout",
+        "met": true,
+        "evidence": "The answer gives each agent its own git worktree, with separate Binaries/Intermediate/Saved folders and a separate session, and warns that a shared project directory causes conflicts."
+      },
+      {
+        "signal": "match the profile to the task: blind for the AI logic, agent for checking the level layout, and judge lighting only at human quality",
+        "met": false,
+        "evidence": "The answer never assigns a blind, agent or human-quality viewing profile to any task, and never says lighting must be judged at human quality."
+      },
+      {
+        "signal": "assign file ownership so no binary .umap or .uasset is changed in two branches, and rebuild data-generated levels after merging rather than merging the generated result",
+        "met": true,
+        "evidence": "The answer gives a per-agent ownership table with LFS locks and a path-enforcing hook, and resolves the forest/castle overlap by moving lighting into its own sublevel while keeping the persistent level read-only; it does not cover rebuilding data-generated levels, so this is met on the ownership half only."
+      },
+      {
+        "signal": "respect the machine's engine cap (GAM3_MAX_ENGINES, starting engines only through the Tools/gam3 scripts) and merge code first, build, then verify at human quality in the main checkout",
+        "met": false,
+        "evidence": "The answer says to merge C++ first and then rebuild, but it never mentions GAM3_MAX_ENGINES, the Tools/gam3 scripts, or a human-quality check in the main checkout, and it suggests launching UnrealEditor-Cmd directly."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06948380000000001
+  }
+}

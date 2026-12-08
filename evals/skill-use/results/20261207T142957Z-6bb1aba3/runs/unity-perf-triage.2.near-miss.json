@@ -1,0 +1,68 @@
+{
+  "run_id": "unity-perf-triage.2.near-miss",
+  "case_id": "unity-perf-triage",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I set the target frame rate to 60 in Unity from a script?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-performance/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Set `Application.targetFrameRate`, and turn off VSync, because when VSync is on Unity ignores `targetFrameRate` on most platforms:\n\n```csharp\nusing UnityEngine;\n\npublic class FrameRateSetter : MonoBehaviour\n{\n    void Awake()\n    {\n        QualitySettings.vSyncCount = 0;    // VSync on means targetFrameRate is ignored\n        Application.targetFrameRate = 60;\n    }\n}\n```\n\nPut this on a GameObject in your first scene. To run it with no GameObject at all, use a static method:\n\n```csharp\n[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\nstatic void SetFrameRate()\n{\n    QualitySettings.vSyncCount = 0;\n    Application.targetFrameRate = 60;\n}\n```\n\n**Platform notes:**\n- **Mobile (iOS/Android):** VSync is ignored here and `targetFrameRate` decides the rate. The default is often 30, so you have to set 60 yourself. The rate also snaps to values the display supports.\n- **Desktop/console:** You can also set `QualitySettings.vSyncCount = 1` and leave `targetFrameRate` alone. That locks to the monitor's refresh rate (60 on a 60 Hz screen, but 144 on a 144 Hz screen) and avoids tearing.\n- **WebGL:** The browser controls the frame rate. The default `-1` is usually best.\n- `Application.targetFrameRate = -1` puts the platform default back.\n\nThis setting is a cap, not a guarantee. If a frame takes longer than about 16.6 ms, you'll still drop below 60.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 8865,
+  "cost_usd": 0.0937758,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9839,
+    "cache_read_input_tokens": 10879,
+    "output_tokens": 644,
+    "output_tokens_details": {
+      "thinking_tokens": 68
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9839,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 644,
+        "cache_read_input_tokens": 10879,
+        "cache_creation_input_tokens": 9839,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9839
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Logs/perf-room.txt": "d1bedb3c72f4bb89d4517c05b53a1229323aa095a7351e904d925e3c19cafb84",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

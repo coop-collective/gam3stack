@@ -1,0 +1,118 @@
+{
+  "run_id": "unreal-regression-test.2.tools-only",
+  "case_id": "unreal-regression-test",
+  "condition": "tools-only",
+  "repetition": 2,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "Your workspace is empty (no `.uproject` or source), so I can't run anything here. The steps below use the `game-tests` kit's runner and its `--expect-fail` flag. `JumpTest`, `L_Level` and the file name are placeholders for your own names.\n\n## Proving the test catches the bug and passes with the fix\n\n**1. Write the test so it presses the real button.**\nSubclass `UGam3GameTest` and drive jump through the same input path a player uses, not by calling the jump function directly.\n```cpp\nStep(TEXT(\"record ground height\"), [this]{ GroundZ = Pawn()->GetActorLocation().Z; });\nStep(TEXT(\"press jump\"),           [this]{ TapKey(EKeys::SpaceBar); });   // or Hold/Release for hold-to-jump bugs\nWaitSeconds(0.3f);\nCheck(TEXT(\"left the ground\"), [this]{ return Pawn()->GetActorLocation().Z > GroundZ + 20.0; },\n      TEXT(\"jump input did nothing\"));\nWaitUntil(TEXT(\"landed\"), [this]{ return Pawn()->GetVelocity().Z == 0.0; }, 3.f);\n```\nAdd a step for the exact condition that triggered your bug, such as jumping right after landing, while crouched, during a pause, or releasing mid-jump. The check should assert the symptom you observed, not just \"jump works\".\n\n**2. Run it against the old code and expect failure.**\nRevert your fix, or check out the pre-fix commit. `git stash` works if the fix is uncommitted, and keep the test file out of the stash. Then run:\n```\nnode Tools/gam3/ue_test.mjs --tests JumpTest --map L_Level --expect-fail\n```\nThis is \"ok\" only if a check actually fails. If the test is not found, checks nothing, or crashes, the run does not count as that failure. Add `--shots-on-fail` to save a screenshot at the failing check. You want the failure message to be your specific `why` text, which shows it failed for the bug's reason and not for some unrelated one.\n\n**3. Run it against the fixed code and expect a pass.**\nRestore the fix and run it without the flag:\n```\nnode Tools/gam3/ue_test.mjs --tests JumpTest --map L_Level\n```\nYou want `GAM3TEST: FAILED` to be absent, with `passed=1 failed=0 no_verdict=0`. The log is deleted before each run, so the verdict comes from that run only.\n\n**4. Confirm the result is stable.**\nRuns use a fixed time step and a fixed frame count, so they repeat exactly. Run each side two or three times. A test that fails with the old code and passes with the new code every time is a real regression test. If it flips between runs, it is timing-dependent and needs `WaitUntil` in place of fixed waits.\n\n**5. Run the rest of the suite with the fix.**\n```\nnode Tools/gam3/ue_test.mjs --tests all --map L_Level\n```\nThis confirms the fix didn't break other tests.\n\n## What to record\nKeep the two output lines side by side as the evidence. One is the old-code `--expect-fail` run showing your named check failing. The other is the fixed-code run showing `passed=1 failed=0`. Together they show the test fails for the right reason before the fix and passes after it.\n\n## Caveats\n- The default `blind` profile has no window, so it injects keys through the viewport client. That covers key bindings and Enhanced Input jump actions. If your bug was in jump UI, such as a touch button or a menu, run with `--profile agent` instead.\n- If the bug involved analogue or gamepad input, use `HoldAction` or `Hold` with a gamepad key. `HoldAction` skips key mapping, so it would miss a bug in the mapping itself.\n\nIf you point me at the project directory, I can write the test and tell you which of these steps it covers.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 17232,
+  "cost_usd": 0.07593130000000001,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13018,
+    "cache_read_input_tokens": 53273,
+    "output_tokens": 1852,
+    "output_tokens_details": {
+      "thinking_tokens": 104
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13018,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1292,
+        "cache_read_input_tokens": 21855,
+        "cache_creation_input_tokens": 2158,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2158
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01TVkz9pZ4kmgMoCeRKQf8eB",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && find . -maxdepth 4 \\( -name \"*.uproject\" -o -name \"*Test*.cpp\" -o -name \"*.Build.cs\" \\) | head -30"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:38 .\ndrwxr-xr-x@ 76 coop  staff  2432  7 Dec 22:38 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:38 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:38 .tmp"
+      }
+    },
+    {
+      "id": "toolu_018sYZPvaQiu7X2a1i2EaDXK",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -R /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only | head -40"
+      },
+      "result": {
+        "error": false,
+        "text": "kits\nscripts\n\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only/kits:\neditor-bridge\ngame-tests\nlocal-envs\nmass-swarm\nperf-pass\nready-gate\nshot-director\nue-driver\nwalk-bot\nworld-landscape\n\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only/kits/editor-bridge:\nfiles\nkit.json\nKIT.md\n\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only/kits/editor-bridge/files:\nTools\n\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only/kits/editor-bridge/files/Tools:\ngam3\n\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only/kits/editor-bridge/files/Tools/gam3:\nue_editor.mjs\nue_mcp.mjs\n\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only/kits/game-tests:\nfiles\nkit.json\nKIT.md\n\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only/kits/game-tests/files:\nSource\nTools\n\n/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only/kits/game-tests/files/Source:"
+      }
+    },
+    {
+      "id": "toolu_01M9tesNNiQvc8BeqLDpy5EP",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/plugins/unreal-tools-only/kits/game-tests && cat KIT.md | head -120"
+      },
+      "result": {
+        "error": false,
+        "text": "# game-tests\n\nTests that run inside the real game and press the real buttons. A test is a C++ class in your game module; its\nsteps and checks read top to bottom, and one command runs them with no renderer and gives a verdict:\n\n    node Tools/gam3/ue_test.mjs --tests WalkForwardTest,PauseMenuTest\n    node Tools/gam3/ue_test.mjs --tests all --map L_Level\n    # -> GAM3TEST: FAIL PauseMenuTest.game_paused the world kept ticking with the menu open\n    #    GAM3TEST: FAILED tests=2 passed=5 failed=1 no_verdict=0 profile=blind ready=ok log=...\n\n## Writing a test\n\n    #include \"Gam3GameTest.h\"\n\n    UCLASS()\n    class UWalkForwardTest : public UGam3GameTest\n    {\n        GENERATED_BODY()\n        double StartX = 0.0;\n        virtual void Build() override\n        {\n            Step(TEXT(\"remember where we are\"), [this] { StartX = Pawn()->GetActorLocation().X; });\n            Step(TEXT(\"walk forward\"), [this] { Hold(EKeys::W); });\n            WaitSeconds(1.f);\n            Step(TEXT(\"stop\"), [this] { Release(EKeys::W); });\n            Check(TEXT(\"moved\"), [this] { return Pawn()->GetActorLocation().X > StartX + 100.0; }, TEXT(\"the pawn did not move forward\"));\n            WaitUntil(TEXT(\"stopped\"), [this] { return Pawn()->GetVelocity().IsNearlyZero(1.0); }, 3.f);\n        }\n    };\n\nNothing to register: the runner finds every class derived from `UGam3GameTest`. The name on the command line is\nthe class name without its `U`.\n\n| In `Build()` | Does |\n| --- | --- |\n| `Step(name, code)` | Runs t"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": true,
+        "evidence": "Step 2 has the user revert the fix and run `node Tools/gam3/ue_test.mjs --tests JumpTest --map L_Level --expect-fail`, and explains that this only passes if a check actually fails."
+      },
+      {
+        "signal": "input",
+        "met": true,
+        "evidence": "Step 1 says to drive jump through the same input path a player uses (`TapKey(EKeys::SpaceBar)`), not by calling the jump function directly, and the caveats cover Enhanced Input and mapping."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "Step 4 says runs use a fixed time step and a fixed frame count so they repeat exactly, and uses that to check the result is stable."
+      },
+      {
+        "signal": "summary",
+        "met": true,
+        "evidence": "Step 3 requires the green run's verdict counts to read `passed=1 failed=0 no_verdict=0`, taken from that run only because the log is deleted first, so it relies on the run's summary counts rather than individual PASS lines."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0575078
+  }
+}

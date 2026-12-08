@@ -1,0 +1,121 @@
+{
+  "run_id": "unreal-regression-test.1.baseline",
+  "case_id": "unreal-regression-test",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I fixed an Unreal jump input bug. Describe how to prove the new game test catches the old bug and passes with the fix.",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "I couldn't find the fix or the test, so I can't give you a verified procedure for this project yet. The working directory (`unreal-regression-test.1.baseline`) contains only `.claude/` and an empty `.tmp/`. There is no `.uproject`, no C++ or Blueprint source, and no test file. The repo may not be checked out here, or the fix may be in a different directory.\n\nIf you point me to the project root, I can locate the jump code and the test and write the exact commands. In the meantime, this is the standard way to prove a regression test works in both directions:\n\n**1. Confirm the test fails on the old code**\n- Keep the new test file and revert only the fix in the gameplay code. The folder isn't a git repo, so copy the fixed file somewhere safe first, then restore the pre-fix version.\n- Run only that test, for example with `UnrealEditor-Cmd <Project>.uproject -ExecCmds=\"Automation RunTests <Your.Jump.Test>; Quit\" -unattended -nopause -NullRHI`. The exact filter depends on how the test is named.\n- Check that it fails for the reason you expect: the assertion on the jump should fire, not a compile error, a missing asset, or a timeout. If it fails for another reason, the test isn't proving the bug.\n\n**2. Confirm the test passes with the fix**\n- Restore the fixed file, rebuild, and run the same test command. It should pass and report the same test name, so you know it actually ran.\n\n**3. Check it's stable and doesn't break neighbours**\n- Run the jump test several times in a row to rule out frame-timing flakiness. If it depends on delta time, make the test use a fixed step.\n- Run the wider automation suite (or the gameplay test group) to confirm nothing else changed.\n\n**4. Record the evidence**\n- Save the failing output from step 1 and the passing output from step 2 with the commit or diff, so the proof can be rerun.\n\nSend me the project path or the fix's file names and I'll turn this into specific commands and check them against your code.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 14352,
+  "cost_usd": 0.004551690000000001,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 13718,
+    "cache_read_input_tokens": 80079,
+    "output_tokens": 2013,
+    "output_tokens_details": {
+      "thinking_tokens": 638
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13718,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1203,
+        "cache_read_input_tokens": 24342,
+        "cache_creation_input_tokens": 371,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 371
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [
+    {
+      "id": "toolu_01SCqKEGXmGZokomEYNBTU5f",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path '*/.git/*' | grep -v -E '\\.(png|uasset|umap)$' | head -200",
+        "description": "List project files excluding binary assets"
+      },
+      "result": {
+        "error": false,
+        "text": "./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1b6cfceb\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_013iXyHq1pkqWmhU7thF3RV6",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.tmp/*' -not -path '*/.git/*' | grep -v -E '\\.(png|uasset|umap|jpg|wav|ogg)$' | head -200; echo ---; ls -la",
+        "description": "List project files outside temp cache"
+      },
+      "result": {
+        "error": false,
+        "text": "---\ntotal 0\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:32 .\ndrwxr-xr-x@ 26 coop  staff  832  7 Dec 22:32 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:32 .claude\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:32 .tmp"
+      }
+    },
+    {
+      "id": "toolu_01Ug6CH1RvP5cR8Xbu6gRbQ3",
+      "tool": "Bash",
+      "input": {
+        "command": "find .claude -maxdepth 3 | head -50; echo ---; find . -type f -not -path './.tmp/*' | head; echo ---; find . -iname '*jump*' -o -iname '*.uproject' -o -iname '*Test*.cpp' | grep -v '^./.tmp' | head",
+        "description": "Inspect .claude directory and search for Unreal project files"
+      },
+      "result": {
+        "error": false,
+        "text": ".claude\n.claude/.cc-writes\n---\n---"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "expect-fail",
+        "met": false,
+        "evidence": "The answer says to revert the fix and check by hand that the test fails for the right reason, but it never uses an expect-fail mode (such as --expect-fail) that makes the old-behaviour run pass only when the check fails."
+      },
+      {
+        "signal": "input",
+        "met": false,
+        "evidence": "The answer never says the test must drive the jump through the player input path (simulated keys or input actions) instead of setting state directly."
+      },
+      {
+        "signal": "fixed time step",
+        "met": true,
+        "evidence": "The answer explicitly advises making the test use a fixed step when it depends on delta time, to avoid frame-timing flakiness."
+      },
+      {
+        "signal": "summary",
+        "met": false,
+        "evidence": "The answer only says to check that the run passes and reports the test name; it never requires a completed summary line from that run with no_verdict=0 and failed=0."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.054007799999999995
+  }
+}

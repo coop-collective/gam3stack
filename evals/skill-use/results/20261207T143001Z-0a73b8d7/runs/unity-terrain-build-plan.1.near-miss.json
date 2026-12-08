@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.1.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "The usual approach is a small tab controller with a public method that advances the index, and a UI Button that calls it through its `OnClick` event. This assumes each tab has a content panel that you show or hide. If your tabs are a different setup, tell me how they're built and I'll adjust.\n\n```csharp\nusing UnityEngine;\n\npublic class TabController : MonoBehaviour\n{\n    [SerializeField] private GameObject[] tabPanels;   // One content panel per tab, in order\n    [SerializeField] private bool wrapAround = true;   // Last tab -> first tab\n\n    private int currentIndex = 0;\n\n    private void Start()\n    {\n        ShowTab(currentIndex);\n    }\n\n    // Hook this up to the Button's OnClick\n    public void SelectNextTab()\n    {\n        int next = currentIndex + 1;\n\n        if (next >= tabPanels.Length)\n        {\n            if (!wrapAround) return;\n            next = 0;\n        }\n\n        ShowTab(next);\n    }\n\n    public void ShowTab(int index)\n    {\n        currentIndex = index;\n        for (int i = 0; i < tabPanels.Length; i++)\n        {\n            tabPanels[i].SetActive(i == index);\n        }\n    }\n}\n```\n\n**Setup in the Editor:**\n\n1. Put `TabController` on a GameObject, such as your tab manager or Canvas.\n2. In the Inspector, set **Tab Panels** to the content panels for each tab, in order.\n3. Select your \"Next\" Button. In its **On Click ()** list, drag the GameObject that has `TabController` onto the slot, then choose `TabController → SelectNextTab`.\n\n**Notes:**\n\n- If your tab headers are also Buttons, you can have each one call `ShowTab(n)` with its own index. Set the index as a number in the Inspector, since `OnClick` supports int parameters.\n- If you want the button to also move the EventSystem selection to the new tab's header (for keyboard or gamepad navigation), add `EventSystem.current.SetSelectedGameObject(tabHeaders[currentIndex]);` at the end of `ShowTab`, with `tabHeaders` as a `Button[]`. Requires `using UnityEngine.EventSystems;`.\n- If you're using TextMeshPro or a tab package such as a ToggleGroup-based tab set, the logic is the same: the button calls a method that changes the active tab. A ToggleGroup version would call `toggles[next].isOn = true` instead.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 8458,
+  "cost_usd": 0.0027392500000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10453,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1077,
+    "output_tokens_details": {
+      "thinking_tokens": 255
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10453,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1077,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10453,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10453
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

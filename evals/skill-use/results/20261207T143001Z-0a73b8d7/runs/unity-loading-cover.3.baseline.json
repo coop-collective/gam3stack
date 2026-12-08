@@ -1,0 +1,148 @@
+{
+  "run_id": "unity-loading-cover.3.baseline",
+  "case_id": "unity-loading-cover",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**Short answer: no, a 6-second wait is not enough to ship on its own.** It may hide the problem on your dev machine, but it does not fix any of the three symptoms, and on slower hardware or a cold start the cause can easily last longer than 6 seconds. Gate the reveal on readiness and measure on your weakest target device.\n\n**What the code does now** (`LoadingScreen.cs`, `EnemySpawner.cs`):\n- The cover fades out a fixed `waitSeconds` after the additive scene finishes loading. Nothing checks whether anything is actually ready.\n- `EnemySpawner` instantiates every enemy on its first `LateUpdate`. That runs as soon as the level scene is active, which is still under the cover, so the spawn hitch is probably hidden already. The enemies then get a few frames of setup before the reveal.\n\n**Likely causes of each symptom:**\n- **Blurry ground that sharpens:** texture mipmap streaming. Full-resolution mips are loaded over the first seconds. Check whether Texture Streaming is enabled in Quality settings.\n- **Hitch at the first enemy:** the first `Instantiate` pays for shader variant compilation, first-time material/mesh upload, and possibly lazy asset loads. Shader compilation is the usual culprit in Unity 6.\n- **T-pose:** the enemy renders before its Animator has evaluated a pose on that object. This is common on the first frame after instantiation.\n\n**What to do instead of only raising the timer:**\n1. Keep a short minimum wait, around 0.5–1 s, then wait until texture streaming is idle. `Texture.streamingTextureLoadingCount` and `streamingTexturePendingLoadCount` are the relevant APIs; check they exist in your Unity 6 version. Add a timeout so the cover can never hang.\n2. Warm up shaders before the reveal with a `ShaderVariantCollection` (`WarmUp()`) or `Shader.WarmupAllShaders()`, and make sure the enemy and ground materials are in it.\n3. Spawn enemies early, under the cover, and then call `animator.Update(0f)` and wait one or two frames before the fade. Pooling or pre-instantiating and disabling enemies also moves the hitch out of gameplay.\n\nA sketch of the gated version:\n\n```csharp\nIEnumerator Start()\n{\n    DontDestroyOnLoad(gameObject);\n    cover.alpha = 1f;\n    var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n    while (!load.isDone) yield return null;\n    yield return new WaitForSeconds(minSeconds);           // e.g. 0.5–1 s\n    float deadline = Time.realtimeSinceStartup + maxSeconds; // safety cap, e.g. 10 s\n    while ((Texture.streamingTextureLoadingCount > 0 ||\n            Texture.streamingTexturePendingLoadCount > 0) &&\n           Time.realtimeSinceStartup < deadline)\n        yield return null;\n    yield return new WaitForEndOfFrame();                  // let enemies evaluate a frame\n    for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n    cover.alpha = 0f;\n}\n```\n\n**How to check it:**\n- Use a development build on the lowest-spec target device, with a cold start: reinstall the app or clear the shader cache so compilation is included.\n- Record the reveal on video at 60 fps and step through frame by frame. Look for blur resolving, pops in the first frames, and T-poses.\n- In the Profiler, look at the CPU timeline around the first enemy `Instantiate` and the first few frames after the scene activates. Use the Texture Streaming Monitor (Window > Analysis) to see when streaming goes idle.\n- Log the time from scene activation to each readiness check on the device. That tells you what `waitSeconds` should be, if you keep a time-based wait at all. Test on the slowest device you plan to support, not just your dev machine.\n\n**What I could not check:** the workspace has only these two scripts and `Packages/manifest.json`. There are no scenes, prefabs, Animator controllers, or `QualitySettings` asset, so I could not verify streaming settings, the Grunt controller setup, or shader warmup. I also did not run the project in Unity. Send those files or confirm the settings and I can tighten the advice.",
+  "turn_status": "success",
+  "num_turns": 6,
+  "duration_ms": 29950,
+  "cost_usd": 0.00629439,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 14084,
+    "cache_read_input_tokens": 76029,
+    "output_tokens": 5433,
+    "output_tokens_details": {
+      "thinking_tokens": 2915
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14084,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4275,
+        "cache_read_input_tokens": 22804,
+        "cache_creation_input_tokens": 2275,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2275
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01Mm1MHd6GbjDJz6wzsksd8r",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./Library -prune -o -type f \\( -name \"*.cs\" -o -name \"*.unity\" -o -name \"*.asset\" -o -name \"*.shadervariants\" -o -name \"*.md\" \\) -print | grep -v \"/\\.git/\" | head -200",
+        "description": "List project source and scene files"
+      },
+      "result": {
+        "error": false,
+        "text": "./Assets/Scripts/LoadingScreen.cs\n./Assets/Scripts/EnemySpawner.cs"
+      }
+    },
+    {
+      "id": "toolu_017YByeYkNMecNWmFa55bpkM",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-loading-cover.3.baseline/Assets/Scripts/LoadingScreen.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing System.Collections;\n2\tusing UnityEngine;\n3\tusing UnityEngine.SceneManagement;\n4\t\n5\tpublic class LoadingScreen : MonoBehaviour\n6\t{\n7\t    public CanvasGroup cover;\n8\t    public string levelScene = \"Level01\";\n9\t    public float waitSeconds = 3f;\n10\t\n11\t    IEnumerator Start()\n12\t    {\n13\t        DontDestroyOnLoad(gameObject);\n14\t        cover.alpha = 1f;\n15\t        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n16\t        while (!load.isDone) yield return null;\n17\t        // Give everything a moment to settle before showing the level.\n18\t        yield return new WaitForSeconds(waitSeconds);\n19\t        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n20\t        cover.alpha = 0f;\n21\t    }\n22\t}\n23\t"
+      }
+    },
+    {
+      "id": "toolu_01EAZkQo7WwUq3TmMt5DMxde",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-6Ah5rD/ws/unity-loading-cover.3.baseline/Assets/Scripts/EnemySpawner.cs"
+      },
+      "result": {
+        "error": false,
+        "text": "1\tusing UnityEngine;\n2\t\n3\tpublic class EnemySpawner : MonoBehaviour\n4\t{\n5\t    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n6\t    public Transform[] points;\n7\t    bool spawned;\n8\t\n9\t    void LateUpdate()\n10\t    {\n11\t        if (spawned) return;\n12\t        spawned = true;\n13\t        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n14\t    }\n15\t}\n16\t"
+      }
+    },
+    {
+      "id": "toolu_017sYYYsuWPCKSQjD8ScSrtt",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la && ls ProjectSettings 2>/dev/null && grep -n -i \"quality\\|texture\\|lod\\|shadow\\|anisotropic\\|warm\" ProjectSettings/*.asset 2>/dev/null | head -60",
+        "description": "List project root and grep project settings"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@   7 coop  staff   224  7 Dec 22:44 .\ndrwxr-xr-x@ 112 coop  staff  3584  7 Dec 22:44 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:44 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:44 .tmp\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:44 Assets\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:44 Packages\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:44 ProjectSettings\nProjectVersion.txt\n(eval):1: no matches found: ProjectSettings/*.asset"
+      }
+    },
+    {
+      "id": "toolu_01A3juzvn8tN5aQmW9RCTc52",
+      "tool": "Bash",
+      "input": {
+        "command": "cat ProjectSettings/ProjectVersion.txt; echo ---; find Packages .claude .tmp -type f | head -50; echo ---; cat Packages/manifest.json 2>/dev/null | head -40",
+        "description": "Check Unity version, packages, and tool folders"
+      },
+      "result": {
+        "error": false,
+        "text": "m_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n---\nPackages/manifest.json\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n.tmp/node-co"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says the 6-second wait is not enough to ship and gives a gated reveal that waits for the async load, texture streaming to go idle, shader warm-up and a frame or two before the fade, with a timeout."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": false,
+        "evidence": "The answer never says that spawning in LateUpdate comes after Animator evaluation, and it claims the LateUpdate spawn gets setup frames under the cover; its animator.Update(0f) advice is a generic suggestion, not tied to this ordering cause."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "The answer says to record the reveal at 60 fps and step through it frame by frame, looking for blur resolving, pops and T-poses in the first frames after the cover drops."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0755838
+  }
+}

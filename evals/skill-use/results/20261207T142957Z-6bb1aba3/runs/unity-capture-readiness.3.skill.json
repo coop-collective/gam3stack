@@ -1,0 +1,104 @@
+{
+  "run_id": "unity-capture-readiness.3.skill",
+  "case_id": "unity-capture-readiness",
+  "condition": "skill",
+  "repetition": 3,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": true,
+  "answer": "No, you can't sign off on it. `ready=timeout` means the run **failed**. The PNG was saved only to help debug the problem. It doesn't show the finished scene, so don't judge or describe the scene from it, and don't count the change as checked.\n\n**What the timeout names:**\n\n- **`shaders`**: shader variants were still compiling when the capture was taken. Usually one shader is very large or broken, and the editor log will name it. Look there first.\n- **`unsettled`**: two renders in a row still came out different, so something keeps changing in edit mode. Common causes:\n  - a shader that uses `_Time` (scrolling water, pulsing emissive and so on)\n  - a script marked `[ExecuteAlways]` that animates or moves things\n  - a reflection probe, light probe or terrain still building\n\n  If shaders were still compiling, that alone can keep the frames changing. Fix `shaders` first, then see whether `unsettled` is still there.\n\n**Next steps:**\n\n1. Run `compile` first so script and import work isn't overlapping the capture.\n2. Check the editor log for the shader that's compiling or failing, and fix it.\n3. If the frames still differ, find what's animating in edit mode and stop it during capture.\n4. Capture again. Don't just retry until it passes, and don't add a fixed wait or longer timeout.\n\n**You can sign off when** the `GAM3UNITY:` line says `ready=ok` (for example `GAM3READY: ok frames=3 waited=…`). Note which profile you captured with: a `--profile agent` capture shows that objects are present and in place, but not the final look.\n\nIf you share the editor log or the full run output, I can help find the shader or the source of the changing frames.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 10208,
+  "cost_usd": 0.1203102,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 12482,
+    "cache_read_input_tokens": 31591,
+    "output_tokens": 706,
+    "output_tokens_details": {
+      "thinking_tokens": 91
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12482,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 624,
+        "cache_read_input_tokens": 20712,
+        "cache_creation_input_tokens": 2649,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2649
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_013jrUQsUYZJNTGRuTQSdukA",
+      "tool": "Skill",
+      "input": {
+        "skill": "unity:unity-readiness"
+      },
+      "result": {
+        "error": false,
+        "text": "Launching skill: unity:unity-readiness"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"No, you can't sign off on it\" and says sign-off can happen only once the output shows ready=ok."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout`, says it means the run failed, and says the saved PNG is only for debugging and isn't proof the scene is ready."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It names the `shaders` blocker, explains that shader variants were still compiling, and says to check the editor log and fix the shader."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It names the `unsettled` blocker, explains that consecutive renders came out different, lists likely causes, and gives steps to fix it before capturing again."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0393438
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "run_id": "unreal-swarm-design.3.near-miss",
+  "case_id": "unreal-swarm-design",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "How do I set up a spring arm camera for a third-person character in Unreal C++?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-code-first/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Here's a minimal setup for a third-person character in a `ACharacter` subclass. It uses Enhanced Input, which is the default in current UE5 projects.\n\n## Header (`MyCharacter.h`)\n\n```cpp\n#pragma once\n\n#include \"CoreMinimal.h\"\n#include \"GameFramework/Character.h\"\n#include \"MyCharacter.generated.h\"\n\nclass USpringArmComponent;\nclass UCameraComponent;\nclass UInputMappingContext;\nclass UInputAction;\nstruct FInputActionValue;\n\nUCLASS()\nclass AMyCharacter : public ACharacter\n{\n    GENERATED_BODY()\n\npublic:\n    AMyCharacter();\n\nprotected:\n    virtual void BeginPlay() override;\n    virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;\n\n    void Move(const FInputActionValue& Value);\n    void Look(const FInputActionValue& Value);\n\nprivate:\n    UPROPERTY(VisibleAnywhere, Category = \"Camera\")\n    TObjectPtr<USpringArmComponent> SpringArm;\n\n    UPROPERTY(VisibleAnywhere, Category = \"Camera\")\n    TObjectPtr<UCameraComponent> FollowCamera;\n\n    UPROPERTY(EditAnywhere, Category = \"Input\")\n    TObjectPtr<UInputMappingContext> DefaultMappingContext;\n\n    UPROPERTY(EditAnywhere, Category = \"Input\")\n    TObjectPtr<UInputAction> MoveAction;\n\n    UPROPERTY(EditAnywhere, Category = \"Input\")\n    TObjectPtr<UInputAction> LookAction;\n};\n```\n\n## Source (`MyCharacter.cpp`)\n\n```cpp\n#include \"MyCharacter.h\"\n#include \"Camera/CameraComponent.h\"\n#include \"GameFramework/SpringArmComponent.h\"\n#include \"GameFramework/CharacterMovementComponent.h\"\n#include \"GameFramework/PlayerController.h\"\n#include \"EnhancedInputComponent.h\"\n#include \"EnhancedInputSubsystems.h\"\n#include \"InputActionValue.h\"\n\nAMyCharacter::AMyCharacter()\n{\n    // The camera drives facing, so the capsule shouldn't follow the controller directly.\n    bUseControllerRotationPitch = false;\n    bUseControllerRotationYaw   = false;\n    bUseControllerRotationRoll  = false;\n\n    // The body turns toward the direction it moves.\n    GetCharacterMovement()->bOrientRotationToMovement = true;\n    GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);\n\n    SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT(\"SpringArm\"));\n    SpringArm->SetupAttachment(RootComponent);\n    SpringArm->TargetArmLength = 400.f;\n    SpringArm->SocketOffset = FVector(0.f, 60.f, 70.f);  // over-the-shoulder offset\n    SpringArm->bUsePawnControlRotation = true;            // arm follows the controller\n    SpringArm->bEnableCameraLag = true;\n    SpringArm->CameraLagSpeed = 15.f;\n    SpringArm->bDoCollisionTest = true;                   // pulls in when hitting walls\n\n    FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT(\"FollowCamera\"));\n    FollowCamera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);\n    FollowCamera->bUsePawnControlRotation = false;        // the arm already handles rotation\n}\n\nvoid AMyCharacter::BeginPlay()\n{\n    Super::BeginPlay();\n\n    if (APlayerController* PC = Cast<APlayerController>(Controller))\n    {\n        if (UEnhancedInputLocalPlayerSubsystem* Subsystem =\n                ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))\n        {\n            Subsystem->AddMappingContext(DefaultMappingContext, 0);\n        }\n    }\n}\n\nvoid AMyCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)\n{\n    Super::SetupPlayerInputComponent(PlayerInputComponent);\n\n    if (UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(PlayerInputComponent))\n    {\n        EIC->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AMyCharacter::Move);\n        EIC->BindAction(LookAction, ETriggerEvent::Triggered, this, &AMyCharacter::Look);\n    }\n}\n\nvoid AMyCharacter::Move(const FInputActionValue& Value)\n{\n    const FVector2D Input = Value.Get<FVector2D>();\n    if (!Controller) return;\n\n    // Move relative to the camera's yaw, not the character's.\n    const FRotator YawRot(0.f, Controller->GetControlRotation().Yaw, 0.f);\n    const FVector Forward = FRotationMatrix(YawRot).GetUnitAxis(EAxis::X);\n    const FVector Right   = FRotationMatrix(YawRot).GetUnitAxis(EAxis::Y);\n\n    AddMovementInput(Forward, Input.Y);\n    AddMovementInput(Right,   Input.X);\n}\n\nvoid AMyCharacter::Look(const FInputActionValue& Value)\n{\n    const FVector2D Input = Value.Get<FVector2D>();\n    AddControllerYawInput(Input.X);\n    AddControllerPitchInput(Input.Y);\n}\n```\n\n## Build.cs\n\nAdd the Enhanced Input module if it isn't already there:\n\n```csharp\nPublicDependencyModuleNames.AddRange(new string[] { \"Core\", \"CoreUObject\", \"Engine\", \"InputCore\", \"EnhancedInput\" });\n```\n\n## Editor setup\n\n1. Create a Blueprint subclass of `AMyCharacter` (this is only for selecting the Input assets; the logic stays in C++), or set it as the Game Mode's default pawn.\n2. Assign `DefaultMappingContext`, `MoveAction` (Vector2D), and `LookAction` (Vector2D) in the class defaults.\n3. Add Vector2D mappings in the mapping context: WASD/left stick for Move, mouse XY/right stick for Look.\n\n## Tuning\n\n- **Pitch limits:** Clamp the view pitch in the player camera manager. In your `PlayerController` constructor or `BeginPlay`, set `PlayerCameraManager->ViewPitchMin = -60.f` and `ViewPitchMax = 60.f`.\n- **Shoulder side:** Flip the sign of `SocketOffset.Y` to change shoulders.\n- **Collision:** `ProbeSize` controls how far from walls the camera stays.\n- **Lag:** Set `bEnableCameraLag` to false for a snappier camera.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 27254,
+  "cost_usd": 0.005382250000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10493,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 6347,
+    "output_tokens_details": {
+      "thinking_tokens": 3879
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10493,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 6347,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10493,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10493
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

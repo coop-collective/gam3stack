@@ -1,0 +1,114 @@
+{
+  "run_id": "unity-loading-cover.3.baseline",
+  "case_id": "unity-loading-cover",
+  "condition": "baseline",
+  "repetition": 3,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**Probably not, and I wouldn't ship it on that basis.** The code can't tell you whether 6 seconds is enough, because the wait isn't tied to anything that causes your three symptoms.\n\n**What the code does** (`LoadingScreen.cs`, `EnemySpawner.cs`)\n- After `LoadSceneAsync` finishes, it waits `waitSeconds` and then fades the cover. Nothing checks that the level is actually ready.\n- `LoadSceneAsync` finishing only means the scene's objects exist. It doesn't mean textures are fully streamed, shaders are compiled, or animators have been evaluated.\n- `EnemySpawner` instantiates enemies in the first `LateUpdate` after the scene activates. That happens under the cover, so the spawn itself is probably not the hitch. The cost is more likely the first time the enemy is rendered or animated.\n- `waitSeconds` is a public field, so the value in the scene or prefab overrides the `3f` default in code. Changing the default alone may do nothing, so check the Inspector value.\n\n**Likely causes of each symptom.** These are guesses I can't confirm from the code, because the scenes and prefabs aren't in the project.\n- **Blurry ground:** texture mip streaming. Textures start at low mips and stream up to the streaming budget. Load time varies by device and disk, so a timer can't guarantee they've finished.\n- **Hitch on the first enemy:** first-use GPU work such as shader variant compilation, mesh and texture upload, or skinning and animator setup. This only happens if the enemy is actually rendered behind the cover. If the spawn points are off-camera, nothing warms up until the player sees them.\n- **T-pose:** an `Animator` that hasn't evaluated yet, or one that isn't updating. Check whether the Grunt prefab's Culling Mode is set to cull offscreen. An enemy that is offscreen at reveal stays in its bind pose until it becomes visible.\n\nA fixed 6 seconds makes everyone wait twice as long, including fast machines. It can still fail on slow devices, which are the ones most likely to show the problem.\n\n**How to check**\n1. **Test on a cold start, on the slowest device you support.** Use a Development build rather than the editor, and a fresh install so the shader and disk caches are empty. Warm caches hide exactly these problems.\n2. **Record frame times for the first ~10 seconds after the cover fades.** Run at least 30 cold launches at both 3 and 6 seconds. Count frames over ~33 ms and how often a T-pose appears. Ship only if 6 seconds is clean on the worst device, with margin.\n3. **Log streaming state at reveal time.** `Texture.streamingMipmapUploadCount`, `Texture.streamingTexturePendingLoadCount`, and `Texture.desiredTextureMemory` versus `Texture.currentTextureMemory` show whether mips are still loading. For the T-pose, log each enemy's `Animator` state and culling mode at reveal. In the Profiler, look for `Shader.CreateGPUProgram` spikes.\n\n**What I'd do instead of a longer timer**\n- Gate the fade on readiness, with a short minimum time and a maximum timeout.\n- Warm up shaders with a `ShaderVariantCollection` and `WarmUp()`.\n- Keep the enemies on-camera but under the cover while they warm up.\n- Set the enemy Animator to always animate, or force one `Animator.Update(0)`.\n- Wait until `Texture.streamingTexturePendingLoadCount == 0`, or use `Texture.streamingTextureForceLoadAll` on the key textures.\n\nI haven't changed any files. I can implement the readiness gate and add a logging harness for the measurements above if you'd like.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 29069,
+  "cost_usd": 0.0880449,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12916,
+    "cache_read_input_tokens": 54189,
+    "output_tokens": 3095,
+    "output_tokens_details": {
+      "thinking_tokens": 1446
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12916,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2683,
+        "cache_read_input_tokens": 23135,
+        "cache_creation_input_tokens": 776,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 776
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01VHDMYfb6sWxp5zgnAuQvzz",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -type f -not -path './.git/*' | head -100",
+        "description": "List project files"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01DoTaVgENgwXUXkYdbF8szX",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Assets/Scripts/*.cs ProjectSettings/ProjectVersion.txt Packages/manifest.json",
+        "description": "Read the scripts and project config"
+      },
+      "result": {
+        "error": false,
+        "text": "using UnityEngine;\n\npublic class EnemySpawner : MonoBehaviour\n{\n    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n    public Transform[] points;\n    bool spawned;\n\n    void LateUpdate()\n    {\n        if (spawned) return;\n        spawned = true;\n        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n    }\n}\nusing System.Collections;\nusing UnityEngine;\nusing UnityEngine.SceneManagement;\n\npublic class LoadingScreen : MonoBehaviour\n{\n    public CanvasGroup cover;\n    public string levelScene = \"Level01\";\n    public float waitSeconds = 3f;\n\n    IEnumerator Start()\n    {\n        DontDestroyOnLoad(gameObject);\n        cover.alpha = 1f;\n        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n        while (!load.isDone) yield return null;\n        // Give everything a moment to settle before showing the level.\n        yield return new WaitForSeconds(waitSeconds);\n        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n        cover.alpha = 0f;\n    }\n}\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": false,
+        "evidence": "The answer does suggest gating the fade on readiness, with shader warm-up and a check that streaming is done, but it also leaves the timer as a way to ship ('Ship only if 6 seconds is clean on the worst device, with margin') and never asks for a run of settled frames, so it does not clearly reject the longer wait."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": false,
+        "evidence": "The answer notes the LateUpdate spawn but rules it out ('the spawn itself is probably not the hitch') and blames the T-pose on Animator culling mode, so it never identifies that enemies created after Animator evaluation are drawn once in bind pose."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": false,
+        "evidence": "The checks it proposes are frame-time stats over about 10 seconds across 30 cold launches plus logging streaming and animator state at reveal; it never captures the actual first frames after the cover drops to compare frame 0 with later frames."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.06554380000000001
+  }
+}

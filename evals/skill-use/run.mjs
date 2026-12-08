@@ -10,6 +10,8 @@
 //   tools-only   the plugin's kits, scripts and MCP server; no skills, commands, hooks or rules.
 //   skill        tools-only plus only the case's skill.
 //   near-miss    as skill, with the case's near-miss prompt. Records whether the skill was loaded.
+//   preloaded    tools-only, with the skill's text in the system prompt (as a subagent definition would carry it).
+//                Not in the default --conditions.
 // User settings, user plugins and CLAUDE.md files are not loaded (--setting-sources project in an empty
 // workspace). Results go to evals/skill-use/results/<suite>/. Costs real tokens: not part of npm run check.
 import fs from 'node:fs';
@@ -186,12 +188,17 @@ async function session(job, o, scratch, suiteDir) {
   const ws = path.join(scratch, 'ws', `${item.id}.${rep}.${condition}`);
   build(item.workspace, ws);
   const before = hashTree(ws);
-  const pluginDir = condition === 'baseline' ? null : pluginCopy(path.join(scratch, 'plugins'), item.plugin, condition === 'tools-only' ? null : item.skill);
+  const toolsOnly = condition === 'tools-only' || condition === 'preloaded';
+  const pluginDir = condition === 'baseline' ? null : pluginCopy(path.join(scratch, 'plugins'), item.plugin, toolsOnly ? null : item.skill);
+  // preloaded: the skill text is in the system prompt from the start, the way a subagent definition would carry it.
+  const system = condition === 'preloaded'
+    ? `${SYSTEM}\n\nFollow this skill:\n\n${fs.readFileSync(path.join(repo, item.skill), 'utf8')}`
+    : SYSTEM;
   const mcp = mcpConfig(scratch, item.plugin, pluginDir);
   const prompt = condition === 'near-miss' ? item.near_miss : item.prompt;
   const argv = ['-p', '--model', o.model, '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', mcp,
     '--no-session-persistence', '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions',
-    '--disallowedTools', 'WebSearch WebFetch Agent', '--append-system-prompt', SYSTEM, '--max-budget-usd', String(o['budget-usd'])];
+    '--disallowedTools', 'WebSearch WebFetch Agent', '--append-system-prompt', system, '--max-budget-usd', String(o['budget-usd'])];
   if (pluginDir) argv.push('--plugin-dir', pluginDir);
   argv.push('--settings', JSON.stringify(confine(ws, pluginDir, scratch)));
   fs.mkdirSync(path.join(ws, '.tmp'), { recursive: true });
@@ -200,8 +207,8 @@ async function session(job, o, scratch, suiteDir) {
   const { trace, result, loaded } = parse(r.out, skillName);
   const record = {
     run_id: `${item.id}.${rep}.${condition}`, case_id: item.id, condition, repetition: rep, prompt, model: o.model,
-    harness: 'claude-code headless', skill: item.skill, plugin_loaded: !!pluginDir, skill_available: condition === 'skill' || condition === 'near-miss',
-    loaded_skill: loaded, answer: result?.result ?? '', turn_status: result ? result.subtype : (r.signal ? `killed:${r.signal}` : `exit:${r.code}`),
+    harness: 'claude-code headless', skill: item.skill, plugin_loaded: !!pluginDir, skill_available: condition === 'skill' || condition === 'near-miss' || condition === 'preloaded',
+    loaded_skill: condition === 'preloaded' ? true : loaded, answer: result?.result ?? '', turn_status: result ? result.subtype : (r.signal ? `killed:${r.signal}` : `exit:${r.code}`),
     num_turns: result?.num_turns, duration_ms: Date.now() - started, cost_usd: result?.total_cost_usd ?? null, usage: result?.usage ?? null,
     project_sha256: before, post_project_sha256: hashTree(ws), trace, stderr: r.err.slice(-2000),
   };
@@ -218,7 +225,7 @@ const rate = (count, denominator) => ({ count, denominator, rate: denominator ? 
 function score(records) {
   const agg = (rs) => {
     const out = {};
-    for (const c of ['skill', 'tools-only', 'baseline']) {
+    for (const c of ['skill', 'preloaded', 'tools-only', 'baseline']) {
       const xs = rs.filter((r) => r.condition === c);
       const passes = xs.filter((r) => r.outcome.passed).length;
       const tok = xs.reduce((a, r) => a + tokens(r.usage), 0);

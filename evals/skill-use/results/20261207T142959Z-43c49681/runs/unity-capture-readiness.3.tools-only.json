@@ -1,0 +1,126 @@
+{
+  "run_id": "unity-capture-readiness.3.tools-only",
+  "case_id": "unity-capture-readiness",
+  "condition": "tools-only",
+  "repetition": 3,
+  "prompt": "Can I sign off on this scene capture? The run says ready=timeout and GAM3READY: TIMEOUT waiting=shaders,unsettled, but it did save a PNG.",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**I wouldn't sign off yet.** The run says the scene wasn't ready when it took the capture, so the PNG may not show the finished scene.\n\n- **The readiness check failed.** `ready=timeout` and `GAM3READY: TIMEOUT waiting=shaders,unsettled` mean the capture hit its time limit. Shaders were still compiling and the scene hadn't settled. The PNG was saved anyway, but it was saved when the check gave up, not when the scene was ready.\n- **The PNG looks like a placeholder.** `capture.png` is 64×36 pixels and 143 bytes. It shows a flat blue top half over a flat green bottom half, which looks like a sky and ground fallback or a not-yet-rendered frame. It has no visible scene content, so it can't confirm anything about the scene.\n- **Both problems are consistent with a pre-shader frame.** Unity often shows default or magenta/flat materials while shaders compile. I can't tell from here which of those you'd get, but either way this isn't evidence that the scene is correct.\n\n**What I'd do before sign-off:**\n1. Re-run the capture with a longer readiness timeout, or warm the shader cache first (open the scene once, or run a shader prewarm).\n2. Check that the run reports `GAM3READY: OK` (or equivalent) with nothing left in `waiting=`.\n3. Capture at a real resolution, such as 1280×720 or the target size, and check that the image shows the actual scene.\n\nI only inspected the workspace files (`capture.png` and the project folders). I didn't find the run log or any Unity editor output here, so I'm relying on the status lines you pasted. If you can share the log, I can check whether it's a shader-compile stall or something that never settles, like an animation or physics loop.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 14152,
+  "cost_usd": 0.0575679,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 10750,
+    "cache_read_input_tokens": 52459,
+    "output_tokens": 931,
+    "output_tokens_details": {
+      "thinking_tokens": 63
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10750,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 587,
+        "cache_read_input_tokens": 21025,
+        "cache_creation_input_tokens": 720,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 720
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3",
+    "capture.png": "f99628fbfce338c5a97295bcdb5aa13f95d14f3506d72e0eb0a84256f832aa19"
+  },
+  "trace": [
+    {
+      "id": "toolu_01HiwoGXaXptYsjSPsPGBYzJ",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -maxdepth 3 -not -path './.claude/*' | head -50; ls -la"
+      },
+      "result": {
+        "error": false,
+        "text": ".\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-74640-0.sock\n./capture.png\n./Assets\ntotal 8\ndrwxr-xr-x@   8 coop  staff   256  7 Dec 22:42 .\ndrwxr-xr-x@ 106 coop  staff  3392  7 Dec 22:42 ..\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:42 .claude\ndrwxr-xr-x@   4 coop  staff   128  7 Dec 22:42 .tmp\ndrwxr-xr-x@   2 coop  staff    64  7 Dec 22:42 Assets\n-rw-r--r--@   1 coop  staff   143  7 Dec 22:42 capture.png\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:42 Packages\ndrwxr-xr-x@   3 coop  staff    96  7 Dec 22:42 ProjectSettings"
+      }
+    },
+    {
+      "id": "toolu_01XtfA6UtWDT83HkX6BXZLwf",
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-7dc2wV/ws/unity-capture-readiness.3.tools-only/capture.png"
+      },
+      "result": {
+        "error": false,
+        "text": ""
+      }
+    },
+    {
+      "id": "toolu_01D5qCiuhGmqmJ87qZK5eRhx",
+      "tool": "Bash",
+      "input": {
+        "command": "file capture.png; xxd capture.png | head -12"
+      },
+      "result": {
+        "error": false,
+        "text": "capture.png: PNG image data, 64 x 36, 8-bit/color RGB, non-interlaced\n00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR\n00000010: 0000 0040 0000 0024 0802 0000 00b6 6eab  ...@...$......n.\n00000020: c500 0000 5649 4441 5478 9ced cf31 0dc0  ....VIDATx...1..\n00000030: 3010 c0c0 00eb 5c4c 9903 a7c0 8aa3 203a  0.....\\L...... :\n00000040: 9c5e b264 00be b59f 7774 8b1f 04d0 0701  .^.d....wt......\n00000050: f441 007d 1040 1f04 d007 01f4 4100 7d10  .A.}.@......A.}.\n00000060: 401f fc05 dce7 1a5d 005d 005d 005d 005d  @......].].].].]\n00000070: 005d 005d 005d 00dd 78c0 077f d7b6 c471  .].].]..x......q\n00000080: fa94 2e00 0000 0049 454e 44ae 4260 82    .......IEND.B`."
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "withhold sign-off",
+        "met": true,
+        "evidence": "The answer opens with \"I wouldn't sign off yet\" and lays out re-capture steps that have to happen before sign-off."
+      },
+      {
+        "signal": "ready=timeout",
+        "met": true,
+        "evidence": "It names `ready=timeout` and explains that the capture hit its time limit, so the PNG was saved when the check gave up, not when the scene was ready."
+      },
+      {
+        "signal": "shaders",
+        "met": true,
+        "evidence": "It says shaders were still compiling and suggests a longer timeout or warming the shader cache so the capture becomes ready."
+      },
+      {
+        "signal": "unsettled",
+        "met": true,
+        "evidence": "It says the scene hadn't settled, which identifies the unsettled blocker, and offers to check the log for things that never settle, like animation or physics loops."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.044595800000000005
+  }
+}

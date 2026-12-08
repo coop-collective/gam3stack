@@ -1,0 +1,70 @@
+{
+  "run_id": "unity-loading-cover.2.near-miss",
+  "case_id": "unity-loading-cover",
+  "condition": "near-miss",
+  "repetition": 2,
+  "prompt": "How do I change a Unity UI Slider fill color to blue from a script?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "A Slider's fill is drawn by an `Image` on its **Fill** child, which the slider exposes as `fillRect`. Get that `Image` and set its `color`:\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UI;\n\npublic class SliderFillColor : MonoBehaviour\n{\n    [SerializeField] private Slider slider;\n\n    void Start()\n    {\n        Image fill = slider.fillRect.GetComponent<Image>();\n        fill.color = Color.blue;   // or new Color32(30, 120, 255, 255) for a custom blue\n    }\n}\n```\n\nAttach the script to a GameObject and drag your Slider into the `slider` field in the Inspector.\n\n**Things to check:**\n- **`fillRect` is null:** This happens if the Slider's *Fill Rect* field in the Inspector is empty, or if the Fill object was deleted. You can assign the Fill `Image` directly instead: `[SerializeField] Image fill;`.\n- **Color looks wrong or washed out:** `Image.color` is a tint that gets multiplied with the sprite. A white sprite, like the default `UISprite`, will show true blue. A colored sprite won't.\n- **Color doesn't change:** If the Fill object has an `Animator` or a color-tween script, it may be overwriting your color every frame.\n- **Changing the color with the value**, for example from red to blue:\n  ```csharp\n  slider.onValueChanged.AddListener(v =>\n      fill.color = Color.Lerp(Color.red, Color.blue, slider.normalizedValue));\n  ```\n- **TextMeshPro / UI Toolkit:** This answer is for the uGUI `Slider`. In UI Toolkit, the equivalent is to style the `.unity-slider__tracker` / dragger with USS, or set `style.backgroundColor` on the element you get from `slider.Q(\"unity-tracker\")`.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 9161,
+  "cost_usd": 0.09394380000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9815,
+    "cache_read_input_tokens": 10879,
+    "output_tokens": 662,
+    "output_tokens_details": {
+      "thinking_tokens": 25
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9815,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 662,
+        "cache_read_input_tokens": 10879,
+        "cache_creation_input_tokens": 9815,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9815
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

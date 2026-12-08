@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.3.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Unity has no built-in \"tab\" component, so you handle it with a small script. Keep the tabs as an index into a list of pages, then wire a Button's `onClick` to a method that advances that index.\n\n**1. Script**\n\n```csharp\nusing UnityEngine;\n\npublic class TabController : MonoBehaviour\n{\n    [SerializeField] GameObject[] pages;   // one panel per tab\n    [SerializeField] bool wrap = true;     // loop back to the first tab after the last\n    int current;\n\n    void Start() => Select(0);\n\n    public void SelectNext()\n    {\n        int next = current + 1;\n        if (next >= pages.Length)\n        {\n            if (!wrap) return;\n            next = 0;\n        }\n        Select(next);\n    }\n\n    public void Select(int index)\n    {\n        current = index;\n        for (int i = 0; i < pages.Length; i++)\n            pages[i].SetActive(i == current);\n    }\n}\n```\n\n**2. Scene setup**\n\n1. Put `TabController` on a GameObject, such as your tab container.\n2. Drag each tab's content panel into the `pages` array, in order.\n3. Select the Button and find the **On Click ()** list in the Inspector.\n4. Click **+**, drag in the GameObject that has `TabController`, and choose `TabController → SelectNext()`.\n\n**3. Or wire it in code**\n\n```csharp\n[SerializeField] Button nextButton;\nvoid Awake() => nextButton.onClick.AddListener(SelectNext);\n```\n\n**Notes**\n\n- **Tab headers:** if you have a row of tab buttons, give each one an `onClick` that calls `Select(i)`. A loop like `for (int i...) { int idx = i; tabButtons[i].onClick.AddListener(() => Select(idx)); }` works. Copy `i` to a local variable first, or every button will use the last index.\n- **Highlighting the active tab:** inside `Select`, change the active header's color or sprite, or use a `ToggleGroup` with `Toggle`s styled as tabs.\n- **Next and previous:** add `SelectPrevious()` as `Select((current - 1 + pages.Length) % pages.Length)`.\n- **UI Toolkit:** if you're using UI Toolkit instead of uGUI, use `TabView` and set `activeTab` or `selectedTabIndex`. Hook up the button with `button.clicked += () => ...`.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 8630,
+  "cost_usd": 0.0477835,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9610,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 824,
+    "output_tokens_details": {
+      "thinking_tokens": 29
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9610,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 824,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 9610,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9610
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

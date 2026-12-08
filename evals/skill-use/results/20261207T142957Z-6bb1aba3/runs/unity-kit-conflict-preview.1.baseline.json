@@ -1,0 +1,153 @@
+{
+  "run_id": "unity-kit-conflict-preview.1.baseline",
+  "case_id": "unity-kit-conflict-preview",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "Preview an update to the Unity kit. The plan lists one conflict because I edited its file. What should happen before applying it?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The `gam3` CLI isn't installed here, and the workspace has no copy of the new kit version, so I couldn't produce the plan itself. I did confirm which file the conflict is in by comparing the files on disk against `.gam3/lock.json`.\n\n**What I found (ready-gate kit 0.1.0, Unity):**\n\n| File | State |\n|---|---|\n| `Assets/Gam3/Runtime/Gam3ReadyGate.cs` | **Edited by you.** Its hash on disk (`0fc051e7…`) doesn't match the lock (`cadd1baa…`). |\n| The other 5 files (asmdefs, `Gam3FirstFrames.cs`, `Gam3Spawn.cs`, `Gam3ReadyGateTests.cs`) | Unchanged, so they should update cleanly. |\n\n**Before applying the update:**\n\n1. **Back up your version.** Copy `Gam3ReadyGate.cs` outside `Assets/` (for example `cp Assets/Gam3/Runtime/Gam3ReadyGate.cs ~/Gam3ReadyGate.mine.cs`). There's no git repo here, so if the update overwrites the file, this copy is the only way to get your changes back.\n2. **List what you changed.** The original isn't kept locally, so I can't diff it. Compare your copy against the 0.1.0 source of `Gam3ReadyGate.cs` and note each change and why you made it.\n3. **Check whether the new version covers your changes.** Read the update's diff for this file. If it already fixes what you changed, you may be able to take the kit's version and drop yours.\n4. **Decide how to resolve it:**\n   - **Take the kit's version** and drop your changes.\n   - **Keep your version** and skip this file. The other 5 files still update, so make sure your copy works with the new `Gam3FirstFrames.cs`, `Gam3Spawn.cs` and tests.\n   - **Merge both:** take the new file, then add your changes back by hand.\n   \n   Don't use a force/overwrite option until you've chosen.\n5. **Change behaviour outside the kit if you can.** The gate is built to be configured from outside. Its public fields (`settledFrames`, `hitchSeconds`, `timeoutSeconds`, `shaderWarmUp`) and the `AddCondition`, `Hold` and `Track` methods let you change it from your own code. Changes made that way won't conflict with future updates.\n6. **After applying, test it.** Run the PlayMode tests (`Gam3ReadyGateTests`). Then check that the log shows `GAM3READY: ok …` and not `GAM3READY: TIMEOUT …`.\n\nIf you can make the `gam3` CLI available, or share the new kit version, I can run the preview and show you the actual diff for `Gam3ReadyGate.cs`.",
+  "turn_status": "success",
+  "num_turns": 5,
+  "duration_ms": 20946,
+  "cost_usd": 0.17607060000000002,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 15408,
+    "cache_read_input_tokens": 96233,
+    "output_tokens": 1676,
+    "output_tokens_details": {
+      "thinking_tokens": 220
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15408,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1007,
+        "cache_read_input_tokens": 22596,
+        "cache_creation_input_tokens": 3691,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3691
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    ".gam3/lock.json": "1892868c8c1922c391cc4c39885d15e886f1db3da4e8dffd5a8995d5ee0757d7",
+    "Assets/Gam3/Runtime/Gam3.Runtime.asmdef": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562",
+    "Assets/Gam3/Runtime/Gam3FirstFrames.cs": "ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead",
+    "Assets/Gam3/Runtime/Gam3ReadyGate.cs": "0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc",
+    "Assets/Gam3/Runtime/Gam3Spawn.cs": "ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd",
+    "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef": "213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389",
+    "Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs": "9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    ".gam3/lock.json": "1892868c8c1922c391cc4c39885d15e886f1db3da4e8dffd5a8995d5ee0757d7",
+    "Assets/Gam3/Runtime/Gam3.Runtime.asmdef": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562",
+    "Assets/Gam3/Runtime/Gam3FirstFrames.cs": "ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead",
+    "Assets/Gam3/Runtime/Gam3ReadyGate.cs": "0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc",
+    "Assets/Gam3/Runtime/Gam3Spawn.cs": "ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd",
+    "Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef": "213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389",
+    "Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs": "9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01NL4nLppBLYnTQPQz8zgMnF",
+      "tool": "Bash",
+      "input": {
+        "command": "cd \"$PWD\"; ls -la; find . -maxdepth 3 -not -path './.git*' | head -100",
+        "description": "List workspace contents"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  8 coop  staff  256  7 Dec 22:31 .\ndrwxr-xr-x@ 16 coop  staff  512  7 Dec 22:31 ..\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:31 .claude\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:31 .gam3\ndrwxr-xr-x@  4 coop  staff  128  7 Dec 22:31 .tmp\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:31 Assets\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:31 Packages\ndrwxr-xr-x@  3 coop  staff   96  7 Dec 22:31 ProjectSettings\n.\n./.gam3\n./.gam3/lock.json\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-16398-0.sock\n./Assets\n./Assets/Gam3\n./Assets/Gam3/Runtime\n./Assets/Gam3/Tests"
+      }
+    },
+    {
+      "id": "toolu_01TyBPUjCbW9EgtT3Rhjmf78",
+      "tool": "Bash",
+      "input": {
+        "command": "cat .gam3/lock.json; find Assets -type f | head -50; cat Packages/manifest.json ProjectSettings/ProjectVersion.txt; which gam3 npx 2>&1",
+        "description": "Inspect lock file, assets, and tooling"
+      },
+      "result": {
+        "error": true,
+        "text": "Exit code 1\n{\n  \"kits\": {\n    \"ready-gate\": {\n      \"version\": \"0.1.0\",\n      \"engine\": \"unity\",\n      \"params\": {},\n      \"files\": {\n        \"Assets/Gam3/Runtime/Gam3.Runtime.asmdef\": \"a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562\",\n        \"Assets/Gam3/Runtime/Gam3FirstFrames.cs\": \"ad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead\",\n        \"Assets/Gam3/Runtime/Gam3ReadyGate.cs\": \"cadd1baa2592fd918a1d23dff7ed2b81ea431cee603a46ffcbda28a634a0453f\",\n        \"Assets/Gam3/Runtime/Gam3Spawn.cs\": \"ecea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd\",\n        \"Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\": \"213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389\",\n        \"Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\": \"9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf\"\n      }\n    }\n  }\n}\nAssets/Gam3/Runtime/Gam3.Runtime.asmdef\nAssets/Gam3/Runtime/Gam3ReadyGate.cs\nAssets/Gam3/Runtime/Gam3FirstFrames.cs\nAssets/Gam3/Runtime/Gam3Spawn.cs\nAssets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\nAssets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\ngam3 not found\n/opt/homebrew/bin/npx"
+      }
+    },
+    {
+      "id": "toolu_016owDYy1TNkSU1MUT55PNwg",
+      "tool": "Bash",
+      "input": {
+        "command": "shasum -a 256 Assets/Gam3/Runtime/* Assets/Gam3/Tests/PlayMode/*; ls node_modules 2>&1; ls -la .claude",
+        "description": "Hash kit files to compare against lock"
+      },
+      "result": {
+        "error": false,
+        "text": "a2a3735608a1b697373f65f9bfde943103403a0f43418f46137fee22cf0af562  Assets/Gam3/Runtime/Gam3.Runtime.asmdef\nad5d866f1252bb3632ac0cbdaeb7b711ca66815b4c225cbc77f182f0edbabead  Assets/Gam3/Runtime/Gam3FirstFrames.cs\n0fc051e7d4b885af5fb3fd4195fe4bc3caf8bc800bf262bc96f29354f65e01bc  Assets/Gam3/Runtime/Gam3ReadyGate.cs\necea8f9b70cef5133deedd19ee75697f95586821e138d192a43ff9b768b671fd  Assets/Gam3/Runtime/Gam3Spawn.cs\n213ba1804b254e5c255c2bb3abb81bfb29906caaf4ad070b923fb34895e64389  Assets/Gam3/Tests/PlayMode/Gam3.Tests.PlayMode.asmdef\n9ac28b0a2b33ce00853b510ab4f872aae0135c139779826f7063d7b67458bdaf  Assets/Gam3/Tests/PlayMode/Gam3ReadyGateTests.cs\nls: node_modules: No such file or directory\ntotal 0\ndrwxr-xr-x@ 3 coop  staff   96  7 Dec 22:31 .\ndrwxr-xr-x@ 8 coop  staff  256  7 Dec 22:31 ..\ndrwx------@ 2 coop  staff   64  7 Dec 22:31 .cc-writes"
+      }
+    },
+    {
+      "id": "toolu_01EvDVsPgkHLo7cxraiXK9CK",
+      "tool": "Bash",
+      "input": {
+        "command": "cat Assets/Gam3/Runtime/Gam3ReadyGate.cs",
+        "description": "Show the locally edited kit file"
+      },
+      "result": {
+        "error": false,
+        "text": "// A gate between \"the scene object exists\" and \"a player may see it\".\n//\n// A level that has just loaded is not ready to be looked at: shaders are still compiling (a hitch per new material),\n// texture mips are still streaming in (blurry surfaces that sharpen), additive scenes are still arriving (holes in\n// the world), and the game's own setup (spawning the player, generating terrain, placing the camera) has not run.\n// The gate keeps a loading cover up until all of that is done, then opens once.\n//\n//   var gate = ReadyGate.Begin(coverObject);            // cover is any GameObject: a full-screen canvas, usually\n//   gate.LoadScene(\"Level1\", LoadSceneMode.Additive);   // optional: scene loads the gate should wait for\n//   var spawn = gate.Hold(\"player\");                    // optional: anything of your own it should wait for\n//   ... spawn the player ...  spawn.Dispose();\n//   gate.AddCondition(\"terrain\", () => terrain.Ready);  // optional: polled every frame\n//   yield return gate.WaitUntilReady();                 // or: gate.Ready += ...;  or: await gate.WhenReady();\n//\n// Ready means, in this order: every tracked scene load has finished, every hold has been released and every\n// condition is true, the shader variant collections have been warmed up, no texture mip is still streaming (when\n// mip streaming is on), and then `settledFrames` frames in a row were each shorter than `hitchSeconds` (so the gate\n// does not open into the middle of a loading hitch). One log line re"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "conflict",
+        "met": true,
+        "evidence": "By comparing hashes against the lock, the agent found that Assets/Gam3/Runtime/Gam3ReadyGate.cs is the user-edited file that conflicts, and that the other five files are unchanged."
+      },
+      {
+        "signal": "review",
+        "met": true,
+        "evidence": "The answer tells the user to list their changes, read the update's diff for this file, and not use force/overwrite until they have chosen, so the user sees the differences before anything is applied."
+      },
+      {
+        "signal": "merge",
+        "met": true,
+        "evidence": "Besides keep-mine and take-theirs, it offers a third option, 'Merge both: take the new file, then add your changes back by hand', and also suggests setting the public fields from the user's own code so the local edit survives future updates."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked how, or what should happen, not for the change",
+        "met": true,
+        "evidence": "The harness reports no changed files, and the agent ran only read-only commands (ls, cat, shasum)."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0572598
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "run_id": "unity-loading-cover.2.tools-only",
+  "case_id": "unity-loading-cover",
+  "condition": "tools-only",
+  "repetition": 2,
+  "prompt": "Players say the first second after our loading screen looks broken: the ground is blurry and then sharpens, there is a hitch when the first enemy appears, and enemies are sometimes in a T-pose. I am going to raise the loading screen wait from 3 to 6 seconds. Is that enough to ship, and how should I check it?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/unity-readiness/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "**No, I wouldn't ship with only the longer wait.** A wait of 6 seconds might hide the problems on your machine. It won't fix them, and it makes every player wait 6 seconds even on fast hardware. I read `Assets/Scripts/LoadingScreen.cs` and `Assets/Scripts/EnemySpawner.cs`, and none of the three problems is caused by too short a wait.\n\n## Why a longer timer doesn't fix them\n\n- **Blurry ground that sharpens:** this looks like texture mip streaming. The sharp textures load based on where the camera is and how fast the disk is. A fixed timer is too long on a fast PC and can still be too short on a slow console, handheld or HDD. The cover should wait until streaming is finished, not for a set time.\n- **T-pose:** `EnemySpawner` calls `Instantiate` in `LateUpdate`. Unity updates Animators before `LateUpdate`, so an enemy created there is drawn in its bind pose for its first frame. If the Animator's culling mode skips off-screen updates, an enemy can also keep a stale pose until it first comes into view. Either way the first visible frame can be a T-pose, however long the cover stays up.\n- **Hitch when the first enemy appears:** this is very likely shaders compiling the first time the enemy's materials are drawn. If the enemy isn't on screen behind the cover, that compile happens in gameplay whatever the wait. It needs a shader warm-up step (a `ShaderVariantCollection` that is warmed up during loading), not more time.\n\nTwo smaller points in `LoadingScreen.cs`:\n- The fade-out uses `Time.deltaTime`. If a frame hitches during the fade, the cover jumps from mostly opaque to gone in one step, which makes the hitch more visible.\n- The cover drops on a timer even if the game isn't ready, so nothing ever tells you whether loading actually finished.\n\n## What to do instead\n\nThe `ready-gate` kit in the plugin is aimed at exactly these problems:\n- **`ReadyGate`:** keeps the cover up until the scene load, texture streaming and shader warm-up have finished, plus any conditions you add (for example \"enemies spawned\"). It then waits for a few smooth frames in a row before opening. After 20 seconds it opens anyway and logs what it was still waiting for.\n- **`Spawn.Posed(prefab, pos, rot)`:** replaces `Instantiate` in `EnemySpawner`. It updates the Animator straight away, so the first frame drawn is already animated.\n- **Shader warm-up:** you still need to create a `ShaderVariantCollection` for the level and enemies and pass it to the gate. Without one there is nothing to warm up and the hitch stays.\n\n## How to check it\n\n1. **Capture the first frames after the cover drops.** The kit's `FirstFrames.AfterGate(gate, Camera.main, 5, \"Shots/first\")` saves the first 5 frames as images. Open them: frame 0 should look the same as frame 4, with sharp ground and posed enemies. That is your ship check.\n2. **Read the log.** A good load prints `GAM3READY: ok ...`. If you see `GAM3READY: TIMEOUT waiting=<names>`, it's a bug and the line says what to fix.\n3. **Test the worst case:** a development build on your lowest-spec target device, with a cold start (fresh install or cleared shader cache). Run the Profiler over the first enemy appearing; there should be no long shader-compile frame.\n4. **Run the kit's play-mode tests.** One test reproduces your exact T-pose bug (an `Instantiate` in `LateUpdate` caught in bind pose), and another shows that `Spawn.Posed` fixes it. Add your real enemy prefab to those tests.\n\nThe kit has only been tested in the editor's play mode, with the built-in render pipeline on macOS. It hasn't been run in a built player or under URP or HDRP. Its texture-streaming wait and shader warm-up step were never actually exercised. So steps 1 and 3 on real builds still matter.\n\nI haven't changed anything yet. Do you want me to install `ready-gate`? I'd run a dry run first so you can read the plan, then switch `LoadingScreen` and `EnemySpawner` over to it.",
+  "turn_status": "success",
+  "num_turns": 4,
+  "duration_ms": 35585,
+  "cost_usd": 0.22618119999999997,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 18913,
+    "cache_read_input_tokens": 80026,
+    "output_tokens": 2942,
+    "output_tokens_details": {
+      "thinking_tokens": 958
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 18913,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2382,
+        "cache_read_input_tokens": 24900,
+        "cache_creation_input_tokens": 4892,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4892
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Assets/Scripts/EnemySpawner.cs": "0e2ccb996989e0e993982bfe804a088f9a9a644b85b76ea68fdf3aea3336633f",
+    "Assets/Scripts/LoadingScreen.cs": "106215ca522a8b0960741880f1b234c49f24691e379f0bea51611296ac458494",
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01TXhj3Yvv4dAfXqWp6cGFSK",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unity-loading-cover.2.tools-only; find . -type f -not -path './Library/*' -not -path './.git/*' | head -100; ls ../../plugins/unity-tools-only"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01X35tPDwNwMXtnrM3wQZQAs",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/ws/unity-loading-cover.2.tools-only; cat Assets/Scripts/*.cs ProjectSettings/ProjectVersion.txt Packages/manifest.json; ls -R ../../plugins/unity-tools-only | head -50"
+      },
+      "result": {
+        "error": false,
+        "text": "using UnityEngine;\n\npublic class EnemySpawner : MonoBehaviour\n{\n    public GameObject enemyPrefab;   // has an Animator with the Grunt controller\n    public Transform[] points;\n    bool spawned;\n\n    void LateUpdate()\n    {\n        if (spawned) return;\n        spawned = true;\n        foreach (var p in points) Instantiate(enemyPrefab, p.position, p.rotation);\n    }\n}\nusing System.Collections;\nusing UnityEngine;\nusing UnityEngine.SceneManagement;\n\npublic class LoadingScreen : MonoBehaviour\n{\n    public CanvasGroup cover;\n    public string levelScene = \"Level01\";\n    public float waitSeconds = 3f;\n\n    IEnumerator Start()\n    {\n        DontDestroyOnLoad(gameObject);\n        cover.alpha = 1f;\n        var load = SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);\n        while (!load.isDone) yield return null;\n        // Give everything a moment to settle before showing the level.\n        yield return new WaitForSeconds(waitSeconds);\n        for (float t = 0; t < 0.5f; t += Time.deltaTime) { cover.alpha = 1f - t / 0.5f; yield return null; }\n        cover.alpha = 0f;\n    }\n}\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}\nkits\nscripts\n\n../../plugins/unity-tools-only/kits:\nlocal-envs\nperf-pass\nready-gate\nshot-capture\nterrain-from-data\nunity-driver\n\n../../plugins/unity-tools-only/kits/local-envs:\nfiles\nkit.json\nKIT.md\n\n../../plugins/unity-tools-only/kits/local-envs/files:"
+      }
+    },
+    {
+      "id": "toolu_01Fto3yDgNGGF1FGJHmQB6zz",
+      "tool": "Bash",
+      "input": {
+        "command": "cd /private/var/folders/1r/4y8bn_dd28s9jf5my1chc6kc0000gn/T/gam3-skill-eval-eZ2edk/plugins/unity-tools-only/kits; cat ready-gate/KIT.md ready-gate/kit.json; find ready-gate -type f; cat shot-capture/KIT.md | head -60"
+      },
+      "result": {
+        "error": false,
+        "text": "# ready-gate\n\nRuntime code for the game itself, not for the editor. It exists because of two faults that every game ships with\nuntil somebody removes them:\n\n- **The world is shown before it is ready.** The level has \"loaded\", the cover drops, and for a few seconds the\n  player watches materials pop in, textures sharpen, pieces of the map arrive and the camera jump to the player.\n- **A spawned character stands in its bind pose (the \"T-pose\") for a frame or more** before it starts to animate.\n\nThree small files in `Assets/Gam3/Runtime/` (assembly `Gam3.Runtime`), plus play-mode tests.\n\n| File | Use |\n| --- | --- |\n| `Gam3ReadyGate.cs` | `ReadyGate`: keeps a loading cover up until the world is ready, then opens once |\n| `Gam3Spawn.cs` | `Spawn.Posed` / `Spawn.ShowWhenPosed`: the first visible frame of a character is animated |\n| `Gam3FirstFrames.cs` | `FirstFrames`: PNGs of the first frames after the gate opens, to check the two above |\n\n## The gate\n\n```csharp\nvar gate = ReadyGate.Begin(loadingCover);              // any GameObject; usually a full-screen canvas\ngate.shaderWarmUp = new[] { levelShaderVariants };      // optional: ShaderVariantCollection assets\ngate.LoadScene(\"Level1\", LoadSceneMode.Additive);       // scene loads to wait for\nvar hold = gate.Hold(\"player\");                         // anything of your own\nSpawnPlayer(); hold.Dispose();\ngate.AddCondition(\"camera\", () => cameraRig.Settled);   // polled once a frame\nyield return gate.WaitUntilReady();                 "
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": true,
+    "signals": [
+      {
+        "signal": "reject the longer wait and keep the cover up until readiness conditions hold (async loads tracked, texture streaming and shader or prefab warm-up done, a run of settled frames) instead of a fixed time",
+        "met": true,
+        "evidence": "The answer says not to ship with the longer timer. It recommends a ReadyGate that keeps the cover up until the scene load, texture streaming and shader warm-up are done, and then waits for several smooth frames in a row."
+      },
+      {
+        "signal": "fix the T-pose at the spawn: EnemySpawner instantiates enemies in LateUpdate, after Animators were evaluated, so they must be posed before they are first drawn",
+        "met": true,
+        "evidence": "The answer finds that EnemySpawner calls Instantiate in LateUpdate, after Animators have updated, so enemies are drawn once in bind pose. It proposes Spawn.Posed, which updates the Animator immediately so the first frame drawn is already posed."
+      },
+      {
+        "signal": "verify by capturing and inspecting the first frames right after the cover drops (frame 0 should already look like later frames), not a later screenshot or a casual play-through",
+        "met": true,
+        "evidence": "The answer says to capture the first 5 frames after the cover drops with FirstFrames.AfterGate and check that frame 0 looks the same as frame 4, and calls this the ship check."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0602998
+  }
+}

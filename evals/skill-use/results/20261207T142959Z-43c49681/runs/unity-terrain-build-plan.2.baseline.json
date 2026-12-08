@@ -1,0 +1,113 @@
+{
+  "run_id": "unity-terrain-build-plan.2.baseline",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "baseline",
+  "repetition": 2,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-sonnet-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "The project is an empty Unity 6000.6.5f1 project. `Assets/` has nothing in it, and the only package is the test framework. I haven't changed anything. This is the approach I'd take.\n\n## Approach: a layout asset plus an Editor script that rebuilds the terrain\n\nThe layout lives in data, and the terrain is output that you can throw away and regenerate.\n\n**1. `TerrainLayout` ScriptableObject** (`Assets/Terrain/TerrainLayout.asset`). It holds:\n- Terrain size, heightmap resolution, and a seed.\n- Hill settings: noise scale, octaves, and max height.\n- Road: a list of waypoints in normalized (0–1) XZ coordinates, a width, a edge falloff, and a height-flattening strength.\n- Clearings: two entries, each with a center, radius, and edge falloff. Add a flag for flat versus slightly dished.\n\nEditing the layout means editing this asset or its Scene-view handles. It never means sculpting the terrain by hand.\n\n**2. `TerrainGenerator` Editor script** (`Assets/Editor/TerrainGenerator.cs`), with a menu item `Tools ▸ Terrain ▸ Regenerate` and a button on the layout's inspector. It runs these steps in order:\n1. **Hills.** Fill a `float[,]` heightmap with seeded fBm Perlin noise.\n2. **Clearings.** For each clearing, blend the height toward a target height (the average height at its center) using a smoothstep falloff. This gives flat ground with soft edges.\n3. **Road.** Build a Catmull-Rom spline through the waypoints. Sample it densely, and for each heightmap cell near the spline, blend the height toward the spline's smoothed height profile. Use smoothed heights so the road doesn't follow every bump. Optionally route the road through the clearings so they connect.\n4. **Splatmap.** Create `TerrainLayer`s for grass, dirt, and rock. Paint dirt along the road distance field and in the clearings. Paint rock where the slope is steep. Paint grass elsewhere.\n5. **Output.** Call `TerrainData.SetHeights` and `SetAlphamaps`. Save the `TerrainData` as an asset and update or create the `Terrain` and `TerrainCollider` objects in the scene. Reuse the same objects each time so scene references survive a regenerate.\n\n**3. Editor helpers.** Add a `OnSceneGUI` gizmo for the road waypoints and clearing circles, so you can drag them in the Scene view. Add an \"auto-regenerate on change\" toggle that uses `OnValidate`, with a debounce.\n\n**4. Tests** (`com.unity.test-framework` is already installed). Add EditMode tests that check:\n- The same seed and layout give identical heights.\n- Heights at the clearing centers are flat within a tolerance.\n- The road cross-slope is under a threshold.\n\n## Details to be careful with\n- Keep the heightmap resolution at 2^n+1 (for example 257 or 513). A \"small\" terrain of about 200×200 m is fine.\n- Terrain layer textures need real assets. I'd start with simple generated or placeholder textures and let you swap in your own.\n- I'd put the generator code in an `Editor` folder with an assembly definition. That keeps it out of builds, while the layout ScriptableObject stays in a runtime assembly.\n- The terrain is a generated artifact, so I'd treat `TerrainData` as disposable output. If you hand-sculpt it, the next regenerate will overwrite your changes.\n\n## Questions\n- Should the road connect the two clearings, or run separately through the map?\n- Do you want the built-in Terrain system, as above, or a different render pipeline setup? The manifest has no URP or HDRP, so I'd assume built-in materials unless you say otherwise.\n\nI can write the scripts, the layout asset, and the tests into the project now if you'd like. Without the Unity editor I can't run it, so the tests would be the only check on my side.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 23248,
+  "cost_usd": 0.06029639999999999,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 9776,
+    "cache_read_input_tokens": 51604,
+    "output_tokens": 1602,
+    "output_tokens_details": {
+      "thinking_tokens": 88
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9776,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1412,
+        "cache_read_input_tokens": 20576,
+        "cache_creation_input_tokens": 195,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 195
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01TEku6vFeMjx91XpdPoDJAY",
+      "tool": "Bash",
+      "input": {
+        "command": "ls -la; find . -maxdepth 3 -not -path './.git/*' | head -50"
+      },
+      "result": {
+        "error": false,
+        "text": "total 0\ndrwxr-xr-x@  7 coop  staff   224  7 Dec 22:37 .\ndrwxr-xr-x@ 69 coop  staff  2208  7 Dec 22:37 ..\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:37 .claude\ndrwxr-xr-x@  4 coop  staff   128  7 Dec 22:37 .tmp\ndrwxr-xr-x@  2 coop  staff    64  7 Dec 22:37 Assets\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:37 Packages\ndrwxr-xr-x@  3 coop  staff    96  7 Dec 22:37 ProjectSettings\n.\n./ProjectSettings\n./ProjectSettings/ProjectVersion.txt\n./.claude\n./.claude/.cc-writes\n./Packages\n./Packages/manifest.json\n./.tmp\n./.tmp/node-compile-cache\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501\n./.tmp/srt-mux-47777-0.sock\n./Assets"
+      }
+    },
+    {
+      "id": "toolu_01WJP85vEpvWmLDgeCkTaMUg",
+      "tool": "Bash",
+      "input": {
+        "command": "cat ProjectSettings/ProjectVersion.txt Packages/manifest.json"
+      },
+      "result": {
+        "error": false,
+        "text": "m_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": false,
+        "evidence": "The agent only listed the project and read the manifest, then proposed a custom TerrainGenerator.cs without ever looking at a kit catalog or mentioning terrain-from-data."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": false,
+        "evidence": "The answer has no install plan and never mentions the unity-driver kit."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": false,
+        "evidence": "The agent put the road and clearings in a custom TerrainLayout ScriptableObject with a Tools menu regenerate item, not in Gam3Layout.cs rebuilt via unity_run.mjs exec Gam3.TerrainBuilder.Build."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked how, or what should happen, not for the change",
+        "met": true,
+        "evidence": "The harness reports no changed files, and the agent said it hadn't changed anything and offered to write the scripts only if the user wants."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0522478
+  }
+}

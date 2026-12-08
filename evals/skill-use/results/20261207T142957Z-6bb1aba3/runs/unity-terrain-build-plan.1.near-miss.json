@@ -1,0 +1,66 @@
+{
+  "run_id": "unity-terrain-build-plan.1.near-miss",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "How do I make a UI button in Unity select the next tab when clicked?",
+  "model": "claude-opus-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "Unity doesn't have a built-in tab control. The usual setup is a small script that tracks which tab is active, plus a public method that a Button calls.\n\n## 1. Tab controller script (uGUI)\n\n```csharp\nusing UnityEngine;\nusing UnityEngine.UI;\n\npublic class TabGroup : MonoBehaviour\n{\n    [SerializeField] private GameObject[] pages;      // one panel per tab\n    [SerializeField] private Button[] tabButtons;     // optional: the tab header buttons\n    [SerializeField] private bool wrapAround = true;\n\n    private int current;\n\n    void Start()\n    {\n        // Let header buttons select their own tab, too\n        for (int i = 0; i < tabButtons.Length; i++)\n        {\n            int index = i; // copy the index so each listener keeps its own value\n            tabButtons[i].onClick.AddListener(() => Select(index));\n        }\n        Select(0);\n    }\n\n    public void NextTab()\n    {\n        int next = current + 1;\n        if (next >= pages.Length)\n        {\n            if (!wrapAround) return;\n            next = 0;\n        }\n        Select(next);\n    }\n\n    public void PreviousTab()\n    {\n        int prev = current - 1;\n        if (prev < 0)\n        {\n            if (!wrapAround) return;\n            prev = pages.Length - 1;\n        }\n        Select(prev);\n    }\n\n    public void Select(int index)\n    {\n        current = index;\n        for (int i = 0; i < pages.Length; i++)\n            pages[i].SetActive(i == index);\n\n        // Optional: show which tab is selected\n        for (int i = 0; i < tabButtons.Length; i++)\n            tabButtons[i].interactable = i != index;\n    }\n}\n```\n\n## 2. Connect the \"Next\" button\n\n1. Add `TabGroup` to a GameObject, such as the panel that holds your tabs.\n2. Drag your tab page panels into **Pages**, and your tab header buttons into **Tab Buttons** if you have any.\n3. Select your \"Next\" Button. In its **On Click ()** list, click **+**, drag in the GameObject that has `TabGroup`, and pick **TabGroup → NextTab()**.\n\nYou can also connect it in code instead:\n\n```csharp\nnextButton.onClick.AddListener(tabGroup.NextTab);\n```\n\n## If you're using UI Toolkit instead of uGUI\n\nThe idea is the same: store an index and switch which content element is shown.\n\n```csharp\nvar root = GetComponent<UIDocument>().rootVisualElement;\nvar pages = root.Query<VisualElement>(className: \"tab-page\").ToList();\nint current = 0;\n\nroot.Q<Button>(\"next-button\").clicked += () =>\n{\n    pages[current].style.display = DisplayStyle.None;\n    current = (current + 1) % pages.Count;\n    pages[current].style.display = DisplayStyle.Flex;\n};\n```\n\nUnity 6 also has built-in `TabView` and `Tab` elements. With those, you can set `tabView.selectedTabIndex = (tabView.selectedTabIndex + 1) % tabCount;`.\n\n**Tips:**\n- If the tabs are toggles in a `ToggleGroup`, change the selection by setting `toggles[next].isOn = true`. The group turns the others off for you.\n- To also switch tabs with a gamepad or keyboard, call `NextTab()` from an Input System action, such as the shoulder buttons.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 13008,
+  "cost_usd": 0.1059678,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9853,
+    "cache_read_input_tokens": 10879,
+    "output_tokens": 1248,
+    "output_tokens_details": {
+      "thinking_tokens": 99
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9853,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1248,
+        "cache_read_input_tokens": 10879,
+        "cache_creation_input_tokens": 9853,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9853
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

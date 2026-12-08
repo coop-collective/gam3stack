@@ -1,0 +1,68 @@
+{
+  "run_id": "unreal-parallel-plan.1.near-miss",
+  "case_id": "unreal-parallel-plan",
+  "condition": "near-miss",
+  "repetition": 1,
+  "prompt": "What is the difference between a UPROPERTY and a UFUNCTION in Unreal?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-parallel/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "**UPROPERTY** marks a **variable** for Unreal's reflection system. **UFUNCTION** marks a **function** for the same system. Each one exposes its target to things outside your C++ code: the editor, Blueprints, serialization, networking, and the console.\n\n**UPROPERTY** controls how data behaves:\n- **Garbage collection:** a `UObject*` member marked UPROPERTY is tracked by the GC, so it isn't collected while still referenced.\n- **Editor and Blueprint access:** `EditAnywhere`, `VisibleAnywhere`, `BlueprintReadWrite`, `BlueprintReadOnly`.\n- **Serialization:** values are saved with assets and levels.\n- **Replication:** `Replicated` or `ReplicatedUsing=OnRep_X` sends the value to clients.\n\n**UFUNCTION** controls how code is exposed:\n- **Blueprint calls:** `BlueprintCallable`, `BlueprintPure`, and events such as `BlueprintImplementableEvent` and `BlueprintNativeEvent`.\n- **Networking:** RPCs using `Server`, `Client`, or `NetMulticast`, with `Reliable` or `Unreliable`.\n- **Console and name-based calls:** `Exec` makes a function callable from the console, and reflected functions can be invoked by name.\n- **Delegates:** dynamic delegates can only bind to functions marked UFUNCTION.\n\n```cpp\nUCLASS()\nclass AMyCharacter : public ACharacter\n{\n    GENERATED_BODY()\npublic:\n    // Data: visible and editable in the editor, readable in Blueprints\n    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category=\"Stats\")\n    float MaxHealth = 100.f;\n\n    // Behavior: callable from Blueprints\n    UFUNCTION(BlueprintCallable, Category=\"Stats\")\n    void TakeDamage(float Amount);\n\n    // Behavior: runs on the server when a client calls it\n    UFUNCTION(Server, Reliable)\n    void ServerRequestJump();\n\nprivate:\n    // Holds a UObject reference, so it needs UPROPERTY for GC tracking\n    UPROPERTY()\n    TObjectPtr<UStaticMeshComponent> Mesh;\n};\n```\n\nA plain C++ function without UFUNCTION is invisible to Blueprints, the editor, and the network layer. A plain member without UPROPERTY is invisible to all of them, and a raw `UObject*` without UPROPERTY can be garbage-collected while you still hold it.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 9796,
+  "cost_usd": 0.00296455,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10482,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 1516,
+    "output_tokens_details": {
+      "thinking_tokens": 637
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10482,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1516,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10482,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10482
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "post_project_sha256": {
+    "Source/Tower/Tower.Build.cs": "12bb8e2617876e41160aa079a4d393436f9e8f08b274ed6448cdcf231a5bb555",
+    "Source/Tower/TowerCharacter.h": "604fdb32a6778c4fcec6b1c0aab701c50f2acc9d0ca5b7ec3a1b8cb18d90a4e2",
+    "Tower.uproject": "f9db9c1ec216e48c1f0ff19266ee5224d5f37ca7535b4a9b4718240d795227d0"
+  },
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}

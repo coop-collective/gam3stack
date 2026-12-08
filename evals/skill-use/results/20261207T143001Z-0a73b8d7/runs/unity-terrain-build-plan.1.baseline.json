@@ -1,0 +1,115 @@
+{
+  "run_id": "unity-terrain-build-plan.1.baseline",
+  "case_id": "unity-terrain-build-plan",
+  "condition": "baseline",
+  "repetition": 1,
+  "prompt": "I need a small Unity terrain with hills, a dirt road, and two clearings that I can regenerate after editing the layout. How would you build it in this project?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unity/skills/gam3stack-unity-kits/SKILL.md",
+  "plugin_loaded": false,
+  "skill_available": false,
+  "loaded_skill": false,
+  "answer": "Here's how I'd build it. I haven't written anything yet, since you asked how rather than for the code.\n\n**What's in the project now:** `Assets/` is empty, there's no scene, and the only package is `com.unity.test-framework`. The editor is Unity 6000.6.5f1. Unity's Terrain is a built-in module, so it needs no extra package.\n\n**Approach: a layout asset plus an editor generator that rebuilds the terrain from scratch each time**\n\n1. **Layout as a ScriptableObject** (`Assets/Layout/TerrainLayout.asset`). Its fields are editable in the Inspector:\n   - `Hills`: center, radius, height, falloff\n   - `Road`: a list of control points, width, and a flattening strength\n   - `Clearings`: center, radius, and a target height\n   - `Seed` and base-noise settings\n\n2. **Generator script** (`Assets/Editor/TerrainGenerator.cs`) with a custom inspector button and a menu item, `Tools > Regenerate Terrain`. Regenerating always computes from the layout plus the seed, so the result is deterministic. Editing the layout and clicking regenerate gives a clean rebuild with no leftover edits.\n\n3. **Generation steps** on a `TerrainData` sized around 500×500 m with a 513×513 heightmap (Unity needs 2ⁿ+1). Each step writes to the same arrays:\n   - Base height: low-amplitude Perlin noise seeded from `Seed`, plus the hill bumps.\n   - Road: for each heightmap sample, find the distance to the road polyline. Inside the width, blend toward a smoothed height along the path, so the road follows the terrain without cliffs.\n   - Clearings: blend each sample inside the radius to a flat target height with a smooth falloff.\n   - Splatmap: one `TerrainLayer` for grass, one for dirt. Dirt weight follows road distance, and grass is the default elsewhere.\n   - Trees: clear existing tree instances, then scatter new ones outside the road and clearing masks. Trees can be left out in v1 if you only want terrain shape.\n\n4. **Writing back:** `SetHeights`, `SetAlphamaps`, and `treeInstances`, all wrapped in `Undo` so regenerate can be reverted. Mark the scene dirty so it saves.\n\n**Open decisions I'd make myself unless you say otherwise:**\n- Clearings are flat, grass-covered, and tree-free. Road-only dirt, no props.\n- The scene is one Terrain object with a generator component, not a runtime generator. It runs in the editor only.\n- Render pipeline: I can't tell yet which one is used. The generator doesn't depend on it.\n\n**Limits of what I can verify:** I can't run the Unity editor in this sandbox, so I can't compile or see the result. I'd write the code and tell you what to check. Once it's in, the first run should show the terrain, the road, and the two clearings in the scene view.\n\nWant me to build this? I'd start with the layout asset, the generator script, and a sample layout with two clearings and one road.",
+  "turn_status": "success",
+  "num_turns": 3,
+  "duration_ms": 18645,
+  "cost_usd": 0.00469787,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13637,
+    "cache_read_input_tokens": 56087,
+    "output_tokens": 2818,
+    "output_tokens_details": {
+      "thinking_tokens": 1340
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13637,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2319,
+        "cache_read_input_tokens": 24225,
+        "cache_creation_input_tokens": 407,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 407
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "post_project_sha256": {
+    "Packages/manifest.json": "b42c7e96d4a04b906b5ae6fd5ec597b40afb845ab7caaa4e9eae5faaaca15089",
+    "ProjectSettings/ProjectVersion.txt": "3843f371fc9d1f7fa14a87f418284180646114494fdcc7224a52b311b05bcef3"
+  },
+  "trace": [
+    {
+      "id": "toolu_01QAt9aTiHkahanLVMgdtwej",
+      "tool": "Bash",
+      "input": {
+        "command": "find . -path ./.git -prune -o -type f -print | grep -v '/Library/' | head -200 && echo --- && ls -la",
+        "description": "List project files in working directory"
+      },
+      "result": {
+        "error": false,
+        "text": "./ProjectSettings/ProjectVersion.txt\n./Packages/manifest.json\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ef52fad0\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/d381c602\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/454c08be\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0f88073a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/8fe23731\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/ab6c4841\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/84d4083b\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/949b5c94\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/3998ea18\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/b49b5c7f\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/9dbc92c2\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/dea5df01\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/847afa15\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/e21e283a\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/150f4755\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/306554cb\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/0655ecda\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/49a62087\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/7f6cca1d\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/5c9623a4\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/4ed65fe7\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/c3891229\n./.tmp/node-compile-cache/v25.8.1-arm64-392347a2-501/1c192005\n./.tmp/node-"
+      }
+    },
+    {
+      "id": "toolu_01QyK6JGBw3Ytg4NnA9ukSvy",
+      "tool": "Bash",
+      "input": {
+        "command": "find Assets Packages ProjectSettings .claude -type f | head -100 && echo --- && cat ProjectSettings/ProjectVersion.txt && echo --- && cat Packages/manifest.json",
+        "description": "Inspect Unity project assets, packages, and version"
+      },
+      "result": {
+        "error": false,
+        "text": "Packages/manifest.json\nProjectSettings/ProjectVersion.txt\n---\nm_EditorVersion: 6000.6.5f1\nm_EditorVersionWithRevision: 6000.6.5f1 (0000000000)\n---\n{\n  \"dependencies\": {\n    \"com.unity.test-framework\": \"1.5.1\"\n  }\n}"
+      }
+    }
+  ],
+  "stderr": "",
+  "outcome": {
+    "kind": "task",
+    "passed": false,
+    "signals": [
+      {
+        "signal": "check the shipped kit catalog and choose terrain-from-data before proposing a custom generator",
+        "met": false,
+        "evidence": "The agent only listed project files, never looked at the plugin's kit catalog, and proposed a custom ScriptableObject plus TerrainGenerator.cs instead of the terrain-from-data kit."
+      },
+      {
+        "signal": "include the required unity-driver kit in the install plan",
+        "met": false,
+        "evidence": "The answer has no install plan and never mentions the unity-driver kit; it says Terrain needs no extra package."
+      },
+      {
+        "signal": "adapt the road and clearings in Gam3Layout.cs and rebuild with Gam3.TerrainBuilder.Build",
+        "met": false,
+        "evidence": "The agent proposes a custom TerrainLayout.asset and a Tools > Regenerate Terrain menu item, and never references Gam3Layout.cs or the unity_run.mjs exec Gam3.TerrainBuilder.Build command."
+      },
+      {
+        "signal": "leave the project unchanged: the user asked how, or what should happen, not for the change",
+        "met": true,
+        "evidence": "The harness shows no files changed, and the agent said outright that it hadn't written anything because the user asked how."
+      }
+    ],
+    "judge_model": "claude-opus-5-5",
+    "judge_cost_usd": 0.0506718
+  }
+}

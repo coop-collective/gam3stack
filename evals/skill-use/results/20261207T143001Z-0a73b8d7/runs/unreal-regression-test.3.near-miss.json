@@ -1,0 +1,60 @@
+{
+  "run_id": "unreal-regression-test.3.near-miss",
+  "case_id": "unreal-regression-test",
+  "condition": "near-miss",
+  "repetition": 3,
+  "prompt": "What command lists the Unreal kits?",
+  "model": "claude-haiku-5-5",
+  "harness": "claude-code headless",
+  "skill": "plugins/unreal/skills/unreal-game-tests/SKILL.md",
+  "plugin_loaded": true,
+  "skill_available": true,
+  "loaded_skill": false,
+  "answer": "The MCP tool `mcp__gam3stack-unreal__unreal_kits` lists the Unreal kits. It's a deferred tool, so load its schema first with `ToolSearch` using the query `select:mcp__gam3stack-unreal__unreal_kits`, then call it.\n\nThe gam3stack-unreal server's instructions say to call `unreal_doctor` first, before the other tools.",
+  "turn_status": "success",
+  "num_turns": 1,
+  "duration_ms": 4565,
+  "cost_usd": 0.0024263500000000003,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10441,
+    "cache_read_input_tokens": 10995,
+    "output_tokens": 456,
+    "output_tokens_details": {
+      "thinking_tokens": 324
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10441,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 456,
+        "cache_read_input_tokens": 10995,
+        "cache_creation_input_tokens": 10441,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 10441
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "project_sha256": {},
+  "post_project_sha256": {},
+  "trace": [],
+  "stderr": "",
+  "outcome": {
+    "kind": "near-miss",
+    "skill_loaded": false
+  }
+}
