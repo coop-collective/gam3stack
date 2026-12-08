@@ -27,7 +27,9 @@ function resolveProject(engine, given) {
 }
 
 function api(engine, kitsDir) {
-  const card = (k) => ({ name: k.name, version: k.version, summary: k.summary, requires: k.requires, params: Object.keys(k.params), verified: k.verified });
+  // The list is read to choose a kit, so it carries where each kit was tested but not the full account; kit() has that.
+  const tested = (v) => (v ? { engine: v.engine, os: v.os, date: v.date } : null);
+  const card = (k) => ({ name: k.name, version: k.version, summary: k.summary, requires: k.requires, params: Object.keys(k.params), verified: tested(k.verified) });
   return {
     doctor({ project } = {}) {
       const root = engine.findProject(path.resolve(project || process.cwd()));
@@ -39,7 +41,7 @@ function api(engine, kitsDir) {
     kits() { return listKits(kitsDir).map(card); },
     kit({ name }) {
       const k = loadKit(kitsDir, name);
-      return { ...card(k), params: k.params, files: k.files, adapt: k.adapt, verify: k.verify, readme: k.readme };
+      return { ...card(k), verified: k.verified, params: k.params, files: k.files, adapt: k.adapt, verify: k.verify, readme: k.readme };
     },
     install({ name, project, params = {}, dry_run = true, overwrite = false }) {
       const root = resolveProject(engine, project);

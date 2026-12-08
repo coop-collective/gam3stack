@@ -97,6 +97,19 @@ function hunks(base, other) {
   return out;
 }
 
+/** The changed lines from `before` to `after`, as compact text: "@@ line N" then -old and +new lines. */
+export function lineDiff(before, after, maxLines = 60) {
+  const a = before.split('\n'), b = after.split('\n');
+  if ((a.length + 1) * (b.length + 1) > 4_000_000) return '(file too large to diff here)';
+  const out = [];
+  for (const h of hunks(a, b)) {
+    out.push(`@@ line ${h.start + 1}`);
+    for (const l of a.slice(h.start, h.end)) out.push(`- ${l}`);
+    for (const l of h.lines) out.push(`+ ${l}`);
+  }
+  return out.length > maxLines ? [...out.slice(0, maxLines), `... ${out.length - maxLines} more lines`].join('\n') : out.join('\n');
+}
+
 /**
  * Line-based three-way merge. Returns the merged text, or null when both sides changed the same or touching lines.
  * Files too large for the line table are not merged.
@@ -192,6 +205,15 @@ export function planInstall({ kitsDir, name, project, params = {}, detected = {}
     }
     const w = { path: to, action, bytes: Buffer.byteLength(write), text: write, kit_text: text };
     if (base) w.base = base;
+    // A conflict or a merge carries its own diff, so nobody has to read the kit's files to review it.
+    if (action === 'conflict' || action === 'merge') {
+      const local = fs.readFileSync(dest, 'utf8');
+      if (base) {
+        const original = fs.readFileSync(inside(project, base), 'utf8');
+        w.your_changes = lineDiff(original, local);
+        w.kit_changes = lineDiff(original, text);
+      } else w.diff_local_to_kit = lineDiff(local, text);
+    }
     writes.push(w);
   }
   const installed = Object.keys(lock.kits);

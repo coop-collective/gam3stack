@@ -17,7 +17,8 @@ A kit is source copied into the project. After the copy the project owns it. The
 2. **Plan.** Call `unreal_install` with `dry_run: true` (the default). Read every write and its action:
    `create`, `identical`, `update` (an old kit copy nobody edited), `keep` (the user's edit; the kit did not
    change that file), `merge` (both changed different lines; both are written), `conflict` (both changed the same
-   lines, or an install older than `.gam3/base`: diff against `base` when the plan names it).
+   lines, or an install older than `.gam3/base`). Conflicts and merges carry their diffs: `your_changes` and
+   `kit_changes`, or `diff_local_to_kit` for an older install, where you ask the user which lines are theirs.
    Supply anything in `missing_params`. Install what `requires_missing` lists first.
 3. **Install.** Tell the user what will be written, then call `unreal_install` with `dry_run: false`.
    A request to preview is not permission to apply. Never pass `overwrite: true` without the user's yes: it

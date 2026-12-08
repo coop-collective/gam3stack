@@ -29,11 +29,11 @@ are answered with `dry_run: true` and words. Write to the project only when the 
    - `create`, `identical`, `update` are safe.
    - `keep`: the user edited the file and the kit has not changed it since install. Their copy stays.
    - `merge`: the user and the kit changed different lines. The plan writes both changes. Before applying, tell
-     the user the file is merged and show what the kit changes in it (diff `base` against the kit file).
+     the user the file is merged and show `kit_changes`.
    - `conflict`: both changed the same lines, or the install predates `.gam3/base`. Then:
-     1. Find who changed what. With `base` in the plan: `base` → local file is the user's edits, `base` → kit
-        file is the kit's changes. Without `base`: diff local against the kit file (`params` applied) and ask
-        the user which differences are theirs. Do not assume they all are.
+     1. Find who changed what from the plan itself. With an installed copy, `your_changes` and `kit_changes` show
+        each side. Without one, `diff_local_to_kit` mixes both: ask the user which differences are theirs. Do
+        not assume they all are.
      2. Propose one combined file: every value the user changed stays as theirs, every other kit change is
         taken. Show it as a diff, for example "keep your `maxHealth = 150`, take the kit's new
         `regenDelay = 2f`".

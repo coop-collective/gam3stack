@@ -1,6 +1,6 @@
 ---
 name: unreal-deterministic-tests
-description: Tests must be deterministic. Never assert on the wall clock, never sleep or count frames to wait, share no state between tests, assert no order the code does not guarantee, seed randomness, and never retry until green or weaken an assertion. In Unreal this means a fixed time step and fixed seeds, waiting on ready signals and conditions, and no dependence on frame rate or machine speed. Use when writing, reviewing or changing any test in an Unreal Engine project (game tests, automation tests, scripted runs, tool tests), or when a test or scripted run fails intermittently, passes only alone, or gives a different answer on another machine.
+description: Tests must be deterministic - never assert on the wall clock, never sleep or count frames to wait, share no state, assume no order, seed randomness, never retry until green. In Unreal: a fixed time step, fixed seeds, ready signals, no dependence on frame rate or machine speed. Use when writing, reviewing or fixing any Unreal test (game tests, automation tests, scripted runs), or when a test fails intermittently or differs between machines.
 ---
 
 # Deterministic tests in Unreal
