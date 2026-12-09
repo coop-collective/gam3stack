@@ -10,6 +10,7 @@ namespace Gam3
     public class HeightmapMeta
     {
         public string study;
+        public string generator;
         public string file;
         public string raw;
         public int res;
@@ -44,9 +45,15 @@ namespace Gam3
 
         public float Sample(float x, float z)
         {
+            return SampleTile((x - Meta.originX) / Meta.extent, (z - Meta.originZ) / Meta.extent);
+        }
+
+        // Position across the tile, from 0 at the first vertex to 1 at the last.
+        public float SampleTile(float u, float v)
+        {
             int n = Meta.res;
-            float u = (x - Meta.originX) / Meta.extent * (n - 1);
-            float v = (z - Meta.originZ) / Meta.extent * (n - 1);
+            u *= n - 1;
+            v *= n - 1;
             int x0 = Mathf.Clamp(Mathf.FloorToInt(u), 0, n - 1);
             int z0 = Mathf.Clamp(Mathf.FloorToInt(v), 0, n - 1);
             int x1 = Mathf.Min(n - 1, x0 + 1);

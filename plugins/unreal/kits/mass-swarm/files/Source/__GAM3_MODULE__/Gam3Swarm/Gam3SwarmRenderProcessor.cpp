@@ -9,6 +9,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "HAL/PlatformTime.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 double UGam3SwarmRenderProcessor::LastExecuteMs = 0.0;
 int32 UGam3SwarmRenderProcessor::LastInstanceCount = 0;
@@ -104,6 +105,7 @@ void UGam3SwarmRenderProcessor::Execute(FMassEntityManager& EntityManager, FMass
 	int32 Total = 0;
 	for (int32 m = 0; m < MeshCount; ++m)
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(Gam3SwarmInstanceUpdate);
 		UInstancedStaticMeshComponent* Ism = Components[m].Get();
 		if (!Ism)
 		{

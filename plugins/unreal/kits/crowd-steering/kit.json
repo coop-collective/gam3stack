@@ -1,0 +1,25 @@
+{
+  "name": "crowd-steering",
+  "engine": "unreal",
+  "version": "0.1.0",
+  "summary": "Move opt-in Mass entities toward goals with bounded arrival and spatial-grid separation. Mass Swarm can draw the same entities as batched instances.",
+  "requires": ["mass-swarm"],
+  "params": {
+    "MODULE": { "description": "The C++ game module where mass-swarm is installed." },
+    "MODULE_API": { "description": "That module's export macro, for example MYGAME_API." }
+  },
+  "adapt": [
+    "Use the same MODULE and MODULE_API as mass-swarm, including its Mass modules and MassGameplay plugin.",
+    "Add FGam3CrowdSteeringFragment and FTransformFragment to the archetype, and set an XY goal in centimetres. Add FGam3SwarmVisualFragment when the entity should draw as an instance."
+  ],
+  "verify": [
+    "Compile the editor target with both kits.",
+    "In PIE, give the example in KIT.md a goal and verify its instances approach it, slow within SlowRadius and push away from overlapping neighbors."
+  ],
+  "verified": {
+    "engine": "UE 5.9 (compiled and linked)",
+    "os": "macOS 26 (Apple M5 Max)",
+    "date": "2026-12-09",
+    "how": "Installed through the Unreal gam3 CLI alongside mass-swarm. UE 5.9 UHT, Clang compile and module link passed in a scratch project. Ran standalone C++17 arrival, separation and brute-force grid tests and timed the standalone simulation at 500 to 100,000 agents. Live Mass gameplay and instance-update timings remain unverified."
+  }
+}

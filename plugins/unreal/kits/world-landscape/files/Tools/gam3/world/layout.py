@@ -6,7 +6,7 @@ entry in LAYERS. Change a road point here and the ground, the paint and the scat
 This file is the example: a rolling plain, a dirt road, two trodden clearings. Replace it with your world.
 Units are centimetres. The landscape is centred on the origin.
 
-To use a gokayfem/glsl-studies height function, generate a map next to this file and set HEIGHTMAP:
+To use a generated heightmap, run the Node tool and set HEIGHTMAP:
 
     node Tools/gam3/glsl-studies/cli.mjs generate --study prairie-potholes --res 253 --extent 252 --out Tools/gam3/world/glsl-height
     # then HEIGHTMAP = "glsl-height.json"
@@ -42,7 +42,10 @@ def _smooth(a, b, v):
 
 def _seg_dist(px, py, ax, ay, bx, by):
     dx, dy = bx - ax, by - ay
-    t = min(1.0, max(0.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    length_sq = dx * dx + dy * dy
+    if length_sq == 0.0:
+        return math.hypot(px - ax, py - ay)
+    t = min(1.0, max(0.0, ((px - ax) * dx + (py - ay) * dy) / length_sq))
     return math.hypot(px - ax - dx * t, py - ay - dy * t)
 
 
@@ -84,19 +87,23 @@ def _load_heightmap():
     rng = max(1e-6, hi - lo)
     metres = [lo + struct.unpack_from("<H", blob, i * 2)[0] / 65535.0 * rng for i in range(n * n)]
     _hm = {"n": n, "originX": float(meta["originX"]), "originZ": float(meta["originZ"]),
-           "extent": float(meta["extent"]), "metres": metres, "study": meta.get("study")}
+           "extent": float(meta["extent"]), "metres": metres, "generator": meta.get("generator")}
 
 
-def _sample_glsl_cm(x, y):
+def _sample_heightmap_cm(x, y):
     """Sample the heightmap (JSON in metres) and return centimetres."""
     if _hm is None:
         _load_heightmap()
     if _hm is False:
         return None
-    mx, mz = x / 100.0, y / 100.0
     n = _hm["n"]
-    u = (mx - _hm["originX"]) / _hm["extent"] * (n - 1)
-    v = (mz - _hm["originZ"]) / _hm["extent"] * (n - 1)
+    if _hm["generator"]:
+        # Import any procedural tile into the centered landscape.
+        u = (x / (2.0 * HALF) + 0.5) * (n - 1)
+        v = (y / (2.0 * HALF) + 0.5) * (n - 1)
+    else:
+        u = (x / 100.0 - _hm["originX"]) / _hm["extent"] * (n - 1)
+        v = (y / 100.0 - _hm["originZ"]) / _hm["extent"] * (n - 1)
     x0 = max(0, min(n - 1, int(math.floor(u))))
     z0 = max(0, min(n - 1, int(math.floor(v))))
     x1 = min(n - 1, x0 + 1)
@@ -113,7 +120,7 @@ def _sample_glsl_cm(x, y):
 
 def height(x, y):
     """Ground height in cm. Uses HEIGHTMAP when set, otherwise the sine example."""
-    sampled = _sample_glsl_cm(x, y)
+    sampled = _sample_heightmap_cm(x, y)
     if sampled is None:
         h = 420.0 * math.sin(x / 4100.0 + 0.7) * math.cos(y / 3300.0 - 0.3)
         h += 160.0 * math.sin((x + y) / 1700.0 + 0.4)

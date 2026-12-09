@@ -1,0 +1,28 @@
+{
+  "name": "world-labels",
+  "engine": "unreal",
+  "version": "0.1.0",
+  "summary": "Attach camera-facing nameplates and interaction prompts with a target screen size, distance culling and optional line of sight.",
+  "requires": [],
+  "params": {
+    "MODULE": {
+      "description": "The C++ game module that owns the labels (a directory under Source/)."
+    }
+  },
+  "adapt": [
+    "Build the game's Editor target with the standard Core, CoreUObject and Engine dependencies.",
+    "Attach a UGam3WorldLabelComponent above an actor. Set its localized text, range, style and optional line-of-sight test.",
+    "For an interaction prompt, let the game's focus logic toggle component visibility and supply the current input binding."
+  ],
+  "verify": [
+    "Build the project's Editor target with UnrealBuildTool.",
+    "In Play in Editor, orbit a labeled actor, vary camera zoom and viewport size, cross the configured range, and step behind an occluder.",
+    "Exercise focus gain and loss on a prompt through the game's input path."
+  ],
+  "verified": {
+    "engine": "UE 5.9 (compiled and linked)",
+    "os": "macOS 26 (Apple silicon)",
+    "date": "2026-12-09",
+    "how": "The Unreal CLI installed the component in a scratch project. UE 5.9 UHT, Clang compile and module link passed. Play in Editor and rendered output remain unverified."
+  }
+}

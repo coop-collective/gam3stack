@@ -1,0 +1,8 @@
+# Replace these examples with XY locations on traversable ground in your map.
+# Columns are x, y and expected floor_z, all in centimetres.
+# Choose a route long enough to leave the starting cells' loading range.
+0,0,0
+24000,0,0
+48000,0,0
+24000,0,0
+0,0,0

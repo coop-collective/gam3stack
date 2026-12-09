@@ -1,5 +1,9 @@
 # mass-swarm
 
+Use `Gam3SwarmInstanceUpdate` CPU events in Unreal Insights to time each mesh batch. Swarm spawning keeps the
+Mass creation context alive until all new fragments are initialized. The timings below come from the earlier
+build described in the measurement section.
+
 Draws Mass entities as instances of a few meshes, so a crowd of tens of thousands costs a few draw calls and
 almost nothing per entity. Use it for anything there are many of and that the player does not inspect up close:
 enemies in a horde, projectiles, pickups, ambient creatures.

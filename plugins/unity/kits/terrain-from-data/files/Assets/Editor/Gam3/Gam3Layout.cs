@@ -51,7 +51,9 @@ namespace Gam3
         static float SegDist(Vector2 p, Vector2 a, Vector2 b)
         {
             Vector2 d = b - a;
-            float t = Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude);
+            float lengthSquared = d.sqrMagnitude;
+            if (lengthSquared == 0f) return Vector2.Distance(p, a);
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, d) / lengthSquared);
             return (p - a - d * t).magnitude;
         }
 

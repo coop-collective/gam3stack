@@ -81,6 +81,52 @@ export function detectParams(project) {
   return out;
 }
 
+// One File Per Actor (OFPA, "external actors"): each actor in a level is saved in its own small file under
+// Content/__ExternalActors__/<level path>/, and the .umap keeps only the level itself. A level saved the old way
+// holds every actor inside one binary .umap that every edit rewrites, so any two people or agents who touch the same
+// level conflict, and the conflict cannot be merged. World Partition levels use OFPA always; any other level turns it
+// on with "Use External Actors" in World Settings.
+const SKIP_DIRS = new Set(['__ExternalActors__', '__ExternalObjects__', 'Collections', 'Developers']);
+// Only levels under version control can conflict: in a git checkout, levels git ignores (marketplace packs synced
+// locally, for example) are left out.
+function gitLevels(project) {
+  const r = spawnSync('git', ['-C', project, 'ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'Content'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  if (r.status !== 0 || r.error) return null;
+  return new Set(r.stdout.split('\0').filter((f) => f.endsWith('.umap')).map((f) => path.resolve(project, f)));
+}
+
+function hasExternalActor(dir) {
+  let entries;
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return false; }
+  return entries.some((entry) => entry.isDirectory()
+    ? hasExternalActor(path.join(dir, entry.name))
+    : entry.isFile() && entry.name.endsWith('.uasset'));
+}
+
+export function levelFiles(project, { limit = 200000 } = {}) {
+  const content = path.join(project, 'Content');
+  const tracked = gitLevels(project);
+  const out = [];
+  let seen = 0;
+  const walk = (dir) => {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (++seen > limit) return;
+      if (e.isDirectory()) {
+        if (!SKIP_DIRS.has(e.name)) walk(path.join(dir, e.name));
+      } else if (e.name.endsWith('.umap')) {
+        if (tracked && !tracked.has(path.resolve(dir, e.name))) continue;
+        const rel = path.relative(content, path.join(dir, e.name)).split(path.sep).join('/').replace(/\.umap$/, '');
+        const ext = path.join(content, '__ExternalActors__', ...rel.split('/'));
+        out.push({ map: `/Game/${rel}`, external: hasExternalActor(ext) });
+      }
+    }
+  };
+  walk(content);
+  return out.sort((a, b) => a.map.localeCompare(b.map));
+}
+
 export function doctor(project) {
   const checks = [];
   const add = (n, ok, detail, warn = false) => checks.push({ name: n, ok, detail, ...(warn ? { warn: true } : {}) });
@@ -103,6 +149,15 @@ export function doctor(project) {
   const enabled = (data.Plugins || []).filter((p) => p.Enabled).map((p) => p.Name);
   const world = ['PCG', 'ProceduralVegetationEditor', 'Landmass', 'LandscapePatch', 'Water'];
   add('world plugins', true, `enabled: ${world.filter((p) => enabled.includes(p)).join(', ') || 'none'}; not enabled: ${world.filter((p) => !enabled.includes(p)).join(', ') || 'none'}`);
+  const levels = levelFiles(project);
+  const inline = levels.filter((l) => !l.external);
+  if (levels.length) {
+    add('one file per actor', !inline.length, inline.length
+      ? `${inline.length} of ${levels.length} levels have no external actor files (${inline.slice(0, 5).map((l) => l.map).join(', ')}${inline.length > 5 ? ', ...' : ''}). An empty level can also appear here. Check Use External Actors in World Settings before editing a shared level.`
+      : `found external actor files for all ${levels.length} levels`, inline.length > 0);
+  } else {
+    add('one file per actor', true, 'no levels in Content/ (a level built at run time has nothing to conflict on)');
+  }
   const pids = editorsOnProject(project);
   if (pids) add('editor running', true, pids.length ? `pid ${pids.join(', ')} has this project open: do not compile C++ until it is closed` : 'no editor has this project open', pids.length > 0);
   return { project, uproject: file, engine_association: association, engine_root: engine.root, params, checks };

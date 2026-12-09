@@ -1,19 +1,21 @@
 {
   "name": "terrain-from-data",
   "engine": "unity",
-  "version": "0.2.0",
-  "summary": "Build a Terrain (hills, a worn road, clearings, markers) from a layout written as plain functions, or from a gokayfem/glsl-studies height() sampled onto a grid.",
+  "version": "0.3.0",
+  "summary": "Build a Terrain with hills, a road, clearings and markers from layout functions, a sampled GLSL study or a seeded heightmap.",
   "requires": [
     "unity-driver"
   ],
   "params": {},
   "adapt": [
     "Edit Assets/Editor/Gam3/Gam3Layout.cs: roads, clearings, the knoll, markers, colours, size. Or: node Tools/gam3/glsl-studies/cli.mjs generate --study dune-sea --res 513 --extent 256 --out Tools/gam3/world/glsl-height and pass -gam3Height Tools/gam3/world/glsl-height.json.",
+    "For seeded terrain, run node Tools/gam3/glsl-studies/cli.mjs generate --seed 42 --res 513 --extent 256 --out Tools/gam3/world/seeded-height and pass -gam3Height Tools/gam3/world/seeded-height.json.",
     "Let Unity create the .meta files on the next open or compile, then commit them with the scripts.",
     "Replace the plain-colour TerrainLayers with textured ones when you have art; the builder re-assigns its own layers on every run, so change Layer() or stop calling it."
   ],
   "verify": [
     "node Tools/gam3/glsl-studies/cli.mjs generate --study dune-sea --res 17 --extent 256 --sharpen 0.35 --out /tmp/gam3-glsl-height",
+    "node Tools/gam3/glsl-studies/cli.mjs generate --seed 42 --res 17 --extent 256 --out /tmp/gam3-seeded-height",
     "node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build",
     "node Tools/gam3/unity_run.mjs exec Gam3.Shot.Capture -- -gam3Scene Assets/Gam3World/World.unity -gam3Out Shots/world.png   (needs the shot-capture kit)"
   ],
@@ -21,6 +23,6 @@
     "engine": "Unity 6000.6.5f1",
     "os": "macOS 26 (Apple silicon)",
     "date": "2026-11-30",
-    "how": "The original sine layout was built in batch mode in a new built-in-pipeline project on macOS with Unity 6000.6.5f1, rebuilt in place three times, captured with shot-capture. The GLSL path (list, generate, sample, heightfield and PNG sharpen) was run in Node 22 on the kit's cli.mjs against all five vendored studies; Unity was not launched for that path. URP and HDRP not run."
+    "how": "The original sine layout was built in batch mode in a new built-in-pipeline project on macOS with Unity 6000.6.5f1, rebuilt in place three times, captured with shot-capture. The GLSL path (list, generate, sample, heightfield and PNG sharpen) was run in Node 22 on the kit's cli.mjs against all five vendored studies; Unity was not launched for that path. URP and HDRP not run. The 0.2.1 segment-distance cases were compiled and run with Unity 6000.6.5f1's managed CoreModule and Mono, outside the editor. The seeded heightmaps came from the installed CLI and matched Unreal's edge bytes. All three terrain sources compiled against Unity 6000.6.5f1's managed references. The batch editor timed out before the seeded scene build ran."
   }
 }

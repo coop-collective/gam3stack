@@ -1,0 +1,31 @@
+{
+  "name": "streaming-qa",
+  "engine": "unreal",
+  "version": "0.1.0",
+  "summary": "Walk a reproducible World Partition route, check collision at arrival and report cell load/unload churn, peak loaded cells and readiness.",
+  "requires": [
+    "ue-driver",
+    "ready-gate",
+    "walk-bot"
+  ],
+  "params": {
+    "MODULE": {
+      "description": "The game module that owns Gam3ReadyGate and Gam3WalkBot."
+    }
+  },
+  "adapt": [
+    "Build the Editor target with the existing ready-gate and walk-bot dependencies.",
+    "Choose a standalone World Partition map with streaming enabled, the project's ACharacter, and an active player-controller streaming source.",
+    "Copy the example route and set consecutive XY waypoints and their expected floor heights. Choose a route across enough load ranges to both load and unload runtime cells."
+  ],
+  "verify": [
+    "node Tools/gam3/ue_build.mjs",
+    "node Tools/gam3/ue_streaming.mjs --map /Game/Maps/OpenWorld --route Tools/gam3/open-world-route.csv --seconds 240"
+  ],
+  "verified": {
+    "engine": "UE 5.9 (compiled and linked)",
+    "os": "macOS 26 (Apple silicon)",
+    "date": "2026-12-09",
+    "how": "UE 5.9 UHT, Clang compile and module link passed in an isolated scratch project with the required kits. Installed Node tests covered route parsing, launch, stale logs, and verdicts using simulated Unreal process outcomes. A live World Partition route remains unverified because the editor stopped before runtime initialization on this host."
+  }
+}

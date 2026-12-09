@@ -31,6 +31,13 @@ as data plus systems carries forward; a Blueprint written today does not. Detail
 - Tunable data lives in config (`UCLASS(Config=Game)` and `DefaultGame.ini`), in C++ data asset classes, or in a
   JSON file the game reads. Not in Blueprint defaults.
 - Levels are built from data and script (`world-landscape`, editor Python), so they can be rebuilt and reviewed.
+- **Every saved level uses One File Per Actor** (external actors): each actor is its own small file under
+  `Content/__ExternalActors__/`, and the `.umap` holds only the level. A level that keeps its actors inside the
+  `.umap` is one binary file every edit rewrites: any two people or agents who touch it conflict, and the conflict
+  cannot be merged. Create levels partitioned
+  (`LevelEditorSubsystem.new_level(path, is_partitioned_world=True)`) or turn on **Use External Actors** in World
+  Settings before the first actor goes in. `gam3 doctor` flags levels with no external actor files.
+  A world built entirely at run time from data, with no saved level, is better still: there is nothing to conflict.
 - Animation is the one place an asset graph is still hard to avoid. Keep it to a pose graph with no event graph:
   every variable is set from a C++ `UAnimInstance` subclass. Prefer playing sequences from code or motion
   matching assets where the game allows.
@@ -40,13 +47,13 @@ as data plus systems carries forward; a Blueprint written today does not. Detail
 
 - A **fragment** is a plain struct of data per entity. A **tag** is a fragment with no data. A **processor** runs
   a query over every entity that has the fragments it asks for, a chunk at a time.
-- Use entities when there are many of a thing or it has no need of a full Actor: more than a few dozen of
-  anything, anything spawned and destroyed constantly. The player's pawn, controller and game mode stay Actors
-  on UE 5; keep them thin.
+- Use entities for large or frequently spawned populations. Keep the player's native pawn, controller, game mode
+  and local camera thin at the UE 5 world boundary.
 - One fact per fragment, small and flat. Behaviour never lives in the fragment.
 - Processors do not reach into other gameplay objects mid-loop. Read what they need into fragments first, write
   results out after.
-- Give an entity an Actor or a mesh only for what the player can see up close (Mass representation and LOD).
+- Keep each Mass entity in fragments through every distance band. Use batched instances, a shared presentation
+  layer or Niagara for visual detail at different distances.
 
 **Keep the rules of the game out of engine classes:**
 
@@ -66,12 +73,11 @@ simulation must replay exactly, run at scale, or feed a server.
 
 ## Drawing many entities
 
-The simulation is rarely the cost; drawing is. Keep the two in separate processors: simulation processors
-move entities and hold no rendering state, and one presentation processor reads their transforms after physics
-and draws them. The `mass-swarm` kit is that presentation processor: one Instanced Static Mesh per mesh on one
-proxy actor, instances kept and batch-updated rather than cleared and re-added every frame, no shadows or
-collision on the swarm. Scale by distance: a lightweight Actor only for the few up close, instances for the
-thousands in view, vertex-animated textures or Niagara for the far crowd.
+Keep simulation and drawing in separate processors and measure them separately. A simulation processor
+moves entities. A presentation processor reads their transforms after physics. The `mass-swarm` presentation
+processor puts the Instanced Static Mesh components on one transient world proxy and updates them in batches.
+Its swarm has no per-entity actors, mesh components or collision. Use higher-detail instances near the camera
+and cheaper instances, vertex-animated textures or Niagara in farther bands.
 
 ## With the other kits
 
@@ -81,6 +87,7 @@ thousands in view, vertex-animated textures or Niagara for the far crowd.
   (nothing overlapping the player, counts that add up).
 - `ready-gate`: hold the gate with a blocker while entities are being created, as for any other loading.
 - `mass-swarm`: draws your entities as instances; `gam3.swarm.spawn` and `gam3.swarm.stats` measure a swarm.
+- `crowd-steering` moves Mass entities using local separation and bounded arrival before instance drawing.
 
 ## Not covered here
 

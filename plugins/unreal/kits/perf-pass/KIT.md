@@ -56,6 +56,11 @@ heavy BeginPlay wants an object pool. The `steady` and `warm` columns show when 
 reported on its own, so "the canyon is slow" has a number. World Partition streams around the camera as it does
 around a player.
 
+For a rendering change, keep each named report next to its `_data_<name>.json` in `Saved/gam3-perf/` and compare
+them with `node Tools/gam3/compare_flybys.mjs BASELINE.json CANDIDATE.json`. This checks the map, resolution and
+camera route before tabulating per-leg p99 frame time and mean GPU time. Use the same hardware, build mode and
+render settings for both runs. Save the `GAM3PERF` verdicts with the reports to catch incomplete or busy runs.
+
 ## Play
 
 The probe measures for `--seconds` while the game plays itself: a demo mode of your own after `--`, or

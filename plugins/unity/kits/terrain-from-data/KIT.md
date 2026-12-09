@@ -16,12 +16,30 @@ The build writes a scene (default `Assets/Gam3World/World.unity`) and, next to i
 `TerrainLayer` assets and three small colour textures. Running it again rebuilds the same files in place.
 The driver prints `GAM3TERRAIN: <scene> 513x513 vertices, 256 m across, y <low>..<high> m, markers <n>`.
 
+## Seeded terrain
+
+    node Tools/gam3/glsl-studies/cli.mjs generate --seed 42 --res 513 --extent 256 --out Tools/gam3/world/seeded-height
+    node Tools/gam3/unity_run.mjs exec Gam3.TerrainBuilder.Build -- -gam3Height Tools/gam3/world/seeded-height.json
+
+Keep the JSON and its sibling `.r16` together. The builder loads one tile into the centered Terrain.
+Match the extent to `Layout.Size` and the resolution to `Layout.HeightRes` for one source sample per vertex.
+
+Seeds are integers from 0 through 4294967295. The JSON records the seed and the `seeded-v1` generator.
+`--tile-x` and `--tile-z` accept signed integers and default to 0. At extent 256, tile (0, 0) runs from
+-128 m to +128 m on each axis. Tile (1, 0) begins at +128 m on X. Keep the seed, resolution and extent
+the same for adjacent exports. They share their border vertices and encode heights over the same 0–64 m
+range, so their R16 borders match even when built in different orders. The command reserves heightmap
+sharpening for GLSL studies. Assembling multiple Terrain objects is a separate step.
+
 ## The idea
 
 The layout has three plain functions: `Height(x, z)`, `RoadWeight(x, z)` and `ClearWeight(x, z)`. Roads are
 lists of points, clearings are circles, markers are named points. The builder samples the functions at every
 terrain vertex and paint texel. Change one road point and the worn track, the dirt paint and the marker heights
 all follow, because they all ask the same functions. Nothing is hand-painted, so nothing is lost on a rebuild.
+
+Road weight uses the distance to the closest road segment. Adjacent waypoints at the same position are
+treated as a point, so an imported layout with repeated coordinates still builds.
 
 What the sample layout makes: rolling ground 256 m across, hills rising at the edges, a dirt road with a fork,
 a flat-topped knoll for a landmark, four trodden clearings and four markers.

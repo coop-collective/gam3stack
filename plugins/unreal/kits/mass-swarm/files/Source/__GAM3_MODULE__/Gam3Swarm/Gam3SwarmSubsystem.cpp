@@ -43,7 +43,8 @@ TArray<FMassEntityHandle> UGam3SwarmSubsystem::SpawnSwarm(int32 Count, uint8 Mes
 		Fragments.Add(FGam3SwarmDriftFragment::StaticStruct());
 	}
 	const FMassArchetypeHandle Archetype = Manager.CreateArchetype(Fragments);
-	Manager.BatchCreateEntities(Archetype, {}, Count, Created);
+	// Keep creation observers deferred until transforms and visual fragments are initialized.
+	const auto CreationContext = Manager.BatchCreateEntities(Archetype, Count, Created);
 
 	FRandomStream Random(Count);
 	for (const FMassEntityHandle Entity : Created)

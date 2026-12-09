@@ -16,6 +16,10 @@ Needs the `world-landscape` kit (see `gam3stack-unreal-kits`). The whole level i
     node Tools/gam3/glsl-studies/cli.mjs generate --study prairie-potholes --res 253 --extent 252 --sharpen 0.35 --out Tools/gam3/world/glsl-height
     # set HEIGHTMAP = "glsl-height.json" in Tools/gam3/world/layout.py, then build.mjs again
 
+    # seeded heights on the same grid
+    node Tools/gam3/glsl-studies/cli.mjs generate --seed 42 --res 253 --extent 252 --out Tools/gam3/world/seeded-height
+    # set HEIGHTMAP = "seeded-height.json" in Tools/gam3/world/layout.py
+
 ## Method
 
 1. **Write the layout as functions.** `height(x, y)`, and one weight function per paint layer (`road_w`,
@@ -30,6 +34,8 @@ Needs the `world-landscape` kit (see `gam3stack-unreal-kits`). The whole level i
    not rebuild the terrain to change the sun.
 4. **Look in the game after every pass**, from the camera the game really uses. Read the screenshot. Then change
    numbers in the layout and rebuild.
+5. **Measure distant foliage in the level.** `world-landscape` includes a sample fly-by route. Use the foliage
+   section of `unreal-performance` to compare the current tree LOD with an impostor on the same instances.
 
 ## Engine tools worth knowing (all scriptable from editor Python)
 
@@ -42,6 +48,25 @@ Needs the `world-landscape` kit (see `gam3stack-unreal-kits`). The whole level i
 
 The names above were used on UE 5.9. Check them on your version with `help(unreal.<Class>)` through the bridge
 before relying on one.
+
+## One file per actor
+
+Every level this skill builds or touches is saved with **One File Per Actor**: each actor in its own file under
+`Content/__ExternalActors__/<level>/`, the `.umap` holding only the level. Without it the whole level is one binary
+file, so two agents placing props, or a person and an agent, always collide on it and git cannot merge the result.
+
+- New levels: `LevelEditorSubsystem.new_level(path, is_partitioned_world=True)` (World Partition always uses
+  external actors). The `world-landscape` kit does this.
+- An existing level: turn on **Use External Actors** in World Settings (or Tools > Convert Level for World
+  Partition), save, and commit the new `__ExternalActors__` files and the smaller `.umap` together.
+- Check: `gam3 doctor` flags levels with no external actor files. Check the setting in the editor for empty levels.
+- `world-landscape` reads the loaded level's packaging setting before editing or saving. Convert older maps
+  with **Use External Actors** or World Partition before rebuilding them.
+- Commit `Content/__ExternalActors__/` and `Content/__ExternalObjects__/` with the level. Ignoring them loses the
+  level's contents.
+
+Use `streaming-qa` with `walk-bot` to repeat a route across streaming boundaries. Check cell load and unload
+counts, peak loaded cells and walkable streamed ground at route arrivals.
 
 ## Lessons that save hours
 

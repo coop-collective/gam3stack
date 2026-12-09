@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Sample a vendored gokayfem/glsl-studies terrain `height(vec2)` onto a grid, optionally
-// sharpen it, and write a Unity/Unreal-readable heightmap. Also sharpens game-capture PNGs.
+// Write a Unity/Unreal-readable heightmap from a GLSL study or a procedural seed.
+// Also sharpens GLSL heightmaps and game-capture PNGs.
 //
 //   node Tools/gam3/glsl-studies/cli.mjs list
 //   node Tools/gam3/glsl-studies/cli.mjs generate --study dune-sea --res 65 --out Tools/gam3/world/glsl-height
+//   node Tools/gam3/glsl-studies/cli.mjs generate --seed 42 --tile-x -1 --res 65 --out Tools/gam3/world/seeded-height
 //   node Tools/gam3/glsl-studies/cli.mjs generate --study dune-sea --res 65 --sharpen 0.35 --out /tmp/dune
 //   node Tools/gam3/glsl-studies/cli.mjs sample --study prairie-potholes --x 0 --z 0
 //   node Tools/gam3/glsl-studies/cli.mjs sharpen --in Shots/world.png --out Shots/world-sharp.png --amount 0.4
@@ -12,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { heightFn, loadCatalog, readHeightmap, resolveStudy, sampleGrid, writeHeightmap } from './heightmap.mjs';
 import { readPng, writePng } from './png.mjs';
+import { sampleSeededGrid } from './seeded.mjs';
 import { meanAbsGradient, unsharp } from './sharpen.mjs';
 
 function args(argv) {
@@ -40,27 +42,55 @@ function list(opt) {
   console.log(`glsl-studies terrain (upstream ${cat.upstream} @ ${cat.commit.slice(0, 7)}, ${cat.license})`);
   for (const s of cat.studies) console.log(`  ${s.id.padEnd(18)} ${String(s.extent).padStart(4)} m   ${s.title}`);
   console.log('generate: node Tools/gam3/glsl-studies/cli.mjs generate --study dune-sea --res 65 --out Tools/gam3/world/glsl-height');
+  console.log('seeded:   node Tools/gam3/glsl-studies/cli.mjs generate --seed 42 --tile-x 0 --tile-z 0 --out Tools/gam3/world/seeded-height');
   return 0;
 }
 
-function generate(opt) {
+function studyGrid(opt) {
+  if (opt['tile-x'] !== undefined || opt['tile-z'] !== undefined) {
+    throw new Error('--tile-x and --tile-z require --seed');
+  }
   const study = resolveStudy(opt.study || opt._[0] || 'dune-sea');
   const res = Math.trunc(num(opt.res, 65));
   const extent = num(opt.extent, study.extent);
   const sharpen = num(opt.sharpen, 0);
   const originX = opt.originX !== undefined ? num(opt.originX) : -extent / 2;
   const originZ = opt.originZ !== undefined ? num(opt.originZ) : -extent / 2;
-  const out = path.resolve(opt.out || `glsl-height-${study.id}`);
+  return sampleGrid({ study, res, extent, originX, originZ, sharpen });
+}
+
+function seededGrid(opt) {
+  if (opt.study !== undefined || opt._.length) throw new Error('--seed and --study are alternative terrain sources');
+  if (opt.originX !== undefined || opt.originZ !== undefined) {
+    throw new Error('seeded terrain uses --tile-x and --tile-z to set its origin');
+  }
+  for (const flag of ['seed', 'tile-x', 'tile-z', 'res', 'extent', 'sharpen']) {
+    if (opt[flag] === true) throw new Error(`--${flag} requires a number`);
+  }
+  if (num(opt.sharpen, 0) !== 0) throw new Error('seeded terrain does not support --sharpen');
+  return sampleSeededGrid({
+    seed: num(opt.seed), res: num(opt.res, 65), extent: num(opt.extent, 256),
+    tileX: num(opt['tile-x'], 0), tileZ: num(opt['tile-z'], 0),
+  });
+}
+
+function generate(opt) {
   const t0 = Date.now();
-  const grid = sampleGrid({ study, res, extent, originX, originZ, sharpen });
+  const grid = opt.seed === undefined ? studyGrid(opt) : seededGrid(opt);
+  const { study, generator, seed, tileX, tileZ, res, extent, min, max, sharpen } = grid;
+  const source = study ? `study=${study.id}` : `generator=${generator} seed=${seed} tile=${tileX},${tileZ}`;
+  const defaultOut = study ? `glsl-height-${study.id}` : `seeded-height-${seed}-${tileX}-${tileZ}`;
+  const out = path.resolve(opt.out || defaultOut);
   const written = writeHeightmap(grid, out);
-  const line = `GAM3GLSL: generate study=${study.id} res=${res}x${res} extent=${extent} m y ${grid.min.toFixed(2)}..${grid.max.toFixed(2)} m sharpen=${sharpen} out=${written.jsonPath} ${Date.now() - t0}ms`;
+  const range = study ? 'y' : 'encoding range';
+  const line = `GAM3GLSL: generate ${source} res=${res}x${res} extent=${extent} m ${range} ${min.toFixed(2)}..${max.toFixed(2)} m sharpen=${sharpen} out=${written.jsonPath} ${Date.now() - t0}ms`;
   if (opt.json) return { ...written.meta, jsonPath: written.jsonPath, rawPath: written.rawPath, pgmPath: written.pgmPath, ms: Date.now() - t0 };
   console.log(line);
   return 0;
 }
 
 function sample(opt) {
+  if (opt.seed !== undefined) throw new Error('--seed is available with generate');
   const study = resolveStudy(opt.study || 'dune-sea');
   const x = num(opt.x, 0), z = num(opt.z, 0);
   const y = heightFn(study)(x, z);
@@ -75,6 +105,7 @@ function sharpenCmd(opt) {
   if (opt.height || (opt.in && String(opt.in).endsWith('.json'))) {
     const jsonPath = path.resolve(opt.height || opt.in);
     const hm = readHeightmap(jsonPath);
+    if (hm.meta.generator) throw new Error('seeded terrain does not support heightmap sharpening');
     const n = hm.meta.res;
     const before = meanAbsGradient(hm.metres, n, n);
     const out = unsharp(hm.metres, n, n, amount, 1);

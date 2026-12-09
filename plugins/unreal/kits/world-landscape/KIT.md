@@ -12,6 +12,22 @@ and clearings, PCG for everything scattered on it.
     # set HEIGHTMAP = "glsl-height.json" in Tools/gam3/world/layout.py, then build.mjs again
     node Tools/gam3/glsl-studies/cli.mjs sharpen --in Shots/world.png --out Shots/world-sharp.png --amount 0.4
 
+## Seeded terrain
+
+    node Tools/gam3/glsl-studies/cli.mjs generate --seed 42 --res 253 --extent 252 --out Tools/gam3/world/seeded-height
+
+Set `HEIGHTMAP = "seeded-height.json"` in `layout.py` and run `build.mjs`. Keep the JSON and its sibling
+`.r16` together. The builder loads one tile into the centered landscape. Match the extent in metres and
+the vertex count to the landscape for one source sample per vertex.
+
+Seeds are integers from 0 through 4294967295. The JSON records the seed and the `seeded-v1` generator.
+`--tile-x` and `--tile-z` accept signed integers and default to 0. At extent 252, tile (0, 0) runs from
+-126 m to +126 m on each axis. Tile (1, 0) begins at +126 m on X. Keep the seed, resolution and extent
+the same for adjacent exports. They share their border vertices and encode heights over the same 0–64 m
+range, so their R16 borders match even when built in different orders. The command reserves heightmap
+sharpening for GLSL studies. Assembling multiple landscapes and aligning layout edits such as worn roads
+across borders are separate from generating the heightmaps.
+
 ## The idea
 
 `Tools/gam3/world/layout.py` holds the world as plain Python: `height(x, y)` and one weight function per paint
@@ -21,6 +37,20 @@ read and tested anywhere. `build_world.py` samples those functions at every land
 Because everything reads the same functions, moving a road point moves the worn ground, the paint, and the gap in
 the grass together. The paint layers arrive on every PCG point as attributes with the layer's name, so "no grass on
 the road" is one filter on `Road`, not custom code.
+
+Road weight uses the distance to each segment, clamping the closest point to its endpoints. Repeated
+waypoints are treated as a single point so they still produce a finite distance.
+
+## One File Per Actor
+
+New levels use World Partition (`new_level(MAP, True)`). Unreal saves separately packaged level actors under
+`Content/__ExternalActors__/`. When reopening a partitioned map, the builder loads the actor descriptors before
+it checks or replaces generated content. [One File Per Actor in Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/one-file-per-actor-in-unreal-engine)
+
+The builder checks the loaded level's **Use External Actors** setting before editing or saving, including when
+the map is already open. For an existing map, enable the setting and save it or use Unreal's World Partition
+conversion. An empty OFPA map can build before its first external package exists. Commit the `.umap` and its
+`__ExternalActors__/` and `__ExternalObjects__/` content together.
 
 ## Adapting
 
@@ -32,8 +62,9 @@ the road" is one filter on `Road`, not custom code.
 3. Swap the plain-colour ground material for textures. Set each texture sampler's type to match its texture, or the
    material fails to compile and the ground draws flat grey in the game.
 4. Look at the result in the game (`ue_game.mjs` with the shot-director kit). Editor captures are darker.
-5. Trees: the engine's Procedural Vegetation Editor plugin can generate them and export static meshes; add the
-   exported mesh to `SCATTER` or place it from a list of points. That step is not part of this kit.
+5. Add a project tree mesh to `SCATTER`, or export one from Unreal's Procedural Vegetation Editor. The kit
+   includes `Tools/gam3/world/foliage-flyby.example.json` for the sample landscape. Use the `unreal-performance`
+   skill's foliage impostor pilot to test an alternate distant LOD on the same forest.
 
 ## Limits
 

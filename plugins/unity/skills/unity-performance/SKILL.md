@@ -81,6 +81,17 @@ Both halves below are requirements, whether or not anyone asked for them.
    that carried the scene, a washed-out sky, effects gone). Drop what costs frames and changes the picture
    least.
 
+## Foliage LOD
+
+Use a supplied forest to measure its existing mesh-to-billboard transition first. For SpeedTree assets, check
+the `LODGroup` and its [SpeedTree fade mode](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LODFadeMode.SpeedTree.html).
+Run the same `perf-pass` fly-by with `--player` on the same target, speed, quality and resolution before and
+after changing the LOD. Use named legs that approach the stand and retreat past the same swap. Compare p99
+frame time and GPU time when the player reports it. Check shader overdraw as well as triangle count. Capture
+the canopy and shadows across the transition. Record atlas memory at the target texture format and mip settings.
+
+For overlapping translucent effects, use the [particle overdraw comparison](references/particle-overdraw.md).
+
 ## What this does not replace
 
 The Unity Profiler says why a part is slow; this says which part is slow and whether a change helped. When a

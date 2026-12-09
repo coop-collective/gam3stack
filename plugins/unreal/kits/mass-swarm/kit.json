@@ -1,7 +1,7 @@
 {
   "name": "mass-swarm",
   "engine": "unreal",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "summary": "Draw thousands of Mass entities as instances of a few meshes: a render processor that mirrors entity transforms into one Instanced Static Mesh per mesh with batched updates and no per-entity Actors, plus console commands to spawn, clear and measure a swarm.",
   "requires": [],
   "params": {

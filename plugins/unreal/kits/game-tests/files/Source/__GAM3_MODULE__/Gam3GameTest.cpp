@@ -324,7 +324,8 @@ void UGam3GameTestRunner::Begin(UWorld* World)
 	for (TObjectIterator<UClass> It; It; ++It)
 	{
 		if (!It->IsChildOf(UGam3GameTest::StaticClass()) || It->HasAnyClassFlags(CLASS_Abstract | CLASS_NewerVersionExists)) continue;
-		Known.Add(It->GetDefaultObject<UGam3GameTest>()->GetTestName().ToLower(), *It);
+		const UGam3GameTest* Default = It->GetDefaultObject<UGam3GameTest>();
+		if (!bAll || Default->IncludeInAll()) Known.Add(Default->GetTestName().ToLower(), *It);
 	}
 	if (bAll)
 	{

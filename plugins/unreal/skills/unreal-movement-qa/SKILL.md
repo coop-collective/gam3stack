@@ -15,6 +15,10 @@ in any project with a C++ module and a player pawn.
 One line comes back: `GAM3WALK: ok ...` or `GAM3WALK: FAILED ... stuck=1 ...`, with an `incident:` line for each
 problem giving the kind, the position and the game time.
 
+Use `movement-fixtures` on a dedicated map to test the project's walkable angle and thin-wall collision through
+its mapped movement keys. Run `node Tools/gam3/ue_movement.mjs --map L_Gam3Movement` after adapting its map and
+settings. The cases each start from a fresh game world.
+
 ## First run in a new game
 
 - `no-control`: the bot's input does not reach this pawn (the game has its own input struct or movement

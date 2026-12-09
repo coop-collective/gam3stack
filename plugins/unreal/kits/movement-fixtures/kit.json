@@ -1,0 +1,31 @@
+{
+  "name": "movement-fixtures",
+  "engine": "unreal",
+  "version": "0.2.0",
+  "summary": "Replay mapped input to check slopes, thin-wall collision, ground and air control, and the exact coyote and jump-buffer boundaries.",
+  "requires": [
+    "game-tests",
+    "ue-driver"
+  ],
+  "params": {
+    "MODULE": {
+      "description": "The C++ game module that contains Gam3GameTest.h."
+    }
+  },
+  "adapt": [
+    "Install or update game-tests to 0.2.0 for explicit-only test discovery.",
+    "Create the dedicated fixture map with its tagged PlayerStart, flat floor and the project's real ACharacter and input bindings as described in KIT.md.",
+    "Choose the project's designed slope limit and forward key. Configure a mapped boost and the sample frame if the project supports a fast thin-wall crossing.",
+    "Record the project's ground and air movement thresholds in a feel profile. For jump timing, add a separate ledge map and report the game's actual movement decision tick to Gam3JumpProbe."
+  ],
+  "verify": [
+    "node Tools/gam3/ue_build.mjs",
+    "node Tools/gam3/ue_movement.mjs --map L_Gam3Movement"
+  ],
+  "verified": {
+    "engine": "UE 5.9 (compiled and linked)",
+    "os": "macOS 26 (Apple silicon)",
+    "date": "2026-12-09",
+    "how": "UE 5.9 UHT, Clang compile and module link passed for the installed movement and jump fixture sources in a scratch Unreal project. Node tests covered kit installation, feel profiles, separate control and boundary launches, and verdict propagation. The standalone C++ tick checks covered acceptance, expiry, off-by-one presses and duplicate commits. Ten concurrent runs of each regression suite passed. The Unreal editor stopped during host startup before executing the in-game cases."
+  }
+}

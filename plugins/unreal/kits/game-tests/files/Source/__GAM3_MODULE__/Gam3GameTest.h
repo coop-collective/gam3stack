@@ -68,6 +68,8 @@ class __GAM3_MODULE_API__ UGam3GameTest : public UObject
 public:
 	/** The name used on the command line and in the log. */
 	virtual FString GetTestName() const { return GetClass()->GetName(); }
+	/** A test that needs its own map or process can opt out of --tests all. Explicit names still work. */
+	virtual bool IncludeInAll() const { return true; }
 	/** List the steps. Called once, when the level is ready. */
 	virtual void Build() {}
 

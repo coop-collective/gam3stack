@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unreal: online play"
+  short_description: "Client prediction, smoothing and cross-platform determinism for a game-owned sim in Unreal"
+  default_prompt: "Use $unreal-online-play to add predicted online play to this game and test it headless and over the internet."
