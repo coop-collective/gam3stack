@@ -33,8 +33,11 @@ for (const file of reports) {
     rendered: result.rendered,
     viewport: result.viewport ?? null,
     settings: result.settings ?? null,
-    stops: result.stops.map(({ id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, drawCalls }) => ({
+    stops: result.stops.map(({ id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, drawCalls,
+      horizonDrawCells, horizonDrawCrowns }) => ({
       id, fine, medium, horizon, close, settleMs,
+      horizonDrawCells: horizonDrawCells ?? null,
+      horizonDrawCrowns: horizonDrawCrowns ?? null,
       frame: metric(frameMs),
       streamUpdate: metric(updateMs),
       gpu: metric(gpuMs),

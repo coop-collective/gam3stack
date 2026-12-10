@@ -142,6 +142,18 @@ try {
     horizonMaterial: makeTerrainMaterial(null, waterLevel),
     nearRadius, manifestSha256: route?.manifestSha256,
   });
+  const cullHorizon = Boolean(stream.world.horizon) &&
+    (renderer ? params.get('horizonCull') !== 'off' : params.get('horizonCull') === 'on');
+  const viewFrustum = cullHorizon ? new THREE.Frustum() : undefined;
+  const clipFromWorld = cullHorizon ? new THREE.Matrix4() : undefined;
+  const updateStream = () => {
+    if (viewFrustum) {
+      camera.updateMatrixWorld();
+      clipFromWorld.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      viewFrustum.setFromProjectionMatrix(clipFromWorld);
+    }
+    return stream.update(camera.position, viewFrustum);
+  };
   if (Number.isFinite(stream.world.waterM)) waterLevel.value = stream.world.waterM;
   if (stream.world.horizon) {
     camera.far = 4300;
@@ -168,7 +180,7 @@ try {
   function schedule() { if (!frame) frame = requestAnimationFrame(draw); }
   function draw() {
     frame = 0;
-    const state = stream.update(camera.position);
+    const state = updateStream();
     const loading = state.pending || state.prepared;
     if (!still || !loading) {
       if (flow) waterMaterial.uniforms.waterTime.value = performance.now() / 1000;
@@ -184,10 +196,10 @@ try {
   if (route) {
     document.body.dataset.ready = 'pending';
     const result = await runRoute(route, {
-      renderer, scene, camera, stream, placeCamera: at, status,
+      renderer, scene, camera, updateStream, placeCamera: at, status,
       settings: {
         nearRadius, shadows: Boolean(renderer?.shadowMap.enabled), closeModels: Boolean(closePalette),
-        drawWhileLoading: Boolean(renderer && !still),
+        drawWhileLoading: Boolean(renderer && !still), cullHorizon,
       },
     });
     globalThis.gam3RavineRouteResult = result;

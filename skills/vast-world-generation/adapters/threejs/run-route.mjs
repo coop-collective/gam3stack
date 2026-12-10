@@ -13,7 +13,7 @@ function nextFrame() {
   });
 }
 
-export async function runRoute(route, { renderer, scene, camera, stream, placeCamera, status, settings }) {
+export async function runRoute(route, { renderer, scene, camera, updateStream, placeCamera, status, settings }) {
   const gl = renderer?.getContext();
   const debug = gl?.getExtension('WEBGL_debug_renderer_info');
   const device = gl ? gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) || 'WebGL 2' : 'headless';
@@ -24,7 +24,7 @@ export async function runRoute(route, { renderer, scene, camera, stream, placeCa
   const render = () => renderer?.render(scene, camera);
   function update() {
     if (gl?.isContextLost()) throw new Error('The WebGL context was lost during the route');
-    const state = stream.update(camera.position);
+    const state = updateStream();
     if (state.problems.length) throw new Error(state.problems.join(' | '));
     return state;
   }
@@ -70,6 +70,8 @@ export async function runRoute(route, { renderer, scene, camera, stream, placeCa
         close: state.closeFoliage ?? 0, settleMs, frameMs, updateMs, gpuMs: null,
         horizonPages: state.horizonPages ?? 0,
         horizonInstances: state.horizonCrowns ?? 0,
+        horizonDrawCells: state.horizonDrawCells ?? 0,
+        horizonDrawCrowns: state.horizonDrawCrowns ?? 0,
         drawCalls: renderer?.info.render.calls ?? null, triangles: renderer?.info.render.triangles ?? null,
       });
     }

@@ -212,7 +212,7 @@ export async function openRavine(scene, manifestUrl, {
 
   return {
     world,
-    update(position) {
+    update(position, frustum) {
       const x = Math.floor(position.x / world.cellSizeM);
       const z = Math.floor(position.z / world.cellSizeM);
       const needed = [];
@@ -259,7 +259,7 @@ export async function openRavine(scene, manifestUrl, {
         else if (tile.proxy) coarse++;
         if (tile.error) problems.push(`${tile.cell.x},${tile.cell.z}: ${tile.error}`);
       }
-      const far = horizon?.update(x, z);
+      const far = horizon?.update(x, z, frustum);
       const state = far ? {
         ...far, fine, coarse, pending: pending + far.pending, prepared: prepared.length + far.prepared,
         problems: [...problems, ...far.problems],

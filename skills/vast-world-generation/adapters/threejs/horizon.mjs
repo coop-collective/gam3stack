@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { readHorizonPage } from './format.mjs';
+import { updateHorizonMask } from './horizon-visibility.mjs';
 import { horizonWaterVertices } from './water.mjs';
 
 const keyOf = (x, z) => `${x},${z}`;
@@ -70,29 +71,65 @@ function renderPage(world, page, children, material, waterMaterial, buildCrowns)
     root.add(mesh);
   }
 
+  let bounds, worldBounds;
+  const lastTransform = new THREE.Matrix4();
+  let lastMask = -1;
+  function getWorldBounds() {
+    if (!bounds) {
+      const point = new THREE.Vector3();
+      const crownBox = new THREE.Box3();
+      const matrix = new THREE.Matrix4();
+      for (const { batch } of crownBuffers) if (!batch.geometry.boundingBox) batch.geometry.computeBoundingBox();
+      bounds = children.map((child, i) => {
+        const box = new THREE.Box3();
+        const start = i * vertices.length * 3;
+        for (let j = start; j < start + vertices.length * 3; j += 3) {
+          box.expandByPoint(point.fromArray(positions, j));
+        }
+        if (child.waterCount) box.max.y = Math.max(box.max.y, world.waterM);
+        for (const { batch, all } of crownBuffers) {
+          for (let j = 0; j < child.crownCount; j++) {
+            matrix.fromArray(all, 16 * (child.crownStart + j));
+            box.union(crownBox.copy(batch.geometry.boundingBox).applyMatrix4(matrix));
+          }
+        }
+        return box;
+      });
+    }
+    root.updateWorldMatrix(false, false);
+    if (!worldBounds || !lastTransform.equals(root.matrixWorld)) {
+      lastTransform.copy(root.matrixWorld);
+      worldBounds = bounds.map(box => box.clone().applyMatrix4(lastTransform));
+    }
+    return worldBounds;
+  }
+
   return {
     root,
     visibleCells: 0,
     visibleCrowns: 0,
-    show(covered) {
+    drawnCells: 0,
+    drawnCrowns: 0,
+    show(covered, frustum) {
+      const childBounds = frustum && getWorldBounds();
+      const mask = updateHorizonMask(children, covered, childBounds, frustum, this);
+      if (mask === lastMask) return;
+      lastMask = mask;
       let drawIndices = 0;
       let drawCrowns = 0;
       let drawWater = 0;
-      let visibleCells = 0;
       for (const [i, child] of children.entries()) {
-        if (covered.has(child.key)) continue;
+        if (!(mask & (1 << i))) continue;
         const start = i * indices.length;
         streamIndices.set(allIndices.subarray(start, start + indices.length), drawIndices);
         drawIndices += indices.length;
-        visibleCells++;
         for (let j = 0; j < child.waterCount; j++) water.index.array[drawWater++] = child.waterStart + j;
         const from = child.crownStart * 16;
         const to = from + child.crownCount * 16;
         for (const { batch, all } of crownBuffers) batch.instanceMatrix.array.set(all.subarray(from, to), drawCrowns * 16);
         drawCrowns += child.crownCount;
       }
-      this.visibleCells = visibleCells;
-      this.visibleCrowns = drawCrowns;
+      this.drawnCrowns = drawCrowns;
       terrain.setDrawRange(0, drawIndices);
       terrain.index.clearUpdateRanges();
       if (drawIndices) terrain.index.addUpdateRange(0, drawIndices);
@@ -136,6 +173,9 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
   let pending = 0;
   let needed = [];
   let focus;
+  let hadFrustum = false;
+  const lastPlanes = new Float64Array(24);
+  const lastWorldMatrix = new THREE.Matrix4();
   function evict(page) {
     page.job?.abort();
     page.job = undefined;
@@ -172,7 +212,7 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
       const page = pages.get(keyOf(Math.floor(x / pageCells), Math.floor(z / pageCells)));
       if (page?.render) dirty.add(page);
     },
-    update(x, z) {
+    update(x, z, frustum) {
       const px = Math.floor(x / pageCells);
       const pz = Math.floor(z / pageCells);
       const key = keyOf(px, pz);
@@ -195,8 +235,8 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
         const { page, job, children } = prepared.shift();
         if (page.job !== job) continue;
         page.render = renderPage(world, page, children, material, waterMaterial, buildCrowns);
-        page.render.show(covered);
         root.add(page.render.root);
+        dirty.add(page);
         page.job = undefined;
         break;
       }
@@ -204,11 +244,34 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
         if (pending + prepared.length >= 2) break;
         if (!page.job && !page.render && !page.error) void load(page);
       }
-      for (const page of dirty) page.render.show(covered);
+      let viewChanged = Boolean(frustum) !== hadFrustum;
+      if (frustum) {
+        root.updateWorldMatrix(true, false);
+        if (!root.matrixWorld.equals(lastWorldMatrix)) {
+          lastWorldMatrix.copy(root.matrixWorld);
+          viewChanged = true;
+        }
+        // Recheck clean pages only when the view or world transform changes.
+        for (const [i, plane] of frustum.planes.entries()) {
+          for (let j = 0; j < 4; j++) {
+            const k = i * 4 + j;
+            const value = j === 3 ? plane.constant : plane.normal.getComponent(j);
+            if (value !== lastPlanes[k]) {
+              lastPlanes[k] = value;
+              viewChanged = true;
+            }
+          }
+        }
+      }
+      const changes = viewChanged ? active : dirty;
+      for (const page of changes) page.render?.show(covered, frustum);
+      hadFrustum = Boolean(frustum);
       dirty.clear();
       let horizonPages = 0;
       let horizonCells = 0;
       let horizonCrowns = 0;
+      let horizonDrawCells = 0;
+      let horizonDrawCrowns = 0;
       const problems = [];
       for (const page of active) {
         if (page.error) problems.push(`Horizon ${page.x},${page.z}: ${page.error}`);
@@ -216,8 +279,11 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
         horizonPages++;
         horizonCells += page.render.visibleCells;
         horizonCrowns += page.render.visibleCrowns;
+        horizonDrawCells += page.render.drawnCells;
+        horizonDrawCrowns += page.render.drawnCrowns;
       }
-      return { horizonPages, horizonCells, horizonCrowns, pending, prepared: prepared.length, problems };
+      return { horizonPages, horizonCells, horizonCrowns, horizonDrawCells, horizonDrawCrowns,
+        pending, prepared: prepared.length, problems };
     },
     dispose() {
       for (const page of active) evict(page);

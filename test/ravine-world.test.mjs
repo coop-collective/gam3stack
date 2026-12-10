@@ -7,10 +7,26 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readHeight, readHorizonPage, readManifest, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
 import { keepCardMatrices, pickCloseTrees } from '../skills/vast-world-generation/adapters/threejs/close-foliage.mjs';
+import { updateHorizonMask } from '../skills/vast-world-generation/adapters/threejs/horizon-visibility.mjs';
 import { horizonWaterVertices, waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
 
 const exporter = fileURLToPath(new URL('../skills/vast-world-generation/scripts/build-ravine.mjs', import.meta.url));
 const exactBuffer = buffer => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+
+test('turning culls horizon submissions while preserving child ownership', () => {
+  const children = [
+    { key: '-1,0', crownCount: 3 }, { key: '0,0', crownCount: 4 }, { key: '1,0', crownCount: 5 },
+  ];
+  const boxes = ['west', 'centre', 'east'];
+  const covered = new Set(['0,0']);
+  const counts = {};
+  assert.equal(updateHorizonMask(children, covered, boxes, { intersectsBox: b => b !== 'east' }, counts), 1);
+  assert.deepEqual(counts, { visibleCells: 2, visibleCrowns: 8, drawnCells: 1 });
+  assert.equal(updateHorizonMask(children, covered, boxes, { intersectsBox: b => b === 'east' }, counts), 4);
+  assert.deepEqual(counts, { visibleCells: 2, visibleCrowns: 8, drawnCells: 1 });
+  assert.equal(updateHorizonMask(children, covered, undefined, undefined, counts), 5);
+  assert.deepEqual(counts, { visibleCells: 2, visibleCrowns: 8, drawnCells: 2 });
+});
 
 test('close foliage respects planted height, the retained range and a stable cap', () => {
   const layer = (trees, shown = []) => ({ poses: new Float32Array(trees.flat()), shown: new Set(shown) });

@@ -25,6 +25,10 @@ with a one-page eviction margin. The horizon loader allows two queued reads and 
 update. Each page shares terrain and crown buffers across its 16 children and draws only the children whose
 medium or fine replacements are absent. `horizonMaterial` can be a cheaper world-space material shared across
 the distant pages. The update result reports `horizonPages`, `horizonCells`, and `horizonCrowns` when present.
+For a single render view, pass its world-space `THREE.Frustum` as the second argument to `stream.update`.
+The streamer skips offscreen children while keeping their pages resident for camera turns. Supply crown
+mesh bounds that enclose any shader-driven movement. Omit the frustum when sharing a streamer across views.
+`horizonDrawCells` and `horizonDrawCrowns` count children and crowns selected before renderer culling.
 
 ## Run the preview
 
@@ -44,6 +48,8 @@ animate the creek. Use `view=3` for the ridge or `view=4` to look along the cree
 for a fixed water phase and a render after the cell queues settle. For **Creek trunk and crown**, use
 `view=3` in the 512 m pack and `view=5` in packs with horizon pages. With a palette containing
 `closeModels`, add `close=off` to compare the same view with cards alone.
+The rendered preview passes the active camera frustum by default. Add `horizonCull=off` to compare
+page-level culling at the same camera, resolution and art settings.
 
 ## Run the shared route
 
@@ -58,7 +64,8 @@ waits for the active streaming jobs and records frame intervals, cells, draw cal
 It emits one `GAM3_RAVINE_ROUTE` line in the console. Save that line, or save the JSON in
 `globalThis.gam3RavineRouteResult`, and pass it to `scripts/check-ravine-route.mjs` with the route file.
 Use `routeMode=headless` to run the same streamer, build the instance batches and sample
-its synchronous update time without creating a WebGL context.
+its synchronous update time without creating a WebGL context. Add `horizonCull=on` to include the
+camera frustum in that run. The report records `cullHorizon` alongside the other render settings.
 
 Set resolution with `size`, and use the same authored palette and shadow options when comparing runs.
 Use `still` to skip draws while a stop is loading. The report records that setting. The browser's
