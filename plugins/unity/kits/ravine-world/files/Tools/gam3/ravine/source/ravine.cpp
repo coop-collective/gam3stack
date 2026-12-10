@@ -480,16 +480,96 @@ HorizonTopology makeHorizonTopology() {
   return result;
 }
 
+// A group has at most one parent in each of its four 16 m quadrants.
+// Fit projected inner (60% radius) and outer crown disks on a 4 m stencil.
+// The 16 m margin includes the parents' overhang beyond the owned 32 m group.
+Instance fitHorizonCrown(const Surface& surface, const std::array<const Instance*, 4>& parents,
+                         const Instance& original, double parentTop, double parentAreaScale) {
+  constexpr int width = 16;
+  constexpr double outerRadius = 6.1, innerRadius = 0.60 * outerRadius;
+  const int originX = static_cast<int>(original.x) / 32 * 32;
+  const int originZ = static_cast<int>(original.z) / 32 * 32;
+  std::array<int, width * width> innerWeight{}, outerWeight{};
+  int missingCore = 0;
+  for (int row = 0; row < width; ++row) {
+    for (int col = 0; col < width; ++col) {
+      const double x = originX - 14 + col * 4, z = originZ - 14 + row * 4;
+      bool inner = false, outer = false;
+      for (const Instance* parent : parents) {
+        const double dx = x - parent->x, dz = z - parent->z, d2 = dx * dx + dz * dz;
+        const double r = outerRadius * parent->scale;
+        inner |= d2 <= 0.36 * r * r;
+        outer |= d2 <= r * r;
+      }
+      const bool core = col >= 4 && col < 12 && row >= 4 && row < 12;
+      const double dx = x - original.x, dz = z - original.z, r = innerRadius * original.scale;
+      if (core && inner && dx * dx + dz * dz > r * r) ++missingCore;
+      // Cost change when covering a sample. Prefer missed inner canopy in the group's core
+      // and charge outer spill. Constants common to all candidates cancel.
+      const int i = row * width + col;
+      innerWeight[i] = inner ? (core ? -69 : -29) : 20;
+      outerWeight[i] = outer ? -13 : 19;
+    }
+  }
+  if (missingCore < 10) return original; // Less than 160 m² of missing parent interior.
+
+  constexpr std::array<Coord, 9> offsets{{{0,0}, {-3,0}, {3,0}, {0,-3}, {0,3},
+                                          {-3,-3}, {3,-3}, {-3,3}, {3,3}}};
+  const double oldTop = original.y + 10.0 * original.scale;
+  const double limit = std::max<double>(original.scale, std::min(4.7, parentAreaScale));
+  double best = std::numeric_limits<double>::infinity();
+  Instance result = original;
+  for (const Coord offset : offsets) {
+    const double x = std::clamp(original.x + double(offset.x), originX + 0.01, originX + 31.99);
+    const double z = std::clamp(original.z + double(offset.z), originZ + 0.01, originZ + 31.99);
+    const double ground = surface.at(x, z).y;
+    std::array<float, width * width> squaredDistance{};
+    for (int row = 0; row < width; ++row) {
+      const double dz = originZ - 14 + row * 4 - z;
+      for (int col = 0; col < width; ++col) {
+        const double dx = originX - 14 + col * 4 - x;
+        squaredDistance[row * width + col] = static_cast<float>(dx * dx + dz * dz);
+      }
+    }
+    double previous = 0;
+    for (double multiplier : {1.0, 1.04, 1.08, 1.12}) {
+      const double scale = std::min(limit, original.scale * multiplier);
+      if (scale == previous) continue;
+      previous = scale;
+      const double y = std::min(ground, parentTop - 10 * scale);
+      if (y + 10 * scale < oldTop - 0.01) continue;
+      const double r = outerRadius * scale;
+      const float outer2 = static_cast<float>(r*r), inner2 = static_cast<float>(0.36*r*r);
+      int mismatch = 0;
+      for (int i = 0; i < width * width; ++i) {
+        mismatch += (squaredDistance[i] <= inner2 ? innerWeight[i] : 0) +
+                    (squaredDistance[i] <= outer2 ? outerWeight[i] : 0);
+      }
+      const double score = mismatch + 7.0 * std::max(0.0, parentTop - (y + 10 * scale));
+      if (score < best) {
+        best = score;
+        result = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), original.yaw,
+                  static_cast<float>(scale), 6};
+      }
+    }
+  }
+  return result;
+}
+
 std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<Instance>& proxies) {
   constexpr int groupM = 32;
   constexpr int columns = kFineCellM / groupM;
   struct Group {
     double x = 0, z = 0, cover = 0;
     const Instance* top = nullptr;
+    std::array<const Instance*, 4> parents{};
+    unsigned count = 0;
   };
   std::array<Group, columns * columns> groups{};
   for (const auto& proxy : proxies) {
     auto& group = groups[(static_cast<int>(proxy.z) / groupM) * columns + static_cast<int>(proxy.x) / groupM];
+    if (group.count < group.parents.size()) group.parents[group.count] = &proxy;
+    ++group.count;
     const double cover = proxy.scale * proxy.scale;
     group.x += proxy.x * cover;
     group.z += proxy.z * cover;
@@ -505,8 +585,12 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
     const double scale = std::clamp(std::sqrt(group.cover), 0.45, 4.2);
     // Preserve crown height when merging more horizontal coverage, and keep the stem in the ground.
     const double y = std::min(surface.at(x, z).y, top.y + 10 * top.scale - 10 * scale);
-    result.push_back({static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), top.yaw,
-                      static_cast<float>(scale), 6});
+    Instance crown{static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), top.yaw,
+                   static_cast<float>(scale), 6};
+    if (group.count == group.parents.size()) {
+      crown = fitHorizonCrown(surface, group.parents, crown, top.y + 10.0 * top.scale, std::sqrt(group.cover));
+    }
+    result.push_back(crown);
   }
   return result;
 }

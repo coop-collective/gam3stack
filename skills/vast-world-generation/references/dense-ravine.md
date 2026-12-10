@@ -122,6 +122,13 @@ Use **Cliff face and shelves**, the last authored view, to inspect the west-bank
 shelf above it. To compare two generations, copy one view's eye and target into both runs. The authored
 camera elevation uses the generated terrain, so the two packs may suggest different elevations.
 
+Hold the light direction, exposure, and shadow settings fixed during that comparison. The west face is
+in shade with the starter Godot sun at `(-42, -36, 0)` degrees. For a second diagnostic shot, move the
+sun to `(-42, 70, 0)`. This exposes foliage at the rock margins and makes large-scale form and texture
+repetition easier to inspect. In pack coordinates the equivalent direction **toward** the sun is about
+`[0.70, 0.67, 0.25]`. Three.js and Unity use the pack axes, and Unreal maps that direction to
+`(0.70, 0.25, 0.67)`. Use the same sun pose on both packs at each lighting setting.
+
 For a larger streaming check, change `--size-m` to `4096`. Seed 42 produced 1,024 cells with 10.5 million
 detailed placements and a third representation in 64 horizon pages. At this size the horizon data is
 about 1.5 MB before compression. It contains 16,361 crowns. The **Horizon ridge** and **Horizon along the
@@ -129,6 +136,13 @@ creek** cameras show the transition from active medium and fine tiles to the dis
 border sample with the medium tier and uses 8 m interior spacing, with 824 triangles per cell. The
 horizon batches load by 512 m page. Hide a child only when its medium terrain publishes and restore
 the page geometry before dropping that tile. Keep collision and shadows in the nearer tiers.
+
+When four medium crowns leave a substantial gap after merging, the exporter tests nearby centres and
+scales up to 4.7 inside the original 32 m group. The fit favours coverage through the interior of the
+four source crowns, limits outer spill, and retains the distant treetop height. It keeps one crown per
+group and the same page format. The seed-42 ridge view showed a slightly fuller far crest in a fixed
+Three.js comparison. The projected area estimate grew about 10% for crowns 768–2,048 m from the camera.
+Use that view in a target-device fly-by to measure the masked pixel cost.
 
 In the 4.096 km check, Godot rendered all 1,024 cells with 49 medium and fine cells. In a deliberately
 smaller horizon radius, Three.js kept 49 medium and fine cells, plus another 351 horizon children near

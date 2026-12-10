@@ -212,10 +212,12 @@ test('horizon pages cover signed children and retain every medium border sample'
 
   const records = new Map(manifest.cells.map(cell => [`${cell.x},${cell.z}`, cell]));
   const seen = new Set();
+  let expandedCrowns = 0;
+  const groupKey = (x, z) => `${Math.floor(x / 32)},${Math.floor(z / 32)}`;
   const buckets = instances => {
     const result = new Set();
     for (let i = 0; i < instances.length; i += 5) {
-      result.add(`${Math.floor(instances[i] / 32)},${Math.floor(instances[i + 2] / 32)}`);
+      result.add(groupKey(instances[i], instances[i + 2]));
     }
     return result;
   };
@@ -233,11 +235,37 @@ test('horizon pages cover signed children and retain every medium border sample'
       const horizonBuckets = buckets(child.crowns);
       assert.equal(horizonBuckets.size, child.crowns.length / 5);
       assert.deepEqual(horizonBuckets, buckets(medium));
+      const parents = new Map();
+      for (let i = 0; i < medium.length; i += 5) {
+        const key = groupKey(medium[i], medium[i + 2]);
+        if (!parents.has(key)) parents.set(key, []);
+        parents.get(key).push(medium.subarray(i, i + 5));
+      }
+      for (let i = 0; i < child.crowns.length; i += 5) {
+        const [x, y, z, , scale] = child.crowns.subarray(i, i + 5);
+        assert.ok(scale < 4.701, `seed 42: horizon crown in ${child.key} exceeded its fitted scale limit`);
+        if (scale <= 4.201) continue;
+        expandedCrowns++;
+        const group = parents.get(groupKey(x, z));
+        assert.equal(group.length, 4, `seed 42: only crowded groups may expand in ${child.key}`);
+        const parentTop = Math.max(...group.map(([, parentY, , , s]) => parentY + 10 * s));
+        const peak = group.find(([, parentY, , , s]) => parentY + 10 * s === parentTop);
+        const area = group.reduce((sum, [, , , , s]) => sum + s * s, 0);
+        const oldX = group.reduce((sum, [px, , , , s]) => sum + px * s * s, 0) / area * .75 + peak[0] * .25;
+        const oldZ = group.reduce((sum, [, , pz, , s]) => sum + pz * s * s, 0) / area * .75 + peak[2] * .25;
+        const oldCrest = Math.min(surfaceHeight(terrain, manifest, oldX, oldZ) + 10 * Math.min(4.2, Math.sqrt(area)), parentTop);
+        // The fitter allows up to 1 cm of crest loss. The packed float coordinates add rounding.
+        assert.ok(y + 10 * scale >= oldCrest - .012 && y + 10 * scale <= parentTop + .002,
+          `seed 42: expanding the crown changed its crest in ${child.key}`);
+        assert.ok(y <= surfaceHeight(terrain, manifest, x, z) + .002,
+          `seed 42: fitted crown floated in ${child.key}`);
+      }
     }
     assert.throws(() => readHorizonPage(bytes.slice(0, -1), manifest, page), /horizon/i);
     assert.throws(() => readHorizonPage(bytes, manifest, { ...page, x: page.x + 1 }), /Invalid horizon child/);
   }
   assert.deepEqual(seen, new Set(records.keys()));
+  assert.ok(expandedCrowns > 0, 'seed 42: partial horizon pack should exercise fitted crowns');
 });
 
 test('Three.js decoder rejects escaping paths, truncated records and invalid positions', () => {
