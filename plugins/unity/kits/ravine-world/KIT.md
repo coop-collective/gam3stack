@@ -35,6 +35,12 @@ The builder assigns the Built-in Render Pipeline card material, preserving each 
 
 For a Built-in preview with MSAA already enabled in the active quality level, add `-gam3FoliageCoverage` to the builder arguments. The generated camera uses Forward rendering. Coverage is applied in the instanced color pass for cutout cards, with the main directional light and ambient lighting. The shadow pass uses the authored cutoff. Use a multisampled camera target during playback. The driver’s `human` profile uses the project's own quality level for captures. Both foliage materials correct the normal when lighting a card's backface.
 
+### Use close three-dimensional foliage
+
+Set the optional `closeModels` array in the shared art map to add close meshes. It uses the same seven slots as `models`. For example, set canopy and understory replacements with `["canopy-close.glb", "subcanopy-close.glb", null, null, null, null, null]`. Use the ordinary asset's metre scale and a planted pivot. The stock Blender FBX converter keeps opaque wood and masked leaf materials on separate submeshes. The preview binds those materials and enables instancing.
+
+The streamer selects up to 24 replacements from active fine cells. It measures distance from the camera to each planted tree's vertical span and ranks eligible trees by distance with stable tie order. Trees can enter at 18 m and stay eligible through 23 m. Each selected tree's card is removed from its ordinary batch while the close model is active. The other cards remain instanced. Evicting a fine cell also removes its close selections. `CloseFoliageCount` and `SuppressedFineCardCount` report the two sides of the swap, including during headless playback.
+
 ### Use a project importer or project materials
 
 With a Unity GLB importer, copy the shared palette directory under `Assets/` and pass its original `palette.json` directly. Each model must import as a prefab with one static mesh and one material per submesh. The builder copies the prefab's assigned materials with instancing enabled. This route also works with FBX prefabs that already have project materials. Use it or the explicit Unity material mapping below for Scriptable Render Pipelines.
@@ -104,6 +110,14 @@ The preview extends the far clip and adjusts haze for the horizon ridge camera. 
 `HorizonPageRadius` controls the outer window in pages and keeps at least the nearer window within that selection. `MaxHorizonReads` and `MaxHorizonPageChangesPerFrame` separately cap its pending reads and new page uploads. Use `HorizonReady` to wait for all selected horizon pages and `WindowReady` for the nearer cells. `HorizonResidentPageCount` includes selected pages still loading. `HorizonLoadedPageCount` counts published pages. The horizon cell, crown, and terrain/crown batch counters report the current handoff coverage before graphics culling, including in no-graphics Play mode.
 
 ## Verification
+
+The shared close-tree palette converted through Blender and Unity's stock FBX importer. Both canopy levels retained their wood and leaf submeshes, planted pivots and 12 m and 4 m heights. With this palette, the final 512 m pack's creek, ledge and overlook poses selected 24, 13 and 0 close trees, each replacing exactly that many fine cards in headless Play mode.
+
+The close probe passed ten headless runs checking the cap, vertical-distance scoring, enter and exit thresholds, and eviction. To repeat it, copy `tests/RavineCloseProbe.cs` into an isolated preview project's `Assets/Editor` folder and build the close canopy preview as `Assets/Gam3RavinePreview/CloseFoliage.unity`. The probe generates a temporary two-cell fixture.
+
+```sh
+node Tools/gam3/unity_run.mjs exec Gam3.Tests.RavineCloseProbe.Run --profile blind --stay --timeout 120
+```
 
 The 4,096 m pack built and passed ten no-graphics Unity runs with 64 horizon pages. With test radii of one fine cell and two medium cells, the ridge and cross-map positions each covered all 1,024 terrain cells with 9 fine, 16 medium and 999 horizon cells. The horizon planned 74 terrain batches and 71 or 67 crown batches before culling. The route checked restored coverage as the earlier medium tiles were evicted. Copy this kit's `tests/RavineHorizonProbe.cs` into the isolated preview project's `Assets/Editor` folder and run it against `Horizon.unity`.
 

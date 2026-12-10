@@ -79,6 +79,13 @@ meshes and terrain material. The GLB importer uses the engine's Interchange Asse
 material parents. Cook these dependencies through the saved project assets. Only the binary field pack
 needs the additional UFS staging entry above.
 
+The palette also accepts `closeModels` for canopy and subcanopy. The importer saves these meshes with
+their planted pivots and the same slot heights. During play, **Max Close Trees** defaults to 24. The
+actor switches a tree between card and close ISM batches as its vertical span passes within 18 m of
+the camera or moves beyond 23 m. Set **Max Close Trees** to zero for the card-only comparison at
+**Creek trunk and crown**. Run **Gam3.Ravine.CloseOwnership** in the Editor to check instance identity
+and transforms across the handoff.
+
 ## Streaming behavior
 
 The renderer indexes the manifest once. Each 128 m cell owns one sampled terrain surface plus instanced
@@ -159,6 +166,8 @@ Choose this path to integrate the field into an existing Unreal PCG authoring an
 5. The source reads the active cell file on every graph execution. Regenerate after replacing external
    payloads. The shared manifest index refreshes on timestamp change or a change to Pack Revision.
    Save the graph with its reference to the production palette so its meshes are reachable by the cooker.
+   For graph-owned trees, author mesh LODs in the graph's foliage assets. The camera-driven close mesh
+   swap belongs to the runtime actor's instance batches.
 
 The installed editor automation test **Gam3.Ravine.CellPoints** executes the native source against an
 isolated signed-cell fixture. It checks fine and proxy counts, centimetre/axis conversion, yaw, scale,

@@ -33,7 +33,9 @@ namespace Gam3.Ravine
         {
             public ArtSlot[] palette = null;
             public string[] models = null;
+            public string[] closeModels = null;
             public RavineFbxArt.Source[] fbxMaterials = null;
+            public RavineFbxArt.MaterialSet[] closeFbxMaterials = null;
             public RavineSurfaceArt.Palette surfaces = null;
             public string coarseTerrain = null, fineTerrain = null, water = null;
             public string[] terrainLayers = null;
@@ -86,10 +88,13 @@ namespace Gam3.Ravine
                 var pipeline = GraphicsSettings.defaultRenderPipeline;
                 bool requestCoverage = Array.IndexOf(Environment.GetCommandLineArgs(), "-gam3FoliageCoverage") >= 0;
                 bool msaaCoverage = requestCoverage && pipeline == null && GraphicsSettings.currentRenderPipeline == null &&
-                    art?.palette == null && art?.fbxMaterials != null && QualitySettings.antiAliasing > 1;
+                    ((art?.palette == null && art?.fbxMaterials != null) || art?.closeFbxMaterials != null) &&
+                    QualitySettings.antiAliasing > 1;
                 if (requestCoverage && !msaaCoverage)
                     Debug.LogWarning("GAM3RAVINE: foliage coverage requires converted FBX materials and MSAA enabled in the Built-in quality level.");
                 world.Palette = art?.palette != null ? ImportPalette(generated, art) : ImportModels(generated, artPath, art, msaaCoverage);
+                if (art?.closeModels != null)
+                    world.ClosePalette = ImportCloseModels(generated, artPath, art, msaaCoverage);
                 world.FineTerrainMaterial = art?.fineTerrain != null ? Asset<Material>(art.fineTerrain) :
                     pipeline != null ? pipeline.defaultTerrainMaterial :
                     AssetDatabase.GetBuiltinExtraResource<Material>("Default-Terrain-Standard.mat");
@@ -193,12 +198,15 @@ namespace Gam3.Ravine
             if (string.IsNullOrEmpty(path)) return null;
             Art result = JsonUtility.FromJson<Art>(File.ReadAllText(path));
             if (result == null || (result.palette != null && result.palette.Length != Names.Length) ||
-                (result.models != null && result.models.Length != Names.Length))
+                (result.models != null && result.models.Length != Names.Length) ||
+                (result.closeModels != null && result.closeModels.Length != Names.Length))
                 throw new InvalidDataException("Unity art palette and shared model lists require seven slots.");
             if (result.surfaces != null && result.terrainLayers != null)
                 throw new InvalidDataException("Select either shared surfaces or native terrainLayers for the preview.");
             if (result.fbxMaterials != null && (result.models == null || result.fbxMaterials.Length != Names.Length))
                 throw new InvalidDataException("Converted ravine art requires seven model and FBX material slots.");
+            if (result.closeFbxMaterials != null && (result.closeModels == null || result.closeFbxMaterials.Length != Names.Length))
+                throw new InvalidDataException("Converted close art requires seven model and FBX material slots.");
             return result;
         }
 
@@ -222,7 +230,7 @@ namespace Gam3.Ravine
                 var materials = new Material[slot.materials.Length];
                 for (int material = 0; material < materials.Length; material++)
                 {
-                    materials[material] = CopyMaterial(folder, i, material, Asset<Material>(slot.materials[material]));
+                    materials[material] = CopyMaterial(folder, $"Slot{i}-{material}", Asset<Material>(slot.materials[material]));
                 }
                 entries[i] = new RavineWorld.PaletteEntry { Mesh = mesh, Materials = materials, CastShadows = slot.castShadows };
             }
@@ -232,11 +240,11 @@ namespace Gam3.Ravine
         static T Asset<T>(string path) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>(path) ??
             throw new FileNotFoundException($"Missing Unity {typeof(T).Name} asset: {path}");
 
-        static Material CopyMaterial(string folder, int slot, int submesh, Material source)
+        static Material CopyMaterial(string folder, string assetName, Material source)
         {
-            if (source == null) throw new InvalidDataException($"Missing material for ravine slot {slot}, submesh {submesh}.");
+            if (source == null) throw new InvalidDataException($"Missing ravine material for {assetName}.");
             var copy = new Material(source) { enableInstancing = true };
-            AssetDatabase.CreateAsset(copy, $"{folder}/Slot{slot}-{submesh}.mat");
+            AssetDatabase.CreateAsset(copy, $"{folder}/{assetName}.mat");
             return copy;
         }
 
@@ -248,7 +256,20 @@ namespace Gam3.Ravine
             {
                 string model = art?.models?[i];
                 entries[i] = string.IsNullOrEmpty(model) ? DiagnosticEntry(folder, i, ref bark) :
-                    ImportModel(folder, artPath, i, model, art.fbxMaterials?[i], msaaCoverage);
+                    ImportModel(folder, artPath, i, model, $"Slot{i}", msaaCoverage, art.fbxMaterials?[i], null);
+            }
+            return entries;
+        }
+
+        static RavineWorld.PaletteEntry[] ImportCloseModels(string folder, string artPath, Art art, bool msaaCoverage)
+        {
+            var entries = new RavineWorld.PaletteEntry[Names.Length];
+            for (int i = 0; i < entries.Length; i++)
+            {
+                string model = art.closeModels[i];
+                if (!string.IsNullOrEmpty(model))
+                    entries[i] = ImportModel(folder, artPath, i, model, $"CloseSlot{i}", msaaCoverage, null,
+                        art.closeFbxMaterials?[i]?.materials);
             }
             return entries;
         }
@@ -276,8 +297,8 @@ namespace Gam3.Ravine
             return "Assets/" + fullPath.Substring(assetRoot.Length).Replace('\\', '/');
         }
 
-        static RavineWorld.PaletteEntry ImportModel(string folder, string artPath, int slot, string model,
-            RavineFbxArt.Source fbx, bool msaaCoverage)
+        static RavineWorld.PaletteEntry ImportModel(string folder, string artPath, int slot, string model, string assetName,
+            bool msaaCoverage, RavineFbxArt.Source fbx, RavineFbxArt.Source[] namedFbx)
         {
             string path = UnityAssetPath(RavineSurfaceArt.ResolvePath(artPath, model));
             GameObject prefab = Asset<GameObject>(path);
@@ -289,16 +310,24 @@ namespace Gam3.Ravine
             MeshFilter filter = filters[0];
             Material[] originals = renderer.sharedMaterials;
             var materials = new Material[originals.Length];
-            if (fbx != null)
+            if (fbx != null || namedFbx != null)
             {
-                if (!path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase) || originals.Length != 1)
-                    throw new InvalidDataException($"Converted ravine slot {slot} requires an FBX with one material.");
-                materials[0] = RavineFbxArt.Import(fbx, artPath, folder, slot, msaaCoverage);
+                int expected = namedFbx?.Length ?? 1;
+                if (!path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase) || originals.Length != expected)
+                    throw new InvalidDataException($"Converted ravine {assetName} requires an FBX with {expected} material(s).");
             }
-            else
+            for (int i = 0; i < originals.Length; i++)
             {
-                for (int i = 0; i < originals.Length; i++)
-                    materials[i] = CopyMaterial(folder, slot, i, originals[i]);
+                string materialAsset = $"{assetName}-{i}";
+                RavineFbxArt.Source source = fbx;
+                if (namedFbx != null)
+                {
+                    string name = originals[i] != null ? originals[i].name : null;
+                    source = Array.Find(namedFbx, item => item != null && item.name == name)
+                        ?? throw new InvalidDataException($"FBX submesh {materialAsset} has no converted material named {name}.");
+                }
+                materials[i] = source == null ? CopyMaterial(folder, materialAsset, originals[i]) :
+                    RavineFbxArt.Import(source, artPath, folder, materialAsset, msaaCoverage);
             }
             return new RavineWorld.PaletteEntry { Mesh = filter.sharedMesh, Materials = materials,
                 MeshToPlacement = filter.transform.localToWorldMatrix, CastShadows = CastShadows(slot) };

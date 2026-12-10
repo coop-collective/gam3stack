@@ -15,8 +15,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 
-def load_triangles(folder):
-    """Read the fetched single-mesh glTFs. Their leaves use geometric silhouettes and opaque JPEG albedo."""
+def read_source(folder):
+    """Open the fetched single-mesh glTF and its packed geometry accessors."""
     gltf = json.loads((folder / f"{folder.name}.gltf").read_text())
     nodes = gltf["nodes"]
     if len(nodes) != 1 or any(key in nodes[0] for key in ("matrix", "rotation", "translation", "scale")):
@@ -32,12 +32,20 @@ def load_triangles(folder):
                           offset=view.get("byteOffset", 0) + entry.get("byteOffset", 0),
                           strides=(view.get("byteStride", width * dtype.itemsize), dtype.itemsize))
 
+    return gltf, gltf["meshes"][nodes[0]["mesh"]]["primitives"], accessor
+
+
+def load_triangles(folder, include_material=None):
+    """Read geometric silhouettes with the source JPEG albedo sampled per triangle."""
+    gltf, primitives, accessor = read_source(folder)
     positions, albedos = [], []
-    for primitive in gltf["meshes"][nodes[0]["mesh"]]["primitives"]:
+    for primitive in primitives:
+        material = gltf["materials"][primitive["material"]]
+        if include_material is not None and not include_material(material["name"]):
+            continue
         triangles = accessor(primitive["indices"]).reshape(-1, 3)
         attrs = primitive["attributes"]
         positions.append(accessor(attrs["POSITION"])[triangles])
-        material = gltf["materials"][primitive["material"]]
         texture = material["pbrMetallicRoughness"]["baseColorTexture"]
         transform = texture.get("extensions", {}).get("KHR_texture_transform", {})
         uv_set = transform.get("texCoord", texture.get("texCoord", 0))

@@ -33,6 +33,8 @@ Install the extension into the project's root with CMake, then add a `Gam3Ravine
 
 Set `ground_material`, `water_material` and `mesh_palette` before streaming. Mesh slots in order are canopy tree, subcanopy tree, shrub, ground cover, rock, vine, and far canopy proxy. Use meshes centered horizontally with their attachment point at the local origin. Preview assets are provided for any unassigned slots. An external `palette.json` with a `models` array of seven entries also works through `load_palette(path)` before streaming. Each entry is a relative static GLB path or `null` for the preview mesh. The adapter merges each GLB's static parts into one mesh with the authored materials preserved.
 
+The optional `closeModels` array uses the same seven slots. Put full tree models in the canopy and subcanopy slots with the same pivot and scale as the corresponding cards. Use `null` where a slot has no close model, or set `close_mesh_palette` with Godot mesh resources before streaming. The closest eligible trees enter within 18 m and stay eligible until 23 m, measured against each tree's scaled vertical span. `close_foliage_limit` defaults to 24 across the observer's fine cells. The native adapter groups full models by cell and slot and hides the corresponding card instances. `close_instances` is included in the fine instance total. Use `--close-foliage off` to capture the same view with cards.
+
 Use model families and silhouette variation appropriate to a dense ravine. The generated placements control distribution, while tree and cliff materials, textures, canopy structure, and lighting establish the final visual quality. Check both a creek-level and an overlook view before comparing the pack with a visual reference. In packaged games, keep the manifest and raw payloads in a readable external folder or include their file types in the project export filters.
 
 ## Author the demo surfaces
@@ -69,6 +71,14 @@ The native smoke test reads a real pack and checks exact packed instance counts,
 ```sh
 cp tests/smoke.gd /tmp/gam3-ravine-godot/
 godot --headless --path /tmp/gam3-ravine-godot --script res://smoke.gd -- /absolute/path/world.json
+```
+
+The close foliage smoke checks the instance limit, stable ties, range hysteresis, height-aware selection, card ownership, and eviction.
+
+```sh
+cp tests/close_foliage.gd /tmp/gam3-ravine-godot/
+fixture_dir=$(mktemp -d)
+godot --headless --path /tmp/gam3-ravine-godot --script res://close_foliage.gd -- "$fixture_dir"
 ```
 
 The native smoke passed on macOS and Linux ARM64 with Godot 4.5.1. The 512 m pilot settled with 16 terrain cells, 98,716 fine instances and 416 visible coarse proxies at the default creek viewpoint. The same headless route passed on the 4,096 m pack, which has 1,024 tiles. The default creek view kept 49 terrain tiles resident, including 9 fine tiles.

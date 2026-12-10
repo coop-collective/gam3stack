@@ -1,6 +1,7 @@
 #include "Gam3RavineWorld.h"
 #include "Gam3RavinePalette.h"
 #include "RavineField.h"
+#include "RavineClosePolicy.h"
 #include "RavineHorizon.h"
 #include "RavineWire.h"
 
@@ -15,6 +16,9 @@
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+#endif
 
 using namespace Gam3RavineField;
 
@@ -70,12 +74,35 @@ FPrepared Prepare(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, 
     Out.Valid = true;
     return Out;
 }
+struct FTreeBatch
+{
+    int32 Slot=0,First=0;
+    UInstancedStaticMeshComponent* Base=nullptr;
+    UInstancedStaticMeshComponent* Close=nullptr;
+    UStaticMesh* CloseMesh=nullptr;
+    TArray<FTransform> Poses;
+    TArray<FPrimitiveInstanceId> BaseIds;
+    TMap<int32,FPrimitiveInstanceId> CloseIds;
+    void Promote(int32 I)
+    {
+        Base->RemoveInstanceById(BaseIds[I]);
+        CloseIds.Add(I,Close->AddInstanceById(Poses[I],false));
+    }
+    void Restore(int32 I,FPrimitiveInstanceId CloseId)
+    {
+        Close->RemoveInstanceById(CloseId);
+        BaseIds[I]=Base->AddInstanceById(Poses[I],false);
+    }
+};
 struct FRepresentation
 {
     bool Fine = false;
     TArray<USceneComponent*> Components;
+    TArray<FTreeBatch> Trees;
     void Destroy()
     {
+        for (auto& B:Trees) if (B.Close) B.Close->DestroyComponent();
+        Trees.Reset();
         for (USceneComponent* Component : Components) Component->DestroyComponent();
         Components.Reset();
     }
@@ -114,7 +141,84 @@ struct FGam3RavineStream
     TUniquePtr<FRequest> Request;
     FVector2D LastView = FVector2D(1e20,1e20);
     uint8 PreviewMask = 0;
+    bool HasCloseTrees=false,CloseDirty=true;
+    int32 LastCloseBudget=-1;
+    FVector LastCloseView=FVector(1.e20);
 };
+
+namespace
+{
+void UpdateCloseTrees(AGam3RavineWorld& Owner,FGam3RavineStream& S,const FVector& EyeCm,int32 Budget)
+{
+    if (!S.CloseDirty && Budget==S.LastCloseBudget && S.LastCloseView.Equals(EyeCm,1.)) return;
+    S.LastCloseView=EyeCm;
+    S.LastCloseBudget=Budget;
+    S.CloseDirty=false;
+    const double Width=S.Field.CellM*100.;
+    Gam3RavineClose::Selection Selected(Budget);
+    // Position metadata lives only with the eligible, published fine batches. Visit cells inside the exit radius.
+    const int32 X0=FMath::FloorToInt((EyeCm.X-Gam3RavineClose::ExitCm)/Width);
+    const int32 X1=FMath::FloorToInt((EyeCm.X+Gam3RavineClose::ExitCm)/Width);
+    const int32 Y0=FMath::FloorToInt((EyeCm.Y-Gam3RavineClose::ExitCm)/Width);
+    const int32 Y1=FMath::FloorToInt((EyeCm.Y+Gam3RavineClose::ExitCm)/Width);
+    if (Selected.Limit>0)
+    {
+        for (int32 Y=Y0; Y<=Y1; ++Y) for (int32 X=X0; X<=X1; ++X)
+        {
+            const auto* Cell=S.Resident.Find({X,Y});
+            if (!Cell) continue;
+            for (const auto& B:Cell->Trees) for (int32 I=0; I<B.Poses.Num(); ++I)
+            {
+                const FTransform& T=B.Poses[I];
+                const FVector P=T.GetTranslation();
+                const double Height=(B.Slot==0 ? 1200. : 400.)*T.GetScale3D().Z;
+                const double D=Gam3RavineClose::SpanDistanceSq(EyeCm.X-X*Width,EyeCm.Y-Y*Width,EyeCm.Z,P.X,P.Y,P.Z,Height);
+                Selected.Consider({X,Y,B.Slot,B.First+I},D,B.CloseIds.Contains(I));
+            }
+        }
+    }
+    // Stable instance IDs survive removal from the middle of a batch. Each tree has one live owner.
+    TArray<FTreeBatch*,TInlineAllocator<Gam3RavineClose::MaxTrees>> Vacated;
+    for (auto& Cell:S.Resident) for (auto& B:Cell.Value.Trees)
+    {
+        for (auto It=B.CloseIds.CreateIterator(); It; ++It)
+        {
+            const int32 I=It.Key();
+            if (Selected.Contains({Cell.Key.X,Cell.Key.Y,B.Slot,B.First+I})) continue;
+            B.Restore(I,It.Value());
+            It.RemoveCurrent();
+        }
+        if (B.Close && B.CloseIds.IsEmpty()) Vacated.Add(&B);
+    }
+    for (int32 N=0; N<Selected.Count; ++N)
+    {
+        const auto& K=Selected.Best[N].Tree;
+        auto& Cell=S.Resident.FindChecked({K.X,K.Z});
+        for (auto& B:Cell.Trees)
+        {
+            const int32 I=K.Ordinal-B.First;
+            if (B.Slot!=K.Slot || !B.Poses.IsValidIndex(I)) continue;
+            if (B.CloseIds.Contains(I)) break;
+            if (!B.Close)
+            {
+                B.Close=CellComponent<UInstancedStaticMeshComponent>(Owner,{K.X*Width,K.Z*Width,0});
+                B.Close->SetStaticMesh(B.CloseMesh);
+                B.Close->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                B.Close->SetRemoveSwap();
+                B.Close->SetVisibility(true);
+                B.Close->RegisterComponent();
+            }
+            B.Promote(I);
+            break;
+        }
+    }
+    for (FTreeBatch* B:Vacated) if (B->CloseIds.IsEmpty())
+    {
+        B->Close->DestroyComponent();
+        B->Close=nullptr;
+    }
+}
+}
 
 AGam3RavineWorld::AGam3RavineWorld()
 {
@@ -151,6 +255,9 @@ void AGam3RavineWorld::BeginPlay()
         {
             if (!Palette[Slot] && AuthoredPalette->Meshes.IsValidIndex(Slot)) Palette[Slot] = AuthoredPalette->Meshes[Slot];
         }
+        for (int32 Slot=0; Slot<2; ++Slot)
+            Stream->HasCloseTrees|=AuthoredPalette->CloseMeshes.IsValidIndex(Slot) && AuthoredPalette->CloseMeshes[Slot] &&
+                AuthoredPalette->Meshes.IsValidIndex(Slot) && Palette[Slot] && AuthoredPalette->Meshes[Slot]==Palette[Slot];
         if (!TerrainMaterial) TerrainMaterial = AuthoredPalette->TerrainMaterial;
     }
     for (int32 I=0; I<7; ++I)
@@ -228,8 +335,10 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         S.Horizon.SetCovered(It.Key(),false);
         It.Value().Destroy();
         It.RemoveCurrent();
+        S.CloseDirty=true;
         break;
     }
+    if (S.HasCloseTrees) UpdateCloseTrees(*this,S,Local*100.,bRenderPackedVegetation ? MaxCloseTrees : 0);
     if (!S.Request)
     {
         TOptional<FDesired> Next;
@@ -319,7 +428,18 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         Batch->SetCastShadow(R.Group != 3 && R.Group != 6);
         const int32 Count = FMath::Min(Budget,Transforms.Num()-R.Offset);
         TArray<FTransform> Slice(Transforms.GetData()+R.Offset,Count);
-        Batch->AddInstances(Slice,false,false,false);
+        const bool TrackClose=S.HasCloseTrees && R.Fine && R.Group<2 && !Preview && AuthoredPalette &&
+            AuthoredPalette->CloseMeshes.IsValidIndex(R.Group) && AuthoredPalette->CloseMeshes[R.Group] &&
+            AuthoredPalette->Meshes.IsValidIndex(R.Group) && AuthoredPalette->Meshes[R.Group]==Palette[R.Group];
+        if (TrackClose)
+        {
+            auto& B=R.Stage.Trees.AddDefaulted_GetRef();
+            B.Base=Batch; B.Slot=R.Group; B.First=R.Offset; B.CloseMesh=AuthoredPalette->CloseMeshes[R.Group];
+            B.Poses=MoveTemp(Slice);
+            Batch->SetRemoveSwap();
+            B.BaseIds=Batch->AddInstancesById(B.Poses,false,false);
+        }
+        else Batch->AddInstances(Slice,false,false,false);
         Batch->RegisterComponent();
         R.Stage.Components.Add(Batch);
         R.Offset += Count;
@@ -333,6 +453,7 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
     }
     if (auto* Old = S.Resident.Find(R.Key)) Old->Destroy();
     S.Resident.Add(R.Key,MoveTemp(R.Stage));
+    S.CloseDirty=true;
     S.Horizon.SetCovered(R.Key,true);
     UE_LOG(LogTemp,Verbose,TEXT("Gam3Ravine: activated %s %d,%d (%d resident)"),
         R.Fine ? TEXT("fine") : TEXT("proxy"),R.Key.X,R.Key.Y,S.Resident.Num());
@@ -362,3 +483,42 @@ void AGam3RavineWorld::EndPlay(const EEndPlayReason::Type Reason)
     }
     Super::EndPlay(Reason);
 }
+
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRavineCloseOwnershipTest,"Gam3.Ravine.CloseOwnership",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+
+bool FRavineCloseOwnershipTest::RunTest(const FString& Parameters)
+{
+    FTreeBatch B;
+    B.Base=NewObject<UInstancedStaticMeshComponent>();
+    B.Close=NewObject<UInstancedStaticMeshComponent>();
+    auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!Cube) return false;
+    for (auto* Batch:{B.Base,B.Close})
+    {
+        Batch->SetStaticMesh(Cube);
+        Batch->SetCanEverAffectNavigation(false);
+        Batch->SetRemoveSwap();
+    }
+    for (int32 I=0; I<4; ++I) B.Poses.Emplace(FVector(37*I,0,10));
+    B.BaseIds=B.Base->AddInstancesById(B.Poses,false,false);
+    B.Promote(1);
+    B.Promote(3);
+    TestEqual(TEXT("Two baseline instances remain"),B.Base->GetInstanceCount(),2);
+    TestEqual(TEXT("Two close owners"),B.Close->GetInstanceCount(),2);
+    B.Restore(1,B.CloseIds.FindChecked(1));
+    B.CloseIds.Remove(1);
+    TestEqual(TEXT("Restored one ordinary tree"),B.Base->GetInstanceCount(),3);
+    TestEqual(TEXT("One close owner remains"),B.Close->GetInstanceCount(),1);
+    for (int32 I=0; I<4; ++I)
+    {
+        const auto* Batch=I==3 ? B.Close : B.Base;
+        const auto Id=I==3 ? B.CloseIds.FindChecked(I) : B.BaseIds[I];
+        FTransform Pose;
+        TestTrue(TEXT("Stable ID still resolves to the original transform"),Batch->GetInstanceTransform(Batch->GetInstanceIndexForId(Id),Pose) && Pose.Equals(B.Poses[I]));
+    }
+    return true;
+}
+#endif

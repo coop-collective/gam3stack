@@ -46,7 +46,7 @@ bool ResolveInput(const FString& Base,const FString& Relative,const TCHAR* Exten
         FPaths::GetExtension(File).Equals(Extension,ESearchCase::IgnoreCase) && FPaths::FileExists(File);
 }
 
-bool ReadPalette(const FString& Filename,FString (&Meshes)[7],FRavineSurface (&Surfaces)[3],bool& HasSurfaces)
+bool ReadPalette(const FString& Filename,FString (&Meshes)[7],FString (&Close)[7],FRavineSurface (&Surfaces)[3],bool& HasSurfaces)
 {
     const auto Json=ReadJson(Filename);
     const TArray<TSharedPtr<FJsonValue>>* Models=nullptr;
@@ -56,6 +56,18 @@ bool ReadPalette(const FString& Filename,FString (&Meshes)[7],FRavineSurface (&S
     {
         FString Path;
         if (!(*Models)[I]->TryGetString(Path) || !ResolveInput(Base,Path,TEXT("glb"),Meshes[I])) return false;
+    }
+    if (Json->HasField(TEXT("closeModels")))
+    {
+        const TArray<TSharedPtr<FJsonValue>>* Entries=nullptr;
+        if (!Json->TryGetArrayField(TEXT("closeModels"),Entries) || Entries->Num()!=7) return false;
+        for (int32 I=0; I<7; ++I)
+        {
+            const auto& Entry=(*Entries)[I];
+            if (Entry->IsNull()) continue;
+            FString Path;
+            if (!Entry->TryGetString(Path) || !ResolveInput(Base,Path,TEXT("glb"),Close[I])) return false;
+        }
     }
     HasSurfaces=Json->HasField(TEXT("surfaces"));
     if (!HasSurfaces) return true;
@@ -209,10 +221,10 @@ int32 UGam3RavineImportCommandlet::Main(const FString& Params)
     if (!Destination.StartsWith(TEXT("/Game/")) || !FPackageName::IsValidLongPackageName(Destination) ||
         IFileManager::Get().DirectoryExists(*FPackageName::LongPackageNameToFilename(Destination)))
         return Fail(TEXT("Destination must be a new project content folder under /Game/."));
-    FString Models[7];
+    FString Models[7],CloseModels[7];
     FRavineSurface Surfaces[3];
     bool HasSurfaces=false;
-    if (!ReadPalette(Source,Models,Surfaces,HasSurfaces)) return Fail(FString(TEXT("Invalid models or surface maps in "))+Source);
+    if (!ReadPalette(Source,Models,CloseModels,Surfaces,HasSurfaces)) return Fail(FString(TEXT("Invalid models or surface maps in "))+Source);
     TStrongObjectPtr<UGam3RavinePalette> Palette(NewObject<UGam3RavinePalette>(
         CreatePackage(*(Destination/TEXT("DA_RavinePalette"))),TEXT("DA_RavinePalette"),RF_Public|RF_Standalone));
     for (int32 I=0; I<7; ++I)
@@ -222,6 +234,15 @@ int32 UGam3RavineImportCommandlet::Main(const FString& Params)
         FAssetCompilingManager::Get().FinishAllCompilation();
         if (!NormalizeMesh(Mesh,HeightCm[I])) return Fail(FString(TEXT("Invalid mesh geometry: "))+Models[I]);
         Palette->Meshes.Add(Mesh);
+        UStaticMesh* Close=nullptr;
+        if (!CloseModels[I].IsEmpty())
+        {
+            Close=ImportOne<UStaticMesh>(CloseModels[I],Destination/TEXT("CloseModels")/SlotNames[I]);
+            if (!Close) return Fail(FString(TEXT("Expected one close static mesh in "))+CloseModels[I]);
+            FAssetCompilingManager::Get().FinishAllCompilation();
+            if (!NormalizeMesh(Close,HeightCm[I])) return Fail(FString(TEXT("Invalid close geometry: "))+CloseModels[I]);
+        }
+        Palette->CloseMeshes.Add(Close);
     }
     if (HasSurfaces)
     {

@@ -15,6 +15,10 @@ public:
     UPROPERTY(EditAnywhere, Category="Ravine")
     TArray<TObjectPtr<UStaticMesh>> Meshes;
 
+    // Optional asset references in the same seven-slot order. The close tree tier uses slots 0 and 1.
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TArray<TObjectPtr<UStaticMesh>> CloseMeshes;
+
     UPROPERTY(EditAnywhere, Category="Ravine")
     TObjectPtr<UMaterialInterface> TerrainMaterial;
 };

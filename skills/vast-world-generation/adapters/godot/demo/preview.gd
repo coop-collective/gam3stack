@@ -15,10 +15,16 @@ func _ready() -> void:
 	var palette := _argument(args, "--palette", "")
 	var capture := _argument(args, "--capture", "")
 	var foliage_aa := _argument(args, "--foliage-aa", "mipmaps")
+	var close_foliage := _argument(args, "--close-foliage", "on")
 	if foliage_aa not in ["mipmaps", "coverage", "off"]:
 		push_error("--foliage-aa expects mipmaps, coverage, or off")
 		get_tree().quit(1)
 		return
+	if close_foliage not in ["on", "off"]:
+		push_error("--close-foliage expects on or off")
+		get_tree().quit(1)
+		return
+	world.set_close_foliage_enabled(close_foliage == "on")
 	if not capture.is_empty():
 		if DisplayServer.get_name() == "headless":
 			push_error("Capturing a Godot frame requires a graphics backend")
@@ -29,7 +35,8 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	if foliage_aa != "off" and not palette.is_empty():
-		var prepared := FOLIAGE_MIPMAPS.prepare(world.get_mesh_palette(), foliage_aa == "coverage")
+		var meshes: Array = world.get_mesh_palette() + world.get_close_mesh_palette()
+		var prepared := FOLIAGE_MIPMAPS.prepare(meshes, foliage_aa == "coverage")
 		print("GAM3_GODOT_FOLIAGE ", JSON.stringify({"mode": foliage_aa, "generated_mipmaps": prepared}))
 	if not world.load_manifest(manifest):
 		get_tree().quit(1)

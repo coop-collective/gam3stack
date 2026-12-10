@@ -72,6 +72,9 @@ namespace Gam3.Ravine
             public PaletteEntry Entry;
             public Matrix4x4[] Matrices;
             public Bounds Bounds;
+            public ClosePlacement[] ClosePlacements;
+            public List<int> SuppressedCards;
+            public int Slot;
         }
 
         private sealed class Cell
@@ -117,6 +120,7 @@ namespace Gam3.Ravine
             try
             {
                 ValidatePalette();
+                ConfigureCloseFoliage();
                 hasGraphics = SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
                 useProxyControl = TerrainLayers.Length > 0 && CoarseTerrainMaterial.HasProperty(ProxyControlId);
                 if (hasGraphics && !SystemInfo.supportsInstancing)
@@ -208,7 +212,9 @@ namespace Gam3.Ravine
             FillReads();
             AdvanceHorizon();
             if (neighborsDirty) RefreshNeighbors();
+            SelectCloseFoliage(View.position);
             Submit();
+            SubmitCloseFoliage();
             SubmitHorizon();
         }
 
@@ -309,7 +315,7 @@ namespace Gam3.Ravine
                 {
                     Decoded data = read.Work.GetAwaiter().GetResult();
                     if (data.Error != null) throw data.Error;
-                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances);
+                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances, read.Fine && closeSlots != null);
                     if (read.Fine)
                     {
                         TerrainData terrain = RavineSurface.BuildFine(data.Heights, manifest.cellSizeM,
@@ -381,9 +387,10 @@ namespace Gam3.Ravine
             }
         }
 
-        private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances)
+        private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances, bool keepClosePlacements = false)
         {
             var groups = new List<Matrix4x4>[Palette.Length];
+            var closeGroups = keepClosePlacements ? new List<ClosePlacement>[Palette.Length] : null;
             var bounds = new Bounds[Palette.Length];
             var radius = new float[Palette.Length];
             var poses = new Matrix4x4[Palette.Length];
@@ -416,12 +423,18 @@ namespace Gam3.Ravine
                 Matrix4x4 placement = Matrix4x4.TRS(position, Quaternion.Euler(0, item.YawRadians * Mathf.Rad2Deg, 0),
                     Vector3.one * item.Scale);
                 groups[slot].Add(placement * poses[slot]);
+                if (keepClosePlacements && closeSlots[slot] != null)
+                {
+                    if (closeGroups[slot] == null) closeGroups[slot] = new List<ClosePlacement>();
+                    closeGroups[slot].Add(new ClosePlacement(position, item.YawRadians, item.Scale));
+                }
             }
             var batches = new List<DrawBatch>();
             for (int i = 0; i < groups.Length; i++)
             {
                 if (groups[i] != null)
-                    batches.Add(new DrawBatch { Entry = Palette[i], Matrices = groups[i].ToArray(), Bounds = bounds[i] });
+                    batches.Add(new DrawBatch { Entry = Palette[i], Matrices = groups[i].ToArray(), Bounds = bounds[i],
+                        Slot = i, ClosePlacements = closeGroups?[i]?.ToArray() });
             }
             return batches.ToArray();
         }
@@ -431,13 +444,13 @@ namespace Gam3.Ravine
 
         private void Submit()
         {
-            FineCellCount = ProxyCellCount = SubmittedInstanceCount = 0;
+            FineCellCount = ProxyCellCount = SubmittedInstanceCount = SuppressedFineCardCount = 0;
             foreach (Cell cell in nearest)
             {
                 if (cell.Fine != null)
                 {
                     FineCellCount++;
-                    if (hasGraphics) DrawInstances(cell.FineBatches);
+                    if (hasGraphics || closeSlots != null) DrawFineInstances(cell.FineBatches);
                 }
                 else if (cell.ProxySurface != null)
                 {
@@ -531,6 +544,7 @@ namespace Gam3.Ravine
             live.Clear();
             nearest.Clear();
             index.Clear();
+            DisableCloseFoliage();
             DisableHorizon();
             center = null;
             manifest = null;

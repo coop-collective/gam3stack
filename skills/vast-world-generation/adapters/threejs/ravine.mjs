@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { paletteHeights, readHeight, readManifest, readPlacements } from './format.mjs';
 import { waterVertices } from './water.mjs';
 import { createHorizon } from './horizon.mjs';
+import { createCloseFoliage } from './close-foliage.mjs';
 
 function terrainMesh(heights, world, material) {
   const size = world.heightGridSize;
@@ -32,7 +33,7 @@ function terrainMesh(heights, world, material) {
   return mesh;
 }
 
-function batches(groups, palette) {
+function batches(groups, palette, changingSlots) {
   const result = new THREE.Group();
   const transform = new THREE.Matrix4();
   const leafTransform = new THREE.Matrix4();
@@ -46,6 +47,8 @@ function batches(groups, palette) {
       const instances = new THREE.InstancedMesh(geometry, material, placements.length / 5);
       instances.castShadow = shadow === true;
       instances.receiveShadow = true;
+      instances.userData.paletteIndex = paletteId;
+      if (changingSlots?.[paletteId]) instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       for (let i = 0; i < placements.length; i += 5) {
         transform.compose(position.fromArray(placements, i), rotation.setFromAxisAngle(up, placements[i + 3]), scale.setScalar(placements[i + 4]));
         instances.setMatrixAt(i / 5, basis ? leafTransform.multiplyMatrices(transform, basis) : transform);
@@ -73,6 +76,7 @@ const get = async (url, signal) => {
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
   horizonRadius = 6, horizonMaterial = terrainMaterial,
+  closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23,
 } = {}) {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
@@ -80,12 +84,23 @@ export async function openRavine(scene, manifestUrl, {
   if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isSafeInteger) ||
       nearRadius < 0 || farRadius < nearRadius || maxLoads < 1 || commitsPerFrame < 1) throw new Error('Invalid ravine stream settings');
   if (!Number.isSafeInteger(horizonRadius) || horizonRadius < 0 || horizonRadius > 16) throw new Error('Invalid horizon range');
+  if (closePalette && (!Array.isArray(closePalette) || closePalette.length !== paletteHeights.length ||
+      closePalette.some((parts, slot) => parts != null && (slot > 1 || !Array.isArray(parts) || !parts.length)))) {
+    throw new Error('Pass seven close palette slots with optional canopy and subcanopy parts');
+  }
+  if (closePalette && (!Number.isSafeInteger(closeFoliageLimit) || closeFoliageLimit < 0 ||
+      !Number.isFinite(closeEnterM) || !Number.isFinite(closeExitM) || closeEnterM <= 0 || closeExitM < closeEnterM)) {
+    throw new Error('Invalid close foliage settings');
+  }
   const file = new URL(manifestUrl, location.href);
   const world = readManifest(await (await get(file)).json());
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
   const active = new Set();
   const sceneRoot = new THREE.Group();
   sceneRoot.name = 'gam3 ravine';
+  const close = closeFoliageLimit && closePalette?.some(Boolean) ? createCloseFoliage(closePalette, {
+    cellSizeM: world.cellSizeM, enterM: closeEnterM, exitM: closeExitM, limit: closeFoliageLimit,
+  }, { buildBatches: batches, dropBatches }) : null;
   const horizon = world.horizon && createHorizon(sceneRoot, world, {
     radius: horizonRadius,
     material: horizonMaterial ?? terrainMaterial,
@@ -110,6 +125,7 @@ export async function openRavine(scene, manifestUrl, {
   function dropFine(tile) {
     if (!tile.fine) return;
     tile.proxy.visible = true;
+    close?.detach(tile);
     dropBatches(tile.fine);
     tile.fine = undefined;
   }
@@ -154,7 +170,7 @@ export async function openRavine(scene, manifestUrl, {
   function commit(item) {
     const { tile, job, groups, heights } = item;
     if (tile.job !== job) return false;
-    const group = batches(groups, palette);
+    const group = batches(groups, palette, close && job.mode === 'fine' ? closePalette : null);
     if (job.mode === 'proxy') {
       tile.terrain = terrainMesh(heights, world, terrainMaterial);
       tile.root = new THREE.Group();
@@ -175,6 +191,7 @@ export async function openRavine(scene, manifestUrl, {
     } else {
       tile.fine = group;
       tile.root.add(tile.fine);
+      close?.attach(tile, groups, group);
       tile.proxy.visible = false;
     }
     tile.job = undefined;
@@ -231,10 +248,12 @@ export async function openRavine(scene, manifestUrl, {
         if (tile.error) problems.push(`${tile.cell.x},${tile.cell.z}: ${tile.error}`);
       }
       const far = horizon?.update(x, z);
-      return far ? {
+      const state = far ? {
         ...far, fine, coarse, pending: pending + far.pending, prepared: prepared.length + far.prepared,
         problems: [...problems, ...far.problems],
       } : { fine, coarse, pending, prepared: prepared.length, problems };
+      if (close) state.closeFoliage = close.update(position);
+      return state;
     },
     dispose() {
       for (const tile of active) evict(tile);

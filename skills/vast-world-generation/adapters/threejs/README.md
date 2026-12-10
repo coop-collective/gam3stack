@@ -14,6 +14,12 @@ terrain stays loaded at the same resolution during the swap. Add player collisio
 queries through your game's own systems. The adapter indexes the pack once and checks nearby and active
 cells from one viewer on each update.
 
+Pass an optional `closePalette` of seven entries with mesh parts for slots 0 and 1 and empty entries
+elsewhere. Close meshes use the same metres and ground pivots as the card meshes. The active fine cells
+replace up to `closeFoliageLimit` cards (24 by default) with these meshes. `closeEnterM` and `closeExitM`
+default to 18 and 23 metres from the vertical span of each tree. The update result reports the active
+mesh count in `closeFoliage` when enabled.
+
 For packs with a horizon index, `horizonRadius` controls the 512 m page radius. It defaults to six pages,
 with a one-page eviction margin. The horizon loader allows two queued reads and one page publication per
 update. Each page shares terrain and crown buffers across its 16 children and draws only the children whose
@@ -35,4 +41,6 @@ described in the [ravine workflow](../../references/dense-ravine.md). The camera
 from the pack. The optional surface maps add world-space slope and shoreline materials. Query options include
 `view=2`, `size=960x540`, `near=0` for a one-cell check, `shadows` for a local shadow map, and `flow` to
 animate the creek. Use `view=3` for the ridge or `view=4` to look along the creek in a large pack. Use `still`
-for a fixed water phase and a render after the cell queues settle.
+for a fixed water phase and a render after the cell queues settle. For **Creek trunk and crown**, use
+`view=3` in the 512 m pack and `view=5` in packs with horizon pages. With a palette containing
+`closeModels`, add `close=off` to compare the same view with cards alone.

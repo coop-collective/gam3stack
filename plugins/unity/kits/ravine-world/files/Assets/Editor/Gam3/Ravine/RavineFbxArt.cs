@@ -10,18 +10,23 @@ namespace Gam3.Ravine
     {
         [Serializable] internal sealed class Source
         {
-            public string baseColor = null;
+            public string name = null, baseColor = null;
             public float[] baseColorFactor = null;
             public bool cutout = false, doubleSided = false;
             public float cutoff = .5f;
         }
 
-        internal static Material Import(Source source, string palettePath, string folder, int slot, bool msaaCoverage)
+        [Serializable] internal sealed class MaterialSet
+        {
+            public Source[] materials = null;
+        }
+
+        internal static Material Import(Source source, string palettePath, string folder, string assetName, bool msaaCoverage)
         {
             if (GraphicsSettings.currentRenderPipeline != null)
                 throw new InvalidOperationException("The stock ravine FBX materials use the Built-in Render Pipeline. Use your project's GLB importer or Unity material mapping for this SRP.");
             if (source.baseColorFactor?.Length != 4 || !(source.cutoff >= 0 && source.cutoff <= 1))
-                throw new InvalidDataException($"Invalid converted FBX material in ravine slot {slot}.");
+                throw new InvalidDataException($"Invalid converted ravine FBX material {assetName}.");
             string shaderName = source.cutout && msaaCoverage ? "Gam3/Ravine Foliage Coverage" : "Gam3/Ravine Foliage Card";
             Shader shader = Shader.Find(shaderName);
             if (shader == null) throw new InvalidOperationException($"The stock ravine FBX shader is missing: {shaderName}.");
@@ -39,7 +44,7 @@ namespace Gam3.Ravine
             material.SetFloat("_Cutoff", source.cutout ? source.cutoff : -1);
             material.SetFloat("_Cull", (float)(source.doubleSided ? CullMode.Off : CullMode.Back));
             if (!source.cutout) material.SetOverrideTag("RenderType", "Opaque");
-            AssetDatabase.CreateAsset(material, $"{folder}/Slot{slot}-0.mat");
+            AssetDatabase.CreateAsset(material, $"{folder}/{assetName}.mat");
             return material;
         }
 

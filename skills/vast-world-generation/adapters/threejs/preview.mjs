@@ -49,15 +49,14 @@ function simplePalette() {
 
 async function loadArt(url, multisampled) {
   const palette = simplePalette();
-  if (!url) return { palette, surfaces: null };
+  if (!url) return { palette, surfaces: null, closePalette: null };
   const source = new URL(url, location.href);
   const reply = await fetch(source);
   if (!reply.ok) throw new Error(`Palette load failed (${reply.status})`);
-  const { models, surfaces, attribution } = await reply.json();
+  const { models, closeModels, surfaces, attribution } = await reply.json();
   if (!Array.isArray(models) || models.length !== paletteHeights.length) throw new Error('Palette needs seven model entries');
   const loader = new GLTFLoader();
-  for (const [index, entry] of models.entries()) {
-    if (!entry) continue;
+  async function loadModel(entry, index) {
     const model = await loader.loadAsync(new URL(entry, source).href);
     model.scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(model.scene);
@@ -70,14 +69,29 @@ async function loadArt(url, multisampled) {
     const parts = [];
     model.scene.traverse(mesh => {
       if (!mesh.isMesh) return;
-      if (multisampled && mesh.material.alphaTest > 0) mesh.material.alphaToCoverage = true;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const material of materials) if (multisampled && material.alphaTest > 0) material.alphaToCoverage = true;
       parts.push({ geometry: mesh.geometry, material: mesh.material,
         basis: basis.clone().multiply(mesh.matrixWorld), shadow: index < 2 || index === 4 });
     });
-    if (parts.length) palette[index] = parts;
+    if (!parts.length) throw new Error(`Palette entry ${index} has no mesh parts`);
+    return parts;
+  }
+  for (const [index, entry] of models.entries()) {
+    if (entry) palette[index] = await loadModel(entry, index);
+  }
+  let closePalette = null;
+  if (closeModels != null && params.get('close') !== 'off') {
+    if (!Array.isArray(closeModels) || closeModels.length !== paletteHeights.length) {
+      throw new Error('Close palette needs seven model entries');
+    }
+    closePalette = palette.map(() => null);
+    for (const [index, entry] of closeModels.entries()) {
+      if (entry) closePalette[index] = await loadModel(entry, index);
+    }
   }
   if (attribution === 'Poly Haven') document.getElementById('credits').hidden = false;
-  return { palette, surfaces: await loadSurfaces(surfaces, source) };
+  return { palette, closePalette, surfaces: await loadSurfaces(surfaces, source) };
 }
 
 try {
@@ -107,11 +121,11 @@ try {
     sun.shadow.bias = -.0002;
   }
   const camera = new THREE.PerspectiveCamera(55, canvas.width / canvas.height, 0.12, 900);
-  const { palette, surfaces } = await loadArt(params.get('art'), renderer.getContext().getContextAttributes()?.antialias);
+  const { palette, closePalette, surfaces } = await loadArt(params.get('art'), renderer.getContext().getContextAttributes()?.antialias);
   const waterLevel = { value: -.8 };
   const waterMaterial = makeWaterMaterial(surfaces);
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
-    palette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel), waterMaterial,
+    palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel), waterMaterial,
     horizonMaterial: makeTerrainMaterial(null, waterLevel),
     nearRadius: Math.min(3, Math.max(0, Number(params.get('near') ?? 1))),
   });
@@ -150,8 +164,9 @@ try {
       renderer.render(scene, camera);
     }
     const longRange = state.horizonPages === undefined ? '' : ` · ${state.horizonCells} horizon cells`;
+    const closeTrees = state.closeFoliage === undefined ? '' : ` · ${state.closeFoliage} close trees`;
     status.textContent = state.problems.length ? state.problems[0] :
-      `${state.fine} fine cells · ${state.coarse} coarse cells${longRange} · ${renderer.info.render.calls} draw calls`;
+      `${state.fine} fine cells · ${state.coarse} coarse cells${longRange}${closeTrees} · ${renderer.info.render.calls} draw calls`;
     document.body.dataset.ready = loading ? 'pending' : String(state.problems.length === 0);
     if (loading || flow) schedule();
   }

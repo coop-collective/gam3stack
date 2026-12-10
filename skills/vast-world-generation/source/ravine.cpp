@@ -515,6 +515,9 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM) {
     view("Horizon along the creek", profile.channel(-sizeM * .30) + std::min(102.0, sizeM * .10), -sizeM * .30, 59,
          profile.channel(sizeM * .26), sizeM * .26, 58.6);
   }
+  const double creek = profile.channel(-61);
+  manifest << ",{\"name\":\"Creek trunk and crown\",\"eye\":[" << creek << ',' << kWaterM + 3.6
+           << ",-61],\"target\":[" << creek + 9.3682 << ',' << kWaterM + 9.0 << ",-57.64]}";
   manifest << "],\n  \"cells\":[\n";
   for (std::size_t index = 0; index < manifestCells.size(); ++index) {
     manifest << manifestCells[index] << (index + 1 == manifestCells.size() ? "\n" : ",\n");

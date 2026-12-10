@@ -84,15 +84,34 @@ Downsampling makes narrow leaves disappear sooner. In a six-view mip test at 64 
 the proxy at 0.25. Check alpha-mask import, mip coverage, visible card edges, shadows and overdraw on
 each actual renderer. Use full three-dimensional foliage where players can walk into or closely inspect a crown.
 
+## Add geometry for close trees
+
+Bake the close tier from the same two tree sources. Use the Python environment from the card bake with
+Python 3.10 or later, and provide a Blender executable. Give the script a new output path. It copies the base art and adds two GLBs with the
+same ground pivots and heights as the corresponding cards.
+
+```sh
+/tmp/gam3-card-tools/bin/python scripts/bake-ravine-close-trees.py /tmp/gam3-ravine-source /tmp/gam3-ravine-cards /tmp/gam3-ravine-close-art
+```
+
+The optional `closeModels` array in `palette.json` follows the seven model slots and uses `null` for slots
+without a close mesh. The starter canopy has 4,714 triangles and the subcanopy has 2,620. Each uses
+opaque trunk and branch geometry and small masked leaf clusters placed throughout the crown. The native
+streaming adapters select up to 24 trees by default from published fine cells, using distance to each tree's
+vertical span. A tree enters within 18 m and can remain close up to 23 m. Its detailed mesh takes the
+place of its card in the instance batches. The baked placement and uniform scale stay the same.
+
 ## Check the reference shots in a running scene
 
-Capture the creek, the ledge and the overlook using the pack's three camera positions. Compare the creek
+Capture the creek, the ledge and the overlook using the pack's first three camera positions. Compare the creek
 to Epic's foreground cliff still. Occluding leaves, rock-root contact and understory should remain visible
 as separate spatial layers. Compare the overlook to the wide ravine still. The canopy should continue up
 successive slopes while exposed rock and the wet channel read as shaped breaks. Check that coarse canopy
 preserves the occupied silhouette when fine foliage unloads. [Epic's PCG Short](https://www.youtube.com/shorts/kjD5qJTLTFQ)
 
-Use the same authored camera in the same engine for before/after judgments. Record source counts by layer,
+Use **Creek trunk and crown** to compare the close tier on and off in the same engine. It is the fourth
+view in the 512 m pack and the sixth in packs with horizon pages. Look for continuous trunks, self-occluding
+branches and leaf depth as the camera moves past the first trees. Record source counts by layer,
 actual resident cells, frame time and GPU timing where exposed, plus peak memory. Capture the visual
 reference and a timed repeated route as separate artifacts. A render using fallback meshes verifies the
 adapter and composition inputs. The production palette and local rendering determine visual fidelity.

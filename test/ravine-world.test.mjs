@@ -6,10 +6,38 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readHeight, readHorizonPage, readManifest, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { keepCardMatrices, pickCloseTrees } from '../skills/vast-world-generation/adapters/threejs/close-foliage.mjs';
 import { horizonWaterVertices, waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
 
 const exporter = fileURLToPath(new URL('../skills/vast-world-generation/scripts/build-ravine.mjs', import.meta.url));
 const exactBuffer = buffer => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+
+test('close foliage respects planted height, the retained range and a stable cap', () => {
+  const layer = (trees, shown = []) => ({ poses: new Float32Array(trees.flat()), shown: new Set(shown) });
+  const west = { x: -1, z: 0, layers: new Map([[0, layer([[127, 0, 0, 0, 1]])]]) };
+  const east = { x: 0, z: 0, layers: new Map([
+    [0, layer([[1, 0, 0, 0, 1], [0, 50, 0, 0, 1]])],
+    [1, layer([[0, 0, 21, 0, 1]], [0])],
+  ]) };
+  const near = { cellSizeM: 128, enterM: 18, exitM: 23, limit: 3 };
+  const at = { x: 0, y: 8, z: 0 };
+  const picked = pickCloseTrees(at, [east, west], near);
+  assert.deepEqual(picked.map(({ tile, slot, index }) => [tile.x, slot, index]), [[-1, 0, 0], [0, 0, 0], [0, 1, 0]]);
+  assert.deepEqual(pickCloseTrees(at, [west, east], { ...near, limit: 1 }), picked.slice(0, 1));
+  east.layers.get(1).shown.clear();
+  assert.equal(pickCloseTrees(at, [east, west], near).length, 2);
+  assert.equal(pickCloseTrees({ ...at, y: 100 }, [west, east], near).length, 0);
+});
+
+test('compacting card matrices leaves one representation for each selected tree', () => {
+  const original = Float32Array.from({ length: 64 }, (_, i) => i);
+  const active = original.slice();
+  const count = keepCardMatrices(original, active, [0, 2]);
+  assert.equal(count, 2);
+  assert.deepEqual([...active.subarray(0, count * 16)], [...original.subarray(16, 32), ...original.subarray(48)]);
+  assert.equal(keepCardMatrices(original, active, []), 4);
+  assert.deepEqual(active, original);
+});
 
 function buildPack(t, sizeM) {
   const candidates = process.env.CXX ? [process.env.CXX] : ['clang++', 'g++', 'c++'];
@@ -44,7 +72,8 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   const result = buildPack(t, 512);
   if (!result) return;
   const { directory, manifest } = result;
-  assert.equal(manifest.views.length, 3);
+  assert.equal(manifest.views.length, 4);
+  assert.equal(manifest.views[3].name, 'Creek trunk and crown');
   assert.equal(manifest.cells.length, 16);
   assert.equal(manifest.horizon, undefined);
   const counts = Array(7).fill(0);
@@ -125,6 +154,7 @@ test('horizon pages cover signed children and retain every medium border sample'
   assert.equal(pages.length, 4);
   assert.equal(manifest.views[3].name, 'Horizon ridge');
   assert.equal(manifest.views[4].name, 'Horizon along the creek');
+  assert.equal(manifest.views[5].name, 'Creek trunk and crown');
   const n = manifest.heightGridSize;
   const size = manifest.cellSizeM;
   assert.ok(vertices.length < n ** 2 / 6);

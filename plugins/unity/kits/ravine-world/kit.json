@@ -1,7 +1,7 @@
 {
   "name": "ravine-world",
   "engine": "unity",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "summary": "Stream dense ravines in Unity 6 with native Terrain, instanced vegetation, and separately budgeted medium cells and horizon pages.",
   "requires": ["unity-driver"],
   "params": {},
@@ -10,6 +10,7 @@
     "Run the preview builder with -gam3Palette to load the shared model and surface mappings, or assign Unity mesh, material, and TerrainLayer assets.",
     "For a stock Built-in project, run prepare-unity-fbx.py with Blender and use the generated palette.json to bind the foliage and terrain automatically.",
     "For a Built-in Forward preview with MSAA enabled, pass -gam3FoliageCoverage to use alpha-to-coverage on the converted FBX cutout cards.",
+    "Add closeModels to the art map for a bounded near-camera tree mesh tier. Blender converts the optional wood and leaf material submeshes.",
     "Set RavineWorld.View to your own camera or player and tune cell and horizon page radii and loading budgets for the target hardware."
   ],
   "verify": [
@@ -22,6 +23,6 @@
     "engine": "Unity 6000.6.5f1",
     "os": "macOS 26 (Apple silicon)",
     "date": "2026-12-10",
-    "how": "Unity batch mode built the installed kit's 4096 m preview with natural art and passed ten no-graphics runs of the ridge and cross-map route. Both positions covered all 1024 cells with 9 fine, 16 medium, and 999 horizon cells across 64 horizon pages. The test checked restores during medium eviction and recorded planned batch counts before graphics culling. The foliage import probe selected the coverage shader at 4x MSAA and the standard card shader with MSAA disabled. Unity's headless compiler emitted Metal bytecode for instanced forward and shadow variants of both foliage shaders. GPU rendering and frame timings remain unverified."
+    "how": "Unity batch mode built the final 512 m preview using the shared close trees converted through Blender and stock FBX. Headless playback selected 24, 13, and 0 close meshes at the three authored poses, suppressing the same number of fine cards. Ten close probe runs checked the cap, vertical distance, hysteresis and fine-cell eviction. The legacy preview passed without close art. Ten earlier no-graphics runs covered all 1024 terrain cells in the 4096 m horizon pack. Instanced foliage forward and shadow variants compiled to Metal bytecode. GPU rendering and frame timings remain unverified."
   }
 }

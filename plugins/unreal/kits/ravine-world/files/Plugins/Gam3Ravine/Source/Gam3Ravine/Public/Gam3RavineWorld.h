@@ -49,6 +49,10 @@ public:
     UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="0"))
     float FineRadiusM = 160.f;
 
+    // Nearest authored trees enter at 18 m from their vertical span and leave at 23 m.
+    UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="0", ClampMax="24"))
+    int32 MaxCloseTrees = 24;
+
     UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="0"))
     float ProxyRadiusM = 640.f;
 

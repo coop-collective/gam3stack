@@ -251,6 +251,12 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_observer_path"), &Gam3RavineWorld::get_observer_path);
     ClassDB::bind_method(D_METHOD("set_mesh_palette", "palette"), &Gam3RavineWorld::set_mesh_palette);
     ClassDB::bind_method(D_METHOD("get_mesh_palette"), &Gam3RavineWorld::get_mesh_palette);
+    ClassDB::bind_method(D_METHOD("set_close_mesh_palette", "palette"), &Gam3RavineWorld::set_close_mesh_palette);
+    ClassDB::bind_method(D_METHOD("get_close_mesh_palette"), &Gam3RavineWorld::get_close_mesh_palette);
+    ClassDB::bind_method(D_METHOD("set_close_foliage_enabled", "enabled"), &Gam3RavineWorld::set_close_foliage_enabled);
+    ClassDB::bind_method(D_METHOD("get_close_foliage_enabled"), &Gam3RavineWorld::get_close_foliage_enabled);
+    ClassDB::bind_method(D_METHOD("set_close_foliage_limit", "limit"), &Gam3RavineWorld::set_close_foliage_limit);
+    ClassDB::bind_method(D_METHOD("get_close_foliage_limit"), &Gam3RavineWorld::get_close_foliage_limit);
     ClassDB::bind_method(D_METHOD("set_ground_material", "material"), &Gam3RavineWorld::set_ground_material);
     ClassDB::bind_method(D_METHOD("get_ground_material"), &Gam3RavineWorld::get_ground_material);
     ClassDB::bind_method(D_METHOD("set_water_material", "material"), &Gam3RavineWorld::set_water_material);
@@ -270,6 +276,11 @@ void Gam3RavineWorld::_bind_methods() {
                  "set_observer_path", "get_observer_path");
     ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "mesh_palette", PROPERTY_HINT_ARRAY_TYPE, "Mesh"),
                  "set_mesh_palette", "get_mesh_palette");
+    ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "close_mesh_palette", PROPERTY_HINT_ARRAY_TYPE, "Mesh"),
+                 "set_close_mesh_palette", "get_close_mesh_palette");
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "close_foliage_enabled"), "set_close_foliage_enabled", "get_close_foliage_enabled");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "close_foliage_limit", PROPERTY_HINT_RANGE, "0,128,1"),
+                 "set_close_foliage_limit", "get_close_foliage_limit");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "ground_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
                  "set_ground_material", "get_ground_material");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "water_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
@@ -466,6 +477,9 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     horizon_ = std::move(horizon);
     prefer_horizon_ = false;
     resident_.clear();
+    close_visible_.clear();
+    close_observer_.reset();
+    close_dirty_ = false;
     wanted_.clear();
     failed_cover_.clear();
     failed_fine_.clear();
@@ -485,28 +499,21 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     return true;
 }
 
-bool Gam3RavineWorld::load_palette(const String &path) {
-    const Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
-    const Variant parsed = file.is_valid() ? JSON::parse_string(file->get_as_text()) : Variant();
-    if (parsed.get_type() != Variant::DICTIONARY) {
-        UtilityFunctions::push_error("Ravine palette requires a readable JSON object: ", path);
-        return false;
-    }
-    const Dictionary data = parsed;
-    const Variant models = data.get("models", Variant());
+namespace {
+
+bool import_mesh_palette(const Variant &models, const String &directory, const char *field, Array &loaded) {
     if (models.get_type() != Variant::ARRAY || Array(models).size() != gam3::ravine::palette_size) {
-        UtilityFunctions::push_error("Ravine palette requires seven models in palette order: ", path);
+        UtilityFunctions::push_error("Ravine palette requires seven entries for ", field);
         return false;
     }
-    Array loaded;
     for (const Variant &model : Array(models)) {
         if (model.get_type() == Variant::NIL) {
             loaded.append(Variant());
             continue;
         }
         String source;
-        if (!pack_path(model, source, path.get_base_dir())) {
-            UtilityFunctions::push_error("Invalid model path in ravine palette: ", path);
+        if (!pack_path(model, source, directory)) {
+            UtilityFunctions::push_error("Invalid model path in ravine palette field ", field);
             return false;
         }
         Ref<GLTFDocument> document;
@@ -532,7 +539,28 @@ bool Gam3RavineWorld::load_palette(const String &path) {
         }
         loaded.append(mesh);
     }
+    return true;
+}
+
+} // namespace
+
+bool Gam3RavineWorld::load_palette(const String &path) {
+    const Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
+    const Variant parsed = file.is_valid() ? JSON::parse_string(file->get_as_text()) : Variant();
+    if (parsed.get_type() != Variant::DICTIONARY) {
+        UtilityFunctions::push_error("Ravine palette requires a readable JSON object: ", path);
+        return false;
+    }
+    const Dictionary data = parsed;
+    const String directory = path.get_base_dir();
+    Array loaded;
+    Array close;
+    if (!import_mesh_palette(data.get("models", Variant()), directory, "models", loaded) ||
+        (data.has("closeModels") && !import_mesh_palette(data["closeModels"], directory, "closeModels", close))) {
+        return false;
+    }
     mesh_palette_ = loaded;
+    close_mesh_palette_ = close;
     return true;
 }
 
@@ -579,6 +607,7 @@ bool Gam3RavineWorld::evict_one(Key focus) {
                 return true;
             }
             Node3D *old = chunk.root;
+            close_dirty_ = close_dirty_ || !chunk.close.empty();
             resident_.erase(it);
             rebuild_horizon_page(page);
             remove_child(old);
@@ -591,6 +620,8 @@ bool Gam3RavineWorld::evict_one(Key focus) {
             chunk.fine->queue_free();
             chunk.fine = nullptr;
             chunk.fine_count = 0;
+            close_dirty_ = close_dirty_ || !chunk.close.empty();
+            chunk.close.clear();
             return true;
         }
     }
@@ -626,6 +657,7 @@ void Gam3RavineWorld::update_stream(const Vector3 &world_position) {
     if (!focus_ || focus.x != focus_->x || focus.z != focus_->z) {
         rebuild_wanted(focus);
     }
+    update_close_foliage(local);
     if (pending_) {
         finish_pending(false);
         return;
@@ -752,7 +784,7 @@ void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
         }
         Resident &chunk = it->second;
         int64_t count = 0;
-        Node3D *fine = make_batches(decoded.batches, count);
+        Node3D *fine = make_batches(decoded.batches, count, &chunk);
         fine->set_name("Fine");
         if (ground_collision_) {
             add_collision(fine, chunk.heights);
@@ -784,11 +816,15 @@ Dictionary Gam3RavineWorld::get_stats() const {
     int64_t visible_proxy_instances = 0;
     int64_t visible_fine_instances = 0;
     int64_t resident_proxy_instances = 0;
+    int64_t close_instances = 0;
     for (const auto &[key, chunk] : resident_) {
         resident_proxy_instances += chunk.proxy_count;
         if (chunk.fine) {
             ++fine;
             visible_fine_instances += chunk.fine_count;
+            for (const auto &[slot, layer] : chunk.close) {
+                close_instances += static_cast<int64_t>(layer.trees.size()) - layer.visible_cards;
+            }
         } else {
             visible_proxy_instances += chunk.proxy_count;
         }
@@ -797,6 +833,7 @@ Dictionary Gam3RavineWorld::get_stats() const {
     result["fine_cells"] = fine;
     result["proxy_cells"] = static_cast<int64_t>(resident_.size()) - fine;
     result["visible_fine_instances"] = visible_fine_instances;
+    result["close_instances"] = close_instances;
     result["visible_proxy_instances"] = visible_proxy_instances;
     result["resident_proxy_instances"] = resident_proxy_instances;
     result["pending"] = pending_.has_value();
@@ -870,7 +907,13 @@ Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t slot) {
     return result;
 }
 
-Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count) {
+Transform3D Gam3RavineWorld::placement_transform(const Placement &placement) {
+    const Basis basis = Basis(Vector3(0, 1, 0), placement.yaw)
+                            .scaled(Vector3(placement.scale, placement.scale, placement.scale));
+    return Transform3D(basis, Vector3(placement.x, placement.y, placement.z));
+}
+
+Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Resident *fine) {
     Node3D *node = memnew(Node3D);
     for (std::size_t slot = 0; slot < batches.size(); ++slot) {
         const auto &placements = batches[slot];
@@ -890,15 +933,14 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count) {
         AABB bounds;
         bool first = true;
         for (const auto &p : placements) {
-            const Basis basis = Basis(Vector3(0, 1, 0), p.yaw).scaled(Vector3(p.scale, p.scale, p.scale));
-            const Vector3 origin(p.x, p.y, p.z);
+            const Transform3D transform = placement_transform(p);
             for (int row = 0; row < 3; ++row) {
                 for (int col = 0; col < 3; ++col) {
-                    *dst++ = basis.rows[row][col];
+                    *dst++ = transform.basis.rows[row][col];
                 }
-                *dst++ = origin[row];
+                *dst++ = transform.origin[row];
             }
-            const AABB bounds_this = Transform3D(basis, origin).xform(mesh_bounds);
+            const AABB bounds_this = transform.xform(mesh_bounds);
             bounds = first ? bounds_this : bounds.merge(bounds_this);
             first = false;
         }
@@ -911,6 +953,9 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count) {
             batch->set_cast_shadows_setting(GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
         }
         node->add_child(batch);
+        if (fine && slot < 2 && slot < static_cast<std::size_t>(close_mesh_palette_.size())) {
+            register_close_layer(*fine, slot, placements, multi);
+        }
         count += static_cast<int64_t>(placements.size());
     }
     return node;

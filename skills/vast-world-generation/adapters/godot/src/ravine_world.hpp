@@ -4,6 +4,8 @@
 
 #include <godot_cpp/classes/material.hpp>
 #include <godot_cpp/classes/mesh.hpp>
+#include <godot_cpp/classes/multi_mesh.hpp>
+#include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -36,6 +38,12 @@ public:
     godot::NodePath get_observer_path() const { return observer_path_; }
     void set_mesh_palette(const godot::Array &palette) { mesh_palette_ = palette; }
     godot::Array get_mesh_palette() const { return mesh_palette_; }
+    void set_close_mesh_palette(const godot::Array &palette) { close_mesh_palette_ = palette; }
+    godot::Array get_close_mesh_palette() const { return close_mesh_palette_; }
+    void set_close_foliage_enabled(bool enabled);
+    bool get_close_foliage_enabled() const { return close_foliage_enabled_; }
+    void set_close_foliage_limit(int limit);
+    int get_close_foliage_limit() const { return close_foliage_limit_; }
     void set_ground_material(const godot::Ref<godot::Material> &material) { ground_material_ = material; }
     godot::Ref<godot::Material> get_ground_material() const { return ground_material_; }
     void set_water_material(const godot::Ref<godot::Material> &material) { water_material_ = material; }
@@ -54,10 +62,14 @@ protected:
 
 private:
     using Key = gam3::ravine::Key;
+    using Placement = gam3::ravine::Placement;
     using Batches = gam3::ravine::Batches;
     using HorizonCell = gam3::ravine::HorizonCell;
 
     enum class Tier { Cover, Fine, Horizon };
+    static constexpr int close_bucket_axis = 8;
+    static constexpr float close_enter_m = 18;
+    static constexpr float close_exit_m = 23;
 
     struct Source {
         godot::String height;
@@ -75,6 +87,25 @@ private:
         Key key;
         Tier tier;
     };
+    struct CloseLayer {
+        godot::Ref<godot::Mesh> mesh;
+        godot::Ref<godot::MultiMesh> cards;
+        godot::MultiMeshInstance3D *full = nullptr;
+        std::vector<Placement> trees;
+        std::vector<uint32_t> card_to_tree;
+        std::vector<uint32_t> tree_to_card;
+        std::array<std::vector<uint32_t>, close_bucket_axis * close_bucket_axis> buckets;
+        uint32_t visible_cards = 0;
+    };
+    struct CloseIdentity {
+        Key tile;
+        std::size_t slot;
+        uint32_t index;
+
+        bool operator<(const CloseIdentity &other) const {
+            return std::tie(tile, slot, index) < std::tie(other.tile, other.slot, other.index);
+        }
+    };
     struct Resident {
         godot::Node3D *root;
         godot::Node3D *cover;
@@ -82,6 +113,7 @@ private:
         std::vector<float> heights;
         int64_t proxy_count = 0;
         int64_t fine_count = 0;
+        std::map<std::size_t, CloseLayer> close;
     };
     struct HorizonSource {
         godot::String path;
@@ -114,7 +146,14 @@ private:
     bool evict_one(Key focus);
     bool evict_horizon(Key focus);
     void activate(Pending request, Decoded &&decoded);
-    godot::Node3D *make_batches(const Batches &batches, int64_t &count);
+    godot::Node3D *make_batches(const Batches &batches, int64_t &count, Resident *fine = nullptr);
+    static godot::Transform3D placement_transform(const Placement &placement);
+    void register_close_layer(Resident &tile, std::size_t slot, const std::vector<Placement> &trees,
+                              const godot::Ref<godot::MultiMesh> &cards);
+    int close_bucket(float position) const;
+    void update_close_foliage(const godot::Vector3 &local);
+    bool set_close_card_visible(const CloseIdentity &identity, bool visible);
+    void update_close_batch(Key key, std::size_t slot, const std::vector<CloseIdentity> &selected);
     godot::Ref<godot::Mesh> mesh_for(std::size_t slot);
     godot::Ref<godot::Material> ground_surface_material();
     godot::Ref<godot::Material> water_surface_material();
@@ -124,6 +163,7 @@ private:
     godot::String manifest_path_;
     godot::NodePath observer_path_;
     godot::Array mesh_palette_;
+    godot::Array close_mesh_palette_;
     godot::Array views_;
     godot::Ref<godot::Material> ground_material_;
     godot::Ref<godot::Material> water_material_;
@@ -135,6 +175,11 @@ private:
     int horizon_radius_ = 6;
     bool ground_collision_ = true;
     bool settled_ = false;
+    bool close_foliage_enabled_ = true;
+    bool close_dirty_ = false;
+    int close_foliage_limit_ = 24;
+    std::optional<godot::Vector3> close_observer_;
+    std::vector<CloseIdentity> close_visible_;
     float cell_size_ = 128;
     int resolution_ = 65;
     float terrain_minimum_ = -24;
