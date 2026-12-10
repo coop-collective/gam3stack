@@ -62,9 +62,10 @@ node scripts/build-ravine-art.mjs /tmp/gam3-ravine-source /tmp/gam3-ravine-art \
 ```
 
 The GLBs use metre dimensions and a ground pivot. Each hanging vine has a crown that leans uphill and
-five tapered runners with folded
-periwinkle leaves. The 2 m vine uses 346 triangles in one double-sided cutout material. Preparation
-recovers transparency from the grass and periwinkle scan atlases so the space between leaves and blades
+five tapered runners with folded periwinkle leaves. The 2 m vine uses 346 triangles in one double-sided
+cutout material. The compact fern uses the scan's registered alpha map to separate its leaflets and keeps
+one 420-triangle mesh. Re-run the fetcher to add this map to a source cache made before the fern update.
+Preparation recovers transparency from the grass and periwinkle scan atlases so the space between leaves and blades
 is transparent. Review the silhouettes and textures after decimation. Use a project palette for the
 target build. [Poly Haven license](https://polyhaven.com/license) · [Powered by Poly Haven](https://polyhaven.com/our-api)
 
@@ -212,7 +213,18 @@ interpreting the timing summary.
 Choose the target renderer, resolution, lighting, foliage palette and streaming radii for the budget
 under review. The reports expose actual tier residency so you can verify that the scenes carry
 comparable work. Use frame intervals to compare matched runs in the same renderer and record engine
-GPU timings where exposed. Keep a continuous camera fly-by for movement hitch measurements.
+GPU timings where exposed.
+
+Add `--flight` when generating the route to include a continuous aerial pass across the pack. The camera
+looks down over the terrain and advances by up to 8 m each engine tick. The streamer gets its normal
+update budget at each pose and settles at the destination. A 4,096 m pack takes 713 movement frames.
+The `travel` summary reports frame intervals, minimum and maximum terrain cells owned before culling,
+and how many moving frames had streaming work pending. Frame intervals from a headless run measure the
+engine loop. Use a rendered run on the target device to measure the graphics budget.
+
+In a custom route, add `travelFrames` to the destination stop to set the number of moving frames, up to
+4,096. The camera interpolates positions and uses the destination's viewing direction throughout the
+leg. Use zero or omit the field for an immediate move. The first stop must use an immediate move.
 
 ## Wire format
 

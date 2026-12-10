@@ -31,18 +31,27 @@ def triangles(mesh):
     return len(mesh.loop_triangles)
 
 
-def restore_atlas_alpha(material):
+def restore_atlas_alpha(material, mask_path=None):
     nodes = [node for node in material.node_tree.nodes if node.type == "TEX_IMAGE" and node.image]
     image = next(node.image for node in nodes if "diff" in node.image.name.lower())
     width, height = image.size
     rgba = np.empty((height, width, 4), np.float32)
     image.pixels.foreach_get(rgba.ravel())
-    if rgba[:, :, 3].min() < 1:
+    if mask_path is None and rgba[:, :, 3].min() < 1:
         return
-    # The grass and periwinkle scans use JPEG atlases. Drop their black matte
-    # and leave a narrow transition for pixels along the silhouette.
-    strength = rgba[:, :, :3].max(axis=2)
-    rgba[:, :, 3] = np.clip((strength - .003) / .007, 0, 1)
+    if mask_path is not None:
+        # Read the 16-bit coverage as linear data before packing the 8-bit GLB alpha.
+        mask = bpy.data.images.load(str(mask_path), check_existing=True)
+        mask.colorspace_settings.name = "Non-Color"
+        if tuple(mask.size) != (width, height):
+            raise ValueError(f"Alpha and color dimensions differ for {image.name}")
+        mask_pixels = np.empty_like(rgba)
+        mask.pixels.foreach_get(mask_pixels.ravel())
+        rgba[:, :, 3] = mask_pixels[:, :, 0]
+    else:
+        # The grass and periwinkle JPEG atlases have a black matte.
+        strength = rgba[:, :, :3].max(axis=2)
+        rgba[:, :, 3] = np.clip((strength - .003) / .007, 0, 1)
     atlas = bpy.data.images.new(f"{image.name} cutout", width, height, alpha=True)
     atlas.pixels.foreach_set(rgba.ravel())
     atlas.pack()
@@ -71,12 +80,25 @@ def prepare(source, output, name, identifier, height, budget, variant=None, cuto
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(source / identifier / f"{identifier}.gltf"))
     bpy.context.view_layer.update()
+    fern_mask = source / identifier / "textures" / "fern_02_alpha_1k.png"
+    detailed_fern = name == "shrub" and fern_mask.is_file()
+    if detailed_fern:
+        variant = "fern_02_c"
     meshes = [obj for obj in bpy.context.scene.objects
               if obj.type == "MESH" and obj.data.polygons and (variant is None or obj.name == variant)]
     if not meshes:
         raise ValueError(f"No meshes in {identifier}")
     if name in ("ground", "vine"):
         restore_atlas_alpha(meshes[0].data.materials[0])
+    if detailed_fern:
+        material = meshes[0].data.materials[0]
+        restore_atlas_alpha(material, fern_mask)
+        # Apply the new threshold once, directly to the registered texture alpha.
+        graph = material.node_tree
+        shader = next(node for node in graph.nodes if node.type == "BSDF_PRINCIPLED")
+        color = shader.inputs["Base Color"].links[0].from_node
+        graph.links.new(color.outputs["Alpha"], shader.inputs["Alpha"])
+        cutoff = .35
     if name == "vine":
         meshes = [build_vine(meshes[0].data.materials[0], height)]
         bpy.context.view_layer.update()
@@ -93,6 +115,9 @@ def prepare(source, output, name, identifier, height, budget, variant=None, cuto
     normalize = Matrix.Scale(height / (max_z - min_z), 4) @ Matrix.Translation(-pivot)
     if name == "ground":
         normalize = Matrix.Diagonal((1.5, 1.5, 1, 1)) @ normalize
+    elif detailed_fern:
+        # The fuller crown still fits the planted shrub footprint along narrow banks.
+        normalize = Matrix.Diagonal((.83, .83, 1, 1)) @ normalize
     matrices = {obj: normalize @ obj.matrix_world for obj in meshes}
     for obj in meshes:
         obj.parent = None

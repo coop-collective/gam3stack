@@ -57,6 +57,9 @@ for (const id of ids) {
   const folder = path.join(output, id);
   await save(folder, `${id}.gltf`, asset);
   for (const [file, meta] of Object.entries(asset.include)) await save(folder, file, meta);
+  if (id === 'fern_02') {
+    await save(folder, 'textures/fern_02_alpha_1k.png', data.Alpha['1k'].png);
+  }
   console.log(`${id}: ${folder}`);
 }
 
