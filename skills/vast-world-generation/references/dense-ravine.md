@@ -701,6 +701,33 @@ Godot and Three.js each passed 12,768 near-camera terrain ownership checks over 
 flight. Keep the camera pose, foliage palette and tier settings fixed when comparing a new relief
 profile against the base pack.
 
+### Open views across branching valleys
+
+Use `--branch-valleys` when repeated uplands block the view of the forest beyond them. The seeded
+channels cut dry ground into broad winding valleys with forks beyond 580 m from the centre line.
+The same height transfer applies to the outcrops and their foundations before vegetation is placed.
+The central creek corridor keeps its original terrain. The cuts carry dry vegetation, and the
+manifest records `branchValleys` as `incised-v1`.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-branch-valleys --seed 42 --size-m 16384 \
+  --skyline-canopy --canopy-strata --slope-ground --woodland-succession --inset-shelves --branch-valleys
+```
+
+For the baseline, run the same command in a new directory with the branch flag omitted. In matched
+768 × 432 Three.js captures of the seed-42 packs, the ridge showed 22% more vegetation pixels
+beyond 512 m at the same camera clearance. The fixed aerial view showed 21% more vegetation pixels
+beyond 1 km. The cut lowered the ground below that camera by 78 m. With its original clearance
+restored, the aerial view showed 5% fewer vegetation pixels beyond 1 km and 42 terrain depth breaks
+compared with 30 in the baseline. At the fixed aerial pose, the outer skyline moved by at most
+three pixels. The western woodland control was pixel-identical. Both ridge captures submitted
+300 draws.
+
+The branch pack's 32,512 shared medium borders stitched exactly, with identical water geometry in
+223 wet cells. Four of 261,517 crown tops intersected at least one terrain tier, down from six in
+the baseline. Godot, Three.js, and the Unity streaming API harness each passed 25,857 terrain
+ownership checks on the same flight. All four engines consume the usual height and placement files.
+
 ## Replay the same streaming checkpoints
 
 Generate the route from the pack under test. The file holds the camera poses, a manifest hash and a

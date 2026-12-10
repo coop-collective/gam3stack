@@ -210,8 +210,8 @@ adds native Unreal C++ and PCG, Unity Terrain, a Godot C++ extension and a Three
 the same seeded terrain and placement pack, with saved shots for comparing canopy, understory and rock cover.
 Larger packs add 512 m horizon pages so distant ridges keep terrain and canopy while fine tiles stream.
 The optional fractured-outcrop profile opens inland rock joints. Inset shelves add planting sites
-partway down the exposed faces. The shared flight route checks terrain coverage as each engine streams
-between tiers.
+partway down the exposed faces. The optional branching valleys expose more of the distant forest.
+The shared flight route checks terrain coverage as each engine streams between tiers.
 The [ravine density evaluator](evals/ravine-density/README.md) measures slope, plant occupancy, and
 estimated ground and canopy coverage from the pack data.
 

@@ -272,6 +272,7 @@ struct Ravine {
   bool karstOutcrops = false;
   bool fracturedOutcrops = false;
   bool insetShelves = false;
+  bool branchValleys = false;
 
   struct Relief {
     double height, planting;
@@ -530,6 +531,46 @@ struct Ravine {
     return {std::clamp(ground, kTerrainMin, kTerrainMax), planting, std::clamp(underlying, kTerrainMin, kTerrainMax)};
   }
 
+  Relief inciseValleys(Relief source, double x, double z) const {
+    constexpr double protectedRadius = 580.0;
+    const double distance = std::abs(x);
+    if (!branchValleys || distance <= protectedRadius) return source;
+
+    constexpr double spacing = 6100.0;
+    constexpr double width = 1550.0;
+    const bool east = x >= 0.0;
+    // Address separate seeded drainage properties on either side of the creek.
+    const auto pick = [&](int reach, int property) {
+      return static_cast<double>(hash(seed, {reach, property}, 0)) / 4294967295.0;
+    };
+    const double bend = spacing * (.14 * std::sin(distance / 1530.0 + kTau * pick(east ? 0 : 1, 410)) +
+                                   .05 * std::sin(distance / 590.0));
+    const double along = z - (east ? .52 : -.42) * distance - bend;
+    const int sector = static_cast<int>(std::floor(along / spacing));
+    double weight = 0.0;
+    for (int reach = sector - 1; reach <= sector + 1; ++reach) {
+      const auto draw = [&](int property) { return pick(reach, property + (east ? 16 : 0)); };
+      const double mouth = (reach + .25 + .50 * draw(411)) * spacing;
+      const double offset = along - mouth - .11 * (draw(412) - .5) * std::min(distance, 12000.0);
+      const double localWidth = width * (.80 + .42 * draw(413));
+      const double strength = .77 + .25 * draw(414);
+      const double trunk = 1.0 - band(.13 * localWidth, localWidth, std::abs(offset));
+      const double branch = std::max(0.0, distance - (.65 + .80 * draw(415)) * 1000.0);
+      const double spread = std::min(3300.0, branch * (.27 + .11 * draw(416)));
+      const double arms = std::max(1.0 - band(.12 * localWidth, .62 * localWidth, std::abs(offset - spread)),
+                                   1.0 - band(.10 * localWidth, .53 * localWidth, std::abs(offset + .83 * spread)));
+      weight = std::max(weight, strength * std::max(trunk, .72 * band(0, 460, branch) * arms));
+    }
+
+    const double depth = 125.0 * band(.20, .92, weight) * band(protectedRadius, 950.0, distance);
+    // Apply the same monotone cut to the outcrop and its foundation so
+    // refinement retains the original relief ordering. Terrain below 5 m is untouched.
+    const auto lower = [&](double h) {
+      return h - std::min({depth, .72 * std::max(0.0, h - 5.0), 44.0 + .14 * (h - 56.0)});
+    };
+    return {lower(source.height), source.planting, lower(source.underlying)};
+  }
+
   double existingGround(double x, double z) const {
     const auto towers = buttresses(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
     const auto chain = crags(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
@@ -604,7 +645,8 @@ struct Surface {
     hasCliffPlanting = !crags.empty();
     for (int z = 0; z < kGrid; ++z) {
       for (int x = 0; x < kGrid; ++x) {
-        const auto point = profile.relief(originX + x * kStep, originZ + z * kStep, towers, crags, ridges, true, spires);
+        const double px = originX + x * kStep, pz = originZ + z * kStep;
+        const auto point = profile.inciseValleys(profile.relief(px, pz, towers, crags, ridges, true, spires), px, pz);
         const int i = z * kGrid + x;
         height[i] = static_cast<std::uint16_t>(std::lround((point.height - kTerrainMin) * 65535.0 / (kTerrainMax - kTerrainMin)));
         if (raised && point.height > point.underlying) {
@@ -2779,10 +2821,10 @@ struct MossCoverAtlas : TerrainAtlasGrid {
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
               bool skyline, bool skylineCanopy, bool escarpments, bool canopyStrata, bool ridgeVegetation,
-              bool woodlandSuccession, bool karstOutcrops, bool fracturedOutcrops, bool insetShelves) {
+              bool woodlandSuccession, bool karstOutcrops, bool fracturedOutcrops, bool insetShelves, bool branchValleys) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
-  const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops, fracturedOutcrops, insetShelves};
+  const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops, fracturedOutcrops, insetShelves, branchValleys};
   const int radius = sizeM / (2 * kFineCellM);
   const HabitatField habitat(seed, (radius + kFinePerStand - 1) / kFinePerStand);
   std::optional<CliffRockLookup> cliffRocks;
@@ -2911,6 +2953,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (cliffThickets) manifest << ",\n  \"bankShrubSplitM\":" << kWaterM + 12.0;
   if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
   if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v2\"";
+  if (branchValleys) manifest << ",\n  \"branchValleys\":\"incised-v1\"";
   if (canopyStrata) manifest << ",\n  \"canopyProfile\":\"strata-v1\"";
   if (insetShelves) manifest << ",\n  \"karstShelves\":\"inset-v1\"";
   if (fracturedOutcrops) manifest << ",\n  \"karstFractures\":\"joints-v1\"";
@@ -2926,7 +2969,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
     const auto crags = profile.crags(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
     const auto ridges = profile.ridges(x - 7.0, z - 7.0, x + 7.0, z + 7.0);
     const auto spires = profile.outcrops(x, z, x, z);
-    return profile.relief(x, z, towers, crags, ridges, true, spires).height;
+    return profile.inciseValleys(profile.relief(x, z, towers, crags, ridges, true, spires), x, z).height;
   };
   const auto view = [&](std::string_view name, double x, double z, double eyeOffset, double tx, double tz, double ty) {
     manifest << "{\"name\":\"" << name << "\",\"eye\":[" << x << ',' << std::max(kWaterM, cameraGround(x, z)) + eyeOffset << ',' << z
@@ -3048,7 +3091,7 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops] [--fractured-outcrops] [--inset-shelves]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops] [--fractured-outcrops] [--inset-shelves] [--branch-valleys]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
@@ -3056,6 +3099,7 @@ int main(int argc, char** argv) {
     bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false, canopyStrata = false;
     bool skylineCanopy = false;
     bool ridgeVegetation = false, woodlandSuccession = false, karstOutcrops = false, fracturedOutcrops = false, insetShelves = false;
+    bool branchValleys = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -3100,6 +3144,10 @@ int main(int argc, char** argv) {
       }
       if (flag == "--escarpments") {
         escarpments = true;
+        continue;
+      }
+      if (flag == "--branch-valleys") {
+        branchValleys = true;
         continue;
       }
       if (flag == "--canopy-strata") {
@@ -3148,7 +3196,8 @@ int main(int argc, char** argv) {
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround || woodlandSuccession;
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
-             wallIvy, mossCliffs, skyline, skylineCanopy, escarpments, canopyStrata, ridgeVegetation, woodlandSuccession, karstOutcrops, fracturedOutcrops, insetShelves);
+             wallIvy, mossCliffs, skyline, skylineCanopy, escarpments, canopyStrata, ridgeVegetation,
+             woodlandSuccession, karstOutcrops, fracturedOutcrops, insetShelves, branchValleys);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

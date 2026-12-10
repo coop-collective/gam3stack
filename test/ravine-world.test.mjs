@@ -452,6 +452,50 @@ test('inset shelves shape dry cliff faces and retain the existing summits', (t) 
   assert.equal(newSummit, oldSummit, 'seed 42: western summit altitude changed');
 });
 
+test('branch valleys cut dry uplands and preserve the creek corridor across terrain tiers', (t) => {
+  const flags = ['--skyline-canopy', '--canopy-strata', '--woodland-succession', '--inset-shelves'];
+  const control = buildPack(t, 1536, ...flags);
+  if (!control) return;
+  const candidate = buildPack(t, 1536, ...flags, '--branch-valleys');
+  const { cellSizeM, heightGridSize: grid, waterM, cells, horizon } = candidate.manifest;
+  assert.equal(candidate.manifest.branchValleys, 'incised-v1');
+  assert.equal(control.manifest.branchValleys, undefined);
+
+  const bytes = (pack, file) => fs.readFileSync(path.join(pack.directory, file));
+  const heights = new Map();
+  const spacing = cellSizeM / (grid - 1);
+  let greatestCut = 0;
+  for (const { x, z, height, objects, proxy } of cells) {
+    const before = readHeight(exactBuffer(bytes(control, height)), control.manifest);
+    const after = readHeight(exactBuffer(bytes(candidate, height)), candidate.manifest);
+    heights.set(`${x},${z}`, after);
+    for (let i = 0; i < after.length; i++) {
+      const wx = x * cellSizeM + (i % grid) * spacing;
+      if (Math.abs(wx) <= 580 || Math.min(before[i], after[i]) <= waterM) {
+        assert.equal(after[i], before[i], `seed 42: protected ground changed at ${x},${z}/${i}`);
+      }
+      assert.ok(after[i] <= before[i], `seed 42: cut raised terrain at ${x},${z}/${i}`);
+      greatestCut = Math.max(greatestCut, before[i] - after[i]);
+    }
+    if (Math.max(Math.abs(x), Math.abs(x + 1)) * cellSizeM <= 512) {
+      for (const file of [height, objects, proxy]) {
+        assert.deepEqual(bytes(candidate, file), bytes(control, file), file);
+      }
+    }
+  }
+  assert.ok(greatestCut >= 8, `seed 42: expected an upland cut, got ${greatestCut} m`);
+  for (const { x, z } of cells) {
+    const tile = heights.get(`${x},${z}`);
+    const east = heights.get(`${x + 1},${z}`);
+    const north = heights.get(`${x},${z + 1}`);
+    if (east) for (let row = 0; row < grid; row++) assert.equal(tile[row * grid + grid - 1], east[row * grid]);
+    if (north) assert.deepEqual(tile.subarray(-grid), north.subarray(0, grid));
+  }
+  for (const page of horizon.pages.filter(({ x }) => x === -1 || x === 0)) {
+    assert.deepEqual(bytes(candidate, page.data), bytes(control, page.data), page.data);
+  }
+});
+
 test('inset shelves keep a supported crest crown visible on both terrain tiers', (t) => {
   const compiler = ravineCompiler(t);
   if (!compiler) return;
