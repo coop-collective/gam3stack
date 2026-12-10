@@ -329,6 +329,10 @@ In the matched 768 × 432 Godot captures, the terrain outline dropped by up to 3
 on the woodland approach. Trees covered most of the opening. From the crest, the outer
 outline held while 5,031 terrain pixels shifted by at least 10 m in view depth.
 
+The 8 km run had no horizon crown tops below the terrain at their pivots. At 16 km,
+12 of 261,471 pivot tops fell below the fine or horizon surface, up from six in the
+unfractured pack. Inspect steep ledges in the horizon tier when scaling this profile.
+
 ## Check the reference shots in a running scene
 
 Capture the creek, the ledge and the overlook using the pack's first three camera positions. Compare the creek
