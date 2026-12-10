@@ -200,6 +200,8 @@ SpeedTree baselines. The
 uses repeated fly-bys to evaluate a distant landmark against its mesh HLOD proxy.
 The [headless render workloads](evals/render-workloads/README.md) compare foliage card coverage, moving splat
 buffer sizes and close-up splat coverage before building a scene.
+[Foliage Range](evals/large-world/README.md) flies through an 8.192 km world with grass tiers and up to 207,466
+seeded trees. The standalone viewer measures the four tree and grass combinations from the same camera.
 
 ### Do the skills help? We measure it
 

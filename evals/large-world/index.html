@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foliage Range · gam3stack</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <main>
+    <header>
+      <span class="brand">gam3stack</span>
+      <h1>Foliage range</h1>
+      <span class="world" id="world">8.2 × 8.2 km world</span>
+    </header>
+    <section class="view" aria-label="Live 3D landscape">
+      <canvas id="landscape" width="1280" height="720" aria-label="A fly-by over rolling forests and grasslands"></canvas>
+      <div class="view-label"><span class="indicator" aria-hidden="true"></span><span id="location">Valley reveal</span></div>
+    </section>
+    <section class="controls" aria-label="Viewer controls">
+      <button id="flight" type="button">Fly route</button>
+      <label>View<select id="stop" aria-label="Camera position"></select></label>
+      <label>Distant trees<select id="trees"><option value="fitted">Fitted strips</option><option value="card">Full cards</option></select></label>
+      <label>Grass<select id="grass"><option value="tiered">Distance tiers</option><option value="dense">Dense reference</option></select></label>
+      <label>Tree density<select id="density"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option></select></label>
+      <button id="benchmark" class="compare" type="button">Compare all four</button>
+    </section>
+    <dl class="metrics">
+      <div><dt>Terrain cells in view</dt><dd id="cells">—</dd></div>
+      <div><dt>Near tree meshes</dt><dd id="mesh-count">—</dd></div>
+      <div><dt>Far tree impostors</dt><dd id="card-count">—</dd></div>
+      <div><dt>Grass instances submitted</dt><dd id="blades-count">—</dd></div>
+      <div><dt>Draw calls</dt><dd id="draw-count">—</dd></div>
+    </dl>
+    <p role="status" id="status">Starting WebGL 2…</p>
+    <section aria-labelledby="report-heading" id="report" hidden>
+      <h2 id="report-heading">Comparison</h2>
+      <p id="report-context"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Distant trees</th><th scope="col">Grass</th><th scope="col">Grass instances</th><th scope="col">Card triangles</th><th scope="col">p99 frame ms</th><th scope="col">Median GPU ms</th></tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="viewer.mjs"></script>
+</body>
+</html>
