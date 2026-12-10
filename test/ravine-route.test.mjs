@@ -55,6 +55,14 @@ test('shared route identifies binary changes even when the manifest is identical
   assert.deepEqual(JSON.parse(checked.stdout).results[0].stops[0].frame,
     { samples: 2, medianMs: 1.5, p95Ms: 2, maxMs: 2 });
   assert.equal(JSON.parse(checked.stdout).results[0].stops[0].gpu, null);
+  const rendered = { ...report, rendered: true, renderer: 'fixture renderer',
+    stops: report.stops.map(stop => ({ ...stop, triangles: stop.fine * 8 })) };
+  writeFileSync(reportFile, JSON.stringify(rendered));
+  const checkedRendered = runCheck();
+  assert.equal(checkedRendered.status, 0, checkedRendered.stderr);
+  assert.equal(JSON.parse(checkedRendered.stdout).results[0].stops[0].triangles, 8);
+  rendered.stops[0].triangles = -1;
+  assert.throws(() => readRouteResult(rendered, first), /Invalid ravine route result/);
   writeFileSync(reportFile, event + event);
   assert.match(runCheck().stderr, /Expected one completed run/);
 

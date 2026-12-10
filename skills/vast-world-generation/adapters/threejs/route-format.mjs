@@ -34,10 +34,10 @@ export function readRouteResult(result, route) {
     throw new Error('Result does not describe the supplied ravine route');
   }
   for (const [index, stop] of stops.entries()) {
-    const { id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, travel } = stop ?? {};
+    const { id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, triangles, travel } = stop ?? {};
     if (id !== route.stops[index].id || ![fine, medium, horizon, close].every(count) ||
         !milliseconds(settleMs) || !Array.isArray(frameMs) || frameMs.length !== route.sampleFrames ||
-        !frameMs.every(milliseconds) ||
+        !frameMs.every(milliseconds) || (triangles != null && (!rendered || !count(triangles))) ||
         (updateMs != null && (!Array.isArray(updateMs) || updateMs.length !== frameMs.length ||
           !updateMs.every(milliseconds))) ||
         (gpuMs != null && (!rendered || !Array.isArray(gpuMs) || gpuMs.length !== frameMs.length ||

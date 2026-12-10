@@ -1,7 +1,7 @@
 # Headless render workloads
 
-Run these with Node.js 20 or later. The fixtures use synthetic trees and splats, with no editor, network,
-window or rendered image. Each isolates a cost to look for in an engine capture.
+The Node.js 20+ fixtures use synthetic trees and splats to isolate costs you can check in an engine capture.
+The Metal check below renders the real ravine horizon offscreen.
 
 ```sh
 node evals/render-workloads/foliage.mjs
@@ -70,9 +70,26 @@ plane. This projection linearizes perspective around each splat center and exclu
 sorting and composition. Measure a renderer's real clipping and depth behavior before choosing a policy.
 [3D Gaussian Splatting](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/)
 
-## Hardware status
+## Ravine horizon on Metal
 
-An Apple M5 Max was visible through Metal and completed an empty command buffer. Actual workloads could not
-create a pipeline in this session. The Metal compiler service lookup failed even when the source was compiled
-offline, and built-in blit workloads also stopped in driver initialization. The results above are headless
-work counts and optional CPU timing. Hardware workload timing remains open.
+Use an Apple GPU with macOS 26 and Xcode's Metal toolchain. Generate a pack with horizon pages and bake the
+standard ravine palette. Pass the same 10 m proxy GLB you ship. Pass a second GLB to compare an alternative
+that fits within the same 9 m horizontal radius. [Generate the pack and palette](../../skills/vast-world-generation/references/dense-ravine.md)
+
+```sh
+sh evals/render-workloads/run-metal-ravine.sh /path/to/pack /path/to/art/canopy-proxy.glb > horizon.json
+```
+
+The tool decodes every horizon cell using the Three.js wire reader. It renders terrain and masked crowns
+at 960 × 540 from the authored ridge and creek horizon poses. Each proxy runs with the complete horizon
+and with conservative per-cell frustum culling. The test compares full pixel readbacks at both settings.
+It records command-buffer GPU times for 30 samples per case after six warmups and rotates the case order.
+The binary archive is compiled for the local GPU. Texture mips are built on the CPU so the test can run
+on a headless host. [Apple's offline Metal pipeline compilation](https://developer.apple.com/documentation/metal/compiling-binary-archives-from-a-custom-configuration-script)
+
+In the 4,096 m seed-42 pack, ridge culling reduced the workload from 1,024 to 600 cells and from 16,361 to
+9,587 crowns with identical pixels. The second view kept 593 cells and 9,474 crowns. With the 48-triangle
+paired-face proxy on an Apple M5 Max, the ridge median fell from 0.850 to 0.704 ms and the creek horizon
+median from 1.009 to 0.806 ms. These are medians of five runs. The p95 varied across runs and reached
+7.31 ms. The timings cover horizon terrain and alpha-cutout crowns. Use the engine replay to measure
+streaming, close geometry, lighting, shadows and frame pacing.
