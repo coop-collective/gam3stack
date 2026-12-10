@@ -17,8 +17,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Select MinGW for Windows C++ checks
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compiler = 'C:\mingw64\bin\g++.exe'
+          & $compiler --version
+          "CXX=$compiler" >> $env:GITHUB_ENV
       - name: Shared core is copied into every plugin
         run: node scripts/sync.mjs --check
       - run: node scripts/validate.mjs
-      - run: node --test test/kits.test.mjs test/mcp.test.mjs test/hook.test.mjs test/glsl-studies.test.mjs
+      - run: node --test test/kits.test.mjs test/mcp.test.mjs test/hook.test.mjs test/glsl-studies.test.mjs test/levels.test.mjs test/flybys.test.mjs
+      - run: node --test test/camera-motion.test.mjs test/movement-fixtures.test.mjs test/seeded-terrain.test.mjs test/crowd-steering.test.mjs test/streaming-qa.test.mjs
       - run: node evals/skill-use/verify-fixtures.mjs

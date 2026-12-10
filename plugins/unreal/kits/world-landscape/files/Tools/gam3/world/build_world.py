@@ -29,7 +29,6 @@ import layout as L  # noqa: E402
 importlib.reload(L)   # the editor keeps modules loaded between calls: pick up edits to the layout
 
 STAGES = [s for s in os.environ.get("GAM3_WORLD_STAGES", "terrain,look,scatter").split(",") if s]
-MAP_NAME = L.MAP.rsplit("/", 1)[-1]
 MATS = L.ROOT + "/Materials"
 
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -55,13 +54,39 @@ def current_map():
     return ues.get_editor_world().get_name()
 
 
+def current_map_path():
+    return ues.get_editor_world().get_path_name().split(".", 1)[0]
+
+
+def require_external_actors():
+    """Read the loaded level's packaging setting. An empty OFPA level may have no external packages yet."""
+    settings = ues.get_editor_world().get_world_settings()
+    level = settings.get_outer()
+    if not level.get_editor_property("use_external_actors"):
+        raise RuntimeError(f"{L.MAP} has One File Per Actor disabled. Enable Use External Actors in World Settings "
+                           "and save the level, or convert it to World Partition before rebuilding.")
+    return settings
+
+
+def load_all_actors():
+    """A partitioned level opens with only some actors loaded. Load them all, so clear() and status see everything."""
+    wp = unreal.WorldPartitionBlueprintLibrary
+    descs = wp.get_actor_descs()
+    descs = descs[-1] if isinstance(descs, tuple) else descs
+    if descs:
+        wp.load_actors([d.guid for d in descs])
+
+
 def open_level():
-    if current_map() == MAP_NAME:
-        return
-    if unreal.EditorAssetLibrary.does_asset_exist(L.MAP):
-        les.load_level(L.MAP)
-    else:
-        les.new_level(L.MAP)
+    """Open MAP, creating it as a partitioned level: every actor is saved in its own file (One File Per Actor)."""
+    if current_map_path() != L.MAP:
+        if unreal.EditorAssetLibrary.does_asset_exist(L.MAP):
+            if not les.load_level(L.MAP):
+                raise RuntimeError(f"could not open {L.MAP}")
+        elif not les.new_level(L.MAP, True):
+            raise RuntimeError(f"could not create {L.MAP}")
+    if require_external_actors().get_editor_property("world_partition") is not None:
+        load_all_actors()
 
 
 def clear(folder=None, labels=()):
@@ -299,8 +324,9 @@ def status():
 
 
 def save():
-    if current_map() != MAP_NAME:
-        raise RuntimeError(f"not saving: the editor has {current_map()} open, not {MAP_NAME}")
+    if current_map_path() != L.MAP:
+        raise RuntimeError(f"the editor has {current_map_path()} open, expected {L.MAP}")
+    require_external_actors()
     STATS["saved"] = bool(les.save_current_level()) and bool(unreal.EditorAssetLibrary.save_directory(L.ROOT))
 
 

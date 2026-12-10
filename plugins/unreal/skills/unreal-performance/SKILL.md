@@ -167,6 +167,15 @@ scenario with the tier applied, and capture the same views as the full-quality r
 something the player needs to see (an enemy's telegraph effect, a pickup's glow) however fast it is. Changing
 global illumination or post-process quality changes colour across the whole picture: check those by eye first.
 
+## Foliage LOD
+
+For a tree LOD change, run the same full-quality fly-by before and after. Compare p99 frame time and GPU time
+by leg. Capture the silhouette and shadows on both sides of the swap. A reduction in triangles can still raise
+the GPU cost through masked overdraw. For a worked example, use the
+[tree impostor pilot](references/foliage-impostors.md) with `world-landscape` and `perf-pass`.
+
+For overlapping translucent effects, use the [particle overdraw comparison](references/particle-overdraw.md).
+
 ## What this does not judge
 
 How the game feels at a given frame rate, input latency, and whether an effect is worth what it costs. Those are

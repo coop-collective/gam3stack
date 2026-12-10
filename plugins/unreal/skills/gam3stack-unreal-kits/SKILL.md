@@ -42,8 +42,14 @@ after) → `editor-bridge` → `world-landscape`.
 `game-tests` (needs `ready-gate` and `EnhancedInput`) holds the scripted tests: follow `unreal-game-tests`, and
 turn every bug found by hand into one.
 
+Use `movement-fixtures` for mapped-input checks of slopes, thin walls, ground and air movement, and jump timing.
+Use `streaming-qa` after `walk-bot` to check cell churn and ground collision on a World Partition route.
+Use `camera-motion` for a follow camera with a screen-space dead zone, damping, or shake. Use `world-labels`
+for camera-facing nameplates and prompts in a game with one local view.
+
 `mass-swarm` (needs `MassEntity`, `MassCore` and `DeveloperSettings` in the module's dependencies and the
 `MassGameplay` plugin enabled) comes as soon as the game has many of anything: follow `unreal-code-first`.
+Add `crowd-steering` when those entities need local separation and bounded arrival at a destination.
 
 All kit source is C++ with no Blueprint exposure, and every project follows `unreal-code-first`: no Blueprint
 assets, Mass entities for anything numerous.
@@ -51,6 +57,9 @@ assets, Mass entities for anything numerous.
 `local-envs` is optional: install it only to run several agents on one machine with no other source of
 workspaces (see `unreal-parallel`).
 Once `ready-gate` is in, follow `unreal-readiness` for every capture and for the game's own loading and spawning.
+
+Online multiplayer with a game-owned sim (prediction, a native library, a dedicated server): follow
+`unreal-online-play`.
 
 ## Rules
 

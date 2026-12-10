@@ -31,6 +31,9 @@ steps and checks read top to bottom, and one command runs them with no renderer 
 Nothing to register: the runner finds every class derived from `UGam3GameTest`. The name on the command line is
 the class name without its `U`.
 
+Override `IncludeInAll() const` to return `false` for a test that needs a dedicated map or its own launch. Run it
+by its explicit name with the appropriate `--map`.
+
 | In `Build()` | Does |
 | --- | --- |
 | `Step(name, code)` | Runs the code once |

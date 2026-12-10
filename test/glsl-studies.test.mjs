@@ -192,3 +192,19 @@ test('Unreal layout.py still has a pure-Python height, and HEIGHTMAP samples the
   assert.equal(r.status, 0, r.stderr + r.stdout);
   assert.match(r.stdout, /sine=.*glsl=/);
 });
+
+test('Unreal road distances clamp to the endpoints and handle repeated waypoints', (t) => {
+  const py = spawnSync('python3', ['--version'], { encoding: 'utf8' });
+  if (py.status !== 0) return t.skip('python3 not available');
+  const layout = path.join(root, 'plugins', 'unreal', 'kits', 'world-landscape', 'files', 'Tools', 'gam3', 'world', 'layout.py');
+  const script = [
+    'import runpy, sys',
+    'layout = runpy.run_path(sys.argv[1])',
+    'distance = layout["_seg_dist"]',
+    'assert distance(5, 3, 0, 0, 8, 0) == 3',
+    'assert distance(11, 4, 0, 0, 8, 0) == 5',
+    'assert distance(3, 4, 0, 0, 0, 0) == 5',
+  ].join('\n');
+  const r = spawnSync('python3', ['-B', '-c', script, layout], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+});

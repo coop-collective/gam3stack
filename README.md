@@ -92,12 +92,15 @@ the kits, `<engine>_kit` reads one, and `<engine>_install` plans or applies an i
 | `ue_build.mjs`, `ue_game.mjs`, `ue_python.mjs` | Compile C++, run the game unattended at a profile and check its log, run editor Python |
 | `unity_run.mjs` | Batch-mode compile check, run a static method, EditMode and PlayMode tests |
 | `ue_test.mjs` | Run game tests, with `--expect-fail` to prove a new test catches the bug |
-| `ue_walk.mjs` | The movement bot: seeds, routes, replays |
+| `ue_walk.mjs` | Drive and replay seeded movement routes |
+| `ue_movement.mjs`, `ue_jump.mjs` | Check mapped movement input, collision, movement feel, and jump timing |
+| `ue_streaming.mjs` | Check World Partition routes, cell churn, and ground collision |
 | `ue_perf.mjs`, `unity_perf.mjs` | Test rooms, fly-bys and labelled play runs against a budget and a baseline |
+| `compare_flybys.mjs` | Compare frame and GPU timings for matched Unreal fly-bys |
 | `ue_editor.mjs`, `ue_mcp.mjs` | Keep one editor open and call any of its tools from the shell |
 | `look.mjs` | `blink`, `shimmer` and `compare` over PNG frames from any source |
 | `env.mjs`, `ue_env.mjs`, `unity_env.mjs` | Copy-on-write project copies for parallel agents |
-| `glsl-studies/cli.mjs` | Sample a GLSL terrain study's `height()` onto a grid, with optional sharpening |
+| `glsl-studies/cli.mjs` | Generate a height grid from a GLSL terrain study or a procedural seed |
 
 ## How it works
 
@@ -150,8 +153,13 @@ reads one file, uses no network and writes nothing. In Codex, run `/hooks` once 
 | [`game-tests`](plugins/unreal/kits/game-tests/KIT.md) | Scripted tests that play through the real input path and report pass or fail by name |
 | [`perf-pass`](plugins/unreal/kits/perf-pass/KIT.md) | Test rooms, fly-bys and labelled play runs against a frame budget and a baseline; prewarm game code |
 | [`walk-bot`](plugins/unreal/kits/walk-bot/KIT.md) | A bot that plays the pawn and reports stuck spots, falls, sliding, impossible speed and camera clipping |
-| [`world-landscape`](plugins/unreal/kits/world-landscape/KIT.md) | A level from one data file: Landscape, paint layers, PCG scatter, lighting; heights from [glsl-studies](https://github.com/gokayfem/glsl-studies) if you like |
+| [`movement-fixtures`](plugins/unreal/kits/movement-fixtures/KIT.md) | Check slopes, thin walls, acceleration, braking, reversal, air control, and jump boundaries through mapped input |
+| [`camera-motion`](plugins/unreal/kits/camera-motion/KIT.md) | A follow camera with a dead zone, damping, look-ahead, and shake |
+| [`world-labels`](plugins/unreal/kits/world-labels/KIT.md) | Camera-facing nameplates and prompts with screen sizing, range, and optional line of sight |
+| [`world-landscape`](plugins/unreal/kits/world-landscape/KIT.md) | Build Landscape, paint layers, scatter, and lighting from a layout, GLSL heights, or a seed. Saved maps use One File Per Actor |
+| [`streaming-qa`](plugins/unreal/kits/streaming-qa/KIT.md) | Repeat World Partition routes and report cell churn, peak loaded cells, and walkable ground |
 | [`mass-swarm`](plugins/unreal/kits/mass-swarm/KIT.md) | Thousands of Mass entities drawn as instances of a few meshes, with console commands to spawn and measure |
+| [`crowd-steering`](plugins/unreal/kits/crowd-steering/KIT.md) | Grid-based arrival and separation for Mass entities, with separate steering and instance-update profiling |
 | [`local-envs`](plugins/unreal/kits/local-envs/KIT.md) | Optional: copy-on-write copies of the project for several agents on one machine |
 
 ### Unity 6
@@ -162,7 +170,7 @@ reads one file, uses no network and writes nothing. In Codex, run `/hooks` once 
 | [`ready-gate`](plugins/unity/kits/ready-gate/KIT.md) | Game code: a loading cover until the scene is ready, and spawned characters never shown in their bind pose |
 | [`shot-capture`](plugins/unity/kits/shot-capture/KIT.md) | Render a scene's camera to a PNG in batch mode, once the scene is ready |
 | [`perf-pass`](plugins/unity/kits/perf-pass/KIT.md) | Test rooms, fly-bys and a self-playing run against a frame budget and a baseline; a prewarm helper |
-| [`terrain-from-data`](plugins/unity/kits/terrain-from-data/KIT.md) | A Terrain from a layout written as data, or from a [glsl-studies](https://github.com/gokayfem/glsl-studies) `height()` |
+| [`terrain-from-data`](plugins/unity/kits/terrain-from-data/KIT.md) | Build a Terrain from a layout, a GLSL height function, or a procedural seed |
 | [`local-envs`](plugins/unity/kits/local-envs/KIT.md) | Optional: copy-on-write copies of the project for several agents on one machine |
 
 ## Skills
@@ -170,10 +178,19 @@ reads one file, uses no network and writes nothing. In Codex, run `/hooks` once 
 Skills load when the task calls for them. They tell the agent how to work in the engine and which kit fits.
 
 - **Unreal:** `unreal-editor-loop`, `unreal-readiness`, `unreal-game-tests`, `unreal-movement-qa`,
-  `unreal-performance`, `unreal-worlds`, `unreal-code-first`, `unreal-parallel`, `unreal-deterministic-tests`,
+  `unreal-performance`, `unreal-worlds`, `unreal-code-first`, `unreal-online-play`, `unreal-parallel`,
+  `unreal-deterministic-tests`,
   `gam3stack-unreal-kits`
 - **Unity:** `unity-batch-loop`, `unity-readiness`, `unity-performance`, `unity-worlds`, `unity-parallel`,
   `unity-deterministic-tests`, `gam3stack-unity-kits`
+
+Recipes cover [Unreal jump timing](plugins/unreal/skills/unreal-game-tests/references/jump-timing.md),
+[Unity jump timing](plugins/unity/skills/unity-deterministic-tests/references/jump-timing.md),
+[hit stop and invincibility frames](plugins/unreal/skills/unreal-game-tests/references/combat-feedback.md),
+and particle overdraw in [Unreal](plugins/unreal/skills/unreal-performance/references/particle-overdraw.md)
+and [Unity](plugins/unity/skills/unity-performance/references/particle-overdraw.md). The
+[Unreal tree-impostor pilot](plugins/unreal/skills/unreal-performance/references/foliage-impostors.md)
+describes an A/B on the same forest and camera route.
 
 ### Do the skills help? We measure it
 
@@ -214,6 +231,10 @@ run. Read it before relying on a kit elsewhere. In short: kits were run on macOS
 Unity 6000.6 in small test projects. The Unreal ready gate, screenshots, performance room and movement bot were
 also run in one real game. `mass-swarm` was compiled on Linux and macOS and measured on Linux. Windows code paths
 exist but were not run. Shipping builds were not run. Measure your own timings.
+
+The new Unreal gameplay kits compiled and linked against UE 5.9 on macOS. See each kit's manifest for its
+standalone tests and any checks that still need an in-engine run. The seeded heightmap generator and adapters
+were checked outside the editors. A rendered tree-impostor bake and GPU A/B are pending.
 
 ## Scope
 

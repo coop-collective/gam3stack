@@ -1,0 +1,26 @@
+{
+  "name": "camera-motion",
+  "engine": "unreal",
+  "version": "0.1.0",
+  "summary": "Follow a target with a screen-space dead zone, time-based damping, optional look-ahead and bounded seeded shake.",
+  "requires": [],
+  "params": {
+    "MODULE": {
+      "description": "The C++ game module that owns the camera (a directory under Source/)."
+    }
+  },
+  "adapt": [
+    "Build the game's Editor target. The camera uses the standard Core, CoreUObject and Engine modules.",
+    "Place a Gam3FollowCamera actor, assign its Follow Target, and set Auto Activate for Player. For a spawned pawn, set the follow target and view target from C++ after possession."
+  ],
+  "verify": [
+    "Build the project's Editor target with UnrealBuildTool.",
+    "In Play in Editor, walk the target across the frame at 16:9 and a narrow aspect, then teleport it. Check edge framing, immediate reset, and that a seeded shake ends at the base pose."
+  ],
+  "verified": {
+    "engine": "UE 5.9 (compiled and linked)",
+    "os": "macOS 26 (Apple silicon)",
+    "date": "2026-12-09",
+    "how": "UE 5.9 UHT, Clang compile and module link passed in a scratch Unreal project. The Unreal CLI installed the kit and the portable camera math passed ten concurrent runs. Play in Editor and packaged rendering remain unverified."
+  }
+}

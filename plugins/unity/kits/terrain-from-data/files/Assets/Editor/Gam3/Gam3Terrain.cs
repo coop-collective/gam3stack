@@ -34,14 +34,19 @@ namespace Gam3
 
                 // Optional: a heightmap from Tools/gam3/glsl-studies/cli.mjs generate. Roads and paint still
                 // come from Layout; only the ground height is replaced.
-                Heightmap glsl = null;
                 string hmPath = Arg("-gam3Height");
-                if (!string.IsNullOrEmpty(hmPath)) glsl = Heightmap.Load(hmPath);
-                float Ground(float x, float z) => glsl != null ? glsl.Sample(x, z) : Layout.Height(x, z);
-
-                // ---- heights: sample the layout (or the GLSL heightmap) at every vertex
-                int n = Layout.HeightRes;
+                var heightmap = string.IsNullOrEmpty(hmPath) ? null : Heightmap.Load(hmPath);
+                bool seeded = !string.IsNullOrEmpty(heightmap?.Meta.generator);
                 float half = Layout.Size * 0.5f;
+                float Ground(float x, float z)
+                {
+                    if (heightmap == null) return Layout.Height(x, z);
+                    if (seeded) return heightmap.SampleTile((x + half) / Layout.Size, (z + half) / Layout.Size);
+                    return heightmap.Sample(x, z);
+                }
+
+                // ---- heights: sample the layout or heightmap at every vertex
+                int n = Layout.HeightRes;
                 var metres = new float[n, n];
                 float lo = float.MaxValue, hi = float.MinValue;
                 for (int iz = 0; iz < n; iz++)
@@ -56,10 +61,12 @@ namespace Gam3
                         if (h > hi) hi = h;
                     }
                 }
-                float range = Mathf.Max(1f, hi - lo);
+                // Keep the same vertical encoding for every seeded tile.
+                float baseHeight = seeded ? heightmap.Meta.min : lo;
+                float range = Mathf.Max(1f, (seeded ? heightmap.Meta.max : hi) - baseHeight);
                 var heights = new float[n, n];           // Unity wants 0..1, indexed [z, x]
                 for (int iz = 0; iz < n; iz++)
-                    for (int ix = 0; ix < n; ix++) heights[iz, ix] = (metres[iz, ix] - lo) / range;
+                    for (int ix = 0; ix < n; ix++) heights[iz, ix] = (metres[iz, ix] - baseHeight) / range;
 
                 string dataPath = folder + "/TerrainData.asset";
                 var data = AssetDatabase.LoadAssetAtPath<TerrainData>(dataPath);
@@ -98,7 +105,7 @@ namespace Gam3
 
                 GameObject go = Terrain.CreateTerrainGameObject(data);
                 go.name = "Terrain";
-                go.transform.position = new Vector3(-half, lo, -half);   // origin in the middle, y in real metres
+                go.transform.position = new Vector3(-half, baseHeight, -half);   // origin in the middle, y in real metres
                 var terrain = go.GetComponent<Terrain>();
                 terrain.basemapDistance = 2000f;         // keep full paint detail at any distance (the far "basemap" is blurry)
                 terrain.heightmapPixelError = 2f;
@@ -139,7 +146,8 @@ namespace Gam3
 
                 EditorSceneManager.SaveScene(scene, scenePath);
                 AssetDatabase.SaveAssets();
-                string src = glsl != null ? " glsl=" + glsl.Meta.study : "";
+                string src = seeded ? " generator=" + heightmap.Meta.generator
+                    : heightmap != null ? " glsl=" + heightmap.Meta.study : "";
                 Debug.Log(string.Format("GAM3TERRAIN: {0} {1}x{1} vertices, {2} m across, y {3:F1}..{4:F1} m, markers {5}{6}", scenePath, n, Layout.Size, lo, hi, Layout.Markers.Length, src));
             }
             catch (Exception e)

@@ -39,6 +39,8 @@ it in a Unity project. The `unity-batch-loop` skill covers how to run tests and 
 9. **One editor per workspace.** A project directory can have one editor. Parallel runs need a workspace each
    (skill `unity-parallel`), and wait for an engine slot rather than failing when the machine cap is reached.
 
+For coyote time or buffered jump regressions, use the [jump timing fixture](references/jump-timing.md).
+
 ## Tool and script tests (Node)
 
 The general rules apply unchanged: a private temp directory per test (`fs.mkdtempSync(path.join(os.tmpdir(), ...))`),

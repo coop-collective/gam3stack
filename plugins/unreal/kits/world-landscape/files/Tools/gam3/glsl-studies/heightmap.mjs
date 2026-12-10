@@ -113,7 +113,7 @@ export function writeHeightmap(grid, outBase) {
   const rawPath = path.join(dir, rawName);
   fs.writeFileSync(rawPath, encodeR16(grid));
   fs.writeFileSync(pgmPath, writePgm(grid));
-  const meta = {
+  const source = grid.study ? {
     study: grid.study.id,
     file: grid.study.file,
     title: grid.study.title,
@@ -121,6 +121,14 @@ export function writeHeightmap(grid, outBase) {
     commit: grid.study.catalog.commit,
     license: grid.study.catalog.license,
     copyright: grid.study.catalog.copyright,
+  } : {
+    generator: grid.generator,
+    seed: grid.seed,
+    tileX: grid.tileX,
+    tileZ: grid.tileZ,
+  };
+  const meta = {
+    ...source,
     res: grid.res,
     originX: grid.originX,
     originZ: grid.originZ,

@@ -45,9 +45,15 @@ private:
 FMassEntityManager& Manager = World.GetSubsystem<UMassEntitySubsystem>()->GetMutableEntityManager();
 const FMassArchetypeHandle Archetype = Manager.CreateArchetype({ FPositionFragment::StaticStruct(), FVelocityFragment::StaticStruct() });
 TArray<FMassEntityHandle> Entities;
-Manager.BatchCreateEntities(Archetype, {}, 10000, Entities);
-Manager.GetFragmentDataChecked<FVelocityFragment>(Entities[0]).Value = FVector(100.0, 0.0, 0.0);
+{
+    const auto CreationContext = Manager.BatchCreateEntities(Archetype, 10000, Entities);
+    Manager.GetFragmentDataChecked<FVelocityFragment>(Entities[0]).Value = FVector(100.0, 0.0, 0.0);
+}
 ```
+
+Build the full archetype before spawning. Keep the creation context until initial fragment values are ready
+for observers. When a processor needs to add fragments or change entity lifetime, use its deferred command
+buffer. [Mass batch creation](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/MassEntity/FMassEntityManager/BatchCreateEntities)
 
 Check it without a renderer: `ue_game.mjs --profile blind --quit 5` and log a fragment's value after some frames.
 In the test, 10,000 entities at 100 units a second had moved 396.7 units after 119 fixed 1/30 s frames.

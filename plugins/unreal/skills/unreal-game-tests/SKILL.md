@@ -32,6 +32,9 @@ The `game-tests` kit runs tests that are part of the game: `node Tools/gam3/ue_t
 6. **Tests do not depend on each other.** Each starts from the level as loaded and leaves nothing held. Give a
    test that needs a place or a state a switch that starts the game there (rule 9).
 
+For coyote time or buffered jump regressions, use the [jump timing fixture](references/jump-timing.md).
+For combat timing, use the [hit stop and invincibility fixtures](references/combat-feedback.md).
+
 ## Rules for trusting a run
 
 7. **The verdict comes from this run only.** Require a completed `GAM3TEST: SUMMARY` in that run's log and a
