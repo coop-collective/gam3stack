@@ -86,6 +86,7 @@ namespace Gam3.Ravine
             public Descriptor Descriptor;
             public bool WantsFine, Busy, ProxyFailed, FineFailed;
             public Mesh ProxySurface;
+            public Mesh FineWater, ProxyWater;
             public Texture2D ProxyControl;
             public MaterialPropertyBlock ProxyProperties;
             public DrawBatch[] ProxyBatches, FineBatches;
@@ -96,6 +97,7 @@ namespace Gam3.Ravine
         {
             public float[,] Heights;
             public bool[,] ShorelinePatches;
+            public RavineWaterMesh FineWater;
             public RavineWire.Instance[] Instances;
             public Exception Error;
         }
@@ -157,6 +159,7 @@ namespace Gam3.Ravine
                     index.Add(coordinate, entry);
                 }
 
+                ConfigureWater();
                 if (json.IndexOf("\"horizon\"", StringComparison.Ordinal) >= 0)
                     ConfigureHorizon(json, directory);
                 worldOrigin = transform.position;
@@ -284,7 +287,9 @@ namespace Gam3.Ravine
             var descriptor = cell.Descriptor;
             int samples = manifest.heightGridSize;
             float size = manifest.cellSizeM;
-            float waterHeight = (manifest.waterM - manifest.terrainMinM) / (manifest.terrainMaxM - manifest.terrainMinM);
+            float range = manifest.terrainMaxM - manifest.terrainMinM;
+            float localWater = waterLevel, waterHeight = localWater / range;
+            bool clipFineWater = fine && streamWater;
             int limit = Mathf.Max(1, MaxInstancesPerCell);
             var token = cancellation.Token;
             var work = Task.Run(() =>
@@ -296,6 +301,7 @@ namespace Gam3.Ravine
                     {
                         Heights = heights,
                         ShorelinePatches = fine ? null : RavineSurface.FindShorelinePatches(heights, waterHeight, token),
+                        FineWater = clipFineWater ? RavineWaterMesh.ClipHeightfield(heights, size, range, localWater, token) : null,
                         Instances = RavineWire.ReadInstances(fine ? descriptor.objects : descriptor.proxy, size, limit, token)
                     };
                 }
@@ -328,8 +334,10 @@ namespace Gam3.Ravine
                         TerrainData terrain = RavineSurface.BuildFine(data.Heights, manifest.cellSizeM,
                             manifest.terrainMaxM - manifest.terrainMinM, TerrainLayers, dampBand);
                         GameObject tile = null;
+                        Mesh water = null;
                         try
                         {
+                            water = BuildCellWater(cell, data.FineWater, "fine");
                             tile = Terrain.CreateTerrainGameObject(terrain);
                             tile.name = $"Ravine {cell.Key.x},{cell.Key.y}";
                             tile.layer = gameObject.layer;
@@ -340,10 +348,12 @@ namespace Gam3.Ravine
                             cell.Fine.drawInstanced = true;
                             if (FineTerrainMaterial != null) cell.Fine.materialTemplate = FineTerrainMaterial;
                             cell.FineBatches = batches;
+                            cell.FineWater = water;
                             neighborsDirty = true;
                         }
                         catch
                         {
+                            if (water != null) Destroy(water);
                             if (cell.Fine != null) DropFine(cell);
                             else
                             {
@@ -371,11 +381,13 @@ namespace Gam3.Ravine
         private void ApplyProxySurface(Cell cell, float[,] heights, bool[,] shoreline)
         {
             float range = manifest.terrainMaxM - manifest.terrainMinM;
-            Mesh surface = null;
+            Mesh surface = null, water = null;
             Texture2D control = null;
             try
             {
-                surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range, shoreline);
+                var clipped = streamWater ? new RavineWaterMesh(waterLevel) : null;
+                surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range, shoreline, clipped);
+                water = BuildCellWater(cell, clipped, "proxy");
                 if (useProxyControl)
                 {
                     control = RavineSurface.BuildProxyControl(heights, manifest.cellSizeM, range, TerrainLayers.Length, dampBand);
@@ -385,11 +397,13 @@ namespace Gam3.Ravine
                 }
                 cell.ProxySurface = surface;
                 cell.ProxyControl = control;
+                cell.ProxyWater = water;
             }
             catch
             {
                 if (surface != null) Destroy(surface);
                 if (control != null) Destroy(control);
+                if (water != null) Destroy(water);
                 throw;
             }
         }
@@ -458,6 +472,7 @@ namespace Gam3.Ravine
                 {
                     FineCellCount++;
                     if (hasGraphics || closeSlots != null) DrawFineInstances(cell.FineBatches);
+                    if (hasGraphics && cell.FineWater != null) DrawWater(cell.FineWater, TileOrigin(cell.Key));
                 }
                 else if (cell.ProxySurface != null)
                 {
@@ -476,6 +491,7 @@ namespace Gam3.Ravine
                         shadowCastingMode = ShadowCastingMode.Off
                     };
                     Graphics.RenderMesh(material, cell.ProxySurface, 0, Matrix4x4.Translate(origin));
+                    if (cell.ProxyWater != null) DrawWater(cell.ProxyWater, origin);
                 }
             }
         }
@@ -526,8 +542,10 @@ namespace Gam3.Ravine
             cell.Fine.gameObject.SetActive(false);
             Destroy(cell.Fine.terrainData);
             Destroy(cell.Fine.gameObject);
+            if (cell.FineWater != null) Destroy(cell.FineWater);
             cell.Fine = null;
             cell.FineBatches = null;
+            cell.FineWater = null;
             neighborsDirty = true;
         }
 
@@ -535,6 +553,7 @@ namespace Gam3.Ravine
         {
             if (cell.ProxySurface != null) Destroy(cell.ProxySurface);
             if (cell.ProxyControl != null) Destroy(cell.ProxyControl);
+            if (cell.ProxyWater != null) Destroy(cell.ProxyWater);
         }
 
         private void OnDisable()

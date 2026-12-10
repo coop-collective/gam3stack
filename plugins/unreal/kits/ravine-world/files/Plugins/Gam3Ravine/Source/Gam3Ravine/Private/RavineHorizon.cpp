@@ -2,6 +2,7 @@
 #include "Gam3RavineWorld.h"
 #include "RavineField.h"
 #include "RavineHorizonWire.h"
+#include "RavineWater.h"
 #include "Async/Async.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "ProceduralMeshComponent.h"
@@ -88,16 +89,8 @@ FPageGeometry ReadPage(FIntPoint Page,const FHorizonPageFile& File,const FHorizo
             AppendSection(Mesh,Result.Terrain,Section.TerrainIndices);
             if (WaterCm && Lowest<WaterCm.GetValue())
             {
-                FProcMeshSection Water;
-                for (FVector2D UV:{FVector2D(0,0),FVector2D(1,0),FVector2D(0,1),FVector2D(1,1)})
-                {
-                    auto& V=Water.ProcVertexBuffer.AddDefaulted_GetRef();
-                    V.Position=FVector((Origin.X+UV.X*CellM)*100.,(Origin.Y+UV.Y*CellM)*100.,WaterCm.GetValue());
-                    V.UV0=UV;
-                    V.Normal=FVector::UpVector;
-                    Water.SectionLocalBox+=V.Position;
-                }
-                Water.ProcIndexBuffer={0,2,1,1,2,3};
+                const auto Water=ClipWater(Mesh.ProcVertexBuffer.Num(),Layout.Indices,
+                    [&](int32 I){return Mesh.ProcVertexBuffer[I].Position;},Origin*100.,CellM*100.,WaterCm.GetValue());
                 AppendSection(Water,Result.Water,Section.WaterIndices);
             }
             if (ReadCrowns)

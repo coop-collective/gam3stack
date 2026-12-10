@@ -45,9 +45,10 @@ namespace Gam3.Ravine
             public Vector2Int Key;
             public HorizonDescriptor Descriptor;
             public bool Busy, Failed;
-            public Mesh Surface;
+            public Mesh Surface, Water;
             public int[,] SubMeshRanges;
-            public Bounds[] Ranges;
+            public int[] WaterGroups;
+            public Bounds[] Ranges, WaterRanges;
             public Vector2Int[] Children;
             public int[] CrownOffsets;
             public Matrix4x4[] CrownMatrices;
@@ -127,7 +128,7 @@ namespace Gam3.Ravine
             {
                 if (Distance(pageKey, pair.Key) <= radius) continue;
                 retiredHorizon.Add(pair.Key);
-                if (pair.Value.Surface != null) Destroy(pair.Value.Surface);
+                DropHorizonPage(pair.Value);
             }
             foreach (Vector2Int key in retiredHorizon) residentHorizon.Remove(key);
 
@@ -230,8 +231,20 @@ namespace Gam3.Ravine
                 else page.CrownBounds = batch.Bounds;
                 hasCrowns = true;
             }
-            page.Surface = RavineHorizonMesh.Build(horizon, children, page.Key, manifest.cellSizeM,
-                manifest.terrainMaxM - manifest.terrainMinM, out page.SubMeshRanges, out page.Ranges);
+            var water = streamWater ? new RavineWaterMesh(waterLevel) : null;
+            var waterStarts = streamWater ? new int[children.Length + 1] : null;
+            Mesh surface = RavineHorizonMesh.Build(horizon, children, page.Key, manifest.cellSizeM,
+                manifest.terrainMaxM - manifest.terrainMinM, out page.SubMeshRanges, out page.Ranges, water, waterStarts);
+            try
+            {
+                BuildHorizonWater(page, water, waterStarts);
+                page.Surface = surface;
+            }
+            catch
+            {
+                Destroy(surface);
+                throw;
+            }
         }
 
         private bool CoveredByNearerTile(Vector2Int key) => live.TryGetValue(key, out Cell cell) &&
@@ -276,7 +289,13 @@ namespace Gam3.Ravine
                 int end = last;
                 while (page.SubMeshRanges[begin, end] == 0) end--;
                 HorizonTerrainBatchCount++;
-                if (hasGraphics) DrawHorizonTerrain(page, page.SubMeshRanges[begin, end] - 1, origin);
+                if (hasGraphics)
+                {
+                    int terrainGroup = page.SubMeshRanges[begin, end] - 1;
+                    DrawHorizonTerrain(page, terrainGroup, origin);
+                    int waterGroup = page.WaterGroups?[terrainGroup] ?? 0;
+                    if (waterGroup > 0) DrawWater(page.Water, origin, waterGroup - 1, page.WaterRanges[waterGroup - 1]);
+                }
                 begin = end + 1;
             }
             if (hasGraphics && count > 0)
@@ -295,7 +314,7 @@ namespace Gam3.Ravine
         private void DisableHorizon()
         {
             foreach (HorizonPage page in residentHorizon.Values)
-                if (page.Surface != null) Destroy(page.Surface);
+                DropHorizonPage(page);
             residentHorizon.Clear();
             nearestHorizon.Clear();
             horizonIndex.Clear();
@@ -303,6 +322,12 @@ namespace Gam3.Ravine
             generatedHorizonMaterial = horizonMaterial = null;
             horizon = null;
             HorizonLoadedPageCount = HorizonCellCount = HorizonCrownCount = HorizonTerrainBatchCount = HorizonCrownBatchCount = 0;
+        }
+
+        private void DropHorizonPage(HorizonPage page)
+        {
+            if (page.Surface != null) Destroy(page.Surface);
+            if (page.Water != null) Destroy(page.Water);
         }
     }
 }

@@ -105,6 +105,10 @@ per tick. Terrain collision uses the rendered triangles in the fine tier. Vegeta
 proxies are visual only. Implement gameplay entities or explicit near obstacles in the game's Mass and
 collision systems where required.
 
+Water is clipped against each tier's native terrain triangles during worker decode. Water materials can
+read the depth below the waterline in metres from `UV1.x`. The native **Gam3.Ravine.WaterClip** test
+checks dry triangles, water depth and consistent intersections on shared edges.
+
 The actor owns the lifespan of its runtime components. World Partition streams the rest of the map, and
 OFPA packages the native level actor for editing.
 

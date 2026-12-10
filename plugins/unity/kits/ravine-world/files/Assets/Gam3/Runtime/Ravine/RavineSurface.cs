@@ -37,7 +37,8 @@ namespace Gam3.Ravine
             return patches;
         }
 
-        internal static Mesh BuildProxy(float[,] heights, float size, float heightRange, bool[,] shoreline = null)
+        internal static Mesh BuildProxy(float[,] heights, float size, float heightRange, bool[,] shoreline = null,
+            RavineWaterMesh water = null)
         {
             int last = heights.GetLength(0) - 1;
             int stride = ProxyStride(last), side = last / stride;
@@ -112,6 +113,10 @@ namespace Gam3.Ravine
                     else Patch(sx, sz, stride, Refined(x - 1, z), Refined(x, z + 1), Refined(x + 1, z), Refined(x, z - 1));
                 }
             }
+
+            if (water != null)
+                for (int i = 0; i < triangles.Count; i += 3)
+                    water.Clip(vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]]);
 
             var mesh = new Mesh { name = "Ravine terrain proxy" };
             mesh.SetVertices(vertices);

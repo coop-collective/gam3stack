@@ -49,6 +49,8 @@ Install the extension into the project's root with CMake, then add a `Gam3Ravine
 
 Set `ground_material`, `water_material` and `mesh_palette` before streaming. Mesh slots in order are canopy tree, subcanopy tree, shrub, ground cover, rock, vine, and far canopy proxy. Use meshes centered horizontally with their attachment point at the local origin. Preview assets are provided for any unassigned slots. An external `palette.json` with a `models` array of seven entries also works through `load_palette(path)` before streaming. Each entry is a relative static GLB path or `null` for the preview mesh. The adapter merges each GLB's static parts into one mesh with the authored materials preserved.
 
+Water is clipped to the terrain triangles in each tier and streams with that tier's terrain. Water materials can read the depth below the waterline in metres from `UV2.x`.
+
 The optional `closeModels` array uses the same seven slots. Put full tree models in the canopy and subcanopy slots with the same pivot and scale as the corresponding cards. Use `null` where a slot has no close model, or set `close_mesh_palette` with Godot mesh resources before streaming. The closest eligible trees enter within 18 m and stay eligible until 23 m, measured against each tree's scaled vertical span. `close_foliage_limit` defaults to 24 across the observer's fine cells. The native adapter groups full models by cell and slot and hides the corresponding card instances. `close_instances` is included in the fine instance total. Use `--close-foliage off` to capture the same view with cards.
 
 Use model families and silhouette variation appropriate to a dense ravine. The generated placements control distribution, while tree and cliff materials, textures, canopy structure, and lighting establish the final visual quality. Check both a creek-level and an overlook view before comparing the pack with a visual reference. In packaged games, keep the manifest and raw payloads in a readable external folder or include their file types in the project export filters.
@@ -95,6 +97,14 @@ The close foliage smoke checks the instance limit, stable ties, range hysteresis
 cp tests/close_foliage.gd /tmp/gam3-ravine-godot/
 fixture_dir=$(mktemp -d)
 godot --headless --path /tmp/gam3-ravine-godot --script res://close_foliage.gd -- "$fixture_dir"
+```
+
+The water smoke checks dry tiles, the submerged area and depth of two adjoining meshes, and water removal after reloading a pack without a water level.
+
+```sh
+cp tests/water_smoke.gd /tmp/gam3-ravine-godot/
+fixture_dir=$(mktemp -d)
+godot --headless --path /tmp/gam3-ravine-godot --script res://water_smoke.gd -- "$fixture_dir"
 ```
 
 The route smoke runs the preview against a small isolated pack and checks same-cell camera changes, outside eviction, return residency, sample counts, and error exits.

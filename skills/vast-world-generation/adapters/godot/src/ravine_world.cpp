@@ -1,4 +1,5 @@
 #include "ravine_world.hpp"
+#include "ravine_water.hpp"
 
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/box_mesh.hpp>
@@ -13,7 +14,6 @@
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
-#include <godot_cpp/classes/plane_mesh.hpp>
 #include <godot_cpp/classes/sphere_mesh.hpp>
 #include <godot_cpp/classes/standard_material3d.hpp>
 #include <godot_cpp/classes/static_body3d.hpp>
@@ -1021,11 +1021,18 @@ void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &height
         }
     }
     int32_t *index = triangles.ptrw();
+    gam3::ravine::WaterSurface water(water_.value_or(0));
+    const bool wet_cell = water_ && std::any_of(heights.begin(), heights.end(), [this](float h) { return h < *water_; });
+    const Vector3 *terrain = points.ptr();
     for (int z = 0; z < n - 1; ++z) {
         for (int x = 0; x < n - 1; ++x) {
             const int i = z * n + x;
             for (int vertex : {i, i + 1, i + n, i + 1, i + n + 1, i + n}) {
                 *index++ = vertex;
+            }
+            if (wet_cell) {
+                water.add_triangle(terrain[i], terrain[i + 1], terrain[i + n], Vector2(), cell_size_);
+                water.add_triangle(terrain[i + 1], terrain[i + n + 1], terrain[i + n], Vector2(), cell_size_);
             }
         }
     }
@@ -1045,17 +1052,8 @@ void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &height
     surface->set_material_override(ground_surface_material());
     root->add_child(surface);
 
-    if (water_ && std::any_of(heights.begin(), heights.end(), [this](float h) { return h < *water_; })) {
-        Ref<PlaneMesh> plane;
-        plane.instantiate();
-        plane->set_size(Vector2(cell_size_, cell_size_));
-        MeshInstance3D *water = memnew(MeshInstance3D);
-        water->set_name("Water");
-        water->set_mesh(plane);
-        water->set_position(Vector3(cell_size_ * .5f, *water_, cell_size_ * .5f));
-        water->set_material_override(water_surface_material());
-        water->set_cast_shadows_setting(GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
-        root->add_child(water);
+    if (wet_cell) {
+        water.attach(root, water_surface_material());
     }
 }
 

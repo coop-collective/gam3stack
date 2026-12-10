@@ -144,7 +144,9 @@ namespace Gam3.Ravine
                 RenderSettings.fogMode = FogMode.ExponentialSquared;
                 RenderSettings.fogColor = new Color(.61f, .70f, .72f);
                 RenderSettings.fogDensity = hasHorizon ? Mathf.Min(.0014f, 1.35f / camera.farClipPlane) : .0014f;
-                AddWater(meta, generated, art?.water);
+                if (float.IsFinite(meta.waterM))
+                    world.WaterMaterial = art?.water == null ? SaveMaterial(generated, "Water", new Color(.16f, .33f, .33f), false) :
+                        Asset<Material>(art.water);
                 AssetDatabase.SaveAssets();
                 if (!EditorSceneManager.SaveScene(preview, scenePath)) throw new IOException($"Could not save {scenePath}.");
                 saved = true;
@@ -381,26 +383,6 @@ namespace Gam3.Ravine
                 AssetDatabase.CreateAsset(result[i], $"{folder}/Terrain{i}.terrainlayer");
             }
             return result;
-        }
-
-        static void AddWater(Meta meta, string folder, string materialPath)
-        {
-            if (float.IsNaN(meta.waterM) || float.IsInfinity(meta.waterM)) return;
-            int minX = meta.cells[0].x, maxX = minX, minZ = meta.cells[0].z, maxZ = minZ;
-            foreach (Cell cell in meta.cells)
-            {
-                minX = Math.Min(minX, cell.x); maxX = Math.Max(maxX, cell.x);
-                minZ = Math.Min(minZ, cell.z); maxZ = Math.Max(maxZ, cell.z);
-            }
-            GameObject water = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            water.name = "Ravine water level";
-            UnityEngine.Object.DestroyImmediate(water.GetComponent<Collider>());
-            water.transform.position = new Vector3((minX + maxX + 1) * meta.cellSizeM * .5f, meta.waterM,
-                (minZ + maxZ + 1) * meta.cellSizeM * .5f);
-            water.transform.localScale = new Vector3((maxX - minX + 1) * meta.cellSizeM / 10f, 1,
-                (maxZ - minZ + 1) * meta.cellSizeM / 10f);
-            water.GetComponent<Renderer>().sharedMaterial = materialPath == null ?
-                SaveMaterial(folder, "Water", new Color(.16f, .33f, .33f), false) : Asset<Material>(materialPath);
         }
 
         static string Arg(string key)

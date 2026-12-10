@@ -1,4 +1,5 @@
 #include "ravine_world.hpp"
+#include "ravine_water.hpp"
 
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -99,8 +100,7 @@ void Gam3RavineWorld::rebuild_horizon_page(Key key) {
     PackedVector2Array uv;
     PackedColorArray colors;
     PackedInt32Array indices;
-    PackedVector3Array wet_vertices;
-    PackedVector3Array wet_normals;
+    gam3::ravine::WaterSurface water(water_.value_or(0));
     Batches batches;
     auto &crowns = batches[gam3::ravine::horizon_palette];
     vertices.resize(point_count * visible.size());
@@ -119,6 +119,7 @@ void Gam3RavineWorld::rebuild_horizon_page(Key key) {
         const float x = (static_cast<int64_t>(child.key.x) - static_cast<int64_t>(key.x) * horizon_page_cells) * cell_size_;
         const float z = (static_cast<int64_t>(child.key.z) - static_cast<int64_t>(key.z) * horizon_page_cells) * cell_size_;
         const auto base = static_cast<int32_t>(tile * point_count);
+        const bool wet_cell = water_ && std::any_of(child.heights.begin(), child.heights.end(), [this](float h) { return h < *water_; });
         for (int64_t i = 0; i < point_count; ++i) {
             const Vector2 offset = horizon_.vertices[i];
             points[base + i] = Vector3(x + offset.x, child.heights[i], z + offset.y);
@@ -129,6 +130,9 @@ void Gam3RavineWorld::rebuild_horizon_page(Key key) {
             const int32_t a = base + horizon_.indices[i];
             const int32_t b = base + horizon_.indices[i + 1];
             const int32_t c = base + horizon_.indices[i + 2];
+            if (wet_cell) {
+                water.add_triangle(points[a], points[b], points[c], Vector2(x, z), cell_size_);
+            }
             const Vector3 normal = (points[c] - points[a]).cross(points[b] - points[a]);
             for (const int32_t index : {a, b, c}) {
                 up[index] += normal;
@@ -146,16 +150,6 @@ void Gam3RavineWorld::rebuild_horizon_page(Key key) {
             crown.z += z;
             crowns.push_back(crown);
         }
-        if (water_ && std::any_of(child.heights.begin(), child.heights.end(), [this](float h) { return h < *water_; })) {
-            const Vector3 a(x, *water_, z);
-            const Vector3 b(x + cell_size_, *water_, z);
-            const Vector3 c(x, *water_, z + cell_size_);
-            const Vector3 d(x + cell_size_, *water_, z + cell_size_);
-            for (const Vector3 &point : {a, b, c, b, d, c}) {
-                wet_vertices.append(point);
-                wet_normals.append(Vector3(0, 1, 0));
-            }
-        }
     }
 
     int64_t crown_count = 0;
@@ -170,12 +164,8 @@ void Gam3RavineWorld::rebuild_horizon_page(Key key) {
         arrays[Mesh::ARRAY_INDEX] = indices;
         draw->add_child(page_surface(arrays, "Terrain", ground_surface_material()));
     }
-    if (!wet_vertices.is_empty()) {
-        Array water;
-        water.resize(Mesh::ARRAY_MAX);
-        water[Mesh::ARRAY_VERTEX] = wet_vertices;
-        water[Mesh::ARRAY_NORMAL] = wet_normals;
-        draw->add_child(page_surface(water, "Water", water_surface_material()));
+    if (!water.empty()) {
+        water.attach(draw, water_surface_material());
     }
     if (page.draw) {
         page.root->remove_child(page.draw);

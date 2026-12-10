@@ -4,6 +4,7 @@
 #include "RavineRoute.h"
 #include "RavineClosePolicy.h"
 #include "RavineHorizon.h"
+#include "RavineWater.h"
 #include "RavineWire.h"
 
 #include "Async/Async.h"
@@ -29,7 +30,7 @@ namespace
 struct FPrepared
 {
     bool Valid = false;
-    double LowestCm = TNumericLimits<double>::Max();
+    FProcMeshSection Water;
     TArray<FVector> Vertices, Normals;
     TArray<FVector2D> UVs, HorizontalM, HeightAndWetness, Gradient;
     TArray<int32> Indices;
@@ -43,6 +44,7 @@ FPrepared Prepare(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, 
                   int32 Limit, uint8 PreviewMask, bool Vegetation, TOptional<double> WaterCm)
 {
     FPrepared Out;
+    double LowestCm = TNumericLimits<double>::Max();
     TArray<uint8> H;
     if (!ReadBytes(Files.Height, 2, Grid*Grid, true, H) ||
         (Vegetation && !ReadGroups(Fine ? Files.Objects : Files.Proxy,Fine,CellM,Limit,PreviewMask,Out.Groups))) return Out;
@@ -59,7 +61,7 @@ FPrepared Prepare(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, 
             const double Dx = (Sample(X1,Z)-Sample(X0,Z))/((X1-X0)*Step);
             const double Dz = (Sample(X,Z1)-Sample(X,Z0))/((Z1-Z0)*Step);
             const double Elevation = Sample(X,Z);
-            Out.LowestCm = FMath::Min(Out.LowestCm,Elevation);
+            LowestCm = FMath::Min(LowestCm,Elevation);
             Out.Vertices.Emplace(X*Step, Z*Step, Elevation);
             Out.Normals.Add(FVector(-Dx,-Dz,1).GetSafeNormal());
             Out.UVs.Emplace(double(X)/(Grid-1),double(Z)/(Grid-1));
@@ -73,6 +75,9 @@ FPrepared Prepare(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, 
             }
         }
     }
+    if (WaterCm && LowestCm < WaterCm.GetValue())
+        Out.Water = ClipWater(Out.Vertices.Num(),Out.Indices,[&](int32 I){return Out.Vertices[I];},
+            FVector2D::ZeroVector,CellM*100.,WaterCm.GetValue());
     Out.Valid = true;
     return Out;
 }
@@ -420,13 +425,10 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         Surface->SetMaterial(0,TerrainMaterial ? TerrainMaterial : PreviewMaterials[7]);
         Surface->CreateMeshSection_LinearColor(0,R.Data->Vertices,R.Data->Indices,R.Data->Normals,R.Data->UVs,
             R.Data->HorizontalM,R.Data->HeightAndWetness,R.Data->Gradient,{}, {},R.Fine);
-        if (S.Field.WaterCm.IsSet() && R.Data->LowestCm < S.Field.WaterCm.GetValue())
+        if (!R.Data->Water.ProcIndexBuffer.IsEmpty())
         {
-            const double Z = S.Field.WaterCm.GetValue(), W = Size*100.;
-            const TArray<FVector> Water = {{0,0,Z},{W,0,Z},{0,W,Z},{W,W,Z}};
-            const TArray<FVector> Up = {FVector::UpVector,FVector::UpVector,FVector::UpVector,FVector::UpVector};
             Surface->SetMaterial(1,WaterMaterial ? WaterMaterial : PreviewMaterials[8]);
-            Surface->CreateMeshSection_LinearColor(1,Water,{0,2,1,1,2,3},Up,{{0,0},{1,0},{0,1},{1,1}}, {},{},false);
+            Surface->SetProcMeshSection(1,R.Data->Water);
         }
         Surface->RegisterComponent();
         R.Stage.Components.Add(Surface);

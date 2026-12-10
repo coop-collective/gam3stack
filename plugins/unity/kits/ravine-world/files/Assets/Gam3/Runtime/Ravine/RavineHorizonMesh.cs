@@ -7,7 +7,8 @@ namespace Gam3.Ravine
     internal static class RavineHorizonMesh
     {
         internal static Mesh Build(RavineHorizonWire.Definition topology, RavineHorizonWire.Child[] children,
-            Vector2Int page, float cellSize, float heightRange, out int[,] subMeshRanges, out Bounds[] ranges)
+            Vector2Int page, float cellSize, float heightRange, out int[,] subMeshRanges, out Bounds[] ranges,
+            RavineWaterMesh water = null, int[] waterStarts = null)
         {
             int verticesPerChild = topology.vertices.Length, indicesPerChild = topology.indices.Length;
             var vertices = new Vector3[verticesPerChild * children.Length];
@@ -36,11 +37,13 @@ namespace Gam3.Ravine
                     indices[indexStart + i] = a;
                     indices[indexStart + i + 1] = b;
                     indices[indexStart + i + 2] = c;
+                    water?.Clip(vertices[a], vertices[b], vertices[c]);
                     Vector3 face = Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]);
                     normals[a] += face;
                     normals[b] += face;
                     normals[c] += face;
                 }
+                if (water != null) waterStarts[child + 1] = water.Count;
             }
             for (int i = 0; i < normals.Length; i++) normals[i].Normalize();
 
@@ -90,7 +93,7 @@ namespace Gam3.Ravine
             }
         }
 
-        private static void SetIndices(Mesh mesh, int vertexCount, List<int> indices)
+        internal static void SetIndices(Mesh mesh, int vertexCount, List<int> indices)
         {
             if (vertexCount <= ushort.MaxValue)
             {
