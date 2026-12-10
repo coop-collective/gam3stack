@@ -165,12 +165,23 @@ each actual renderer. Use full three-dimensional foliage where players can walk 
 ## Add geometry for close trees
 
 Bake the close tier from the same two tree sources. Use the Python environment from the card bake with
-Python 3.10 or later, and provide a Blender executable. Give the script a new output path. It copies the base art and adds two GLBs with the
-same ground pivots and heights as the corresponding cards.
+Python 3.10 or later, and provide a Blender executable. Give the script a new output path. It copies the
+base art and adds two GLBs with the same planting origin and height as the corresponding cards.
 
 ```sh
 /tmp/gam3-card-tools/bin/python scripts/bake-ravine-close-trees.py /tmp/gam3-ravine-source /tmp/gam3-ravine-cards /tmp/gam3-ravine-close-art
 ```
+
+The close bake aligns each stock trunk's foot with the terrain anchor and tapers the canopy scan's
+wide base. The correction blends out below the crown, preserving crown geometry and tree height.
+An existing world pack can use the new art at its original tree transforms. Give the resulting palette
+to the Godot and Three.js previews, reconvert it with Unity's FBX tool, or reimport it into Unreal's
+cooked palette.
+
+In the seed-42 8 km ravine, sampling the same diagonal cells before and after the bake reduced the
+number of canopy placements with at least half their basal wood vertices more than 25 cm above the
+fine terrain from 5,892 to 72 of 15,444. The same count for saplings fell from 2,363 to zero of 18,297.
+The paired Three.js creek view kept the same 24 close trees and submitted the same color geometry.
 
 The optional `closeModels` array in `palette.json` follows the seven model slots and uses `null` for slots
 without a close mesh. The starter canopy has 4,714 triangles and the subcanopy has 2,620. Each uses

@@ -171,6 +171,37 @@ def glb_bounds(file):
     return np.min([a["min"] for a in attrs],axis=0),np.max([a["max"] for a in attrs],axis=0)
 
 
+def ground_wood_base(positions, normals, blend_height, foot_scale):
+    # These measurements use the normalized, metre-scale mesh. Count each basal
+    # position once so split normals and UV seams cannot bias the planting center.
+    base_y = positions[:, 1].min()
+    height = positions[:, 1] - base_y
+    foot = np.unique(positions[height < .08][:, [0, 2]], axis=0)
+    center = np.median(foot, axis=0)
+    lower = height < blend_height
+    y = height[lower, None]
+    xz = positions[lower][:, [0, 2]] - center
+
+    def smooth_ramp(span):
+        t = np.clip(y / span, 0, 1)
+        return t * t * (3 - 2*t), 6*t*(1 - t) / span
+
+    # Keep the crown's established origin. Bring just the bole back to that
+    # origin at ground level and taper the canopy scan's wide, shallow flange.
+    bend, bend_dy = smooth_ramp(blend_height)
+    foot_blend, foot_dy = smooth_ramp(.35)
+    radius = foot_scale + (1 - foot_scale) * foot_blend
+    positions[np.ix_(lower, [0, 2])] = radius * xz + bend * center
+
+    # Inverse-transpose of (X',Z') = radius(y) * (xz-center) + bend(y) * center,
+    # Y'=Y. Transform each source normal independently, retaining authored seams.
+    dxz_dy = (1 - foot_scale) * foot_dy * xz + bend_dy * center
+    n = normals[lower]
+    n[:, [0, 2]] /= radius
+    n[:, 1] -= np.sum(n[:, [0, 2]] * dxz_dy, axis=1)
+    normals[lower] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-8)
+
+
 def export_tree(path,parts,bark_images,leaf_png,bounds,slot,source,clusters):
     blob,views,accessors = bytearray(),[],[]
     def view(data):
@@ -195,6 +226,9 @@ def export_tree(path,parts,bark_images,leaf_png,bounds,slot,source,clusters):
         coords=np.asarray((pos-vmin)*scale+bounds[0],"<f4")
         normal=normal/scale
         normal/=np.maximum(np.linalg.norm(normal,axis=1,keepdims=True),1e-8)
+        if i == 0:
+            blend_height, foot_scale = {"island_tree_02": (4.0, .52), "tree_small_02": (1.2, 1.0)}[source]
+            ground_wood_base(coords, normal, blend_height, foot_scale)
         attrs={"POSITION":attr(coords,"VEC3",5126,True),"NORMAL":attr(np.asarray(normal,"<f4"),"VEC3",5126),
                "TEXCOORD_0":attr(np.asarray(uv,"<f4"),"VEC2",5126)}
         if indices.max()>65535:
