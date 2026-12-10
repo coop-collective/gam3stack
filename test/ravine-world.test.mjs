@@ -98,6 +98,7 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   const shapes = new Map();
   let cragGrass;
   let shiftedMediumCrowns = 0;
+  let largeLedges = 0;
   let low = Infinity;
   let high = -Infinity;
   for (const cell of manifest.cells) {
@@ -153,11 +154,22 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
     }
     const rocks = fine[4];
     for (let i = 0; i < rocks.length; i += 5) {
-      const base = rocks[i + 1];
-      const ground = surfaceHeight(tile, manifest, rocks[i], rocks[i + 2]);
-      const buriedFraction = (ground - base) / (6 * rocks[i + 4]);
+      const [x, base, z, yaw, scale] = rocks.subarray(i, i + 5);
+      const ground = surfaceHeight(tile, manifest, x, z);
+      const buriedFraction = (ground - base) / (6 * scale);
       assert.ok(buriedFraction >= 0.18 && buriedFraction <= 0.41,
         `seed 42 at ${cell.x},${cell.z}: rock center should be embedded, got ${buriedFraction}`);
+      if (scale <= 2.16) continue; // Ordinary scatter rocks use scales up to 2.15.
+      const east = Math.sin(yaw), north = Math.cos(yaw);
+      const probe = (across, along) => {
+        const sx = x + scale * (along * east + across * north);
+        const sz = z + scale * (along * north - across * east);
+        return surfaceHeight(tile, manifest, sx, sz);
+      };
+      assert.ok(probe(0, 2.3) < base - .95 * scale &&
+        Math.min(probe(-1.6, -1.5), probe(1.6, -1.5)) > base + 3.55 * scale,
+        `seed 42 at ${cell.x},${cell.z}: a ledge needs open air below its tip and rock behind both sides`);
+      largeLedges++;
     }
     const layers = fine.map((group, i) => (group.length + coarse[i].length) / 5);
     assert.deepEqual(layers, cell.counts);
@@ -195,6 +207,7 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   assert.ok(counts[0] > 3000 && counts[3] > 100_000 && counts.every(count => count > 0));
   assert.ok(counts[6] < counts[0]);
   assert.ok(shiftedMediumCrowns > 0, 'seed 42: the pilot should exercise medium canopy fitting');
+  assert.ok(largeLedges > 0, 'seed 42: the pilot should have projecting cliff rocks');
   assert.ok(shorelinePlants[0] >= 250 && shorelinePlants[1] >= 2000,
     `seed 42: preserve a mix of low shrubs and ground cover along the creek, got ${shorelinePlants}`);
 

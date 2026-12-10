@@ -9,6 +9,7 @@
 #include <iostream>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -439,6 +440,65 @@ void fitMediumCrowns(const Surface& surface, const CanopyGroups& fine, std::vect
   }
 }
 
+struct LedgeFit {
+  Instance rock{};
+  // A badly buried heel can outweigh the open air beneath the tip.
+  double score = -1.0;
+
+  void consider(const Surface& surface, double x, double z, double scale) {
+    const auto lip = surface.at(x, z);
+    const double grade = lip.slope();
+    if (std::abs(lip.planting) < 0.10 || grade < 1.7) return;
+    const double nx = -lip.dx / grade, nz = -lip.dz / grade;
+    const auto probe = [&](double lateral, double forward) -> std::optional<Surface::Sample> {
+      const double sx = x + scale * (forward * nx + lateral * nz);
+      const double sz = z + scale * (forward * nz - lateral * nx);
+      if (sx < 0 || sx > kFineCellM || sz < 0 || sz > kFineCellM) return {};
+      return surface.at(sx, sz);
+    };
+
+    // The prepared six-metre rock has a tall -Z heel and a low +Z tip.
+    const auto heel = probe(0, -2.6), tip = probe(0, 2.3);
+    const auto left = probe(-1.6, -1.5), right = probe(1.6, -1.5);
+    if (!heel || !tip || !left || !right) return;
+    const double pivot = lip.y - 6.0 * scale * 0.32;
+    const double clearance = (pivot - tip->y) / scale;
+    const double heelDepth = (heel->y - pivot) / scale;
+    // Seat the heel across its width on a shelf and leave open air under the projecting tip.
+    if (heel->slope() > 1.5 || heelDepth < 4.5 || clearance < 1.0 ||
+        std::min(left->y, right->y) < pivot + 3.6 * scale) return;
+    const double fit = std::min(clearance, 5.0) - std::abs(heelDepth - 6.0);
+    if (fit <= score) return;
+    score = fit;
+    rock = {static_cast<float>(x), static_cast<float>(pivot), static_cast<float>(z),
+            static_cast<float>(std::atan2(nx, nz)), static_cast<float>(scale), 4};
+  }
+};
+
+void placeRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, PackCell& data) {
+  if (!surface.hasCragPlanting) return;
+  constexpr int spacing = 24;
+  const int originZ = cell.z * kFineCellM;
+  const int first = floorDivide(originZ, spacing);
+  const int last = floorDivide(originZ + kFineCellM - 1, spacing);
+  for (int row = first; row <= last; ++row) {
+    const Coord key{cell.x, row};
+    const double centreZ = row * spacing + between(10.5, 13.5, unit(seed, key, 105)) - originZ;
+    if (centreZ < 0 || centreZ >= kFineCellM) continue;
+    const double scale = between(1.65, 2.55, unit(seed, key, 106));
+    LedgeFit best;
+    for (double dz : {0.0, -3.0, 3.0}) {
+      const double z = centreZ + dz;
+      if (z < 0 || z >= kFineCellM) continue;
+      for (double x = kStep; x < kFineCellM; x += kStep) best.consider(surface, x, z, scale);
+    }
+    if (best.rock.scale > 0) {
+      data.detail.push_back(best.rock);
+      ++data.counts[4];
+    }
+  }
+}
+
 PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell, const Surface& surface) {
   PackCell data;
   CanopyGroups crownGroups;
@@ -530,6 +590,8 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
       }
     }
   }
+
+  placeRockLedges(profile.seed, cell, surface, data);
 
   for (const auto& group : crownGroups) {
     if (group.empty()) continue;
