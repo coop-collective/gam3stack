@@ -19,9 +19,16 @@ public:
     UPROPERTY(EditAnywhere, Category="Ravine")
     TObjectPtr<UStaticMesh> MediumGroundMesh;
 
-    UStaticMesh* MeshForBand(int32 Slot, bool Medium) const
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TObjectPtr<UStaticMesh> SlopeGroundMesh;
+
+    UStaticMesh* MeshForBand(int32 Slot, bool Medium, bool SlopeGround=false) const
     {
-        if (Medium && Slot == 3 && MediumGroundMesh) return MediumGroundMesh.Get();
+        if (Medium && Slot == 3)
+        {
+            if (SlopeGround && SlopeGroundMesh) return SlopeGroundMesh.Get();
+            if (MediumGroundMesh) return MediumGroundMesh.Get();
+        }
         return Meshes.IsValidIndex(Slot) ? Meshes[Slot].Get() : nullptr;
     }
 

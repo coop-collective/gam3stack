@@ -54,8 +54,24 @@ internal static class RavineWireChecks
             string proxy = RavineWire.Inside(root, "cover.proxy");
             WriteRecord(proxy, 25f, 3);
             var cover = RavineWire.ReadInstances(proxy, 128, 1, CancellationToken.None);
-            Check(cover.Length == 1 && cover[0].Palette == 3 && cover[0].Scale == 0.5f,
+            Check(cover.Length == 1 && cover[0].Palette == 3 && cover[0].Scale == 0.5f && cover[0].PitchRadians == 0,
                 "Medium ground cover must use the ordinary slot-3 placement record.");
+            using (var horizon = new BinaryReader(File.OpenRead(proxy)))
+                Reject<InvalidDataException>(() => RavineWire.ReadInstances(horizon, 1, 128, proxy, CancellationToken.None, 6));
+
+            foreach (var (word, pitch) in new[] { (0x00007f03u, 127f / 128), (0x00008003u, -1f), (0x0000ff03u, -1f / 128) })
+            {
+                WriteRecord(proxy, 25f, word);
+                var clump = RavineWire.ReadInstances(proxy, 128, 1, CancellationToken.None, slopeGround: true)[0];
+                Check(clump.Palette == 3 && clump.PitchRadians == pitch && clump.YawRadians == 1.75f && clump.Scale == 0.5f,
+                    "Sloped medium placement must preserve its slot and decode signed pitch in units of 1/128 radian.");
+                Reject<InvalidDataException>(() => RavineWire.ReadInstances(proxy, 128, 1, CancellationToken.None));
+            }
+            foreach (uint word in new[] { 0x00010103u, 0x00000104u, 0x00000106u })
+            {
+                WriteRecord(proxy, 25f, word);
+                Reject<InvalidDataException>(() => RavineWire.ReadInstances(proxy, 128, 1, CancellationToken.None, slopeGround: true));
+            }
             using (var horizon = new BinaryReader(File.OpenRead(proxy)))
                 Reject<InvalidDataException>(() => RavineWire.ReadInstances(horizon, 1, 128, proxy, CancellationToken.None, 6));
 

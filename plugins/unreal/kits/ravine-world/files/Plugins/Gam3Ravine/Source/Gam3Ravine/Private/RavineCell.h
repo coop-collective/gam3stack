@@ -16,5 +16,5 @@ struct FPrepared
 };
 
 FPrepared PrepareCell(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, double MinM, double MaxM,
-                      int32 Limit, uint8 PreviewMask, bool Vegetation, TOptional<double> WaterCm, bool AdaptiveMedium);
+                      int32 Limit, uint8 PreviewMask, bool Vegetation, TOptional<double> WaterCm, bool AdaptiveMedium, bool SlopeGround=false);
 }

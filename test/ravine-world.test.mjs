@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from '../skills/vast-world-generation/adapters/threejs/adaptive-terrain.mjs';
-import { readGroundCover, readHeight, readHorizonPage, readManifest, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
 import { keepCardMatrices, pickCloseTrees } from '../skills/vast-world-generation/adapters/threejs/close-foliage.mjs';
 import { updateHorizonMask } from '../skills/vast-world-generation/adapters/threejs/horizon-visibility.mjs';
 import { horizonWaterVertices, waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
@@ -270,6 +270,47 @@ test('medium ground clumps reuse dry fine anchors and enforce the per-patch budg
   const { reports: [density] } = JSON.parse(execFileSync(process.execPath, [measure, directory], { encoding:'utf8' }));
   assert.equal(density.regions.all.mediumGround.placements, clumps);
   assert.ok(density.regions.creekBank.mediumGround.placements > 0);
+});
+
+test('slope ground fits more of the ravine with bounded, signed pitch records', (t) => {
+  const result = buildPack(t, 512, '--slope-ground');
+  if (!result) return;
+  const { directory, manifest } = result;
+  assert.equal(manifest.mediumGround, 'slope-v2');
+  assert.ok(manifest.groundCover);
+  let clumps = 0, steepClumps = 0, reversed = 0;
+  for (const cell of manifest.cells) {
+    const buffer = exactBuffer(fs.readFileSync(path.join(directory, cell.proxy)));
+    const { groups, groundPitch } = readMediumPlacements(buffer, manifest);
+    assert.equal(groundPitch.length, groups[3].length / 5);
+    const patches = new Map();
+    for (let i = 0; i < groundPitch.length; i++) {
+      const [x,,z,,scale] = groups[3].subarray(i * 5, i * 5 + 5);
+      const edge = (Math.hypot(1.95, 1.40) + .35) * scale;
+      assert.ok(Math.min(x,z) >= edge - .001 && Math.max(x,z) <= manifest.cellSizeM - edge + .001);
+      const key = `${Math.floor(x/8)},${Math.floor(z/8)}`;
+      const count = (patches.get(key) ?? 0) + 1;
+      assert.ok(count <= 2);
+      patches.set(key, count);
+      if (Math.abs(groundPitch[i]) >= 48) steepClumps++;
+      if (groundPitch[i] < 0) reversed++;
+    }
+    clumps += groundPitch.length;
+  }
+  assert.ok(clumps >= 2400, `seed 42: expected at least 2,400 seated slope clumps, got ${clumps}`);
+  assert.ok(steepClumps > 500, `seed 42: expected pitched grass on the ravine slopes, got ${steepClumps}`);
+  assert.ok(reversed > 0 && reversed < clumps, 'seed 42: the clumps should use both slope directions');
+
+  const record = new ArrayBuffer(24);
+  const data = new DataView(record);
+  data.setFloat32(16, 1, true);
+  data.setUint8(20, 3);
+  data.setInt8(21, -96);
+  assert.deepEqual(Array.from(readMediumPlacements(record, manifest).groundPitch), [-96]);
+  assert.throws(() => readPlacements(record, 128), /Unknown ravine palette/);
+  assert.throws(() => readMediumPlacements(record, { ...manifest, mediumGround:'clumps-v1' }), /Unknown ravine palette/);
+  data.setUint8(22, 1);
+  assert.throws(() => readMediumPlacements(record, manifest), /Unknown ravine palette/);
 });
 
 // Measured rim points on the six-metre Rock Face 01 stock asset.

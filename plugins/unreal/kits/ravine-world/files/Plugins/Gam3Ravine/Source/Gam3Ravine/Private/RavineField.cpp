@@ -118,6 +118,9 @@ bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
         }
         Field.GroundCover.Emplace(MoveTemp(Atlas));
     }
+    FString GroundMode;
+    Field.SlopeGround = Root->HasTypedField<EJson::String>(TEXT("mediumGround")) &&
+        Root->TryGetStringField(TEXT("mediumGround"),GroundMode) && GroundMode.Equals(TEXT("slope-v2"),ESearchCase::CaseSensitive);
     FString MediumMode;
     Field.AdaptiveMedium = gam3::ravine::MediumTerrain::supported(Field.Grid) &&
         Root->HasTypedField<EJson::String>(TEXT("mediumTerrain")) && Root->TryGetStringField(TEXT("mediumTerrain"),MediumMode) &&
@@ -190,14 +193,17 @@ FTransform PlacementTransform(const Gam3RavineWire::Record& R,uint8 PreviewMask)
 {
     FVector Scale(R.Scale);
     FVector Pos(R.X*100., R.Z*100., R.Y*100.);
+    FQuat Rotation = FRotator(0,-FMath::RadiansToDegrees(double(R.Yaw)),0).Quaternion();
+    // Pack local +Z is Unreal +Y. Tilt it uphill about the unchanged local +X axis.
+    if (R.Pitch!=0) Rotation = Rotation*FQuat(FVector::ForwardVector,double(R.Pitch));
     if (PreviewMask & (1u<<R.Palette))
     {
         Scale *= PreviewSizeM[R.Palette];
-        Pos.Z += Scale.Z*50.;
+        Pos += Rotation.GetAxisZ()*(Scale.Z*50.);
     }
-    return FTransform(FRotator(0,-FMath::RadiansToDegrees(double(R.Yaw)),0), Pos, Scale);
+    return FTransform(Rotation, Pos, Scale);
 }
-bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit,
+bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit, bool SlopeGround,
                      TFunctionRef<void(const Gam3RavineWire::Record&)> Visit)
 {
     TArray<uint8> Records;
@@ -205,14 +211,14 @@ bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit,
     for (int32 Offset=0; Offset<Records.Num(); Offset+=Gam3RavineWire::RecordBytes)
     {
         Gam3RavineWire::Record R;
-        if (!Gam3RavineWire::ReadRecord(&Records[Offset],CellM,!Fine,R)) return false;
+        if (!Gam3RavineWire::ReadRecord(&Records[Offset],CellM,!Fine,R,SlopeGround)) return false;
         Visit(R);
     }
     return true;
 }
-bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8 PreviewMask, TArray<FTransform> (&Groups)[7])
+bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8 PreviewMask, TArray<FTransform> (&Groups)[7],bool SlopeGround)
 {
-    return VisitPlacements(Path,Fine,CellM,Limit,[&](const Gam3RavineWire::Record& R)
+    return VisitPlacements(Path,Fine,CellM,Limit,SlopeGround,[&](const Gam3RavineWire::Record& R)
     {
         Groups[R.Palette].Add(PlacementTransform(R,PreviewMask));
     });

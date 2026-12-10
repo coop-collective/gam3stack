@@ -55,6 +55,8 @@ Water is clipped to the terrain triangles in each tier and streams with that tie
 
 A palette can supply a relative GLB path in `mediumGroundModel` for slot 3 ground cover in medium cells. Use a ground-centred clump with the same 0.35 m authored height as the fine grass. Godot uses its authored width when computing batch bounds. Medium cells use the ordinary slot 3 mesh when the palette omits this field. Projects using native mesh resources can set `medium_ground_mesh` before streaming.
 
+Packs declaring `"mediumGround": "slope-v2"` can pitch medium slot 3 placements to follow a slope. Local X follows the contour, and a positive pitch raises the local +Z edge. The optional `slopeGroundModel` palette path or `slope_ground_mesh` resource selects a wider clump for this mode. Its fallbacks are the medium clump, then ordinary grass. Fine cells always use the ordinary slot 3 mesh.
+
 The optional `closeModels` array uses the same seven slots. Put full tree models in the canopy and subcanopy slots with the same pivot and scale as the corresponding cards. Use `null` where a slot has no close model, or set `close_mesh_palette` with Godot mesh resources before streaming. The closest eligible trees enter within 18 m and stay eligible until 23 m, measured against each tree's scaled vertical span. `close_foliage_limit` defaults to 24 across the observer's fine cells. The native adapter groups full models by cell and slot and hides the corresponding card instances. `close_instances` is included in the fine instance total. Use `--close-foliage off` to capture the same view with cards.
 
 Use model families and silhouette variation appropriate to a dense ravine. The generated placements control distribution, while tree and cliff materials, textures, canopy structure, and lighting establish the final visual quality. Check both a creek-level and an overlook view before comparing the pack with a visual reference. In packaged games, keep the manifest and raw payloads in a readable external folder or include their file types in the project export filters.
@@ -115,7 +117,7 @@ fixture_dir=$(mktemp -d)
 godot --headless --path /tmp/gam3-ravine-godot --script res://water_smoke.gd -- "$fixture_dir"
 ```
 
-The ground-cover fixture loads narrow grass and a wide clump from GLBs. It checks the active slot 3 mesh through medium-to-fine promotion and demotion, then reloads a palette that omits the clump and repeats the transitions.
+The ground-cover fixture checks three imported meshes, signed contour pitch, transformed batch bounds, both model fallbacks, promotion and demotion. It also checks that a tagged fine payload fails while its medium cell stays visible.
 
 ```sh
 cp tests/medium_ground.gd /tmp/gam3-ravine-godot/

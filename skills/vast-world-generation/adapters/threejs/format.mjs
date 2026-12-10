@@ -70,31 +70,45 @@ export function readGroundCover(buffer, { size }) {
 }
 
 export function readPlacements(buffer, cellSizeM) {
+  return decodePlacements(buffer, cellSizeM, false).groups;
+}
+
+export function readMediumPlacements(buffer, world) {
+  return decodePlacements(buffer, world.cellSizeM, world.mediumGround === 'slope-v2');
+}
+
+function decodePlacements(buffer, cellSizeM, sloped) {
   const stride = 24;
   if (buffer.byteLength % stride !== 0) throw new Error('Truncated ravine placement file');
   const data = new DataView(buffer);
   const counts = paletteHeights.map(() => 0);
+  const slot = offset => {
+    const word = data.getUint32(offset + 20, true);
+    return sloped && (word & 0xffff00ff) === 3 ? 3 : word;
+  };
   for (let offset = 0; offset < data.byteLength; offset += stride) {
-    const palette = data.getUint32(offset + 20, true);
+    const palette = slot(offset);
     if (palette >= counts.length) throw new Error(`Unknown ravine palette ${palette}`);
     counts[palette]++;
   }
   const groups = counts.map(count => new Float32Array(count * 5));
   const offsets = counts.map(() => 0);
+  const groundPitch = sloped ? new Int8Array(counts[3]) : undefined;
   for (let offset = 0; offset < data.byteLength; offset += stride) {
     const x = data.getFloat32(offset, true);
     const y = data.getFloat32(offset + 4, true);
     const z = data.getFloat32(offset + 8, true);
     const yaw = data.getFloat32(offset + 12, true);
     const scale = data.getFloat32(offset + 16, true);
-    const palette = data.getUint32(offset + 20, true);
+    const palette = slot(offset);
     if (![x, y, z, yaw, scale].every(Number.isFinite) || x < 0 || x >= cellSizeM || z < 0 || z >= cellSizeM || scale <= 0) {
       throw new Error(`Invalid ravine placement at byte ${offset}`);
     }
+    if (groundPitch && palette === 3) groundPitch[offsets[3] / 5] = data.getInt8(offset + 21);
     groups[palette].set([x, y, z, yaw, scale], offsets[palette]);
     offsets[palette] += 5;
   }
-  return groups;
+  return { groups, groundPitch };
 }
 
 export function readHorizonPage(buffer, world, page) {

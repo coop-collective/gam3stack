@@ -67,7 +67,8 @@ inline bool decode_heights(const std::uint8_t *bytes, std::size_t size, int reso
     return true;
 }
 
-inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float cell_size, Batches &batches) {
+inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float cell_size, Batches &batches,
+                              std::vector<std::int8_t> *ground_pitch = nullptr) {
     if (size % record_size != 0) {
         return false;
     }
@@ -75,11 +76,18 @@ inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float
         const auto *record = bytes + i;
         const Placement p{read_f32(record), read_f32(record + 4), read_f32(record + 8),
                           read_f32(record + 12), read_f32(record + 16)};
-        const auto id = read_u32(record + 20);
+        const auto word = read_u32(record + 20);
+        // Only slope-v2 medium ground accepts a pitch byte in bits 8..15.
+        const bool pitched_ground = ground_pitch && (word & 0xffff00ffu) == 3u;
+        const auto id = pitched_ground ? 3u : word;
         if (id >= palette_size || !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
             !std::isfinite(p.yaw) || !std::isfinite(p.scale) || p.scale <= 0 ||
             p.x < 0 || p.x > cell_size || p.z < 0 || p.z > cell_size) {
             return false;
+        }
+        if (pitched_ground) {
+            const int byte = record[21];
+            ground_pitch->push_back(static_cast<std::int8_t>(byte < 128 ? byte : byte - 256));
         }
         batches[id].push_back(p);
     }

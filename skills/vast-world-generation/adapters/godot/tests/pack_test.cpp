@@ -41,6 +41,31 @@ int main() {
         return 5;
     }
 
+    // Only a marked medium ground word can use bits 8..15. Signed end points
+    // must decode portably; a legacy/fine reader must reject every tagged word.
+    std::uint8_t ground[sizeof(record)];
+    std::copy_n(record, sizeof(record), ground);
+    ground[20] = 3;
+    std::vector<std::int8_t> ground_pitch;
+    for (const int pitch : {-128, -1, 0, 1, 127}) {
+        ground[21] = static_cast<std::uint8_t>(pitch);
+        if (!decode_placements(ground, sizeof(ground), 128, batches, &ground_pitch) ||
+            ground_pitch.back() != pitch || (pitch != 0 && decode_placements(ground, sizeof(ground), 128, batches))) {
+            return 8;
+        }
+    }
+    for (const int slot : {0, 1, 2, 4, 5, 6, 7}) {
+        ground[20] = static_cast<std::uint8_t>(slot);
+        if (decode_placements(ground, sizeof(ground), 128, batches, &ground_pitch)) {
+            return 9;
+        }
+    }
+    ground[20] = 3;
+    ground[22] = 1;
+    if (decode_placements(ground, sizeof(ground), 128, batches, &ground_pitch)) {
+        return 10;
+    }
+
     std::vector<std::uint8_t> page{
         'G', '3', 'H', '1', 1, 0, 0, 0,
         255, 255, 255, 255, 252, 255, 255, 255, 1, 0, 0, 0,
@@ -58,6 +83,11 @@ int main() {
     page[page.size() - 4] = 5;
     if (decode_horizon(page.data(), page.size(), 3, {-1, -1}, 128, -24, 192, horizon)) {
         return 7;
+    }
+    page[page.size() - 4] = 6;
+    page[page.size() - 3] = 1;
+    if (decode_horizon(page.data(), page.size(), 3, {-1, -1}, 128, -24, 192, horizon)) {
+        return 11;
     }
     std::cout << "Godot ravine packed-data checks passed\n";
 }

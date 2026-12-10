@@ -39,6 +39,8 @@ public:
     godot::NodePath get_observer_path() const { return observer_path_; }
     void set_mesh_palette(const godot::Array &palette) { mesh_palette_ = palette; }
     godot::Array get_mesh_palette() const { return mesh_palette_; }
+    void set_slope_ground_mesh(const godot::Ref<godot::Mesh> &mesh) { slope_ground_mesh_ = mesh; }
+    godot::Ref<godot::Mesh> get_slope_ground_mesh() const { return slope_ground_mesh_; }
     void set_medium_ground_mesh(const godot::Ref<godot::Mesh> &mesh) { medium_ground_mesh_ = mesh; }
     godot::Ref<godot::Mesh> get_medium_ground_mesh() const { return medium_ground_mesh_; }
     void set_close_mesh_palette(const godot::Array &palette) { close_mesh_palette_ = palette; }
@@ -81,6 +83,7 @@ private:
     };
     struct Decoded {
         Batches batches;
+        std::vector<std::int8_t> ground_pitch;
         std::vector<float> heights;
         std::vector<HorizonCell> horizon;
         godot::String error;
@@ -137,7 +140,7 @@ private:
 
     static bool parse_horizon(const godot::Variant &value, const godot::String &directory, float cell_size,
                               const std::map<Key, Source> &sources, HorizonLayout &layout);
-    void read_cell(godot::String height, godot::String objects);
+    void read_cell(godot::String height, godot::String objects, bool slope_ground);
     void schedule(Key key, bool fine);
     void read_horizon(godot::String path, godot::Vector2i coordinate);
     void schedule_horizon(Key key);
@@ -149,15 +152,16 @@ private:
     bool evict_one(Key focus);
     bool evict_horizon(Key focus);
     void activate(Pending request, Decoded &&decoded);
-    godot::Node3D *make_batches(const Batches &batches, int64_t &count, Tier tier, Resident *fine = nullptr);
-    static godot::Transform3D placement_transform(const Placement &placement);
+    godot::Node3D *make_batches(const Batches &batches, int64_t &count, Tier tier, Resident *fine = nullptr,
+                                const std::vector<std::int8_t> &ground_pitch = {});
+    static godot::Transform3D placement_transform(const Placement &placement, float pitch = 0);
     void register_close_layer(Resident &tile, std::size_t slot, const std::vector<Placement> &trees,
                               const godot::Ref<godot::MultiMesh> &cards);
     int close_bucket(float position) const;
     void update_close_foliage(const godot::Vector3 &local);
     bool set_close_card_visible(const CloseIdentity &identity, bool visible);
     void update_close_batch(Key key, std::size_t slot, const std::vector<CloseIdentity> &selected);
-    godot::Ref<godot::Mesh> mesh_for(std::size_t slot);
+    godot::Ref<godot::Mesh> mesh_for(std::size_t slot, Tier tier);
     godot::Ref<godot::Material> ground_surface_material();
     godot::Ref<godot::Material> water_surface_material();
     void add_terrain(godot::Node3D *root, const std::vector<float> &heights, Key key,
@@ -169,6 +173,7 @@ private:
     godot::Array mesh_palette_;
     godot::Array close_mesh_palette_;
     godot::Ref<godot::Mesh> medium_ground_mesh_;
+    godot::Ref<godot::Mesh> slope_ground_mesh_;
     godot::Array views_;
     godot::Dictionary ground_cover_;
     godot::Ref<godot::Material> ground_material_;
@@ -181,6 +186,7 @@ private:
     int horizon_radius_ = 6;
     bool ground_collision_ = true;
     bool adaptive_medium_ = false;
+    bool slope_ground_ = false;
     bool settled_ = false;
     bool close_foliage_enabled_ = true;
     bool close_dirty_ = false;

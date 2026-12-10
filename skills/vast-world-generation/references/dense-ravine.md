@@ -32,7 +32,7 @@ pack has 204 of these rooted on rock rims. The longest planted runner extends 9.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
-node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --ground-cover
+node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --slope-ground
 ```
 
 Run the command from the skill directory. In a project with the Unreal or Unity kit installed, use
@@ -255,6 +255,19 @@ bank shot, both runs used 52 draws and 142,471 submitted triangles. In a matched
 both runs used 87 draws and 958,834 visible primitives. Compare rendered views for color continuity and
 measure the added texture sample on the target GPU.
 
+`--slope-ground` includes the atlas and fits broader grass clumps to the stitched medium terrain.
+The exporter quantizes a pitch before testing the clump's root plane, rejects placements across sharp
+terrain breaks or into water, and keeps the two-clump budget per 8 m patch. Some clumps use a half turn
+and opposite pitch to vary their silhouette on the same slope. The starter palette's `slopeGroundModel`
+is approximately 3.75 × 2.55 m horizontally and 0.35 m high. It uses 72 cutout triangles. Current
+adapters choose the slope asset for this mode, with the medium strip and fine ground mesh as fallbacks.
+
+Seed 42 at 4,096 m produces 211,108 slope clumps. A contact audit sampled the root card edges on the
+rendered medium triangles, including translated and tilted placements. The largest sampled root gap
+was 1.2 cm. In the fixed Godot bank view, medium grass rose from 4,573 to 26,830
+visible pixels at 127 draws. Submitted primitives rose from 142,442 to 214,418. Use the ordinary
+`--ground-cover` profile when the medium triangle budget is tighter.
+
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
 the fitted medium tier showed 3,550 subcanopy and 8,217 shrub pixels. The fine tier showed 11,767
@@ -372,6 +385,12 @@ medium ledge and vine placements. Packs without the field retain the adapter's p
 Unity already applies the same medium patch rules from the height tile and placements.
 `--medium-ground` sets `mediumGround` to `"clumps-v1"` and includes the new slot-3 records in `proxy`.
 They use the same placement layout and keep the same owning cell. Use current adapters to read them.
+
+`--slope-ground` sets `mediumGround` to `"slope-v2"`. In medium slot 3, the last word of the record
+packs the slot in the low byte and a signed two's-complement pitch in the second byte, in units of
+1/128 radian. Its upper 16 bits are zero. Use the original yaw about Y followed by local negative X
+pitch in pack coordinates. This raises local positive Z when pitch is positive. Other palette slots,
+fine records and horizon crown records still use the slot alone in the last word.
 
 The optional `groundCover` object names one raw `file`, its square `size` in texels, its lower X/Z edge
 as `originM`, and its metre spacing as `texelM`. The unsigned bytes store linear weights in z-major rows

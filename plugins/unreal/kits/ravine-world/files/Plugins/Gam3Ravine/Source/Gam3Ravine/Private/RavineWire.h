@@ -30,10 +30,17 @@ struct Record
 {
     float X, Y, Z, Yaw, Scale;
     std::uint32_t Palette;
+    float Pitch = 0;
 };
-inline bool ReadRecord(const std::uint8_t* P, double CellM, bool Medium, Record& Out)
+inline bool ReadRecord(const std::uint8_t* P, double CellM, bool Medium, Record& Out, bool SlopeGround = false)
 {
     Out = {ReadFloat(P), ReadFloat(P+4), ReadFloat(P+8), ReadFloat(P+12), ReadFloat(P+16), ReadU32(P+20)};
+    if (Medium && SlopeGround && (Out.Palette & 0xffff00ffu) == 3)
+    {
+        const int Encoded = int(Out.Palette >> 8);
+        Out.Pitch = (Encoded < 128 ? Encoded : Encoded-256) / 128.f;
+        Out.Palette = 3;
+    }
     return Out.X >= 0 && Out.X < CellM && Out.Z >= 0 && Out.Z < CellM &&
            std::isfinite(Out.Y) && std::isfinite(Out.Yaw) && std::isfinite(Out.Scale) &&
            Out.Scale > 0 && (Medium ? (Out.Palette > 0 && Out.Palette <= 6) : Out.Palette < 6);

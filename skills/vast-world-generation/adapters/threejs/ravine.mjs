@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { paletteHeights, readGroundCover, readHeight, readManifest, readPlacements } from './format.mjs';
+import { paletteHeights, readGroundCover, readHeight, readManifest, readMediumPlacements, readPlacements } from './format.mjs';
 import { indexedWaterVertices, waterVertices } from './water.mjs';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from './adaptive-terrain.mjs';
 import { createHorizon } from './horizon.mjs';
@@ -49,14 +49,16 @@ function waterMesh(water, material) {
   return mesh;
 }
 
-function batches(groups, palette, changingSlots) {
+function batches(groups, palette, changingSlots, groundPitch) {
   const result = new THREE.Group();
   const transform = new THREE.Matrix4();
   const leafTransform = new THREE.Matrix4();
   const position = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
+  const pitch = new THREE.Quaternion();
   const scale = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
+  const crossSlope = new THREE.Vector3(1, 0, 0);
   for (const [paletteId, placements] of groups.entries()) {
     if (!placements.length) continue;
     for (const { geometry, material, basis, shadow } of palette[paletteId]) {
@@ -66,7 +68,10 @@ function batches(groups, palette, changingSlots) {
       instances.userData.paletteIndex = paletteId;
       if (changingSlots?.[paletteId]) instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       for (let i = 0; i < placements.length; i += 5) {
-        transform.compose(position.fromArray(placements, i), rotation.setFromAxisAngle(up, placements[i + 3]), scale.setScalar(placements[i + 4]));
+        rotation.setFromAxisAngle(up, placements[i + 3]);
+        const tilt = paletteId === 3 ? groundPitch?.[i / 5] : 0;
+        if (tilt) rotation.multiply(pitch.setFromAxisAngle(crossSlope, -tilt / 128));
+        transform.compose(position.fromArray(placements, i), rotation, scale.setScalar(placements[i + 4]));
         instances.setMatrixAt(i / 5, basis ? leafTransform.multiplyMatrices(transform, basis) : transform);
       }
       instances.instanceMatrix.needsUpdate = true;
@@ -91,15 +96,15 @@ const get = async (url, signal) => {
 
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
-  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts, mediumGroundParts,
+  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts, mediumGroundParts, slopeGroundParts,
   closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23,
   manifestSha256,
 } = {}) {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
   }
-  if (mediumGroundParts != null && (!Array.isArray(mediumGroundParts) || !mediumGroundParts.length)) {
-    throw new Error('Pass mesh parts for the medium ground override');
+  if ([mediumGroundParts, slopeGroundParts].some(parts => parts != null && (!Array.isArray(parts) || !parts.length))) {
+    throw new Error('Pass mesh parts for the ground cover overrides');
   }
   if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isSafeInteger) ||
       nearRadius < 0 || farRadius < nearRadius || maxLoads < 1 || commitsPerFrame < 1) throw new Error('Invalid ravine stream settings');
@@ -140,7 +145,8 @@ export async function openRavine(scene, manifestUrl, {
     groundCoverTexture.needsUpdate = true;
   }
   const crownPalette = horizonCrownParts ? palette.map((parts, slot) => slot === 6 ? horizonCrownParts : parts) : palette;
-  const mediumPalette = mediumGroundParts ? palette.map((parts, slot) => slot === 3 ? mediumGroundParts : parts) : palette;
+  const groundParts = world.mediumGround === 'slope-v2' ? slopeGroundParts ?? mediumGroundParts : mediumGroundParts;
+  const mediumPalette = groundParts ? palette.map((parts, slot) => slot === 3 ? groundParts : parts) : palette;
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
   const active = new Set();
   const sceneRoot = new THREE.Group();
@@ -211,8 +217,11 @@ export async function openRavine(scene, manifestUrl, {
       const [placements, heights] = await Promise.all([
         read(mode === 'fine' ? 'objects' : 'proxy'), mode === 'proxy' ? read('height') : undefined,
       ]);
-      if (tile.job === job) prepared.push({ tile, job, groups: readPlacements(placements, world.cellSizeM),
-        heights: heights && readHeight(heights, world) });
+      if (tile.job === job) {
+        const decoded = mode === 'proxy' ? readMediumPlacements(placements, world) :
+          { groups: readPlacements(placements, world.cellSizeM) };
+        prepared.push({ tile, job, ...decoded, heights: heights && readHeight(heights, world) });
+      }
     } catch (error) {
       if (tile.job === job) {
         tile.error = error.message;
@@ -224,9 +233,10 @@ export async function openRavine(scene, manifestUrl, {
   }
 
   function commit(item) {
-    const { tile, job, groups, heights } = item;
+    const { tile, job, groups, groundPitch, heights } = item;
     if (tile.job !== job) return false;
-    const group = job.mode === 'proxy' ? batches(groups, mediumPalette) : batches(groups, palette, close ? closePalette : null);
+    const group = job.mode === 'proxy' ? batches(groups, mediumPalette, undefined, groundPitch) :
+      batches(groups, palette, close ? closePalette : null);
     if (job.mode === 'proxy') {
       const topology = adaptive ? adaptiveTerrain(heights, world, groups) : fullTerrain(heights, world);
       if (adaptive) tile.heights = heights;

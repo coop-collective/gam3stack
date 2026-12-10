@@ -22,6 +22,8 @@ adapter indexes the pack once and checks nearby and active cells from one viewer
 The preview reads `mediumGroundModel` from the art palette for medium slot 3. When integrating the
 streamer, pass `mediumGroundParts` in `openRavine` to supply this optional mesh. Fine grass continues
 to use `palette[3]`. If no override is supplied, both tiers use `palette[3]`.
+For `slope-v2` packs, `slopeGroundModel` in the palette or `slopeGroundParts` in `openRavine` takes
+precedence for medium slot 3. The streamer applies the packed pitch with whichever mesh it selects.
 
 A pack built with `--ground-cover` includes a linear R8 terrain atlas. The preview samples it across all
 terrain tiers. `openRavine` exposes the loaded `groundCoverTexture` for custom materials and disposes it

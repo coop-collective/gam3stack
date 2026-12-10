@@ -8,7 +8,7 @@ exporter. All Unreal placement, geometry, streaming and presentation code is C++
 ## Open the pilot
 
 1. From the installed project root, generate a new pack with
-   `node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512 --ground-cover`.
+   `node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512 --slope-ground`.
    This requires a C++17 compiler and a new output directory. Alternatively, copy a complete pack from
    the other engine integrations. The actor expects `Content/RavineWorld/world.json` and the relative
    files under `cells`. The World Directory property can select a different folder under Content.
@@ -116,6 +116,9 @@ vegetation. Fine terrain and collision continue to use the full height grid.
 `--medium-ground` adds non-colliding slot-3 clumps in medium terrain cells. The palette importer stores
 `mediumGroundModel` as a cooked mesh reference. The runtime uses it for medium slot 3, with the normal
 ground mesh available as a fallback. The clump instances do not cast shadows.
+`--slope-ground` fits wider clumps to the medium terrain and carries pitch through the runtime
+instance batches and the native PCG medium point output. Import `slopeGroundModel` to use the
+authoring palette's wider mesh. The optional mesh reference does not require a separate actor.
 
 `--ground-cover` adds an R8 texture derived from the fine placements. Keep `ground-cover.r8` beside
 `world.json` and stage it with the other pack data. Import the current ravine palette to generate the

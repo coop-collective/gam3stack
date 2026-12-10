@@ -295,6 +295,8 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_mesh_palette", "palette"), &Gam3RavineWorld::set_mesh_palette);
     ClassDB::bind_method(D_METHOD("get_mesh_palette"), &Gam3RavineWorld::get_mesh_palette);
     ClassDB::bind_method(D_METHOD("set_medium_ground_mesh", "mesh"), &Gam3RavineWorld::set_medium_ground_mesh);
+    ClassDB::bind_method(D_METHOD("set_slope_ground_mesh", "mesh"), &Gam3RavineWorld::set_slope_ground_mesh);
+    ClassDB::bind_method(D_METHOD("get_slope_ground_mesh"), &Gam3RavineWorld::get_slope_ground_mesh);
     ClassDB::bind_method(D_METHOD("get_medium_ground_mesh"), &Gam3RavineWorld::get_medium_ground_mesh);
     ClassDB::bind_method(D_METHOD("set_close_mesh_palette", "palette"), &Gam3RavineWorld::set_close_mesh_palette);
     ClassDB::bind_method(D_METHOD("get_close_mesh_palette"), &Gam3RavineWorld::get_close_mesh_palette);
@@ -321,6 +323,8 @@ void Gam3RavineWorld::_bind_methods() {
                  "set_observer_path", "get_observer_path");
     ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "mesh_palette", PROPERTY_HINT_ARRAY_TYPE, "Mesh"),
                  "set_mesh_palette", "get_mesh_palette");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "slope_ground_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
+                 "set_slope_ground_mesh", "get_slope_ground_mesh");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "medium_ground_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
                  "set_medium_ground_mesh", "get_medium_ground_mesh");
     ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "close_mesh_palette", PROPERTY_HINT_ARRAY_TYPE, "Mesh"),
@@ -540,6 +544,7 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     manifest_path_ = path;
     cell_size_ = cell_size;
     resolution_ = resolution;
+    slope_ground_ = data.get("mediumGround", Variant()) == String("slope-v2");
     adaptive_medium_ = data.get("mediumTerrain", Variant()) == String("adaptive-v1") &&
                        gam3::ravine::MediumTerrain::supported(resolution);
     terrain_minimum_ = terrain_minimum;
@@ -586,6 +591,15 @@ Ref<Mesh> import_palette_model(const Variant &model, const String &directory, co
     return mesh;
 }
 
+bool import_optional_model(const Dictionary &data, const String &directory, const char *field, Ref<Mesh> &mesh) {
+    const Variant model = data.get(field, Variant());
+    if (model.get_type() == Variant::NIL) {
+        return true;
+    }
+    mesh = import_palette_model(model, directory, field);
+    return mesh.is_valid();
+}
+
 bool import_mesh_palette(const Variant &models, const String &directory, const char *field, Array &loaded) {
     if (models.get_type() != Variant::ARRAY || Array(models).size() != gam3::ravine::palette_size) {
         UtilityFunctions::push_error("Ravine palette requires seven entries for ", field);
@@ -622,15 +636,13 @@ bool Gam3RavineWorld::load_palette(const String &path) {
         (data.has("closeModels") && !import_mesh_palette(data["closeModels"], directory, "closeModels", close))) {
         return false;
     }
-    Ref<Mesh> medium_ground;
-    const Variant medium_model = data.get("mediumGroundModel", Variant());
-    if (medium_model.get_type() != Variant::NIL) {
-        medium_ground = import_palette_model(medium_model, directory, "mediumGroundModel");
-        if (medium_ground.is_null()) {
-            return false;
-        }
+    Ref<Mesh> medium_ground, slope_ground;
+    if (!import_optional_model(data, directory, "mediumGroundModel", medium_ground) ||
+        !import_optional_model(data, directory, "slopeGroundModel", slope_ground)) {
+        return false;
     }
     medium_ground_mesh_ = medium_ground;
+    slope_ground_mesh_ = slope_ground;
     mesh_palette_ = loaded;
     close_mesh_palette_ = close;
     return true;
@@ -763,7 +775,7 @@ void Gam3RavineWorld::update_stream(const Vector3 &world_position) {
     }
 }
 
-void Gam3RavineWorld::read_cell(String height, String objects) {
+void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground) {
     Decoded decoded;
     if (!height.is_empty()) {
         const Ref<FileAccess> file = FileAccess::open(height, FileAccess::READ);
@@ -788,7 +800,8 @@ void Gam3RavineWorld::read_cell(String height, String objects) {
             const auto length = file->get_length();
             const PackedByteArray raw = file->get_buffer(length);
             const auto size = static_cast<std::size_t>(raw.size());
-            if (size != length || !gam3::ravine::decode_placements(raw.ptr(), size, cell_size_, decoded.batches)) {
+            auto *pitch = slope_ground ? &decoded.ground_pitch : nullptr;
+            if (size != length || !gam3::ravine::decode_placements(raw.ptr(), size, cell_size_, decoded.batches, pitch)) {
                 decoded.error = String("Cannot decode ravine placements: ") + objects;
             }
         }
@@ -800,7 +813,7 @@ void Gam3RavineWorld::read_cell(String height, String objects) {
 void Gam3RavineWorld::schedule(Key key, bool fine) {
     const Source &source = sources_.at(key);
     const Callable task = callable_mp(this, &Gam3RavineWorld::read_cell)
-                              .bind(fine ? String() : source.height, fine ? source.objects : source.proxy);
+                              .bind(fine ? String() : source.height, fine ? source.objects : source.proxy, !fine && slope_ground_);
     const int64_t id = WorkerThreadPool::get_singleton()->add_task(task, false, "Read ravine cell");
     pending_ = Pending{id, key, fine ? Tier::Fine : Tier::Cover};
     prefer_horizon_ = true;
@@ -873,7 +886,7 @@ void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
         root->set_name(String("Cell_") + String::num_int64(request.key.x) + "_" + String::num_int64(request.key.z));
         root->set_position(Vector3(request.key.x * cell_size_, 0, request.key.z * cell_size_));
         int64_t count = 0;
-        Node3D *cover = make_batches(decoded.batches, count, request.tier);
+        Node3D *cover = make_batches(decoded.batches, count, request.tier, nullptr, decoded.ground_pitch);
         cover->set_name("Coarse");
         if (adaptive_medium_) {
             add_terrain(cover, decoded.heights, request.key, &decoded.batches);
@@ -933,7 +946,15 @@ Dictionary Gam3RavineWorld::get_stats() const {
     return result;
 }
 
-Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t slot) {
+Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t slot, Tier tier) {
+    if (tier == Tier::Cover && slot == 3) {
+        if (slope_ground_ && slope_ground_mesh_.is_valid()) {
+            return slope_ground_mesh_;
+        }
+        if (medium_ground_mesh_.is_valid()) {
+            return medium_ground_mesh_;
+        }
+    }
     if (slot < static_cast<std::size_t>(mesh_palette_.size())) {
         const Variant item = mesh_palette_[slot];
         const Ref<Mesh> mesh(item);
@@ -986,21 +1007,25 @@ Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t slot) {
     return result;
 }
 
-Transform3D Gam3RavineWorld::placement_transform(const Placement &placement) {
-    const Basis basis = Basis(Vector3(0, 1, 0), placement.yaw)
-                            .scaled(Vector3(placement.scale, placement.scale, placement.scale));
-    return Transform3D(basis, Vector3(placement.x, placement.y, placement.z));
+Transform3D Gam3RavineWorld::placement_transform(const Placement &placement, float pitch) {
+    Basis basis(Vector3(0, 1, 0), placement.yaw);
+    if (pitch != 0) {
+        // A positive pitch raises the model's +Z edge, around its local +X contour axis.
+        basis = basis * Basis(Vector3(1, 0, 0), -pitch);
+    }
+    return Transform3D(basis.scaled(Vector3(placement.scale, placement.scale, placement.scale)),
+                       Vector3(placement.x, placement.y, placement.z));
 }
 
-Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Tier tier, Resident *fine) {
+Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Tier tier, Resident *fine,
+                                      const std::vector<std::int8_t> &ground_pitch) {
     Node3D *node = memnew(Node3D);
     for (std::size_t slot = 0; slot < batches.size(); ++slot) {
         const auto &placements = batches[slot];
         if (placements.empty()) {
             continue;
         }
-        const Ref<Mesh> mesh = tier == Tier::Cover && slot == 3 && medium_ground_mesh_.is_valid()
-            ? medium_ground_mesh_ : mesh_for(slot);
+        const Ref<Mesh> mesh = mesh_for(slot, tier);
         const AABB mesh_bounds = mesh->get_aabb();
         Ref<MultiMesh> multi;
         multi.instantiate();
@@ -1012,8 +1037,10 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Ti
         float *dst = buffer.ptrw();
         AABB bounds;
         bool first = true;
-        for (const auto &p : placements) {
-            const Transform3D transform = placement_transform(p);
+        const bool pitched = slot == 3 && !ground_pitch.empty();
+        for (std::size_t i = 0; i < placements.size(); ++i) {
+            const float pitch = pitched ? ground_pitch[i] / 128.0f : 0;
+            const Transform3D transform = placement_transform(placements[i], pitch);
             for (int row = 0; row < 3; ++row) {
                 for (int col = 0; col < 3; ++col) {
                     *dst++ = transform.basis.rows[row][col];

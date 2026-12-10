@@ -24,7 +24,7 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     if (!IFileManager::Get().MakeDirectory(*Folder,true)) return false;
     ON_SCOPE_EXIT { IFileManager::Get().DeleteDirectory(*Folder,false,true); };
 
-    const TCHAR* Manifest = TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":-1,"z":2,"height":"field.r16","objects":"fine","proxy":"coarse"}]})");
+    const TCHAR* Manifest = TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"mediumGround":"slope-v2","terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":-1,"z":2,"height":"field.r16","objects":"fine","proxy":"coarse"}]})");
     TArray<uint8> Record = {0,0,160,63,0,0,32,192,0,0,128,66,0,0,128,63,0,0,0,63,4,0,0,0};
     TArray<uint8> Fine=Record;
     Record[20]=3;
@@ -44,19 +44,28 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     for (int32 Slot : {1,2,3,4,5,6})
     {
         Record[20] = uint8(Slot);
+        Record[21]=Slot==3 ? 248 : 0; // -8/128 radians in the slope-v2 ground record.
         Medium.Append(Record);
     }
+    Record[20]=3; Record[21]=248;
+    TestFalse(TEXT("Fine rejects pitch"),Gam3RavineWire::ReadRecord(Record.GetData(),128,false,Decoded,true));
+    TestFalse(TEXT("Legacy medium rejects pitch"),Gam3RavineWire::ReadRecord(Record.GetData(),128,true,Decoded));
+    Record[20]=6;
+    TestFalse(TEXT("Horizon rejects pitch"),Gam3RavineWire::ReadHorizonCrown(Record.GetData(),128,Decoded));
+    TestFalse(TEXT("Slope medium rejects pitch on other slots"),Gam3RavineWire::ReadRecord(Record.GetData(),128,true,Decoded,true));
+    Record[20]=3; Record[22]=1;
+    TestFalse(TEXT("Slope medium rejects reserved bits"),Gam3RavineWire::ReadRecord(Record.GetData(),128,true,Decoded,true));
     const FString MediumPath=Folder/TEXT("coarse");
     if (!FFileHelper::SaveArrayToFile(Medium,*MediumPath)) return false;
     TArray<FTransform> Groups[7];
-    if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,6,0,Groups))) return false;
+    if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,6,0,Groups,true))) return false;
     for (int32 Slot : {1,2,3,4,5,6}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
 
     auto* Base=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     auto* Clump=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cone.Cone"));
     if (!TestNotNull(TEXT("Base fixture"),Base) || !TestNotNull(TEXT("Clump fixture"),Clump)) return false;
     const FSoftObjectPath Override(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-    for (int32 Pass=0; Pass<5; ++Pass)
+    for (int32 Pass=0; Pass<6; ++Pass)
     {
         auto* Settings=NewObject<UGam3RavinePointsSettings>();
         Settings->bUseExecutionCell=false;
@@ -67,6 +76,7 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         auto* Palette=NewObject<UGam3RavinePalette>(Settings);
         Palette->Meshes.Init(Base,7);
         Palette->MediumGroundMesh=Pass==3 ? nullptr : Clump;
+        if (Pass==5) Palette->SlopeGroundMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
         Settings->AuthoredPalette=Palette;
         if (Pass==4) Settings->MeshPalette[3]=TSoftObjectPtr<UStaticMesh>(Override);
         const TArray<int32> Expected=Pass==0 ? TArray<int32>{3,4} :
@@ -96,6 +106,14 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
             FSoftObjectPath Asset(Base);
             if (Slot==3 && Pass==2) Asset=FSoftObjectPath(Clump);
             if (Slot==3 && Pass==4) Asset=Override;
+            if (Slot==3 && Pass==5) Asset=FSoftObjectPath(Palette->SlopeGroundMesh.Get());
+            if (Slot==3 && Pass>=2)
+            {
+                const double Pitch=-8./128.;
+                const FVector Uphill(FMath::Sin(1.)*FMath::Cos(Pitch),FMath::Cos(1.)*FMath::Cos(Pitch),FMath::Sin(Pitch));
+                const auto& Rotation=Points->GetConstTransformValueRange()[I].GetRotation();
+                TestTrue(TEXT("PCG slope follows converted local +Z"),Rotation.GetAxisY().Equals(Uphill,1.e-6));
+            }
             TestEqual(TEXT("Palette index"),Layer->GetValueFromItemKey(Entry),Slot);
             TestTrue(TEXT("Native mesh-selector path"),Mesh->GetValueFromItemKey(Entry)==Asset);
         }

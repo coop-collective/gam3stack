@@ -190,7 +190,7 @@ def write_glb(path, mesh, height, slot, cutoff, source_name, *, normals=None, do
     print(f"{path.name}: {len(indices) // 3} triangles, {atlas.shape[1]}×{atlas.shape[0]} px atlas, {path.stat().st_size:,} bytes")
 
 
-def bake_ground_clump(source, destination):
+def bake_ground_clump(source, destination, *, slope=False):
     """Stagger stock grass silhouettes in a short, contour-aligned strip."""
     glb = source.read_bytes()
     magic, version, total, json_size, tag = struct.unpack_from("<4sIII4s", glb)
@@ -229,6 +229,16 @@ def bake_ground_clump(source, destination):
              (.32, .04, .93, .32, .26, 0), (.48, .12, .56, .26, -.69, 2),
              (.86, -.06, .94, .25, -.23, 1), (1.01, .11, .51, .34, .76, 2),
              (1.47, -.01, .91, .22, .15, 0), (1.36, -.14, .62, .26, -.58, 1)]
+    if slope:
+        # Overlap irregular tuft groups on the wider root plane so the bank keeps
+        # volume when viewed along the contour or from above.
+        cards = []
+        tufts = [(-1.31, -.78, 1.19, .29, .25), (-.81, -.34, 1.07, .35, -.61), (-.24, -.84, 1.11, .31, -.22),
+                 (.31, -.37, 1.26, .31, .51), (1.03, -.68, 1.28, .35, .49), (1.31, .36, 1.16, .29, -.32),
+                 (.59, .77, 1.18, .31, -.48), (-.24, .93, 1.22, .31, .10), (-1.21, .61, 1.24, .25, .41)]
+        for i, (x, z, width, height, angle) in enumerate(tufts):
+            cards.append((x,z,width,height,angle,i % 3))
+            cards.append((x+.05,z+.03,.68*width,.87*height,angle+1.23,(i+2) % 3))
     for x, z, width, height, angle, sample in cards:
         dx, dz = .5 * width * math.cos(angle), .5 * width * math.sin(angle)
         lean_x, lean_z = .10 * math.sin(angle), -.10 * math.cos(angle)
@@ -314,6 +324,8 @@ def main():
         palette = {"attribution": "Poly Haven", "models": models}
         if models[3] and bake_ground_clump(staging / models[3], staging / "ground-medium.glb"):
             palette["mediumGroundModel"] = "ground-medium.glb"
+            if bake_ground_clump(staging / models[3], staging / "ground-slope.glb", slope=True):
+                palette["slopeGroundModel"] = "ground-slope.glb"
         if (surfaces := copy_surfaces(args.sources, staging)) is not None:
             palette["surfaces"] = surfaces
         (staging / "palette.json").write_text(json.dumps(palette, indent=2) + "\n")

@@ -81,7 +81,7 @@ protected:
         if (!Files) return true;
         TArray<FTransform> Groups[7];
         const bool Fine = !Settings->bCanopyProxy && !Settings->bAllMediumPlacements;
-        if (!ReadGroups(Fine ? Files->Objects : Files->Proxy,Fine,Index->CellM,150000,0,Groups))
+        if (!ReadGroups(Fine ? Files->Objects : Files->Proxy,Fine,Index->CellM,150000,0,Groups,Index->SlopeGround))
         {
             PCGE_LOG(Error,GraphAndLog,NSLOCTEXT("Gam3Ravine","BadCell","Invalid ravine instance payload or cell exceeds 150,000 records."));
             return true;
@@ -120,7 +120,7 @@ protected:
             if (const auto* Palette = Settings->AuthoredPalette.Get())
             {
                 if (Asset.IsNull() || Asset == FSoftObjectPath(Palette->MeshForBand(Slot,false)))
-                    Asset = FSoftObjectPath(Palette->MeshForBand(Slot,!Fine));
+                    Asset = FSoftObjectPath(Palette->MeshForBand(Slot,!Fine,Index->SlopeGround));
             }
             if (!Groups[Slot].IsEmpty() && Asset.IsNull())
             {

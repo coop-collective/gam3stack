@@ -265,7 +265,7 @@ void AGam3RavineWorld::BeginPlay()
     {
         Palette.SetNum(7);
         if (!Palette[3] || Palette[3] == AuthoredPalette->MeshForBand(3,false))
-            Stream->MediumGround.Reset(AuthoredPalette->MediumGroundMesh.Get());
+            Stream->MediumGround.Reset(AuthoredPalette->MeshForBand(3,true,Stream->Field.SlopeGround));
         for (int32 Slot=0; Slot<7; ++Slot)
         {
             if (!Palette[Slot] && AuthoredPalette->Meshes.IsValidIndex(Slot)) Palette[Slot] = AuthoredPalette->Meshes[Slot];
@@ -401,9 +401,9 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
             R.Future = Async(EAsyncExecution::ThreadPool, [Files=S.Field.Cells[R.Key], Fine=R.Fine,
                 Grid=S.Field.Grid, CellM=Size, MinM=S.Field.MinM, MaxM=S.Field.MaxM,
                 Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm,
-                Adaptive=S.Field.AdaptiveMedium]()
+                Adaptive=S.Field.AdaptiveMedium, SlopeGround=S.Field.SlopeGround]()
             {
-                return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive);
+                return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive,SlopeGround);
             });
         }
         return;

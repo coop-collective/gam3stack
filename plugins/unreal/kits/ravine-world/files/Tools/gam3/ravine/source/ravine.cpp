@@ -404,6 +404,7 @@ struct Instance {
   float yaw;
   float scale;
   std::uint32_t palette;
+  int pitchUnits = 0;
 };
 
 struct LedgeColony {
@@ -1171,7 +1172,43 @@ std::optional<Instance> fitGroundClump(const MediumGround& ground, const Instanc
   return Instance{plant.x, static_cast<float>(seatedY), plant.z, static_cast<float>(yaw), static_cast<float>(scale), 3};
 }
 
-void addMediumGround(const MediumGround& ground, PackCell& data, std::uint32_t seed, Coord cell) {
+std::optional<Instance> fitSlopeClump(const MediumGround& ground, const Instance& plant, double scale, double angle,
+                                      bool reverse) {
+  constexpr double acrossM = 1.95, alongM = 1.40, probeM = .8;
+  const double px = plant.x, pz = plant.z, y = ground.at(px, pz);
+  const double edge = (std::hypot(acrossM, alongM) + .35) * scale;
+  if (std::min(px, pz) < edge || std::max(px, pz) > kFineCellM - edge ||
+      y <= kWaterM + .18 || std::abs(y - plant.y) > .40) return {};
+  const double dx = ground.at(px + probeM, pz) - ground.at(px - probeM, pz);
+  const double dz = ground.at(px, pz + probeM) - ground.at(px, pz - probeM);
+  const double rise = std::hypot(dx, dz);
+  const double yaw = rise > .04 ? std::atan2(dx, dz) : angle;
+  const int pitchUnits = rise > .04 ? std::min(127, static_cast<int>(std::lround(128 * std::atan2(rise, 2 * probeM)))) : 0;
+  const double pitch = pitchUnits / 128.0;
+  const double fx = std::sin(yaw), fz = std::cos(yaw), slope = std::sin(pitch), span = std::cos(pitch);
+
+  // Compare the quantized root plane to the actual stitched medium mesh.
+  // Crossing a terrain break would put one side in the air or bury the other.
+  double low = y, high = y;
+  for (int column = -3; column <= 3; ++column) {
+    const double a = column * (acrossM / 3) * scale;
+    for (int row = -3; row <= 3; ++row) {
+      const double localZ = row * (alongM / 3) * scale;
+      const double b = localZ * span;
+      const double h = ground.at(px + a * fz + b * fx, pz + b * fz - a * fx);
+      if (h <= kWaterM + .10) return {};
+      const double residual = h - localZ * slope;
+      low = std::min(low, residual);
+      high = std::max(high, residual);
+      if (high - low > .24 * scale) return {};
+    }
+  }
+  // A half turn with opposite pitch retains the fitted plane and varies the silhouette.
+  return Instance{plant.x, static_cast<float>(low - .025 * scale), plant.z, static_cast<float>(yaw + (reverse ? kTau * .5 : 0)),
+                  static_cast<float>(scale), 3, reverse ? -pitchUnits : pitchUnits};
+}
+
+void addMediumGround(const MediumGround& ground, PackCell& data, std::uint32_t seed, Coord cell, bool sloped) {
   constexpr int patchSize = 4, columns = kFineCellM / patchSize;
   struct Patch {
     int count = 0;
@@ -1203,10 +1240,12 @@ void addMediumGround(const MediumGround& ground, PackCell& data, std::uint32_t s
         const int first = static_cast<int>(unit(seed, key, 217) * patch.anchors.size());
         const double scale = between(.69, 1.23, patch.count / 16.0) * between(.86, 1.14, unit(seed, key, 218));
         const double angle = kTau * unit(seed, key, 219);
+        const bool reverse = sloped && unit(seed, key, 221) >= .5;
         for (std::size_t j = 0; j < patch.anchors.size(); ++j) {
           const auto* plant = patch.anchors[(first + j) % patch.anchors.size()];
           if (!plant) continue;
-          const auto clump = fitGroundClump(ground, *plant, scale, angle);
+          const auto clump = sloped ? fitSlopeClump(ground, *plant, scale, angle, reverse) :
+            fitGroundClump(ground, *plant, scale, angle);
           if (!clump) continue;
           data.proxy.push_back(*clump);
           ++placed;
@@ -1244,7 +1283,8 @@ std::ofstream openOutput(const fs::path& file) {
 
 void writeInstance(std::ostream& output, const Instance& instance) {
   for (float value : {instance.x, instance.y, instance.z, instance.yaw, instance.scale}) writeFloat(output, value);
-  writeUnsigned(output, instance.palette, 4);
+  const auto pitch = static_cast<std::uint32_t>(static_cast<std::uint8_t>(instance.pitchUnits));
+  writeUnsigned(output, instance.palette | (pitch << 8), 4);
 }
 
 void writeInstances(const fs::path& file, const std::vector<Instance>& source) {
@@ -1457,7 +1497,7 @@ struct GroundCoverAtlas {
 };
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
-              bool groundCover) {
+              bool groundCover, bool slopeGround) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed};
@@ -1509,7 +1549,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
             understoryTotal += objects.proxy.size() - count;
             if (mediumGround) {
               const auto prior = objects.proxy.size();
-              addMediumGround(ground, objects, seed, cell);
+              addMediumGround(ground, objects, seed, cell, slopeGround);
               groundTotal += objects.proxy.size() - prior;
             }
           }
@@ -1546,7 +1586,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
            << ",\n  \"waterM\":" << kWaterM << ",\n  \"palette\":[\"canopy\",\"subcanopy\",\"shrub\",\"ground\",\"rock\",\"vine\",\"canopy-proxy\"],\n  \"counts\":";
   writeCounts(manifest, totals);
   if (mediumFoliage) manifest << ",\n  \"mediumTerrain\":\"adaptive-v1\"";
-  if (mediumGround) manifest << ",\n  \"mediumGround\":\"clumps-v1\"";
+  if (mediumGround) manifest << ",\n  \"mediumGround\":\"" << (slopeGround ? "slope-v2" : "clumps-v1") << '"';
   if (cover) {
     manifest << ",\n  \"groundCover\":{\"file\":\"ground-cover.r8\",\"size\":" << cover->size
              << ",\"originM\":[" << cover->originM << ',' << cover->originM << "],\"texelM\":" << cover->texelM << '}';
@@ -1630,11 +1670,11 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
-    bool mediumFoliage = false, mediumGround = false, groundCover = false;
+    bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -1649,6 +1689,10 @@ int main(int argc, char** argv) {
         groundCover = true;
         continue;
       }
+      if (flag == "--slope-ground") {
+        slopeGround = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -1657,9 +1701,10 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
+    groundCover |= slopeGround;
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround;
-    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover);
+    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

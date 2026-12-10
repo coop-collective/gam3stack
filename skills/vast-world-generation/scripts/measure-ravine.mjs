@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { readGroundCover, readHeight, readHorizonPage, readManifest, readPlacements } from '../adapters/threejs/format.mjs';
+import { readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements, readPlacements } from '../adapters/threejs/format.mjs';
 
 const binM = 4, patchM = 32;
 const layers = ['canopy', 'subcanopy', 'shrub', 'ground', 'rock', 'vine'];
@@ -103,7 +103,7 @@ async function analyse(directory, bounds, groundRadiusM) {
       }
     }
     const fine = readPlacements(await bytes(cell.objects), cellM);
-    const mid = readPlacements(await bytes(cell.proxy), cellM);
+    const { groups: mid } = readMediumPlacements(await bytes(cell.proxy), world);
     if (fine[6].length || mid[0].length) throw new Error('Unexpected placement tier');
     if (cell.counts && (cell.counts.length!==7 || cell.counts.some((v,p)=>v!==(p===6 ? mid[6] : fine[p]).length/5)))
       throw new Error(`Placement counts differ from manifest for cell ${cell.x},${cell.z}`);
