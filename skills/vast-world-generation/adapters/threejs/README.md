@@ -9,7 +9,8 @@ Call `stream.dispose()` when leaving the map. The project owns the palette geome
 The streamer bounds asynchronous tile reads and commits. Each tile groups transforms by palette into
 `InstancedMesh` batches. Coarse vegetation remains available through fine preparation and eviction. Shared
 terrain stays loaded at the same resolution during the swap. Add player collision and large-world terrain
-LOD through your game's own systems. The adapter streams from one viewer.
+LOD through your game's own systems. The adapter indexes the pack once and checks nearby and active cells
+from one viewer on each update.
 
 ## Run the preview
 

@@ -47,6 +47,32 @@ node scripts/fetch-ravine-art.mjs /tmp/gam3-ravine-source
 blender -b --factory-startup --python-exit-code 1 --python scripts/prepare-ravine-art.py -- /tmp/gam3-ravine-source /tmp/gam3-ravine-art
 ```
 
+The original Poly Haven trees have modeled leaves. To preserve their crowns at a smaller triangle budget,
+bake three sets of intersecting, depth-sliced cards. Each source triangle contributes its albedo and
+silhouette to a slice. The GLBs use one double-sided masked material with an embedded texture. The canopy
+and subcanopy use up to 48 triangles each at their 12 m and 4 m planted heights. The 10 m canopy proxy
+uses up to 24. The command copies the four other slots from the base art palette into a **new** directory.
+Omit `--base-art` to keep those four slots empty for the preview's fallback meshes.
+
+```sh
+python3 -m venv /tmp/gam3-card-tools
+/tmp/gam3-card-tools/bin/python -m pip install numpy pillow
+/tmp/gam3-card-tools/bin/python scripts/bake-ravine-cards.py /tmp/gam3-ravine-source /tmp/gam3-ravine-cards --base-art /tmp/gam3-ravine-art
+```
+
+Use Python 3.9+ and a C++17 compiler (`clang++`, `g++`, or `CXX`). On Windows use the virtual
+environment's `Scripts/python.exe`. The baker compiles its rasterizer in a temporary directory and publishes
+the palette after all three GLBs are complete. For finer depth detail, try `--layers 16 --pixels 256`
+to produce up to 96 triangles on each detailed tree. Each extra slice also adds masked pixel work.
+
+A 24-view CPU comparison of the 48-triangle meshes against the original geometry at 144 px measured mean
+occupied-pixel ratios of 1.00 for the canopy and 0.98 for the subcanopy. The corresponding silhouette
+intersection-over-union values were 0.61 and 0.60. Those measurements used the base mip with a hard mask.
+Downsampling makes narrow leaves disappear sooner. In a six-view mip test at 64 px, canopy coverage was
+0.71 of the reference at alpha cutoff 0.5 and 0.96 at 0.375. The detailed GLBs start at cutoff 0.375 and
+the proxy at 0.25. Check alpha-mask import, mip coverage, visible card edges, shadows and overdraw on
+each actual renderer. Use full three-dimensional foliage where players can walk into or closely inspect a crown.
+
 ## Check the reference shots in a running scene
 
 Capture the creek, the ledge and the overlook using the pack's three camera positions. Compare the creek
@@ -62,8 +88,10 @@ adapter and composition inputs. The production palette and local rendering deter
 
 For a larger streaming check, change `--size-m` to `4096`. Seed 42 generated 1,024 cells with 12.9 million
 detailed placements. The Godot headless smoke crossed the pack, confirmed terrain collision, and evicted
-the previous cell. The default Godot creek view kept 49 terrain cells resident. Use a target-device frame
-capture and route before signing off the visual quality and render budgets for this size.
+the previous cell. Godot and Three.js headless checks each held 49 terrain cells resident near the creek.
+The Three.js check moved between opposite corners, unloaded all cells outside the map, then restored the
+creek view. Use a target-device frame capture and route before signing off visual quality and render budgets
+for this size.
 
 ## Wire format
 

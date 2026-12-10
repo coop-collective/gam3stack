@@ -14,7 +14,7 @@ PALETTE = [
     ("subcanopy", "tree_small_02", 4.0, 1400),
     ("shrub", "fern_02", 1.2, 420, "fern_02_a"),
     ("ground", "grass_medium_01", 0.35, 105, "grass_medium_01_mid_a_LOD0"),
-    ("rock", "mossy_rock", 6.0, 900),
+    ("rock", "rock_face_01", 6.0, 900),
     ("vine", "periwinkle_plant", 2.0, 190, "periwinkle_plant_04_LOD0"),
     ("canopy-proxy", "island_tree_02", 10.0, 350),
 ]

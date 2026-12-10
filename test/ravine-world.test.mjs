@@ -10,6 +10,20 @@ import { readHeight, readManifest, readPlacements } from '../skills/vast-world-g
 const exporter = fileURLToPath(new URL('../skills/vast-world-generation/scripts/build-ravine.mjs', import.meta.url));
 const exactBuffer = buffer => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
 
+function surfaceHeight(tile, manifest, x, z) {
+  const n = manifest.heightGridSize;
+  const scale = (n - 1) / manifest.cellSizeM;
+  const col = Math.min(Math.floor(x * scale), n - 2);
+  const row = Math.min(Math.floor(z * scale), n - 2);
+  const u = x * scale - col;
+  const v = z * scale - row;
+  const a = tile[row * n + col];
+  const b = tile[row * n + col + 1];
+  const c = tile[(row + 1) * n + col];
+  const d = tile[(row + 1) * n + col + 1];
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+}
+
 test('portable ravine produces seam-safe terrain and the shared vegetation and proxy layers', (t) => {
   const candidates = process.env.CXX ? [process.env.CXX] : ['clang++', 'g++', 'c++'];
   if (!candidates.some(name => spawnSync(name, ['--version']).status === 0)) {
@@ -38,6 +52,14 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
     const coarse = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), manifest.cellSizeM);
     assert.equal(fine[6].length, 0, `${cell.x},${cell.z}: coarse in fine layer`);
     assert.ok(coarse.slice(0, 6).every(group => group.length === 0), `${cell.x},${cell.z}: fine in coarse layer`);
+    const rocks = fine[4];
+    for (let i = 0; i < rocks.length; i += 5) {
+      const base = rocks[i + 1];
+      const ground = surfaceHeight(tile, manifest, rocks[i], rocks[i + 2]);
+      const buriedFraction = (ground - base) / (6 * rocks[i + 4]);
+      assert.ok(buriedFraction >= 0.18 && buriedFraction <= 0.41,
+        `seed 42 at ${cell.x},${cell.z}: rock center should be embedded, got ${buriedFraction}`);
+    }
     const layers = fine.map((group, i) => (group.length + coarse[i].length) / 5);
     assert.deepEqual(layers, cell.counts);
     for (const [i, count] of layers.entries()) counts[i] += count;

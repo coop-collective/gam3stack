@@ -175,7 +175,9 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
         }
       }
       if ((grade > 0.86 && a < 0.43) || (dist < 12.0 && a < 0.075) || a < 0.012) {
-        add(4, key, x, z, between(0.32, grade > 1.4 ? 3.2 : 1.65, b), -between(0.18, 1.25, b));
+        const double scale = between(0.32, grade > 1.4 ? 2.3 : 1.3, b);
+        const double burial = 6.0 * scale * between(0.19, 0.40, band(0.6, 1.8, grade));
+        add(4, key, x, z, scale, -burial);
         if (grade > 1.0 && cover > 0.44 && b < 0.62) {
           add(5, key, x, z, between(0.6, 2.4, cover), 0.08);
         }

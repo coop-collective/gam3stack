@@ -84,12 +84,15 @@ function makeTerrainMaterial() {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nravineWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; ravineNormal = normal;');
     shader.fragmentShader = 'varying vec3 ravineWorld; varying vec3 ravineNormal;\n' + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float stratum = 0.5 + 0.5 * cos(ravineWorld.y * 3.1 + sin(ravineWorld.x * 0.22) + sin(ravineWorld.z * 0.42));
-        float fleck = sin(ravineWorld.x * 11.8) * sin(ravineWorld.z * 8.2);
+        vec3 p = ravineWorld;
+        float stratum = 0.5 + 0.5 * cos(p.y * 0.56 + p.x * 0.12 + 1.7 * sin(p.z * 0.13));
+        float mottling = sin(dot(p, vec3(0.39, 0.33, 0.56))) * sin(dot(p, vec3(0.72, -0.57, 0.39)));
+        float fleck = sin(dot(p, vec3(1.9, 3.9, 2.7))) * sin(dot(p, vec3(3.4, -2.3, 1.7)));
         float cliff = 1.0 - smoothstep(0.38, 0.86, normalize(ravineNormal).y);
-        vec3 stone = mix(vec3(0.19, 0.17, 0.135), vec3(0.44, 0.41, 0.34), stratum);
-        vec3 loam = mix(vec3(0.091, 0.119, 0.067), vec3(0.184, 0.182, 0.09), stratum);
-        vec3 gravel = mix(vec3(0.12, 0.116, 0.091), vec3(0.31, 0.28, 0.23), stratum);
+        float variation = clamp(0.26 + 0.5 * stratum + 0.22 * mottling, 0.0, 1.0);
+        vec3 stone = mix(vec3(0.19, 0.17, 0.135), vec3(0.44, 0.41, 0.34), variation);
+        vec3 loam = mix(vec3(0.091, 0.119, 0.067), vec3(0.184, 0.182, 0.09), variation);
+        vec3 gravel = mix(vec3(0.12, 0.116, 0.091), vec3(0.31, 0.28, 0.23), variation);
         loam = mix(gravel, loam, smoothstep(-0.8, 11.0, ravineWorld.y));
         diffuseColor.rgb *= mix(loam, stone, cliff) * (1.1 + 0.14 * fleck);`);
   };

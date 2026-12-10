@@ -74,11 +74,12 @@ export async function openRavine(scene, manifestUrl, {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
   }
-  if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isInteger) ||
+  if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isSafeInteger) ||
       nearRadius < 0 || farRadius < nearRadius || maxLoads < 1 || commitsPerFrame < 1) throw new Error('Invalid ravine stream settings');
   const file = new URL(manifestUrl, location.href);
   const world = readManifest(await (await get(file)).json());
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
+  const active = new Set();
   const sceneRoot = new THREE.Group();
   sceneRoot.name = 'gam3 ravine';
   scene.add(sceneRoot);
@@ -107,11 +108,14 @@ export async function openRavine(scene, manifestUrl, {
       tile.terrain.geometry.dispose();
     }
     tile.root = tile.terrain = tile.proxy = undefined;
+    tile.error = undefined;
+    active.delete(tile);
   }
 
   async function prepare(tile, mode) {
     const job = { mode, abort: new AbortController() };
     tile.job = job;
+    active.add(tile);
     pending++;
     try {
       const read = async (name) => (await get(new URL(tile.cell[name], file), job.abort.signal)).arrayBuffer();
@@ -156,14 +160,26 @@ export async function openRavine(scene, manifestUrl, {
       const x = Math.floor(position.x / world.cellSizeM);
       const z = Math.floor(position.z / world.cellSizeM);
       const needed = [];
-      for (const tile of tiles.values()) {
-        tile.distance = Math.max(Math.abs(tile.cell.x - x), Math.abs(tile.cell.z - z));
+      const distance = tile => Math.max(Math.abs(tile.cell.x - x), Math.abs(tile.cell.z - z));
+      for (const tile of active) {
+        tile.distance = distance(tile);
         if (tile.distance > farRadius + 1) evict(tile);
         else if (tile.distance > nearRadius + 1) {
           if (tile.job?.mode === 'fine') cancel(tile);
           dropFine(tile);
         }
+      }
+      const addNeeded = tile => {
+        if (!tile) return;
+        tile.distance = distance(tile);
         if (tile.distance <= farRadius) needed.push(tile);
+      };
+      if ((farRadius * 2 + 1) ** 2 >= tiles.size) {
+        for (const tile of tiles.values()) addNeeded(tile);
+      } else {
+        for (let dz = -farRadius; dz <= farRadius; dz++) {
+          for (let dx = -farRadius; dx <= farRadius; dx++) addNeeded(tiles.get(`${x + dx},${z + dz}`));
+        }
       }
 
       for (let i = 0; prepared.length && i < commitsPerFrame;) {
@@ -182,7 +198,7 @@ export async function openRavine(scene, manifestUrl, {
       let fine = 0;
       let coarse = 0;
       const problems = [];
-      for (const tile of tiles.values()) {
+      for (const tile of active) {
         if (tile.fine) fine++;
         else if (tile.proxy) coarse++;
         if (tile.error) problems.push(`${tile.cell.x},${tile.cell.z}: ${tile.error}`);
@@ -190,7 +206,7 @@ export async function openRavine(scene, manifestUrl, {
       return { fine, coarse, pending, prepared: prepared.length, problems };
     },
     dispose() {
-      for (const tile of tiles.values()) evict(tile);
+      for (const tile of active) evict(tile);
       sceneRoot.removeFromParent();
       prepared.length = 0;
     },

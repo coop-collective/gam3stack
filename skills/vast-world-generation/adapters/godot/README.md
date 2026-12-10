@@ -43,6 +43,8 @@ cp tests/smoke.gd /tmp/gam3-ravine-godot/
 godot --headless --path /tmp/gam3-ravine-godot --script res://smoke.gd -- /absolute/path/world.json
 ```
 
-The native smoke passed on macOS and Linux ARM64 with Godot 4.5.1. The 512 m pilot settled with 16 terrain cells, 98,716 fine instances and 416 visible coarse proxies at the default creek viewpoint. The same headless route passed on the 4,096 m pack, which has 1,024 tiles. The default creek view kept 49 terrain tiles resident, including 9 fine tiles. A Linux Mesa software capture used authored canopy, shrub, rock and vine models plus the built-in preview meshes for subcanopy, ground and far canopy. The fully authored palette passed headless import and exhausted the software rasterizer capture window. Profile frame pacing and per-cell shadow, collision, and draw budgets in the target player. Rock collision, gameplay navigation and target-device lighting settings are project work.
+The native smoke passed on macOS and Linux ARM64 with Godot 4.5.1. The 512 m pilot settled with 16 terrain cells, 98,716 fine instances and 416 visible coarse proxies at the default creek viewpoint. The same headless route passed on the 4,096 m pack, which has 1,024 tiles. The default creek view kept 49 terrain tiles resident, including 9 fine tiles.
+
+The baked card palette imported with Godot's alpha scissor and two-sided materials. Linux Mesa software rendering produced 960×540 creek and overlook captures with the complete card palette. The overlook held 63,584 fine instances and 594 visible coarse proxies. Profile frame pacing and per-cell shadow, collision, and draw budgets in the target player. Rock collision, gameplay navigation and target-device lighting settings are project work.
 
 [Godot C++ GDExtension](https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/gdextension_cpp_example.html) · [MultiMesh spatial batching](https://docs.godotengine.org/en/stable/tutorials/performance/using_multimesh.html)

@@ -1,0 +1,223 @@
+"""Bake the two Poly Haven ravine trees into ordinary masked, double-sided glTF meshes."""
+
+import argparse
+import io
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import tempfile
+
+import numpy as np
+from PIL import Image, ImageFilter
+
+
+def load_triangles(folder):
+    """Read the fetched single-mesh glTFs. Their leaves use geometric silhouettes and opaque JPEG albedo."""
+    gltf = json.loads((folder / f"{folder.name}.gltf").read_text())
+    nodes = gltf["nodes"]
+    if len(nodes) != 1 or any(key in nodes[0] for key in ("matrix", "rotation", "translation", "scale")):
+        raise ValueError(f"Expected one untransformed source mesh in {folder}")
+    blob = (folder / gltf["buffers"][0]["uri"]).read_bytes()
+
+    def accessor(index):
+        entry = gltf["accessors"][index]
+        view = gltf["bufferViews"][entry["bufferView"]]
+        width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[entry["type"]]
+        dtype = np.dtype({5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}[entry["componentType"]])
+        return np.ndarray((entry["count"], width), dtype, blob,
+                          offset=view.get("byteOffset", 0) + entry.get("byteOffset", 0),
+                          strides=(view.get("byteStride", width * dtype.itemsize), dtype.itemsize))
+
+    positions, albedos = [], []
+    for primitive in gltf["meshes"][nodes[0]["mesh"]]["primitives"]:
+        triangles = accessor(primitive["indices"]).reshape(-1, 3)
+        attrs = primitive["attributes"]
+        positions.append(accessor(attrs["POSITION"])[triangles])
+        material = gltf["materials"][primitive["material"]]
+        texture = material["pbrMetallicRoughness"]["baseColorTexture"]
+        transform = texture.get("extensions", {}).get("KHR_texture_transform", {})
+        uv_set = transform.get("texCoord", texture.get("texCoord", 0))
+        uv = accessor(attrs[f"TEXCOORD_{uv_set}"])[triangles].mean(axis=1)
+        uv = (uv * transform.get("scale", (1, 1)) + transform.get("offset", (0, 0))) % 1
+        image_index = gltf["textures"][texture["index"]]["source"]
+        with Image.open(folder / gltf["images"][image_index]["uri"]) as image:
+            rgb = np.asarray(image.convert("RGB"))
+        h, w = rgb.shape[:2]
+        albedos.append(rgb[np.minimum((uv[:, 1] * h).astype(int), h - 1),
+                           np.minimum((uv[:, 0] * w).astype(int), w - 1)])
+    return np.concatenate(positions), np.concatenate(albedos)
+
+
+def compile_rasterizer(directory):
+    compiler = os.environ.get("CXX") or next((c for c in ("clang++", "g++", "c++") if shutil.which(c)), None)
+    if not compiler:
+        raise ValueError("A C++17 compiler is required (set CXX to a clang++ or g++ executable).")
+    executable = directory / ("rasterize-card.exe" if os.name == "nt" else "rasterize-card")
+    subprocess.run([compiler, "-std=c++17", "-O2", str(Path(__file__).with_name("rasterize-card.cpp")),
+                    "-o", str(executable)], check=True)
+    return executable
+
+
+def bake(positions, colors, layers, pixels, rasterize):
+    lower = positions.min(axis=(0, 1))
+    extent = positions.max(axis=(0, 1)) - lower
+    if np.any(extent <= 0):
+        raise ValueError("Source tree has empty bounds.")
+    normals = np.cross(positions[:, 1] - positions[:, 0], positions[:, 2] - positions[:, 0])
+    dominant = np.abs(normals).argmax(axis=1)
+    centers = positions.mean(axis=1)
+    normalized = (positions - lower) / extent
+    stride = pixels + 4  # Two transparent padding texels on each edge of each tile.
+    atlas_size = math.ceil(math.sqrt(layers * 3)) * stride
+    atlas = np.zeros((atlas_size, atlas_size, 4), dtype=np.uint8)
+    vertices, uvs, indices = [], [], []
+
+    for axis, u_axis, v_axis in ((0, 2, 1), (1, 0, 2), (2, 0, 1)):
+        layer = np.clip(((centers[:, axis] - lower[axis]) / extent[axis] * layers).astype(int), 0, layers - 1)
+        for depth in range(layers):
+            selected = np.flatnonzero((dominant == axis) & (layer == depth))
+            if not len(selected):
+                continue
+            coordinates = normalized[selected]
+            projected = np.ascontiguousarray(np.stack((coordinates[:, :, u_axis] * pixels,
+                    (1 - coordinates[:, :, v_axis]) * pixels, coordinates[:, :, axis]), axis=-1), dtype=np.float32)
+            rgb = np.ascontiguousarray(colors[selected])
+            reply = subprocess.run([rasterize, str(len(selected)), str(pixels)],
+                                   input=projected.tobytes() + rgb.tobytes(), stdout=subprocess.PIPE, check=True)
+            tile = np.frombuffer(reply.stdout, np.uint8).reshape(pixels, pixels, 4).copy()
+            covered = tile[:, :, 3] > 0
+            ys, xs = np.nonzero(covered)
+            if not len(xs):
+                continue
+            # Extend RGB into transparent neighbors to reduce black borders under texture filtering.
+            bleed = np.asarray(Image.fromarray(tile[:, :, :3]).filter(ImageFilter.MaxFilter(3)))
+            tile[:, :, :3][~covered] = bleed[~covered]
+            left, right = max(0, int(xs.min()) - 1), min(pixels, int(xs.max()) + 2)
+            top, bottom = max(0, int(ys.min()) - 1), min(pixels, int(ys.max()) + 2)
+            row, column = divmod(axis * layers + depth, atlas_size // stride)
+            ox, oy = column * stride + 2, row * stride + 2
+            atlas[oy:oy + pixels, ox:ox + pixels] = tile
+            base = len(vertices)
+            for x, y in ((left, bottom), (right, bottom), (right, top), (left, top)):
+                p = np.zeros(3)
+                p[axis] = lower[axis] + extent[axis] * (depth + .5) / layers
+                p[u_axis] = lower[u_axis] + extent[u_axis] * x / pixels
+                p[v_axis] = lower[v_axis] + extent[v_axis] * (1 - y / pixels)
+                vertices.append(p)
+                uvs.append(((ox + x) / atlas_size, (oy + y) / atlas_size))
+            indices.extend((base, base + 1, base + 2, base, base + 2, base + 3))
+    return np.asarray(vertices, "<f4"), np.asarray(uvs, "<f4"), np.asarray(indices, "<u2"), atlas
+
+
+def write_glb(path, mesh, height, slot, cutoff, source_name):
+    positions, uvs, indices, atlas = mesh
+    lower, upper = positions.min(axis=0), positions.max(axis=0)
+    pivot = (lower + upper) * .5
+    pivot[1] = lower[1]
+    positions = np.asarray((positions - pivot) * (height / (upper[1] - lower[1])), "<f4")
+    # Continuous crown normals give the cards a common lighting direction.
+    center = (positions.max(axis=0) + positions.min(axis=0)) * .5
+    radii = np.maximum((positions.max(axis=0) - positions.min(axis=0)) * .5, .001)
+    normals = (positions - center) / (radii * radii)
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-6)
+
+    blob = bytearray()
+    views, accessors = [], []
+
+    def view(data):
+        blob.extend(bytes(-len(blob) % 4))
+        index = len(views)
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)})
+        blob.extend(data)
+        return index
+
+    def accessor(data, shape, component, bounds=False):
+        index = len(accessors)
+        entry = {"bufferView": view(data.tobytes()), "componentType": component, "count": len(data), "type": shape}
+        if bounds:
+            entry.update(min=data.min(axis=0).tolist(), max=data.max(axis=0).tolist())
+        accessors.append(entry)
+        return index
+
+    attrs = {"POSITION": accessor(positions, "VEC3", 5126, True), "NORMAL": accessor(normals.astype("<f4"), "VEC3", 5126),
+             "TEXCOORD_0": accessor(uvs, "VEC2", 5126)}
+    primitive = {"attributes": attrs, "indices": accessor(indices, "SCALAR", 5123), "material": 0}
+    png = io.BytesIO()
+    Image.fromarray(atlas).save(png, format="PNG", compress_level=7)
+    image_view = view(png.getvalue())
+    blob.extend(bytes(-len(blob) % 4))
+    gltf = {
+        "asset": {"version": "2.0", "generator": "gam3stack ravine card baker"},
+        "extras": {"source": source_name, "paletteIndex": slot, "heightM": height, "pivot": "ground-center"},
+        "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": path.stem, "mesh": 0}],
+        "meshes": [{"primitives": [primitive]}],
+        "materials": [{"name": "Foliage", "alphaMode": "MASK", "alphaCutoff": cutoff, "doubleSided": True,
+                       "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 1}}],
+        "images": [{"bufferView": image_view, "mimeType": "image/png"}], "textures": [{"source": 0, "sampler": 0}],
+        "samplers": [{"wrapS": 33071, "wrapT": 33071, "magFilter": 9729, "minFilter": 9987}],
+        "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accessors,
+    }
+    header = json.dumps(gltf, separators=(",", ":")).encode()
+    header += b" " * (-len(header) % 4)
+    with path.open("wb") as output:
+        output.write(struct.pack("<4sIIII", b"glTF", 2, 28 + len(header) + len(blob), len(header), 0x4e4f534a))
+        output.write(header)
+        output.write(struct.pack("<II", len(blob), 0x004e4942))
+        output.write(blob)
+    print(f"{path.name}: {len(indices) // 3} triangles, {atlas.shape[0]} px atlas, {path.stat().st_size:,} bytes")
+
+
+def make_palette(base, output):
+    models = [None] * 7
+    if base is not None:
+        entries = json.loads((base / "palette.json").read_text())["models"]
+        if len(entries) != 7:
+            raise ValueError("The base art palette must have seven model slots.")
+        for index, label in ((2, "shrub"), (3, "ground"), (4, "rock"), (5, "vine")):
+            if entries[index] is None:
+                continue
+            file = (base / entries[index]).resolve()
+            if not file.is_relative_to(base.resolve()) or file.suffix.lower() != ".glb":
+                raise ValueError(f"Use a local GLB for base palette slot {index}.")
+            models[index] = label + ".glb"
+            shutil.copyfile(file, output / models[index])
+    return models
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("sources", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--base-art", type=Path, help="Existing seven-slot palette to retain shrub, ground, rock and vine GLBs.")
+    parser.add_argument("--layers", type=int, choices=range(2, 33), default=8, metavar="2..32")
+    parser.add_argument("--pixels", type=int, choices=range(64, 513), default=192, metavar="64..512")
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("Choose a new output directory.")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".gam3-cards-", dir=args.output.parent) as temporary:
+        staging = Path(temporary) / "art"
+        staging.mkdir()
+        models = make_palette(args.base_art, staging)
+        rasterize = compile_rasterizer(Path(temporary))
+        for source, variants in [("island_tree_02", [(0, "canopy", 12, args.layers, args.pixels, .375),
+                                                     (6, "canopy-proxy", 10, 4, 128, .25)]),
+                                 ("tree_small_02", [(1, "subcanopy", 4, args.layers, args.pixels, .375)])]:
+            vertices, colors = load_triangles(args.sources / source)
+            for slot, label, height, layers, pixels, cutoff in variants:
+                mesh = bake(vertices, colors, layers, pixels, rasterize)
+                models[slot] = label + ".glb"
+                write_glb(staging / models[slot], mesh, height, slot, cutoff, source)
+        (staging / "palette.json").write_text(json.dumps({"attribution": "Poly Haven", "models": models}, indent=2) + "\n")
+        if args.output.exists():
+            parser.error("The output directory was created during the bake.")
+        staging.rename(args.output)
+
+
+
+if __name__ == "__main__":
+    main()

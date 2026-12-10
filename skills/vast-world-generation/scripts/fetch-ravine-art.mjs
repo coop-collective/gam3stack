@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // Poly Haven CC0 assets. The API's live-use credit appears in the Three.js preview.
-const ids = ['island_tree_02', 'tree_small_02', 'fern_02', 'grass_medium_01', 'mossy_rock', 'periwinkle_plant'];
+const ids = ['island_tree_02', 'tree_small_02', 'fern_02', 'grass_medium_01', 'rock_face_01', 'periwinkle_plant'];
 const [output, ...rest] = process.argv.slice(2);
 if (!output || rest.length) {
   console.error('usage: node fetch-ravine-art.mjs OUTPUT_DIRECTORY');
