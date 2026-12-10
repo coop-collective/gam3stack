@@ -133,6 +133,23 @@ internal static class RavineWireChecks
             Check(RavineWire.ReadBankShrubSplit("{\"bankShrubSplitM\":11.0000001}") > 11f,
                 "A cutoff just above a packed height must retain its double precision.");
 
+            string Cells(string entries) => "{\"cells\":[" + entries + "]}";
+            string Codes(string value) => Cells("{\"mediumRefinement\":" + value + "}");
+            var spans = RavineWire.ReadMediumRefinements(Cells("{},{\"mediumRefinement\":[0.0,3.5e1,511]},{\"mediumRefinement\":[]}"),
+                3, 128, 65, "adaptive-v1");
+            Check(spans[0] == null && spans[1][0] == 2 && spans[1][17] == 1 && spans[1][255] == 1 &&
+                spans[1][1] == 0 && spans[2][0] == 0, "Refinement must preserve cell ownership, index order and spacing.");
+            Check(RavineWire.ReadMediumRefinements(Cells("{\"extra\":{\"mediumRefinement\":null}}"),
+                1, 256, 129, null) == null, "Legacy cells do not require adaptive-v1 or a fixed grid.");
+            foreach (var value in new[] { "null", "false", "{}", "\"2\"", "[\"2\"]", "[true]", "[{}]", "[-1]", "[512]",
+                "[1.5]", "[0,0]", "[0,1]", "[4,2]", "[511,511]" })
+                Reject<InvalidDataException>(() => RavineWire.ReadMediumRefinements(Codes(value), 1, 128, 65, "adaptive-v1"));
+            Reject<InvalidDataException>(() => RavineWire.ReadMediumRefinements(
+                Cells("{\"mediumRefinement\":[],\"mediumRefinement\":[]}"), 1, 128, 65, "adaptive-v1"));
+            Reject<InvalidDataException>(() => RavineWire.ReadMediumRefinements(Codes("[]"), 1, 256, 65, "adaptive-v1"));
+            Reject<InvalidDataException>(() => RavineWire.ReadMediumRefinements(Codes("[]"), 1, 128, 129, "adaptive-v1"));
+            Reject<InvalidDataException>(() => RavineWire.ReadMediumRefinements(Codes("[]"), 1, 128, 65, null));
+
             WriteRecord(positions, float.NaN, 0);
             Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 1, CancellationToken.None));
             WriteRecord(positions, 128, 0);

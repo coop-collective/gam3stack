@@ -59,7 +59,7 @@ namespace Gam3.Ravine
         }
 
         internal static Mesh BuildProxy(float[,] heights, float size, float heightRange, bool[,] shoreline = null,
-            RavineWaterMesh water = null, bool[,] landmarks = null)
+            RavineWaterMesh water = null, bool[,] landmarks = null, byte[] refinementSpans = null)
         {
             int last = heights.GetLength(0) - 1;
             int stride = ProxyStride(last), side = last / stride;
@@ -112,7 +112,9 @@ namespace Gam3.Ravine
             int Span(int x, int z)
             {
                 if (x < 0 || z < 0 || x >= side || z >= side || (landmarks != null && landmarks[z, x])) return 1;
-                return shoreline != null && shoreline[z, x] ? stride / 2 : stride;
+                int span = shoreline != null && shoreline[z, x] ? stride / 2 : stride;
+                int relief = refinementSpans == null ? 0 : refinementSpans[z * side + x];
+                return relief == 0 ? span : Math.Min(span, relief);
             }
             for (int z = 0; z < side; z++)
             {

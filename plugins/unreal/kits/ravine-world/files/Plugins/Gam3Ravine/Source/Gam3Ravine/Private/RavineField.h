@@ -26,6 +26,7 @@ inline int32 GroupFor(const Gam3RavineWire::Record& R, TOptional<double> SplitM)
 struct FCellFiles
 {
     FString Height, Objects, Proxy;
+    TArray<uint16> MediumRefinement;
 };
 struct FHorizonLayout
 {

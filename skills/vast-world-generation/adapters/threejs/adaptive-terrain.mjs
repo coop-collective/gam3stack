@@ -31,8 +31,9 @@ function fineNormal(heights, size, step, x, z) {
   return [nx / length, ny / length, nz / length];
 }
 
-function blockStrides(heights, size, waterM, groups, step, stride, count) {
+function blockStrides(heights, size, waterM, groups, step, stride, count, refinement) {
   const strides = new Uint16Array(count * count).fill(stride);
+  for (const code of refinement ?? []) strides[code >> 1] = (code & 1) ? 1 : stride / 2;
   const width = step * stride;
   const block = value => Math.max(0, Math.min(count - 1, Math.floor(value / width)));
   for (const [slot, radius] of [[4, 3.25], [5, 0.85]]) {
@@ -70,12 +71,12 @@ function blockStrides(heights, size, waterM, groups, step, stride, count) {
 
 // Each block owns its interior. Shared edges use the denser neighbor's samples,
 // and tile perimeters keep the original fine vertices for all three terrain tiers.
-export function adaptiveTerrain(heights, { heightGridSize: size, cellSizeM, waterM }, groups) {
+export function adaptiveTerrain(heights, { heightGridSize: size, cellSizeM, waterM }, groups, refinement) {
   const last = size - 1;
   const step = cellSizeM / last;
   const stride = Math.max(2, last / 16);
   const count = last / stride;
-  const strides = blockStrides(heights, size, waterM, groups, step, stride, count);
+  const strides = blockStrides(heights, size, waterM, groups, step, stride, count, refinement);
   const compact = new Uint32Array(size * size);
   const positions = [];
   const normals = [];

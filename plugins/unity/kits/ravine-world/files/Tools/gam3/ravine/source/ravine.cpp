@@ -3,6 +3,7 @@
 #include "rock-planting-columns.hpp"
 
 #include <algorithm>
+#include <bitset>
 #include <charconv>
 #include <cmath>
 #include <cstring>
@@ -234,6 +235,7 @@ struct Ravine {
 
   struct Relief {
     double height, planting;
+    double underlying = 0.0;
   };
 
   std::vector<Ridge> ridges(double minX, double minZ, double maxX, double maxZ) const {
@@ -464,6 +466,7 @@ struct Ravine {
     if (exposed && includeStacks) {
       ground = between(ground, exposed->stackSurface(x + dx * 0.65, z + dz * 0.65, ground), reliefBand);
     }
+    const double underlying = ground;
     if (!spires.empty() && distance > 135.0 && gully == 0.0 && ground > kWaterM + 5.0) {
       // Fade outside the complete active gully before raising any rock near the valley.
       const double drainage = (1.0 - band(175.0, 198.0, distance)) * band(.54, .64, drainageNoise);
@@ -481,7 +484,7 @@ struct Ravine {
         planting = between(planting, highest.planting * runoff, contact);
       }
     }
-    return {std::clamp(ground, kTerrainMin, kTerrainMax), planting};
+    return {std::clamp(ground, kTerrainMin, kTerrainMax), planting, std::clamp(underlying, kTerrainMin, kTerrainMax)};
   }
 
   double existingGround(double x, double z) const {
@@ -537,12 +540,14 @@ struct Ravine {
   }
 };
 
+using RaisedSamples = std::bitset<kGrid * kGrid>;
+
 struct Surface {
   std::array<std::uint16_t, kGrid * kGrid> height{};
   std::array<float, kGrid * kGrid> planting{};
   bool hasCliffPlanting = false;
 
-  Surface(const Ravine& profile, Coord cell) {
+  Surface(const Ravine& profile, Coord cell, RaisedSamples* raised = nullptr) {
     const double originX = cell.x * kFineCellM;
     const double originZ = cell.z * kFineCellM;
     // Include the same domain warp halo on adjacent tiles when indexing nearby rock formations.
@@ -559,6 +564,10 @@ struct Surface {
         const auto point = profile.relief(originX + x * kStep, originZ + z * kStep, towers, crags, ridges, true, spires);
         const int i = z * kGrid + x;
         height[i] = static_cast<std::uint16_t>(std::lround((point.height - kTerrainMin) * 65535.0 / (kTerrainMax - kTerrainMin)));
+        if (raised && point.height > point.underlying) {
+          const long prior = std::lround((point.underlying - kTerrainMin) * 65535.0 / (kTerrainMax - kTerrainMin));
+          raised->set(i, height[i] > prior);
+        }
         planting[i] = static_cast<float>(point.planting);
       }
     }
@@ -1578,6 +1587,64 @@ struct MediumGround {
     for (const Instance& plant : medium) mesh.mark_landmark(plant.x, plant.z, plant.scale, plant.palette);
   }
 
+  std::vector<unsigned> refineOutcrops(const Ravine& profile, Coord cell, const RaisedSamples& raised) {
+    if (raised.none()) return {};
+    constexpr int columns = 16, stride = (kGrid - 1) / columns;
+    constexpr int patches = columns * columns;
+    std::array<bool, patches> eligible{}, protectedArea{};
+    std::array<double, kGrid> creek{};
+    for (int z = 0; z < kGrid; ++z) creek[z] = profile.channel(cell.z * kFineCellM + z * kStep);
+    for (int patch = 0; patch < patches; ++patch) {
+      const int x0 = patch % columns * stride, z0 = patch / columns * stride;
+      double steepest = 0.0;
+      bool lifted = false;
+      for (int z = z0; z <= z0 + stride; ++z) {
+        for (int x = x0; x <= x0 + stride; ++x) {
+          const double h = vertex(x, z);
+          if (h <= kWaterM || std::abs(cell.x * kFineCellM + x * kStep - creek[z]) <= 135.0) protectedArea[patch] = true;
+          lifted |= raised[z * kGrid + x];
+          if (x < x0 + stride) steepest = std::max(steepest, std::abs(h - vertex(x + 1, z)));
+          if (z < z0 + stride) steepest = std::max(steepest, std::abs(h - vertex(x, z + 1)));
+        }
+      }
+      eligible[patch] = lifted && steepest >= 1.6 * kStep;
+    }
+    const auto exceedsTolerance = [&](int patch, const gam3::ravine::MediumTerrain& plan) {
+      const int x0 = patch % columns * stride, z0 = patch / columns * stride;
+      for (int z = z0; z <= z0 + stride; ++z) {
+        for (int x = x0; x <= x0 + stride; ++x) {
+          const double y = plan.sample(x * kStep, z * kStep, [&](int cx, int cz) { return vertex(cx, cz); });
+          if (std::abs(y - vertex(x, z)) > 8.0) return true;
+        }
+      }
+      return false;
+    };
+    std::array<unsigned, patches> levels{};
+    const auto original = mesh;
+    for (int patch = 0; patch < patches; ++patch) {
+      // Marking a patch can also split the fans along its four shared edges.
+      if (protectedArea[patch] ||
+          (patch % columns > 0 && protectedArea[patch - 1]) ||
+          (patch % columns + 1 < columns && protectedArea[patch + 1]) ||
+          (patch >= columns && protectedArea[patch - columns]) ||
+          (patch + columns < patches && protectedArea[patch + columns])) eligible[patch] = false;
+      if (eligible[patch] && exceedsTolerance(patch, original)) {
+        levels[patch] = 1;
+        mesh.mark_refinement(patch, false);
+      }
+    }
+    const auto half = mesh;
+    std::vector<unsigned> codes;
+    for (int patch = 0; patch < patches; ++patch) {
+      if (eligible[patch] && exceedsTolerance(patch, half)) {
+        levels[patch] = 2;
+        mesh.mark_refinement(patch, true);
+      }
+      if (levels[patch]) codes.push_back(2 * patch + levels[patch] - 1);
+    }
+    return codes;
+  }
+
   double vertex(int x, int z) const {
     return kTerrainMin + fine.height[z * kGrid + x] * ((kTerrainMax - kTerrainMin) / 65535.0);
   }
@@ -2427,7 +2494,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
       for (int z = minZ; z < maxZ; ++z) {
         for (int x = minX; x < maxX; ++x) {
           const Coord cell{x, z};
-          const Surface surface(profile, cell);
+          RaisedSamples raised;
+          const Surface surface(profile, cell, karstOutcrops ? &raised : nullptr);
           if (moss) moss->add(seed, cell, surface);
           const auto* upland = woodland && (x < -1 || x > 0) ? &*woodland : nullptr;
           PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, shelfRocks, wallIvy, upland);
@@ -2443,11 +2511,13 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
             limitMediumCrownHeight(objects);
           }
           const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy, coverageScales) : std::vector<Instance>{};
+          std::vector<unsigned> refinement;
           if (mediumFoliage) {
             if (!canopyStrata) limitMediumCrownHeight(objects);
             addMediumLedges(objects);
             ledgeTotal += objects.proxy.size() - objects.counts[6];
-            const MediumGround ground(surface, objects.proxy);
+            MediumGround ground(surface, objects.proxy);
+            if (karstOutcrops) refinement = ground.refineOutcrops(profile, cell, raised);
             const auto count = objects.proxy.size();
             addMediumUnderstory(surface, ground, objects, seed, cell, upland != nullptr);
             if (bankThickets) addMediumBankShrubs(ground, objects, cell, shelfRocks);
@@ -2474,6 +2544,11 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
           entry << "    {\"x\":" << x << ",\"z\":" << z << ",\"height\":\"" << name
                 << ".r16\",\"objects\":\"" << name << ".instances\",\"proxy\":\"" << name << ".proxy\",\"counts\":";
           writeCounts(entry, objects.counts);
+          if (!refinement.empty()) {
+            entry << ",\"mediumRefinement\":[";
+            for (std::size_t i = 0; i < refinement.size(); ++i) entry << (i ? "," : "") << refinement[i];
+            entry << ']';
+          }
           entry << '}';
           manifestCells.push_back(entry.str());
           if (!useHorizon) continue;

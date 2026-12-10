@@ -142,6 +142,59 @@ namespace Gam3.Ravine
             return cutoff;
         }
 
+        // JsonUtility can coerce optional numeric arrays. Read the wire types before using them as mesh spacing.
+        internal static byte[][] ReadMediumRefinements(string json, int cellCount, float size, int samples, string terrain)
+        {
+            using var reader = JsonReaderWriterFactory.CreateJsonReader(Encoding.UTF8.GetBytes(json), XmlDictionaryReaderQuotas.Max);
+            reader.MoveToContent();
+            reader.ReadStartElement();
+            while (reader.MoveToContent() == XmlNodeType.Element && reader.LocalName != "cells") reader.Skip();
+            if (reader.NodeType != XmlNodeType.Element || reader.GetAttribute("type") != "array")
+                throw new InvalidDataException("Expected the ravine cell list.");
+            reader.ReadStartElement();
+            byte[][] refinements = null;
+            int cell = 0;
+            while (reader.MoveToContent() == XmlNodeType.Element)
+            {
+                if (cell >= cellCount || reader.GetAttribute("type") != "object")
+                    throw new InvalidDataException("Invalid ravine cell descriptor.");
+                reader.ReadStartElement();
+                while (reader.MoveToContent() == XmlNodeType.Element)
+                {
+                    if (reader.LocalName != "mediumRefinement") { reader.Skip(); continue; }
+                    if (terrain != "adaptive-v1" || size != 128 || samples != 65)
+                        throw new InvalidDataException("Ravine mediumRefinement requires adaptive-v1, 128 m cells and a 65-sample grid.");
+                    if (refinements == null) refinements = new byte[cellCount][];
+                    if (refinements[cell] != null || reader.GetAttribute("type") != "array")
+                        throw new InvalidDataException("Invalid or duplicate ravine mediumRefinement array.");
+                    refinements[cell] = ReadRefinementSpans(reader);
+                }
+                reader.ReadEndElement();
+                cell++;
+            }
+            if (cell != cellCount) throw new InvalidDataException("Ravine refinement cell count mismatch.");
+            return refinements;
+        }
+
+        private static byte[] ReadRefinementSpans(XmlDictionaryReader reader)
+        {
+            reader.ReadStartElement();
+            var spans = new byte[256];
+            int previous = -1;
+            while (reader.MoveToContent() == XmlNodeType.Element)
+            {
+                if (reader.GetAttribute("type") != "number" ||
+                    !double.TryParse(reader.ReadElementContentAsString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ||
+                    !(number >= 0 && number <= 511) || number != Math.Floor(number) || (int)number / 2 <= previous)
+                    throw new InvalidDataException("Ravine mediumRefinement needs sorted, unique block indices encoded as integers from 0 to 511.");
+                int code = (int)number;
+                previous = code / 2;
+                spans[previous] = (byte)((code & 1) == 0 ? 2 : 1);
+            }
+            reader.ReadEndElement();
+            return spans;
+        }
+
         internal static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     }
 }

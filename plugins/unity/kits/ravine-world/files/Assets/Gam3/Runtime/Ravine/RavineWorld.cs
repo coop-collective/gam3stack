@@ -88,6 +88,7 @@ namespace Gam3.Ravine
         [Serializable] private sealed class Manifest
         {
             public string format = null;
+            public string mediumTerrain = null;
             public string mediumGround = null;
             public string shrubVariants = null;
             public string vineVariants = null;
@@ -100,6 +101,7 @@ namespace Gam3.Ravine
         {
             public int x = 0, z = 0;
             public string height, objects, proxy;
+            [NonSerialized] public byte[] refinementSpans;
         }
 
         private sealed class DrawBatch
@@ -196,9 +198,13 @@ namespace Gam3.Ravine
                     dampBand = (Vector2.one * waterFromBase + new Vector2(.2f, 4.7f)) /
                         (manifest.terrainMaxM - manifest.terrainMinM);
                 }
-                foreach (Descriptor entry in manifest.cells)
+                byte[][] refinements = RavineWire.ReadMediumRefinements(json, manifest.cells.Length, manifest.cellSizeM,
+                    manifest.heightGridSize, manifest.mediumTerrain);
+                for (int i = 0; i < manifest.cells.Length; i++)
                 {
+                    Descriptor entry = manifest.cells[i];
                     if (entry == null) throw new InvalidDataException("Ravine manifest has an empty cell entry.");
+                    entry.refinementSpans = refinements?[i];
                     entry.height = RavineWire.Inside(directory, entry.height);
                     entry.objects = RavineWire.Inside(directory, entry.objects);
                     entry.proxy = RavineWire.Inside(directory, entry.proxy);
@@ -459,7 +465,8 @@ namespace Gam3.Ravine
             try
             {
                 var clipped = streamWater ? new RavineWaterMesh(waterLevel) : null;
-                surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range, shoreline, clipped, landmarks);
+                surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range, shoreline, clipped, landmarks,
+                    cell.Descriptor.refinementSpans);
                 water = BuildCellWater(cell, clipped, "proxy");
                 MaterialPropertyBlock properties = null;
                 if (useProxyControl)

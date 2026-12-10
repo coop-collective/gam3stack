@@ -8,7 +8,7 @@
 #include <map>
 #include <utility>
 
-int main() {
+int main(int argc, char**) {
   using gam3::ravine::MediumTerrain;
   constexpr int samples = 65, last = samples - 1;
   constexpr double cell = 128;
@@ -30,12 +30,17 @@ int main() {
   adaptive.mark_shore([](int x, int z) { return x + 2 * z < 45; });
   adaptive.mark_landmark(67.0, 76.0, 2.0, 4);
   adaptive.mark_landmark(120.0, 23.0, 2.5, 5);
+  if (argc > 1) {
+    adaptive.mark_refinement(9 * 16 + 8, false); // Already fine around the rock.
+    adaptive.mark_refinement(12 * 16 + 8, false);
+    adaptive.mark_refinement(12 * 16 + 9, true);
+  }
   assert(std::abs(adaptive.sample(0, cell, elevation) - elevation(0, last)) < 1e-9);
   assert(std::abs(adaptive.sample(cell, cell, elevation) - elevation(last, last)) < 1e-9);
 
   using Edge = std::pair<int, int>;
   std::map<Edge, int> edges;
-  int triangleCount = 0, landmarkTriangles = 0, twiceArea = 0;
+  int triangleCount = 0, landmarkTriangles = 0, halfPatchTriangles = 0, finePatchTriangles = 0, twiceArea = 0;
   adaptive.triangles([&](int a, int b, int c) {
     std::array<int, 3> vertex{a, b, c};
     std::array<int, 3> x{}, z{};
@@ -62,12 +67,20 @@ int main() {
       assert(area == 1);
       ++landmarkTriangles;
     }
+    if (std::all_of(z.begin(), z.end(), [](int v) { return v >= 48 && v <= 52; })) {
+      if (std::all_of(x.begin(), x.end(), [](int v) { return v >= 32 && v <= 36; })) ++halfPatchTriangles;
+      if (std::all_of(x.begin(), x.end(), [](int v) { return v >= 36 && v <= 40; })) ++finePatchTriangles;
+    }
     ++triangleCount;
     std::printf("%d %d %d\n", a, b, c);
   });
   assert(triangleCount > baseCount && triangleCount < 2 * last * last);
   assert(twiceArea == 2 * last * last);
   assert(landmarkTriangles == 32);
+  if (argc > 1) {
+    assert(halfPatchTriangles == 14);
+    assert(finePatchTriangles == 32);
+  }
 
   int boundaryEdges = 0;
   for (const auto& [edge, uses] : edges) {

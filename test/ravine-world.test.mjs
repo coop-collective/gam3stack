@@ -119,8 +119,6 @@ test('adaptive medium terrain keeps one stitched surface and samples its rendere
   const probe = fileURLToPath(new URL('../evals/ravine-density/medium-terrain-probe.cpp', import.meta.url));
   const binary = path.join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe');
   execFileSync(compiler, ['-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror', '-pedantic', probe, '-o', binary], { cwd: scratch });
-  const canonical = execFileSync(binary, { cwd: scratch, encoding: 'utf8' }).trim().split(/\r?\n/).sort();
-
   const heightGridSize = 65;
   const manifest = { heightGridSize, cellSizeM: 128, waterM: 44.5, mediumTerrain: 'adaptive-v1' };
   assert.ok(supportsAdaptiveTerrain(manifest));
@@ -131,13 +129,38 @@ test('adaptive medium terrain keeps one stitched surface and samples its rendere
   const groups = Array.from({ length: 7 }, () => new Float32Array(0));
   groups[4] = new Float32Array([67, 0, 76, 0, 2]);
   groups[5] = new Float32Array([120, 0, 23, 0, 2.5]);
-  const { positions, faces } = adaptiveTerrain(heights, manifest, groups);
-  const source = index => positions[index * 3 + 2] / 2 * heightGridSize + positions[index * 3] / 2;
-  const actual = [];
-  for (let i = 0; i < faces.length; i += 3) {
-    actual.push(`${source(faces[i])} ${source(faces[i + 1])} ${source(faces[i + 2])}`);
+  for (const refinement of [undefined, [304, 400, 403]]) {
+    const args = refinement ? ['refine'] : [];
+    const canonical = execFileSync(binary, args, { cwd: scratch, encoding: 'utf8' }).trim().split(/\r?\n/).sort();
+    const { positions, faces } = adaptiveTerrain(heights, manifest, groups, refinement);
+    const source = index => positions[index * 3 + 2] / 2 * heightGridSize + positions[index * 3] / 2;
+    const actual = [];
+    for (let i = 0; i < faces.length; i += 3) {
+      actual.push(`${source(faces[i])} ${source(faces[i + 1])} ${source(faces[i + 2])}`);
+    }
+    assert.deepEqual(actual.sort(), canonical);
   }
-  assert.deepEqual(actual.sort(), canonical);
+});
+
+test('medium refinement validates the adaptive cell grid and patch order', () => {
+  const cell = { x: 0, z: 0, height: 'cell.r16', objects: 'cell.fine', proxy: 'cell.medium' };
+  const manifest = {
+    format: 'gam3-ravine-v1', cellSizeM: 128, heightGridSize: 65, terrainMinM: -10, terrainMaxM: 90,
+    mediumTerrain: 'adaptive-v1',
+  };
+  for (const codes of [[], [0, 3, 510], [511]]) {
+    const valid = { ...manifest, cells: [{ ...cell, mediumRefinement: codes }] };
+    assert.equal(readManifest(valid), valid);
+  }
+  for (const codes of [null, '0', [true], ['1'], [-1], [512], [1.5], [2, 0], [1, 1], [0, 1]]) {
+    assert.throws(() => readManifest({ ...manifest, cells: [{ ...cell, mediumRefinement: codes }] }),
+      /Invalid medium terrain refinement for cell 0,0/);
+  }
+  for (const grid of [{ heightGridSize: 33 }, { cellSizeM: 256 }, { mediumTerrain: undefined }]) {
+    const incompatible = { ...manifest, ...grid, cells: [{ ...cell, mediumRefinement: [0] }] };
+    assert.throws(() => readManifest(incompatible), /Invalid medium terrain refinement for cell 0,0/);
+    assert.equal(readManifest({ ...incompatible, cells: [cell] }).cells[0], cell);
+  }
 });
 
 function buildPack(t, sizeM, ...features) {

@@ -346,7 +346,8 @@ export async function openRavine(scene, manifestUrl, {
     const group = job.mode === 'proxy' ? batches(groups, mediumPalette, undefined, groundPitch) :
       batches(groups, finePalette, close ? closePalette : null, undefined, shrubGrid);
     if (job.mode === 'proxy') {
-      const topology = adaptive ? adaptiveTerrain(heights, world, groups) : fullTerrain(heights, world);
+      const topology = adaptive ? adaptiveTerrain(heights, world, groups, tile.cell.mediumRefinement) :
+        fullTerrain(heights, world);
       if (adaptive) tile.heights = heights;
       tile.terrain = terrainMesh(topology, terrainMaterial);
       tile.root = new THREE.Group();

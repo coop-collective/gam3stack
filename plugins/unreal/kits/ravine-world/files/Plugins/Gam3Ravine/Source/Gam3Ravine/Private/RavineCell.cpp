@@ -15,6 +15,7 @@ FPrepared PrepareCell(const FCellFiles& Files, bool Fine, int32 Grid, double Cel
     {
         if (!gam3::ravine::MediumTerrain::supported(Grid)) return Out;
         Plan.Emplace(Grid,CellM);
+        for (uint16 Code : Files.MediumRefinement) Plan->mark_refinement(Code/2, (Code&1)!=0);
     }
     if (Plan || Vegetation)
     {

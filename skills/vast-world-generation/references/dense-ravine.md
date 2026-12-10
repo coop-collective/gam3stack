@@ -285,10 +285,14 @@ blocks and keeping the original 2 m page borders. On the same seed-42 terrain, t
 in blocks with at least 40 m of new relief fell from 75.5 to 9.6 m. Across all 256 pages, the
 far terrain used 646,382 triangles instead of 302,080. The G3S1 format and page limits stay the same.
 
-The medium tier currently uses the existing adaptive mesh. At fine samples with more than 15 m
-of new relief, measured medium surface displacement was 12.7 m at p95. A close approach can reveal
-that change at the fine boundary. Use the authored checkpoint and a fixed camera crossing the tier
-boundary when evaluating this profile.
+The exporter subdivides steep patches on newly raised terrain where the medium surface differs
+from the fine mesh by more than 8 m. It tries 4 m spacing before adding 2 m detail, keeps a buffer
+around the creek and wet patches, and fits medium plants to the refined triangles. On the same
+seed-42 terrain, across 537,116 samples raised more than 15 m, p95 medium-to-fine height error fell
+from 12.69 to 2.86 m and the largest gap fell from 68.77 to 8.00 m. The total medium mesh grew
+from 5.20 to 5.58 million triangles, with refinement in 779 of 4,096 cells and identical creek
+water geometry. Use the authored checkpoint and a fixed camera crossing the tier boundary to
+check the handoff.
 
 ## Check the reference shots in a running scene
 
@@ -649,6 +653,11 @@ and cliff placements separately.
 Godot, and Three.js use it to build the stitched medium mesh from the existing height tile and the
 medium ledge and vine placements. Packs without the field retain the adapter's previous medium mesh.
 Unity already applies the same medium patch rules from the height tile and placements.
+`--karst-outcrops` can also add `mediumRefinement` to an adaptive cell on the 128 m, 65-sample grid.
+It lists integer codes in ascending patch order. Each code is `2 * (z * 16 + x)` for 4 m spacing or
+that value plus one for 2 m spacing, with one code per 8 m patch. All four adapters choose the
+finest spacing required by the code, shoreline, or ledge and vine placements. Omission adds
+no refinement. The height, horizon, skyline, and placement layouts are unchanged.
 `--medium-ground` sets `mediumGround` to `"clumps-v1"` and includes the new slot-3 records in `proxy`.
 They use the same placement layout and keep the same owning cell. Use current adapters to read them.
 

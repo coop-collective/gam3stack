@@ -152,6 +152,25 @@ bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
             !(*Obj)->TryGetStringField(TEXT("height"), Files.Height) || !RelativePath(Files.Height) ||
             !(*Obj)->TryGetStringField(TEXT("objects"), Files.Objects) || !RelativePath(Files.Objects) ||
             !(*Obj)->TryGetStringField(TEXT("proxy"), Files.Proxy) || !RelativePath(Files.Proxy)) return false;
+        if ((*Obj)->HasField(TEXT("mediumRefinement")))
+        {
+            const TArray<TSharedPtr<FJsonValue>>* Codes;
+            if (!Field.AdaptiveMedium || Field.Grid!=65 || Field.CellM!=128. ||
+                !Root->HasTypedField<EJson::Number>(TEXT("heightGridSize")) || !Root->HasTypedField<EJson::Number>(TEXT("cellSizeM")) ||
+                !(*Obj)->TryGetArrayField(TEXT("mediumRefinement"),Codes) || Codes->Num()>256) return false;
+            int32 PreviousPatch=-1;
+            Files.MediumRefinement.Reserve(Codes->Num());
+            for (const auto& ValueCode : *Codes)
+            {
+                double Code;
+                if (!ValueCode || ValueCode->Type!=EJson::Number || !ValueCode->TryGetNumber(Code) ||
+                    !FMath::IsFinite(Code) || Code<0 || Code>511 || std::floor(Code)!=Code) return false;
+                const int32 Patch=int32(Code)/2;
+                if (Patch<=PreviousPatch) return false;
+                PreviousPatch=Patch;
+                Files.MediumRefinement.Add(uint16(Code));
+            }
+        }
         Files.Height = Folder / Files.Height;
         Files.Objects = Folder / Files.Objects;
         Files.Proxy = Folder / Files.Proxy;

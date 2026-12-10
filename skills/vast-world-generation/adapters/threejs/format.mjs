@@ -13,6 +13,15 @@ export function readManifest(manifest) {
     if (!Number.isSafeInteger(x) || !Number.isSafeInteger(z) || keys.has(key) || ![height, objects, proxy].every(safePath)) {
       throw new Error(`Invalid or repeated ravine cell ${key}`);
     }
+    if (Object.hasOwn(cell, 'mediumRefinement')) {
+      const codes = cell.mediumRefinement;
+      if (heightGridSize !== 65 || cellSizeM !== 128 || manifest.mediumTerrain !== 'adaptive-v1' ||
+          !Array.isArray(codes) || codes.length > 256 ||
+          codes.some((code, i) => !Number.isInteger(code) || code < 0 || code >= 512 ||
+            (i > 0 && (code >> 1) <= (codes[i - 1] >> 1)))) {
+        throw new Error(`Invalid medium terrain refinement for cell ${key}`);
+      }
+    }
     keys.add(key);
   }
   if (manifest.horizon != null) checkHorizon(manifest.horizon, cellSizeM, heightGridSize);

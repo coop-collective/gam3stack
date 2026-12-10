@@ -52,6 +52,21 @@ bool int32_field(const Variant &value, int32_t &result) {
     return true;
 }
 
+bool read_medium_refinement(const Variant &value, std::vector<std::uint16_t> &codes) {
+    if (value.get_type() != Variant::ARRAY) return false;
+    const Array array = value;
+    if (array.size() > 256) return false;
+    codes.reserve(array.size());
+    int previous_patch = -1;
+    for (const Variant &entry : array) {
+        int32_t code;
+        if (!int32_field(entry, code) || code < 0 || code > 511 || code / 2 <= previous_patch) return false;
+        previous_patch = code / 2;
+        codes.push_back(static_cast<std::uint16_t>(code));
+    }
+    return true;
+}
+
 bool valid_cell(double x, double z) {
     return x >= std::numeric_limits<int32_t>::min() && x <= std::numeric_limits<int32_t>::max() &&
            z >= std::numeric_limits<int32_t>::min() && z <= std::numeric_limits<int32_t>::max();
@@ -517,6 +532,8 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     }
 
     const String directory = path.get_base_dir();
+    const bool adaptive_medium = data.get("mediumTerrain", Variant()) == String("adaptive-v1") &&
+                                 gam3::ravine::MediumTerrain::supported(resolution);
     std::map<Key, Source> sources;
     for (const Variant &value : Array(cells)) {
         if (value.get_type() != Variant::DICTIONARY) {
@@ -526,11 +543,17 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
         const Dictionary cell = value;
         Key key;
         Source source;
+        if (cell.has("mediumRefinement") &&
+            (!adaptive_medium || resolution != 65 || static_cast<double>(size) != 128.0 ||
+             !read_medium_refinement(cell["mediumRefinement"], source.medium_refinement))) {
+            UtilityFunctions::push_error("Ravine cell has invalid mediumRefinement: ", path);
+            return false;
+        }
         if (!int32_field(cell.get("x", Variant()), key.x) || !int32_field(cell.get("z", Variant()), key.z) ||
             !pack_path(cell.get("height", Variant()), source.height, directory) ||
             !pack_path(cell.get("objects", Variant()), source.objects, directory) ||
             !pack_path(cell.get("proxy", Variant()), source.proxy, directory) ||
-            !sources.emplace(key, source).second) {
+            !sources.emplace(key, std::move(source)).second) {
             UtilityFunctions::push_error("Ravine cell has invalid coordinates, unsafe paths, or a duplicate key: ", path);
             return false;
         }
@@ -604,8 +627,7 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     bank_shrub_split_ = bank_shrubs_ && numeric(split) && std::isfinite(static_cast<double>(split))
         ? static_cast<double>(split) : gam3::ravine::no_bank_shrub_split;
     slope_ground_ = data.get("mediumGround", Variant()) == String("slope-v2");
-    adaptive_medium_ = data.get("mediumTerrain", Variant()) == String("adaptive-v1") &&
-                       gam3::ravine::MediumTerrain::supported(resolution);
+    adaptive_medium_ = adaptive_medium;
     terrain_minimum_ = terrain_minimum;
     terrain_maximum_ = terrain_maximum;
     const Variant water = data.get("waterM", Variant());
@@ -1272,10 +1294,13 @@ void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &height
     std::vector<int32_t> samples;
     if (medium) {
         gam3::ravine::MediumTerrain topology(n, cell_size_);
+        for (const std::uint16_t code : sources_.at(key).medium_refinement) {
+            topology.mark_refinement(code / 2, (code & 1) != 0);
+        }
         if (water_) {
             topology.mark_shore([&](int x, int z) { return at(x, z) <= *water_; });
         }
-        // Ivy was fitted to the stitched mesh formed by the original rocks and vines.
+        // The exporter fits ivy after adding terrain, rock and ordinary vine refinement.
         for (unsigned slot : {4u, 5u}) {
             for (const auto &p : (*medium)[slot]) {
                 topology.mark_landmark(p.x, p.z, p.scale, slot);

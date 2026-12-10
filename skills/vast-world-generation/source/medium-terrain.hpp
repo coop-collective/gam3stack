@@ -56,6 +56,13 @@ public:
     }
   }
 
+  // Karst patch codes address the standard 16 × 16 layout on a 128 m tile.
+  void mark_refinement(unsigned patch, bool fine) {
+    if (last_ == 64 && step_ == 2.0 && patch < spans_.size()) {
+      spans_[patch] = std::min(spans_[patch], static_cast<std::uint16_t>(fine ? 1 : 2));
+    }
+  }
+
   // Indices refer to the original row-major grid, with upward-facing winding
   // in right-handed Y-up coordinates.
   template <class Emit>

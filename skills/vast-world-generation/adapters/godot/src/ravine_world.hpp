@@ -93,6 +93,7 @@ private:
         godot::String height;
         godot::String objects;
         godot::String proxy;
+        std::vector<std::uint16_t> medium_refinement;
     };
     struct Decoded {
         Batches batches;
