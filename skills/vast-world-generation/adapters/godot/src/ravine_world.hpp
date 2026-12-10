@@ -157,7 +157,8 @@ private:
     godot::Ref<godot::Mesh> mesh_for(std::size_t slot);
     godot::Ref<godot::Material> ground_surface_material();
     godot::Ref<godot::Material> water_surface_material();
-    void add_terrain(godot::Node3D *root, const std::vector<float> &heights, Key key);
+    void add_terrain(godot::Node3D *root, const std::vector<float> &heights, Key key,
+                     const Batches *medium = nullptr);
     void add_collision(godot::Node3D *root, const std::vector<float> &heights) const;
 
     godot::String manifest_path_;
@@ -174,6 +175,7 @@ private:
     int view_radius_ = 3;
     int horizon_radius_ = 6;
     bool ground_collision_ = true;
+    bool adaptive_medium_ = false;
     bool settled_ = false;
     bool close_foliage_enabled_ = true;
     bool close_dirty_ = false;

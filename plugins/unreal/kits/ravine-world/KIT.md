@@ -108,6 +108,11 @@ per tick. Terrain collision uses the rendered triangles in the fine tier. Vegeta
 proxies are visual only. Implement gameplay entities or explicit near obstacles in the game's Mass and
 collision systems where required.
 
+Packs exported with `--medium-foliage` use `mediumTerrain: "adaptive-v1"`. The C++ worker builds the
+standard medium cell from stitched 8 m interior, 4 m shoreline and 2 m ledge patches, preserving the
+2 m tile perimeter. The worker reads ledge and vine placements for support even when PCG handles
+vegetation. Fine terrain and collision continue to use the full height grid.
+
 Water is clipped against each tier's native terrain triangles during worker decode. Water materials can
 read the depth below the waterline in metres from `UV1.x`. The native **Gam3.Ravine.WaterClip** test
 checks dry triangles, water depth and consistent intersections on shared edges.

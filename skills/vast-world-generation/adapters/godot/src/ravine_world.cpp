@@ -1,5 +1,6 @@
 #include "ravine_world.hpp"
 #include "ravine_water.hpp"
+#include "../../../source/medium-terrain.hpp"
 
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/box_mesh.hpp>
@@ -487,6 +488,8 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     manifest_path_ = path;
     cell_size_ = cell_size;
     resolution_ = resolution;
+    adaptive_medium_ = data.get("mediumTerrain", Variant()) == String("adaptive-v1") &&
+                       gam3::ravine::MediumTerrain::supported(resolution);
     terrain_minimum_ = terrain_minimum;
     terrain_maximum_ = terrain_maximum;
     const Variant water = data.get("waterM", Variant());
@@ -786,6 +789,9 @@ void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
         int64_t count = 0;
         Node3D *fine = make_batches(decoded.batches, count, &chunk);
         fine->set_name("Fine");
+        if (adaptive_medium_) {
+            add_terrain(fine, chunk.heights, request.key);
+        }
         if (ground_collision_) {
             add_collision(fine, chunk.heights);
         }
@@ -797,10 +803,14 @@ void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
         Node3D *root = memnew(Node3D);
         root->set_name(String("Cell_") + String::num_int64(request.key.x) + "_" + String::num_int64(request.key.z));
         root->set_position(Vector3(request.key.x * cell_size_, 0, request.key.z * cell_size_));
-        add_terrain(root, decoded.heights, request.key);
         int64_t count = 0;
         Node3D *cover = make_batches(decoded.batches, count);
         cover->set_name("Coarse");
+        if (adaptive_medium_) {
+            add_terrain(cover, decoded.heights, request.key, &decoded.batches);
+        } else {
+            add_terrain(root, decoded.heights, request.key);
+        }
         root->add_child(cover);
         add_child(root);
         Resident chunk{root, cover, nullptr, std::move(decoded.heights), count, 0};
@@ -983,57 +993,85 @@ Ref<Material> Gam3RavineWorld::water_surface_material() {
     return fallback_water_;
 }
 
-void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &heights, Key key) {
+void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &heights, Key key,
+                                  const Batches *medium) {
     const int n = resolution_;
-    const int64_t total = static_cast<int64_t>(n) * n;
     const float step = cell_size_ / (n - 1);
-    PackedVector3Array points;
-    PackedVector3Array normals;
-    PackedVector2Array uv;
-    PackedColorArray colors;
-    PackedInt32Array triangles;
-    points.resize(total);
-    normals.resize(total);
-    uv.resize(total);
-    colors.resize(total);
-    triangles.resize(static_cast<int64_t>(n - 1) * (n - 1) * 6);
-    Vector3 *p = points.ptrw();
-    Vector3 *normal = normals.ptrw();
-    Vector2 *texcoord = uv.ptrw();
-    Color *shade = colors.ptrw();
     const auto at = [n, &heights](int x, int z) {
         return heights[static_cast<std::size_t>(z) * n + x];
     };
-    for (int z = 0; z < n; ++z) {
-        for (int x = 0; x < n; ++x) {
-            const int left = std::max(0, x - 1);
-            const int right = std::min(n - 1, x + 1);
-            const int back = std::max(0, z - 1);
-            const int front = std::min(n - 1, z + 1);
-            const Vector3 up = Vector3((at(left, z) - at(right, z)) / (step * (right - left)), 1,
-                                       (at(x, back) - at(x, front)) / (step * (front - back))).normalized();
-            *p++ = terrain_vertex(heights, n, step, x, z);
-            *normal++ = up;
-            *texcoord++ = Vector2((key.x * cell_size_ + x * step) * .25f,
-                                 (key.z * cell_size_ + z * step) * .25f);
-            const float steep = std::clamp((.85f - static_cast<float>(up.y)) * 2.2f, 0.0f, 1.0f);
-            *shade++ = Color(.27f, .33f, .20f).lerp(Color(.40f, .36f, .29f), steep);
+
+    PackedInt32Array triangles;
+    std::vector<int32_t> samples;
+    if (medium) {
+        gam3::ravine::MediumTerrain topology(n, cell_size_);
+        if (water_) {
+            topology.mark_shore([&](int x, int z) { return at(x, z) <= *water_; });
+        }
+        for (unsigned slot : {4u, 5u}) {
+            for (const auto &p : (*medium)[slot]) {
+                topology.mark_landmark(p.x, p.z, p.scale, slot);
+            }
+        }
+        std::vector<int32_t> remap(heights.size(), -1);
+        const auto compact = [&](int sample) {
+            auto &index = remap[sample];
+            if (index < 0) {
+                index = static_cast<int32_t>(samples.size());
+                samples.push_back(sample);
+            }
+            return index;
+        };
+        topology.triangles([&](int a, int b, int c) {
+            // Godot draws clockwise top faces.
+            triangles.append(compact(a));
+            triangles.append(compact(c));
+            triangles.append(compact(b));
+        });
+    } else {
+        triangles.resize(static_cast<int64_t>(n - 1) * (n - 1) * 6);
+        auto *index = triangles.ptrw();
+        for (int z = 0; z < n - 1; ++z) {
+            for (int x = 0; x < n - 1; ++x) {
+                const int i = z * n + x;
+                for (int vertex : {i, i + 1, i + n, i + 1, i + n + 1, i + n}) {
+                    *index++ = vertex;
+                }
+            }
         }
     }
-    int32_t *index = triangles.ptrw();
+    const auto count = static_cast<int64_t>(medium ? samples.size() : heights.size());
+    PackedVector3Array points, normals;
+    PackedVector2Array uv;
+    PackedColorArray colors;
+    points.resize(count);
+    normals.resize(count);
+    uv.resize(count);
+    colors.resize(count);
+    auto *p = points.ptrw();
+    auto *normal = normals.ptrw();
+    auto *texcoord = uv.ptrw();
+    auto *shade = colors.ptrw();
+    for (int64_t vertex = 0; vertex < count; ++vertex) {
+        const int id = medium ? samples[vertex] : static_cast<int>(vertex);
+        const int x = id % n, z = id / n;
+        const int left = std::max(0, x - 1), right = std::min(n - 1, x + 1);
+        const int back = std::max(0, z - 1), front = std::min(n - 1, z + 1);
+        const Vector3 up = Vector3((at(left, z) - at(right, z)) / (step * (right - left)), 1,
+                                   (at(x, back) - at(x, front)) / (step * (front - back))).normalized();
+        p[vertex] = terrain_vertex(heights, n, step, x, z);
+        normal[vertex] = up;
+        texcoord[vertex] = Vector2((key.x * cell_size_ + x * step) * .25f,
+                                   (key.z * cell_size_ + z * step) * .25f);
+        const float steep = std::clamp((.85f - static_cast<float>(up.y)) * 2.2f, 0.0f, 1.0f);
+        shade[vertex] = Color(.27f, .33f, .20f).lerp(Color(.40f, .36f, .29f), steep);
+    }
     gam3::ravine::WaterSurface water(water_.value_or(0));
     const bool wet_cell = water_ && std::any_of(heights.begin(), heights.end(), [this](float h) { return h < *water_; });
-    const Vector3 *terrain = points.ptr();
-    for (int z = 0; z < n - 1; ++z) {
-        for (int x = 0; x < n - 1; ++x) {
-            const int i = z * n + x;
-            for (int vertex : {i, i + 1, i + n, i + 1, i + n + 1, i + n}) {
-                *index++ = vertex;
-            }
-            if (wet_cell) {
-                water.add_triangle(terrain[i], terrain[i + 1], terrain[i + n], Vector2(), cell_size_);
-                water.add_triangle(terrain[i + 1], terrain[i + n + 1], terrain[i + n], Vector2(), cell_size_);
-            }
+    if (wet_cell) {
+        const int32_t *indices = triangles.ptr();
+        for (int64_t i = 0; i < triangles.size(); i += 3) {
+            water.add_triangle(p[indices[i]], p[indices[i + 1]], p[indices[i + 2]], Vector2(), cell_size_);
         }
     }
     Array arrays;

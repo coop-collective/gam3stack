@@ -1,3 +1,4 @@
+#include "medium-terrain.hpp"
 #include "placement.hpp"
 
 #include <algorithm>
@@ -960,108 +961,22 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
   return data;
 }
 
-// Match Unity's RavineSurface.BuildProxy when checking ground contact. The
-// proxy uses 8 m patches, 4 m shoreline patches and stitched tile borders.
-struct UnityProxySurface {
-  static constexpr int span = kHorizonStride;
-  static constexpr int last = kGrid - 1;
-  static constexpr int columns = last / span;
-
+// Evaluate the medium triangles that will hold the retained plants.
+struct MediumGround {
   const Surface& fine;
-  std::array<int, columns * columns> patchSpans{};
+  gam3::ravine::MediumTerrain mesh{kGrid, kFineCellM};
 
-  UnityProxySurface(const Surface& surface, const std::vector<Instance>& medium) : fine(surface) {
-    for (int z = 0; z < columns; ++z) {
-      for (int x = 0; x < columns; ++x) {
-        const int sx = x * span, sz = z * span;
-        const bool wet = vertex(sx, sz) <= kWaterM;
-        bool crossing = false;
-        for (int row = 0; row <= span && !crossing; ++row) {
-          for (int col = 0; col <= span; ++col) {
-            if ((vertex(sx + col, sz + row) <= kWaterM) != wet) {
-              crossing = true;
-              break;
-            }
-          }
-        }
-        patchSpans[z * columns + x] = crossing ? span / 2 : span;
-      }
-    }
-    // Match the Unity proxy builder's footprint around medium cliff assets.
-    // These patches use the fine surface beneath the ledge and runner roots.
-    constexpr double patchM = span * kStep;
-    const auto patchAt = [](double coordinate) {
-      return std::clamp(static_cast<int>(std::floor(coordinate / patchM)), 0, columns - 1);
-    };
-    for (const Instance& instance : medium) {
-      if (instance.palette != 4 && instance.palette != 5) continue;
-      const double radius = instance.scale * (instance.palette == 4 ? 3.25 : 0.85);
-      for (int z = patchAt(instance.z - radius); z <= patchAt(instance.z + radius); ++z) {
-        for (int x = patchAt(instance.x - radius); x <= patchAt(instance.x + radius); ++x) {
-          patchSpans[z * columns + x] = 1;
-        }
-      }
-    }
+  MediumGround(const Surface& surface, const std::vector<Instance>& medium) : fine(surface) {
+    mesh.mark_shore([&](int x, int z) { return vertex(x, z) <= kWaterM; });
+    for (const Instance& plant : medium) mesh.mark_landmark(plant.x, plant.z, plant.scale, plant.palette);
   }
 
   double vertex(int x, int z) const {
     return kTerrainMin + fine.height[z * kGrid + x] * ((kTerrainMax - kTerrainMin) / 65535.0);
   }
 
-  int patchSpan(int x, int z) const {
-    return x >= 0 && z >= 0 && x < columns && z < columns ? patchSpans[z * columns + x] : span;
-  }
-
   double at(double x, double z) const {
-    const double u = x / kStep, v = z / kStep;
-    const int col = std::min(static_cast<int>(u) / span, columns - 1);
-    const int row = std::min(static_cast<int>(v) / span, columns - 1);
-    const int parentX = col * span, parentZ = row * span;
-    const int side = patchSpan(col, row);
-    const int sx = parentX + side * std::min(static_cast<int>(u - parentX) / side, span / side - 1);
-    const int sz = parentZ + side * std::min(static_cast<int>(v - parentZ) / side, span / side - 1);
-
-    const auto edgeStep = [&](int edge, int parentEdge, int neighborX, int neighborZ) {
-      if (edge == 0 || edge == last) return 1;
-      return edge == parentEdge ? std::min(side, patchSpan(neighborX, neighborZ)) : side;
-    };
-    const int west = edgeStep(sx, parentX, col - 1, row);
-    const int north = edgeStep(sz + side, parentZ + span, col, row + 1);
-    const int east = edgeStep(sx + side, parentX + span, col + 1, row);
-    const int south = edgeStep(sz, parentZ, col, row - 1);
-
-    if (west == side && north == side && east == side && south == side) {
-      const double fx = (u - sx) / side, fz = (v - sz) / side;
-      const double a = vertex(sx, sz), b = vertex(sx + side, sz);
-      const double c = vertex(sx, sz + side), d = vertex(sx + side, sz + side);
-      return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz
-                          : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
-    }
-
-    // Choose the boundary segment reached by a ray from the patch centre.
-    // The point is then a linear interpolation between the centre and edge.
-    const int half = side / 2;
-    const int cx = sx + half, cz = sz + half;
-    const double dx = u - cx, dz = v - cz;
-    const double distance = std::max(std::abs(dx), std::abs(dz));
-    const double centre = vertex(cx, cz);
-    if (distance == 0) return centre;
-
-    const double fraction = distance / half;
-    if (std::abs(dx) >= std::abs(dz)) {
-      const int edge = dx < 0 ? sx : sx + side;
-      const int step = dx < 0 ? west : east;
-      const double along = std::clamp(cz + dz / fraction - sz, 0.0, static_cast<double>(side));
-      const int first = std::min(static_cast<int>(along) / step * step, side - step);
-      return between(centre, between(vertex(edge, sz + first), vertex(edge, sz + first + step),
-                                    (along - first) / step), fraction);
-    }
-    const int edge = dz < 0 ? sz : sz + side;
-    const int step = dz < 0 ? south : north;
-    const double along = std::clamp(cx + dx / fraction - sx, 0.0, static_cast<double>(side));
-    const int first = std::min(static_cast<int>(along) / step * step, side - step);
-    return between(centre, between(vertex(sx + first, edge), vertex(sx + first + step, edge),
-                                  (along - first) / step), fraction);
+    return mesh.sample(x, z, [&](int col, int row) { return vertex(col, row); });
   }
 };
 
@@ -1091,7 +1006,7 @@ void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t s
     visitCanopyDisk(crown.x, crown.z, 6.1F * crown.scale,
                     [&](int index, bool inner) { denseCrown[index] |= inner; });
   }
-  const UnityProxySurface coarse(surface, data.proxy);
+  const MediumGround coarse(surface, data.proxy);
   struct Choice {
     const Instance* plant = nullptr;
     double score = -1.0;
@@ -1424,6 +1339,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
            << ",\n  \"terrainMinM\":" << kTerrainMin << ",\n  \"terrainMaxM\":" << kTerrainMax
            << ",\n  \"waterM\":" << kWaterM << ",\n  \"palette\":[\"canopy\",\"subcanopy\",\"shrub\",\"ground\",\"rock\",\"vine\",\"canopy-proxy\"],\n  \"counts\":";
   writeCounts(manifest, totals);
+  if (mediumFoliage) manifest << ",\n  \"mediumTerrain\":\"adaptive-v1\"";
   manifest << ",\n  \"views\":[";
   const auto cameraGround = [&](double x, double z) {
     const auto towers = profile.buttresses(x - 3.0, z - 3.0, x + 3.0, z + 3.0);

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { adaptiveTerrain, supportsAdaptiveTerrain } from '../skills/vast-world-generation/adapters/threejs/adaptive-terrain.mjs';
 import { readHeight, readHorizonPage, readManifest, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
 import { keepCardMatrices, pickCloseTrees } from '../skills/vast-world-generation/adapters/threejs/close-foliage.mjs';
 import { updateHorizonMask } from '../skills/vast-world-generation/adapters/threejs/horizon-visibility.mjs';
@@ -55,12 +56,45 @@ test('compacting card matrices leaves one representation for each selected tree'
   assert.deepEqual(active, original);
 });
 
-function buildPack(t, sizeM, ...features) {
+function ravineCompiler(t) {
   const candidates = process.env.CXX ? [process.env.CXX] : ['clang++', 'g++', 'c++'];
-  if (!candidates.some(name => spawnSync(name, ['--version']).status === 0)) {
-    if (process.env.CXX) assert.fail(`CXX could not be run: ${process.env.CXX}`);
-    return t.skip('requires a C++17 compiler; set CXX to its executable');
+  const compiler = candidates.find(name => spawnSync(name, ['--version']).status === 0);
+  if (compiler) return compiler;
+  if (process.env.CXX) assert.fail(`CXX could not be run: ${process.env.CXX}`);
+  t.skip('requires a C++17 compiler; set CXX to its executable');
+}
+
+test('adaptive medium terrain keeps one stitched surface and samples its rendered triangles', (t) => {
+  const compiler = ravineCompiler(t);
+  if (!compiler) return;
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-medium-terrain-'));
+  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  const probe = fileURLToPath(new URL('../evals/ravine-density/medium-terrain-probe.cpp', import.meta.url));
+  const binary = path.join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe');
+  execFileSync(compiler, ['-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror', '-pedantic', probe, '-o', binary], { cwd: scratch });
+  const canonical = execFileSync(binary, { cwd: scratch, encoding: 'utf8' }).trim().split(/\r?\n/).sort();
+
+  const heightGridSize = 65;
+  const manifest = { heightGridSize, cellSizeM: 128, waterM: 44.5, mediumTerrain: 'adaptive-v1' };
+  assert.ok(supportsAdaptiveTerrain(manifest));
+  assert.ok(!supportsAdaptiveTerrain({ ...manifest, mediumTerrain: 'Adaptive-v1' }));
+  assert.ok(!supportsAdaptiveTerrain({ ...manifest, heightGridSize: 64 }));
+  const heights = Float32Array.from({ length: heightGridSize ** 2 }, (_, index) =>
+    index % heightGridSize + 2 * Math.floor(index / heightGridSize));
+  const groups = Array.from({ length: 7 }, () => new Float32Array(0));
+  groups[4] = new Float32Array([67, 0, 76, 0, 2]);
+  groups[5] = new Float32Array([120, 0, 23, 0, 2.5]);
+  const { positions, faces } = adaptiveTerrain(heights, manifest, groups);
+  const source = index => positions[index * 3 + 2] / 2 * heightGridSize + positions[index * 3] / 2;
+  const actual = [];
+  for (let i = 0; i < faces.length; i += 3) {
+    actual.push(`${source(faces[i])} ${source(faces[i + 1])} ${source(faces[i + 2])}`);
   }
+  assert.deepEqual(actual.sort(), canonical);
+});
+
+function buildPack(t, sizeM, ...features) {
+  if (!ravineCompiler(t)) return;
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-verify-ravine-'));
   t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
   const directory = path.join(scratch, 'StreamingAssets', 'pack');
@@ -74,6 +108,7 @@ test('medium foliage retains planted lower layers, cliff colonies and bounded ca
   const result = buildPack(t, 512, '--medium-foliage');
   if (!result) return;
   const { directory, manifest } = result;
+  assert.equal(manifest.mediumTerrain, 'adaptive-v1');
   const totals = { 1:0, 2:0, 4:0, 5:0 };
   const placementKeys = group => {
     const keys = new Set();

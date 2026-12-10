@@ -12,10 +12,12 @@ Keep the authored horizontal origin on vine meshes in slot 5. The preview scales
 height and preserves the offset between the lowest tip and the uphill root.
 
 The streamer bounds asynchronous tile reads and commits. Each tile groups transforms by palette into
-`InstancedMesh` batches. Coarse vegetation remains available through fine preparation and eviction. Shared
-terrain stays loaded at the same resolution during the swap. Add player collision and large-world terrain
-queries through your game's own systems. The adapter indexes the pack once and checks nearby and active
-cells from one viewer on each update.
+`InstancedMesh` batches. The coarse terrain and vegetation remain available through fine preparation and eviction.
+Packs with `mediumTerrain: "adaptive-v1"` use stitched medium terrain. A standard 128 m tile uses 8 m patches,
+with 4 m patches at shorelines and 2 m patches around medium rocks and vines. Tile edges retain every fine
+sample. A tile switches terrain and clipped water together when it changes tiers. Legacy packs use full-grid
+terrain throughout. Add player collision and large-world terrain queries through your game's own systems. The
+adapter indexes the pack once and checks nearby and active cells from one viewer on each update.
 
 Pass an optional `closePalette` of seven entries with mesh parts for slots 0 and 1 and empty entries
 elsewhere. Close meshes use the same metres and ground pivots as the card meshes. The active fine cells

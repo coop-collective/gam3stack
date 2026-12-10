@@ -2,11 +2,13 @@
 
 `Gam3RavineWorld` is a Godot 4.5 C++ GDExtension. It reads the shared `gam3-ravine-v1` pack, streams actual terrain with coarse and fine vegetation, and batches each cell and palette entry into a `MultiMeshInstance3D`. A native worker decodes a cell before the scene thread installs the mesh and instance buffers. Ground collision is created in fine cells. The coarse canopy remains loaded and hidden beneath its fine replacement so it can return when the fine cell leaves range. Both ranges have a one-cell eviction margin.
 
+Packs declaring `"mediumTerrain": "adaptive-v1"` use a stitched medium terrain mesh. On the standard 128 m cell, the mesh samples every 8 m on ordinary ground, every 4 m at shorelines and every 2 m around projecting rock and vine placements. Tile boundaries keep every original height sample. Water follows the active terrain triangles. When a cell enters the fine radius, Godot switches to its full terrain, water and collision.
+
 Use the pack and art commands in the [vast world generation skill](../../SKILL.md). This adapter builds with the matching `godot-4.5-stable` [godot-cpp checkout](https://github.com/godotengine/godot-cpp/tree/godot-4.5-stable), a C++17 compiler, and CMake. The demo uses the Compatibility renderer and accepts a pack outside the project folder.
 
 ## Build and open the demo
 
-Run these commands from a checkout of this directory.
+Run these commands from `adapters/godot` inside the skill checkout so the build can include `../../source/medium-terrain.hpp`.
 
 ```sh
 cmake -S . -B build -DGODOT_CPP_DIR=/path/to/godot-cpp -DCMAKE_BUILD_TYPE=Release

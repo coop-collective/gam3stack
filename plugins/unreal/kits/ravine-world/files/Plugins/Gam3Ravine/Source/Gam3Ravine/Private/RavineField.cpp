@@ -1,5 +1,6 @@
 #include "RavineField.h"
 #include "RavineHorizonWire.h"
+#include "RavineMediumTerrain.h"
 #include "Dom/JsonObject.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -90,6 +91,10 @@ bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
         !Root->TryGetNumberField(TEXT("terrainMaxM"), Field.MaxM) || !FMath::IsFinite(Field.MaxM) || Field.MinM >= Field.MaxM ||
         !Integer(*Root, TEXT("heightGridSize"), Field.Grid) || Field.Grid < 2 || Field.Grid > 257 ||
         !Root->TryGetArrayField(TEXT("cells"), Cells) || Cells->IsEmpty()) return false;
+    FString MediumMode;
+    Field.AdaptiveMedium = gam3::ravine::MediumTerrain::supported(Field.Grid) &&
+        Root->HasTypedField<EJson::String>(TEXT("mediumTerrain")) && Root->TryGetStringField(TEXT("mediumTerrain"),MediumMode) &&
+        MediumMode.Equals(TEXT("adaptive-v1"),ESearchCase::CaseSensitive);
     double WaterM;
     if (Root->TryGetNumberField(TEXT("waterM"),WaterM) && FMath::IsFinite(WaterM)) Field.WaterCm = WaterM*100.;
     for (const auto& Value : *Cells)
@@ -139,7 +144,8 @@ FTransform PlacementTransform(const Gam3RavineWire::Record& R,uint8 PreviewMask)
     }
     return FTransform(FRotator(0,-FMath::RadiansToDegrees(double(R.Yaw)),0), Pos, Scale);
 }
-bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8 PreviewMask, TArray<FTransform> (&Groups)[7])
+bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit,
+                     TFunctionRef<void(const Gam3RavineWire::Record&)> Visit)
 {
     TArray<uint8> Records;
     if (!ReadBytes(Path,Gam3RavineWire::RecordBytes,Limit,false,Records)) return false;
@@ -147,8 +153,15 @@ bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8
     {
         Gam3RavineWire::Record R;
         if (!Gam3RavineWire::ReadRecord(&Records[Offset],CellM,!Fine,R)) return false;
-        Groups[R.Palette].Add(PlacementTransform(R,PreviewMask));
+        Visit(R);
     }
     return true;
+}
+bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8 PreviewMask, TArray<FTransform> (&Groups)[7])
+{
+    return VisitPlacements(Path,Fine,CellM,Limit,[&](const Gam3RavineWire::Record& R)
+    {
+        Groups[R.Palette].Add(PlacementTransform(R,PreviewMask));
+    });
 }
 }

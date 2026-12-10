@@ -51,6 +51,25 @@ export function waterVertices(heights, { waterM, cellSizeM, heightGridSize: size
   });
 }
 
+export function indexedWaterVertices(positions, indices, waterM) {
+  if (!Number.isFinite(waterM) || !positions.some((value, i) => i % 3 === 1 && value < waterM)) return null;
+  return clipWater(waterM, triangle => {
+    const a = [], b = [], c = [];
+    function point(out, index) {
+      const i = index * 3;
+      out[0] = positions[i];
+      out[1] = positions[i + 1];
+      out[2] = positions[i + 2];
+    }
+    for (let i = 0; i < indices.length; i += 3) {
+      point(a, indices[i]);
+      point(b, indices[i + 1]);
+      point(c, indices[i + 2]);
+      triangle(a, b, c);
+    }
+  });
+}
+
 export function horizonWaterVertices(heights, { waterM, horizon: { vertices, indices } }, x, z) {
   if (!Number.isFinite(waterM) || !heights.some(height => height < waterM)) return null;
   const points = vertices.map(([dx, dz], i) => [x + dx, heights[i], z + dz]);

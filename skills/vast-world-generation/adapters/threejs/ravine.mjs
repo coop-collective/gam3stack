@@ -1,10 +1,24 @@
 import * as THREE from 'three';
 import { paletteHeights, readHeight, readManifest, readPlacements } from './format.mjs';
-import { waterVertices } from './water.mjs';
+import { indexedWaterVertices, waterVertices } from './water.mjs';
+import { adaptiveTerrain, supportsAdaptiveTerrain } from './adaptive-terrain.mjs';
 import { createHorizon } from './horizon.mjs';
 import { createCloseFoliage } from './close-foliage.mjs';
 
-function terrainMesh(heights, world, material) {
+function terrainMesh({ positions, uvs, normals, faces }, material) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setIndex(new THREE.BufferAttribute(faces, 1));
+  if (normals) geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  else geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function fullTerrain(heights, world) {
   const size = world.heightGridSize;
   const step = world.cellSizeM / (size - 1);
   const positions = new Float32Array(size * size * 3);
@@ -22,14 +36,16 @@ function terrainMesh(heights, world, material) {
       }
     }
   }
+  return { positions, uvs, faces };
+}
+
+function waterMesh(water, material) {
+  if (!water) return undefined;
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  geometry.setIndex(new THREE.BufferAttribute(faces, 1));
-  geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
+  geometry.setAttribute('position', new THREE.BufferAttribute(water.positions, 3));
+  geometry.setAttribute('depth', new THREE.BufferAttribute(water.depths, 1));
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.receiveShadow = true;
+  mesh.name = 'Ravine water';
   return mesh;
 }
 
@@ -106,6 +122,7 @@ export async function openRavine(scene, manifestUrl, {
     document = await response.json();
   }
   const world = readManifest(document);
+  const adaptive = supportsAdaptiveTerrain(world);
   if (horizonCrownParts && (!world.horizon || !Array.isArray(horizonCrownParts) || !horizonCrownParts.length)) {
     throw new Error('Horizon crown parts require a ravine pack with horizon pages');
   }
@@ -141,6 +158,15 @@ export async function openRavine(scene, manifestUrl, {
   function dropFine(tile) {
     if (!tile.fine) return;
     tile.proxy.visible = true;
+    if (tile.fineSurface) {
+      for (const mesh of tile.fineSurface) {
+        mesh.removeFromParent();
+        mesh.geometry.dispose();
+      }
+      tile.fineSurface = undefined;
+      tile.terrain.visible = true;
+      if (tile.water) tile.water.visible = true;
+    }
     close?.detach(tile);
     dropBatches(tile.fine);
     tile.fine = undefined;
@@ -156,7 +182,7 @@ export async function openRavine(scene, manifestUrl, {
       tile.terrain.geometry.dispose();
       tile.water?.geometry.dispose();
     }
-    tile.root = tile.terrain = tile.water = tile.proxy = undefined;
+    tile.root = tile.terrain = tile.water = tile.proxy = tile.heights = undefined;
     tile.error = undefined;
     active.delete(tile);
   }
@@ -188,23 +214,28 @@ export async function openRavine(scene, manifestUrl, {
     if (tile.job !== job) return false;
     const group = batches(groups, palette, close && job.mode === 'fine' ? closePalette : null);
     if (job.mode === 'proxy') {
-      tile.terrain = terrainMesh(heights, world, terrainMaterial);
+      const topology = adaptive ? adaptiveTerrain(heights, world, groups) : fullTerrain(heights, world);
+      if (adaptive) tile.heights = heights;
+      tile.terrain = terrainMesh(topology, terrainMaterial);
       tile.root = new THREE.Group();
       tile.root.position.set(tile.cell.x * world.cellSizeM, 0, tile.cell.z * world.cellSizeM);
       tile.proxy = group;
       tile.root.add(tile.terrain, tile.proxy);
-      const water = waterMaterial && waterVertices(heights, world);
-      if (water) {
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.BufferAttribute(water.positions, 3));
-        geometry.setAttribute('depth', new THREE.BufferAttribute(water.depths, 1));
-        tile.water = new THREE.Mesh(geometry, waterMaterial);
-        tile.water.name = 'Ravine water';
-        tile.root.add(tile.water);
-      }
+      const water = waterMaterial && (adaptive ? indexedWaterVertices(topology.positions, topology.faces, world.waterM) :
+        waterVertices(heights, world));
+      tile.water = waterMesh(water, waterMaterial);
+      if (tile.water) tile.root.add(tile.water);
       sceneRoot.add(tile.root);
       horizon?.cover(tile.cell.x, tile.cell.z, true);
     } else {
+      if (adaptive) {
+        const terrain = terrainMesh(fullTerrain(tile.heights, world), terrainMaterial);
+        const water = waterMesh(waterMaterial && waterVertices(tile.heights, world), waterMaterial);
+        tile.fineSurface = water ? [terrain, water] : [terrain];
+        tile.root.add(...tile.fineSurface);
+        tile.terrain.visible = false;
+        if (tile.water) tile.water.visible = false;
+      }
       tile.fine = group;
       tile.root.add(tile.fine);
       close?.attach(tile, groups, group);

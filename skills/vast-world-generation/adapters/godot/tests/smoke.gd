@@ -31,7 +31,7 @@ func _run() -> void:
 		return
 
 	var stats: Dictionary = await world.stream_settled
-	if not _check_live(world, source, stats, manifest_path, int(data["heightGridSize"])):
+	if not _check_live(world, source, stats, manifest_path, data):
 		return
 	if not await _check_collision(world, observer, source, manifest_path, data):
 		return
@@ -48,7 +48,7 @@ func _run() -> void:
 		var old_eye := observer.position
 		_move_observer(observer, next, size_m)
 		stats = await world.stream_settled
-		if not _check_live(world, next, stats, manifest_path, int(data["heightGridSize"])):
+		if not _check_live(world, next, stats, manifest_path, data):
 			return
 		if world.has_node(first_name) or not _check_horizon_child(world, source, topology, size_m, true) or not _check_horizon_child(world, next, topology, size_m, false):
 			_fail("Medium-to-horizon handoff did not restore only the evicted child's terrain")
@@ -60,7 +60,7 @@ func _run() -> void:
 		expected_stages.append_array([false, true])
 	_move_observer(observer, destination, float(data["cellSizeM"]))
 	stats = await world.stream_settled
-	if not _check_live(world, destination, stats, manifest_path, int(data["heightGridSize"])):
+	if not _check_live(world, destination, stats, manifest_path, data):
 		return
 	if world.has_node(first_name):
 		_fail("A distant fine cell stayed resident after the observer moved")
@@ -98,7 +98,7 @@ func _check_horizon_child(world: Node3D, child: Dictionary, topology: Dictionary
 func _move_observer(observer: Node3D, tile: Dictionary, cell_size: float) -> void:
 	observer.position = Vector3((int(tile["x"]) + 0.5) * cell_size, 25, (int(tile["z"]) + 0.5) * cell_size)
 
-func _check_live(world: Node3D, tile: Dictionary, stats: Dictionary, manifest_path: String, grid: int) -> bool:
+func _check_live(world: Node3D, tile: Dictionary, stats: Dictionary, manifest_path: String, data: Dictionary) -> bool:
 	if int(stats["terrain_cells"]) != 1 or int(stats["fine_cells"]) != 1 or int(stats["failed_cells"]) != 0:
 		_fail("Expected exactly one live fine tile: %s" % stats)
 		return false
@@ -108,8 +108,16 @@ func _check_live(world: Node3D, tile: Dictionary, stats: Dictionary, manifest_pa
 		_fail("Fine instance ownership differs from packed tile: %s" % stats)
 		return false
 	var cell: Node3D = world.get_node("Cell_%d_%d" % [int(tile["x"]), int(tile["z"])])
-	var surface: MeshInstance3D = cell.get_node("Terrain")
-	if surface.mesh.surface_get_array_len(0) != grid * grid:
+	var grid := int(data["heightGridSize"])
+	var intervals := grid - 1
+	var adaptive: bool = data.get("mediumTerrain", "") == "adaptive-v1" and intervals >= 32 and intervals <= 4096 and (intervals & (intervals - 1)) == 0
+	var surface: MeshInstance3D = cell.get_node_or_null("Fine/Terrain" if adaptive else "Terrain")
+	if adaptive:
+		var retained: MeshInstance3D = cell.get_node_or_null("Coarse/Terrain")
+		if retained == null or retained.is_visible_in_tree() or cell.has_node("Terrain"):
+			_fail("Adaptive medium terrain did not hand ownership to the fine surface")
+			return false
+	if surface == null or surface.mesh.surface_get_array_len(0) != grid * grid:
 		_fail("Terrain mesh vertex count differs from the native height grid")
 		return false
 	if cell.get_node("Coarse").visible or not cell.get_node("Fine").visible:

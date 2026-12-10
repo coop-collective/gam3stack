@@ -220,7 +220,7 @@ Add `--medium-foliage` when generating a pack to try a medium tier with lower ve
 each merged canopy's height against the tallest tree in its fine group, with a 4.5 m minimum proxy
 height. It keeps up to 32 actual subcanopy instances and eight shrubs in each 128 m medium cell.
 Their original transforms carry through the handoff. Selection favours creek banks, slopes and
-canopy gaps, with ground contact checked against Unity's coarser terrain topology. Use the current
+canopy gaps, with ground contact checked against the adaptive medium terrain. Use the current
 Unreal kit to read the additional medium slots.
 
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
@@ -230,13 +230,18 @@ and 23,407. The medium test used 48 active foliage batches across 16 cells, up f
 streaming settlement, shadow passes and device frame times with the same route when choosing a budget.
 
 The same option carries projecting rock ledges and their attached vines into medium using the original
-placement transforms. Unity uses the 2 m terrain samples around those rocks and vines and stitches
-them to the surrounding 4 m shoreline or 8 m medium patches. In the seed-42 4,096 m pack, 44 medium
-cells use this refinement, adding 3.91% to the medium terrain triangle count across the pack.
+placement transforms. Unreal, Unity, Godot, and Three.js stitch the 2 m terrain samples around those
+rocks and vines to the surrounding 4 m shoreline and 8 m interior patches. All tile borders keep
+their 2 m samples, and water clips against the active terrain triangles. In the seed-42 4,096 m pack,
+44 cells refine around ledges and vines. Building all 1,024 cells at medium uses 889,164 terrain triangles,
+down from 8,388,608 on the 2 m grid, before selecting which cells to stream and draw.
+
 In the matched 512 m Godot cliff view,
 the retained colonies overlapped 98.8% of fine rock pixels and 83.3% of fine vine pixels in the ledge crop.
 The 12 rocks and 46 vines in that pack added seven visible draw calls and 7,098 visible primitives at
-that pose.
+that pose. A separate fixed-camera comparison with the same placements showed 54,578 visible scene
+primitives with adaptive medium terrain, down from 89,962 with full-grid medium terrain. At the creek
+they fell from 114,949 to 73,478. Both runs used a software renderer.
 
 For a larger streaming check, change `--size-m` to `4096`. Seed 42 produced 1,024 cells with 10.5 million
 detailed placements and a third representation in 64 horizon pages. At this size the horizon data is
@@ -322,6 +327,11 @@ add `x * cellSizeM` and `z * cellSizeM` only to the horizontal axes.
 subcanopy and shrubs, and slots 4 and 5 for ledges and their vines. The manifest's seven counts
 describe fine slots 0–5 and medium canopy slot 6. The density evaluator reports medium understory
 and cliff placements separately.
+
+`--medium-foliage` adds the optional `mediumTerrain` field with the value `"adaptive-v1"`. Unreal,
+Godot, and Three.js use it to build the stitched medium mesh from the existing height tile and the
+medium ledge and vine placements. Packs without the field retain the adapter's previous medium mesh.
+Unity already applies the same medium patch rules from the height tile and placements.
 
 Packs larger than 512 m add `horizon` to the same manifest. Its `vertices` and `indices` define one shared
 128 m child mesh in local `[x,z]` metres. Indices are grouped into upward-facing triangles. Its `pages`

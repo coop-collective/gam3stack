@@ -4,8 +4,7 @@
 #include "RavineRoute.h"
 #include "RavineClosePolicy.h"
 #include "RavineHorizon.h"
-#include "RavineWater.h"
-#include "RavineWire.h"
+#include "RavineCell.h"
 
 #include "Async/Async.h"
 #include "Camera/PlayerCameraManager.h"
@@ -27,60 +26,9 @@ using namespace Gam3RavineField;
 
 namespace
 {
-struct FPrepared
-{
-    bool Valid = false;
-    FProcMeshSection Water;
-    TArray<FVector> Vertices, Normals;
-    TArray<FVector2D> UVs, HorizontalM, HeightAndWetness, Gradient;
-    TArray<int32> Indices;
-    TArray<FTransform> Groups[7];
-};
-
 const FLinearColor Colors[] = {{.05f,.19f,.07f}, {.12f,.28f,.09f}, {.18f,.35f,.09f}, {.30f,.39f,.11f},
                               {.27f,.26f,.23f}, {.10f,.29f,.13f}, {.09f,.22f,.09f}, {.21f,.16f,.09f}, {.05f,.23f,.25f}};
 
-FPrepared Prepare(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, double MinM, double MaxM,
-                  int32 Limit, uint8 PreviewMask, bool Vegetation, TOptional<double> WaterCm)
-{
-    FPrepared Out;
-    double LowestCm = TNumericLimits<double>::Max();
-    TArray<uint8> H;
-    if (!ReadBytes(Files.Height, 2, Grid*Grid, true, H) ||
-        (Vegetation && !ReadGroups(Fine ? Files.Objects : Files.Proxy,Fine,CellM,Limit,PreviewMask,Out.Groups))) return Out;
-    const double Step = CellM*100 / (Grid-1);
-    auto Sample = [&](int32 X, int32 Z) { return Gam3RavineWire::HeightCm(&H[(Z*Grid+X)*2], MinM, MaxM); };
-    Out.Indices.Reserve(6*(Grid-1)*(Grid-1));
-    for (int32 Z=0; Z<Grid; ++Z)
-    {
-        for (int32 X=0; X<Grid; ++X)
-        {
-            const int32 I = Z*Grid+X;
-            const int32 X0 = FMath::Max(X-1,0), X1 = FMath::Min(X+1,Grid-1);
-            const int32 Z0 = FMath::Max(Z-1,0), Z1 = FMath::Min(Z+1,Grid-1);
-            const double Dx = (Sample(X1,Z)-Sample(X0,Z))/((X1-X0)*Step);
-            const double Dz = (Sample(X,Z1)-Sample(X,Z0))/((Z1-Z0)*Step);
-            const double Elevation = Sample(X,Z);
-            LowestCm = FMath::Min(LowestCm,Elevation);
-            Out.Vertices.Emplace(X*Step, Z*Step, Elevation);
-            Out.Normals.Add(FVector(-Dx,-Dz,1).GetSafeNormal());
-            Out.UVs.Emplace(double(X)/(Grid-1),double(Z)/(Grid-1));
-            Out.HorizontalM.Emplace(X*Step*.01, Z*Step*.01);
-            const double Wet = WaterCm.IsSet() ? 1.-FMath::SmoothStep(0.,240.,Elevation-WaterCm.GetValue()) : 0.;
-            Out.HeightAndWetness.Emplace(Elevation*.01,Wet);
-            Out.Gradient.Emplace(Dx,Dz);
-            if (X+1<Grid && Z+1<Grid)
-            {
-                Out.Indices.Append({I,I+Grid,I+1, I+1,I+Grid,I+Grid+1});
-            }
-        }
-    }
-    if (WaterCm && LowestCm < WaterCm.GetValue())
-        Out.Water = ClipWater(Out.Vertices.Num(),Out.Indices,[&](int32 I){return Out.Vertices[I];},
-            FVector2D::ZeroVector,CellM*100.,WaterCm.GetValue());
-    Out.Valid = true;
-    return Out;
-}
 struct FTreeBatch
 {
     int32 Slot=0,First=0;
@@ -388,9 +336,10 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
             R.Stage.Fine = R.Fine = Next->Fine;
             R.Future = Async(EAsyncExecution::ThreadPool, [Files=S.Field.Cells[R.Key], Fine=R.Fine,
                 Grid=S.Field.Grid, CellM=Size, MinM=S.Field.MinM, MaxM=S.Field.MaxM,
-                Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask=S.PreviewMask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm]()
+                Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask=S.PreviewMask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm,
+                Adaptive=S.Field.AdaptiveMedium]()
             {
-                return Prepare(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water);
+                return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive);
             });
         }
         return;
