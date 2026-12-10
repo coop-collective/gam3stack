@@ -27,6 +27,7 @@ constexpr double kTerrainMax = 320.0;
 constexpr double kWaterM = -0.8;
 constexpr double kTau = 6.283185307179586;
 constexpr double kStep = static_cast<double>(kFineCellM) / (kGrid - 1);
+constexpr int kHorizonStride = 4;
 constexpr double kButtressReach = 60.0;
 constexpr double kCragSpacing = 224.0;
 constexpr double kCragReach = 64.0;
@@ -160,6 +161,62 @@ struct Ravine {
            30.0 * (noise(seed, -32.0, z, 81.0, 23) - 0.5);
   }
 
+  struct CreekBend {
+    double turn, offset;
+  };
+
+  CreekBend creekBend(double z) const {
+    const double phase = z / 88.0 + 0.47 * noise(seed, 0, z, 113.0, 107) + unit(seed, {0, 0}, 108);
+    const double turn = std::sin(kTau * phase);
+    return {turn, turn * between(4.5, 8.2, noise(seed, 0, z, 78.0, 109))};
+  }
+
+  // Both ends of each horizon-length reach need a submerged terrain sample
+  // in the same column. Ease only the bank that would otherwise pinch off.
+  double crossingHalfWidth(double centreX, double z, double side) const {
+    constexpr double step = kStep * kHorizonStride;
+    const double row = std::floor(z / step);
+    const auto crossing = [&](double reach) {
+      const double middle = (reach + 0.5) * step;
+      return step * std::round((channel(middle) + creekBend(middle).offset) / step);
+    };
+    const double before = side * crossing(row - 1.0), here = side * crossing(row);
+    const double after = side * crossing(row + 1.0);
+    const double edge = between(std::max(before, here), std::max(here, after), smooth(z / step - row));
+    return edge - side * centreX + 0.95;
+  }
+
+  double creekBed(double across, double x, double z) const {
+    const double gravel = noise(seed, x, z, 9.0, 39) - 0.5;
+    const double terrace = 3.6 + 1.3 * gravel;
+    const double valleyDistance = std::abs(across);
+    if (valleyDistance >= 24.0) return terrace;
+    const auto bend = creekBend(z);
+    const double lateral = across - bend.offset;
+    const double side = lateral < 0 ? -1.0 : 1.0;
+    const double pointBar = band(-0.55, 0.78, -side * bend.turn);
+    const double pool = band(0.35, 0.97, std::abs(bend.turn));
+    const double naturalHalfWidth = 2.8 + 0.8 * noise(seed, side * 31.0, z, 16.0, 110) +
+                                pool * between(3.6, 1.2, pointBar) + 0.8 * gravel;
+    const double halfWidth = std::max(naturalHalfWidth, crossingHalfWidth(x - lateral, z, side));
+    const double distance = std::abs(lateral);
+    double surface;
+    if (distance < halfWidth) {
+      // Riffles connect the scoured pools at the outside of successive bends.
+      const double fraction = distance / halfWidth;
+      surface = kWaterM - (0.82 + 2.15 * pool) * (1.0 - fraction * fraction);
+    } else {
+      // On the inside bend a broad gravel apron emerges just above the water.
+      // The opposite bank rises quickly to the wooded terrace.
+      const double shore = distance - halfWidth;
+      const double apron = between(1.7, 7.5, pointBar);
+      const double lipHeight = between(2.9, 0.65, pointBar);
+      surface = kWaterM + lipHeight * band(0, apron, shore) +
+                (terrace - kWaterM - lipHeight) * band(apron, apron + 5.5, shore);
+    }
+    return between(surface, terrace, band(17.0, 24.0, valleyDistance));
+  }
+
   std::vector<Buttress> buttresses(double minX, double minZ, double maxX, double maxZ) const {
     constexpr double spacing = 72.0;
     const auto index = [](double value) { return static_cast<int>(std::floor(value / spacing)); };
@@ -262,13 +319,7 @@ struct Ravine {
       }
     }
     rock = std::max(crag.rise, rock * (1.0 - 0.76 * crag.blend));
-    // Alternate undercut banks with shallow gravel bars while keeping a connected low channel.
-    const double toe = between(0.9, 4.6, noise(seed, bank, z, 64.0, 38));
-    const double bar = between(7.0, 14.0, bend);
-    const double pointBar = 2.5 * band(0.47, 0.82, noise(seed, bank, z, 28.0, 84)) *
-                            band(1.4, 4.9, distance) * (1.0 - band(5.4, 10.0, distance));
-    const double bed = between(-3.6, 3.6, band(toe, bar, distance)) + pointBar +
-                       (noise(seed, x, z, 9.0, 39) - 0.5) * 1.3 * band(0.0, 6.0, distance);
+    const double bed = creekBed(across, x, z);
     double ground = bed + bluff + wall + upland + reliefBand * rock + debris - 24.0 * gully;
     if (exposed && includeStacks) {
       ground = between(ground, exposed->stackSurface(x + dx * 0.65, z + dz * 0.65, ground), reliefBand);
@@ -527,7 +578,8 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
       const auto candidate = candidateAt(profile.seed, habitat, key);
       const double x = candidate.positionCm.x / 100.0;
       const double z = candidate.positionCm.z / 100.0;
-      const double dist = std::abs(x - profile.channel(z));
+      const double across = x - profile.channel(z);
+      const double dist = std::abs(across) < 24.0 ? std::abs(across - profile.creekBend(z).offset) : std::abs(across);
       const auto ground = surface.at(x - originX, z - originZ);
       const double grade = ground.slope();
       const double cover = std::clamp(profile.cover(x, z) + 0.26 * ground.planting, 0.0, 1.0);
@@ -550,9 +602,12 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
       const double rockGroup = noise(profile.seed, x, z, 19.0, 63);
       const double downhill = std::atan2(-ground.dx, -ground.dz);
       const double openFace = std::max(0.0, -ground.planting);
+      const double shingle = dist < 17.0 ? (1.0 - band(0.55, 1.6, std::abs(ground.y - kWaterM))) *
+                                           (1.0 - band(0.35, 0.9, grade)) : 0.0;
       if ((grade > 1.0 && a < (0.12 + 0.45 * rockGroup) * (1.0 - 0.70 * openFace)) ||
-          (dist < 12.0 && a < 0.10) || a < 0.012) {
-        const double scale = between(0.18, grade > 1.38 ? 2.15 : 1.02, b);
+          (dist < 12.0 && a < 0.10) || a < 0.012 || a < 0.40 * shingle) {
+        const double scale = between(between(0.18, grade > 1.38 ? 2.15 : 1.02, b),
+                                     between(0.065, 0.27, b), shingle);
         const double burial = 6.0 * scale * between(0.19, 0.40, band(0.6, 1.8, grade));
         const double heading = grade > 0.84 ? downhill + between(-0.42, 0.42, a) : yaw;
         add(4, x, ground.y - burial, z, scale, heading);
@@ -578,10 +633,12 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
       const double grade = ground.slope();
       const double cover = std::clamp(profile.cover(x, z) + 0.26 * ground.planting, 0.0, 1.0);
       const double dampBank = band(0.08, 0.7, wetHeight) * (1.0 - band(3.5, 8.0, wetHeight));
+      const bool freshGravel = wetHeight < 1.25 && std::abs(x - profile.channel(z)) < 24.0;
+      const double bankGrowth = freshGravel ? between(0.22, 1.0, band(0.12, 1.25, wetHeight)) : 1.0;
       const double thicket = noise(profile.seed, x, z, 8.5, 62);
       const double rockyLedge = band(0.55, 1.44, grade) * (1.0 - band(1.7, 2.2, grade)) * thicket;
       const double yaw = unit(profile.seed, key, 61) * kTau;
-      if (grade < 1.56 + 0.32 * dampBank && a < 0.12 + cover * 0.52 + thicket * 0.26 + dampBank * 0.32) {
+      if (grade < 1.56 + 0.32 * dampBank && a < bankGrowth * (0.12 + cover * 0.52 + thicket * 0.26 + dampBank * 0.32)) {
         add(3, x, ground.y - 0.035, z, between(0.54, 1.58 + 0.68 * dampBank, unit(profile.seed, key, 55)), yaw);
       }
       if (grade < 1.70 + 0.29 * dampBank && a > 0.96 - cover * 0.13 - thicket * 0.08 - dampBank * 0.27 - rockyLedge * 0.23 &&
@@ -657,7 +714,7 @@ struct HorizonTopology {
 
 HorizonTopology makeHorizonTopology() {
   constexpr int last = kGrid - 1;
-  constexpr int stride = 4;
+  constexpr int stride = kHorizonStride;
   constexpr auto missing = std::numeric_limits<std::uint16_t>::max();
   static_assert(kGrid * kGrid < missing && last % stride == 0);
   std::array<std::uint16_t, kGrid * kGrid> ids;

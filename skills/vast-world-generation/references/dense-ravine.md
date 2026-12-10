@@ -9,8 +9,9 @@ flat upper surfaces and setbacks that create shelves for grass, shrubs and trees
 the ground below both sides of each rock heel and under its tip before placing a projecting ledge in the
 fine rock batches. The exporter uses the
 same formation field for terrain and planting, so the cliff stays visible between the ground cover at
-its foot and on its shelf. Shallow bars change the creek width. The scatter
-uses the exported terrain triangles for plant height and slope and turns cliff rocks toward the downhill side.
+its foot and on its shelf. The creek bends through deep pools and shallow riffles. Low gravel bars form
+on the inside banks, with less ground cover near the waterline. The scatter uses the exported terrain
+triangles for plant height and slope and turns cliff rocks toward the downhill side.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
@@ -175,6 +176,11 @@ creek** cameras show the transition from active medium and fine tiles to the dis
 border sample with the medium tier and uses 8 m interior spacing, with 824 triangles per cell. The
 horizon batches load by 512 m page. Hide a child only when its medium terrain publishes and restore
 the page geometry before dropping that tile. Keep collision and shadows in the nearer tiers.
+
+The creek profile keeps a submerged crossing at the retained 8 m interior samples. In 4,096 m packs
+for seeds 0, 17, 42 and 4294967295, the fine and horizon triangles each formed a connected creek
+from one end to the other. The coarser triangles change the visible shoreline within cells. In seed 42,
+the median absolute difference in cross-section water width between tiers was 1.09 m.
 
 When four medium crowns leave a substantial gap after merging, the exporter tests nearby centres and
 scales up to 4.7 inside the original 32 m group. The fit favours coverage through the interior of the
