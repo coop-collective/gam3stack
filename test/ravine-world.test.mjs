@@ -81,6 +81,7 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   const shorelinePlants = [0, 0];
   const shapes = new Map();
   let cragGrass;
+  let shiftedMediumCrowns = 0;
   let low = Infinity;
   let high = -Infinity;
   for (const cell of manifest.cells) {
@@ -95,6 +96,39 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
     const coarse = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), manifest.cellSizeM);
     assert.equal(fine[6].length, 0, `${cell.x},${cell.z}: coarse in fine layer`);
     assert.ok(coarse.slice(0, 6).every(group => group.length === 0), `${cell.x},${cell.z}: fine in coarse layer`);
+    const fineGroups = new Map();
+    const mediumGroup = (x, z) => `${Math.floor(x / 16)},${Math.floor(z / 16)}`;
+    for (let i = 0; i < fine[0].length; i += 5) {
+      const record = fine[0].subarray(i, i + 5);
+      const key = mediumGroup(record[0], record[2]);
+      if (!fineGroups.has(key)) fineGroups.set(key, []);
+      fineGroups.get(key).push(record);
+    }
+    const usedMediumGroups = new Set();
+    for (let i = 0; i < coarse[6].length; i += 5) {
+      const [x, y, z, yaw, scale] = coarse[6].subarray(i, i + 5);
+      const key = mediumGroup(x, z);
+      const trees = fineGroups.get(key);
+      assert.ok(trees && !usedMediumGroups.has(key), `seed 42: each medium crown has one owning fine group in ${cell.x},${cell.z}`);
+      usedMediumGroups.add(key);
+      const originalX = trees.reduce((sum, tree) => sum + tree[0], 0) / trees.length;
+      const originalZ = trees.reduce((sum, tree) => sum + tree[2], 0) / trees.length;
+      const peak = trees.reduce((a, b) => b[1] + 12 * b[4] > a[1] + 12 * a[4] ? b : a);
+      const expectedScale = Math.max(.45, Math.min(2.6, peak[4] * Math.sqrt(trees.length)));
+      assert.ok(Math.abs(y - surfaceHeight(tile, manifest, originalX, originalZ)) < .002,
+        `seed 42: a medium crown moved vertically in ${cell.x},${cell.z}`);
+      assert.equal(yaw, peak[3]);
+      assert.ok(Math.abs(scale - expectedScale) < .001);
+      const shift = Math.hypot(x - originalX, z - originalZ);
+      assert.ok(shift <= Math.SQRT2 * 2 + .001, `seed 42: medium crown moved outside its local fit in ${cell.x},${cell.z}`);
+      if (shift > .001) {
+        shiftedMediumCrowns++;
+        const burial = surfaceHeight(tile, manifest, x, z) - y;
+        assert.ok(trees.length > 1 && burial >= -.016 && burial <= 2.001,
+          `seed 42: fitted medium crown needs multiple source trees and a supported pivot in ${cell.x},${cell.z}`);
+      }
+    }
+    assert.equal(usedMediumGroups.size, fineGroups.size);
     for (const [layer, placements] of fine.slice(2, 4).entries()) {
       for (let i = 1; i < placements.length; i += 5) {
         assert.ok(placements[i] > manifest.waterM, `seed 42 at ${cell.x},${cell.z}: ground plant underwater`);
@@ -144,6 +178,7 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   assert.deepEqual(counts, manifest.counts);
   assert.ok(counts[0] > 3000 && counts[3] > 100_000 && counts.every(count => count > 0));
   assert.ok(counts[6] < counts[0]);
+  assert.ok(shiftedMediumCrowns > 0, 'seed 42: the pilot should exercise medium canopy fitting');
   assert.ok(shorelinePlants[0] >= 250 && shorelinePlants[1] >= 2000,
     `seed 42: preserve a mix of low shrubs and ground cover along the creek, got ${shorelinePlants}`);
 

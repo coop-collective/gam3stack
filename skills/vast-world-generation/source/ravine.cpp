@@ -296,10 +296,89 @@ struct PackCell {
   LayerCounts counts{};
 };
 
+constexpr int kMediumGroupM = 16;
+constexpr int kMediumGroupsPerSide = kFineCellM / kMediumGroupM;
+using CanopyGroups = std::array<std::vector<Instance>, kMediumGroupsPerSide * kMediumGroupsPerSide>;
+
+struct CanopyBin {
+  bool fineInner = false, fineOuter = false;
+  int mediumInner = 0, mediumOuter = 0;
+};
+
+// Visit the 2 m sample centres inside this crown and classify its compact (60% radius) interior.
+template<class Visitor>
+void visitCanopyDisk(float x, float z, float radius, Visitor visit) {
+  constexpr int bins = kFineCellM / 2;
+  const int firstX = std::max(0, static_cast<int>(std::ceil((x - radius - 1) / 2)));
+  const int lastX = std::min(bins - 1, static_cast<int>(std::floor((x + radius - 1) / 2)));
+  const int firstZ = std::max(0, static_cast<int>(std::ceil((z - radius - 1) / 2)));
+  const int lastZ = std::min(bins - 1, static_cast<int>(std::floor((z + radius - 1) / 2)));
+  const float outer2 = radius * radius, inner2 = 0.36F * outer2;
+  for (int row = firstZ; row <= lastZ; ++row) {
+    const float dz = row * 2 + 1 - z;
+    for (int col = firstX; col <= lastX; ++col) {
+      const float dx = col * 2 + 1 - x;
+      const float d2 = dx * dx + dz * dz;
+      if (d2 <= outer2) visit(row * bins + col, d2 <= inner2);
+    }
+  }
+}
+
+void fitMediumCrowns(const Surface& surface, const CanopyGroups& fine, std::vector<Instance>& medium) {
+  constexpr int bins = kFineCellM / 2;
+  std::array<CanopyBin, bins * bins> occupancy{};
+  for (const auto& group : fine) {
+    for (const Instance& tree : group) {
+      visitCanopyDisk(tree.x, tree.z, 7.3F * tree.scale, [&](int i, bool inner) {
+        occupancy[i].fineOuter = true;
+        occupancy[i].fineInner |= inner;
+      });
+    }
+  }
+  const auto stamp = [&](const Instance& crown, int amount) {
+    visitCanopyDisk(crown.x, crown.z, 6.1F * crown.scale, [&](int i, bool inner) {
+      occupancy[i].mediumOuter += amount;
+      if (inner) occupancy[i].mediumInner += amount;
+    });
+  };
+  for (const Instance& crown : medium) stamp(crown, 1);
+
+  constexpr std::array<Coord, 9> offsets{{{0,0}, {-2,0}, {2,0}, {0,-2}, {0,2},
+                                           {-2,-2}, {2,-2}, {-2,2}, {2,2}}};
+  // The existing row-major group order makes each accepted move visible to the next.
+  for (Instance& crown : medium) {
+    const int gx = static_cast<int>(crown.x) / kMediumGroupM, gz = static_cast<int>(crown.z) / kMediumGroupM;
+    if (fine[gz * kMediumGroupsPerSide + gx].size() < 2) continue;
+    stamp(crown, -1);
+    float bestX = crown.x, bestZ = crown.z;
+    int bestScore = std::numeric_limits<int>::max();
+    for (const Coord offset : offsets) {
+      const float x = std::clamp(crown.x + offset.x, gx * kMediumGroupM + 0.01F, (gx + 1) * kMediumGroupM - 0.01F);
+      const float z = std::clamp(crown.z + offset.z, gz * kMediumGroupM + 0.01F, (gz + 1) * kMediumGroupM - 0.01F);
+      const double burial = surface.at(x, z).y - crown.y;
+      if (burial < -0.015 || burial > 2.0) continue;
+      int score = 0;
+      visitCanopyDisk(x, z, 6.1F * crown.scale, [&](int i, bool inner) {
+        const auto& bin = occupancy[i];
+        // Only this crown's marginal coverage counts. Reward filling fine canopy and charge spill.
+        if (!bin.mediumOuter) score += bin.fineOuter ? -3 : 4;
+        if (inner && !bin.mediumInner) score += bin.fineInner ? -8 : 5;
+      });
+      if (score < bestScore) {
+        bestScore = score;
+        bestX = x;
+        bestZ = z;
+      }
+    }
+    crown.x = bestX;
+    crown.z = bestZ;
+    stamp(crown, 1);
+  }
+}
+
 PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell, const Surface& surface) {
   PackCell data;
-  constexpr int groupSide = kFineCellM / 16;
-  std::array<std::vector<Instance>, groupSide * groupSide> crownGroups;
+  CanopyGroups crownGroups;
   const double originX = cell.x * kFineCellM;
   const double originZ = cell.z * kFineCellM;
 
@@ -312,9 +391,9 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
     data.detail.push_back(value);
     ++data.counts[palette];
     if (palette == 0) {
-      const int ix = static_cast<int>(localX) / 16;
-      const int iz = static_cast<int>(localZ) / 16;
-      crownGroups[iz * groupSide + ix].push_back(value);
+      const int ix = static_cast<int>(localX) / kMediumGroupM;
+      const int iz = static_cast<int>(localZ) / kMediumGroupM;
+      crownGroups[iz * kMediumGroupsPerSide + ix].push_back(value);
     }
   };
 
@@ -407,6 +486,7 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
                           top.yaw, std::clamp(top.scale * static_cast<float>(std::sqrt(group.size())), 0.45F, 2.6F), 6});
     ++data.counts[6];
   }
+  fitMediumCrowns(surface, crownGroups, data.proxy);
   return data;
 }
 

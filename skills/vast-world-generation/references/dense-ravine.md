@@ -130,6 +130,12 @@ repetition easier to inspect. In pack coordinates the equivalent direction **tow
 `[0.70, 0.67, 0.25]`. Three.js and Unity use the pack axes, and Unreal maps that direction to
 `(0.70, 0.25, 0.67)`. Use the same sun pose on both packs at each lighting setting.
 
+The medium tier keeps one canopy proxy per populated 16 m group. During export, a proxy can move up
+to 2 m along each ground axis within that group to fill gaps in the source crowns. The fit preserves
+its height, scale, and yaw and checks that the new position still sits against the terrain. The
+[canopy agreement report](../../../evals/ravine-density/README.md) measures gaps and extra cover at both
+transitions while the route verifies the rendered silhouette.
+
 For a larger streaming check, change `--size-m` to `4096`. Seed 42 produced 1,024 cells with 10.5 million
 detailed placements and a third representation in 64 horizon pages. At this size the horizon data is
 about 1.5 MB before compression. It contains 16,361 crowns. The **Horizon ridge** and **Horizon along the

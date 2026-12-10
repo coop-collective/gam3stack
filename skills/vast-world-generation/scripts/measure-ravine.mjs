@@ -12,6 +12,24 @@ const defaultHerbRadiusM = { shrub: 1.22, ground: 0.135 };
 const round = x => Number(x.toFixed(4));
 const ratio = (n, d) => d ? round(n / d) : null;
 const offsets = [[0,-1], [1,-1], [1,0], [1,1], [0,1], [-1,1], [-1,0], [-1,-1]];
+const coveragePair = () => ({ missing: 0, extra: 0, shared: 0 });
+
+function recordCoveragePair(pair, source, target) {
+  if (source && target) pair.shared++;
+  else if (source) pair.missing++;
+  else if (target) pair.extra++;
+}
+
+function reportCoveragePair({ missing, extra, shared }, bins) {
+  return {
+    sampleAreaM2: bins * binM ** 2,
+    missingFraction: ratio(missing, bins),
+    extraFraction: ratio(extra, bins),
+    sharedFraction: ratio(shared, bins),
+    intersectionOverUnion: ratio(shared, shared + missing + extra),
+  };
+}
+
 const quantiles = (values, ps = [0.1, 0.5, 0.9, 0.99]) => {
   values.sort((a, b) => a - b);
   return Object.fromEntries(ps.map(p => [`p${Math.round(100 * p)}`, values.length ? round(values[Math.round((values.length - 1) * p)]) : null]));
@@ -132,11 +150,20 @@ async function analyse(directory, bounds, groundRadiusM) {
   }
 
   function makeRegion() {
-    return { bins:0, horizonBins:0, totals:Array(6).fill(0), occupied:Array(6).fill(0), cover:[0,0,0], inner:[0,0,0], herbs:[0,0], threeStrata:0 };
+    return { bins:0, horizonBins:0, totals:Array(6).fill(0), occupied:Array(6).fill(0), cover:[0,0,0], inner:[0,0,0],
+      herbs:[0,0], threeStrata:0,
+      fineToMid: { outer: coveragePair(), inner: coveragePair() },
+      midToHorizon: { outer: coveragePair(), inner: coveragePair() } };
   }
   function record(region,i) {
     region.bins++;
-    if (horizonAvailable?.[i]) region.horizonBins++;
+    recordCoveragePair(region.fineToMid.outer, disks[0][i], disks[1][i]);
+    recordCoveragePair(region.fineToMid.inner, innerDisks[0][i], innerDisks[1][i]);
+    if (horizonAvailable?.[i]) {
+      region.horizonBins++;
+      recordCoveragePair(region.midToHorizon.outer, disks[1][i], disks[2][i]);
+      recordCoveragePair(region.midToHorizon.inner, innerDisks[1][i], innerDisks[2][i]);
+    }
     for (let p=0; p<6; p++) {
       region.totals[p]+=counts[p][i];
       if (counts[p][i]) region.occupied[p]++;
@@ -159,6 +186,16 @@ async function analyse(directory, bounds, groundRadiusM) {
         [name,disks[t] ? ratio(region.cover[t],t===2 ? region.horizonBins : region.bins) : null])),
       estimatedInnerCanopyFootprintFraction:Object.fromEntries(['fine','mid','horizon'].map((name,t) =>
         [name,disks[t] ? ratio(region.inner[t],t===2 ? region.horizonBins : region.bins) : null])),
+      canopyFootprintAgreement: {
+        fineToMid: {
+          outer: reportCoveragePair(region.fineToMid.outer, region.bins),
+          inner: reportCoveragePair(region.fineToMid.inner, region.bins),
+        },
+        midToHorizon: horizonAvailable ? {
+          outer: reportCoveragePair(region.midToHorizon.outer, region.horizonBins),
+          inner: reportCoveragePair(region.midToHorizon.inner, region.horizonBins),
+        } : null,
+      },
       estimatedSummedHerbFootprintToArea:{ shrub:ratio(region.herbs[0],areaM2),ground:ratio(region.herbs[1],areaM2) },
       coLocatedThreeStrataFraction:ratio(region.threeStrata,region.bins) };
   }
