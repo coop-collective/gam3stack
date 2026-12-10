@@ -142,7 +142,8 @@ namespace Gam3.Ravine
             return mesh;
         }
 
-        internal static TerrainData BuildFine(float[,] heights, float size, float heightRange, TerrainLayer[] layers, Vector2 dampBand)
+        internal static TerrainData BuildFine(float[,] heights, float size, float heightRange, TerrainLayer[] layers, Vector2 dampBand,
+            RavineGroundCover cover = null, Vector2 packOrigin = default, float waterHeight = float.NaN)
         {
             int samples = heights.GetLength(0);
             var data = new TerrainData { heightmapResolution = samples, size = new Vector3(size, heightRange, size) };
@@ -152,7 +153,7 @@ namespace Gam3.Ravine
                 if (layers.Length == 0) return data;
                 data.terrainLayers = layers;
                 data.alphamapResolution = PaintSize;
-                data.SetAlphamaps(0, 0, Paint(heights, size, heightRange, layers.Length, dampBand));
+                data.SetAlphamaps(0, 0, Paint(heights, size, heightRange, layers.Length, dampBand, cover, packOrigin, waterHeight));
                 return data;
             }
             catch
@@ -185,23 +186,36 @@ namespace Gam3.Ravine
             return texture;
         }
 
-        static float[,,] Paint(float[,] heights, float size, float heightRange, int layers, Vector2 dampBand)
+        static float[,,] Paint(float[,] heights, float size, float heightRange, int layers, Vector2 dampBand,
+            RavineGroundCover cover = null, Vector2 packOrigin = default, float waterHeight = float.NaN)
         {
             var paint = new float[PaintSize, PaintSize, layers];
             int last = heights.GetLength(0) - 1;
+            int baseLayers = cover == null ? layers : layers - 1;
+            bool hasWater = RavineWire.Finite(waterHeight);
             for (int z = 0; z < PaintSize; z++)
             {
                 for (int x = 0; x < PaintSize; x++)
                 {
                     int sx = Mathf.RoundToInt(last * (x / (float)(PaintSize - 1)));
                     int sz = Mathf.RoundToInt(last * (z / (float)(PaintSize - 1)));
-                    float slope = 1f - Normal(heights, sx, sz, last, size, heightRange).y;
-                    float rock = layers > 1 ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.12f, 0.48f, slope)) : 0;
-                    float damp = layers > 2 ? (1 - rock) * (1 - Mathf.SmoothStep(0, 1,
+                    float normalY = Normal(heights, sx, sz, last, size, heightRange).y;
+                    float slope = 1f - normalY;
+                    float rock = baseLayers > 1 ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.12f, 0.48f, slope)) : 0;
+                    float damp = baseLayers > 2 ? (1 - rock) * (1 - Mathf.SmoothStep(0, 1,
                         Mathf.InverseLerp(dampBand.x, dampBand.y, heights[sz, sx]))) : 0;
                     paint[z, x, 0] = 1 - rock - damp;
-                    if (layers > 1) paint[z, x, 1] = rock;
-                    if (layers > 2) paint[z, x, 2] = damp;
+                    if (baseLayers > 1) paint[z, x, 1] = rock;
+                    if (baseLayers > 2) paint[z, x, 2] = damp;
+                    if (cover == null) continue;
+                    float suitable = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.30f, .68f, normalY));
+                    float dry = hasWater ? Mathf.SmoothStep(0, 1,
+                        Mathf.InverseLerp(.04f, .85f, heights[sz, sx] * heightRange - waterHeight)) : 1;
+                    float coverage = cover.Sample(packOrigin.x + x * (double)size / (PaintSize - 1),
+                        packOrigin.y + z * (double)size / (PaintSize - 1));
+                    float blend = .80f * coverage * suitable * dry;
+                    for (int i = 0; i < baseLayers; i++) paint[z, x, i] *= 1 - blend;
+                    paint[z, x, baseLayers] = blend;
                 }
             }
             return paint;

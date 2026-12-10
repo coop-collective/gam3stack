@@ -145,13 +145,24 @@ try {
     renderer, samples: Number(params.get('horizonSamples') ?? 3),
   }) : null;
   const waterLevel = { value: -.8 };
+  const groundCover = {
+    coverTexture: { value: null }, coverOrigin: { value: new THREE.Vector2() },
+    coverInvSpan: { value: 0 }, coverHasWater: { value: false },
+  };
   const waterMaterial = makeWaterMaterial(surfaces);
   const nearRadius = Math.min(3, Math.max(0, Number(params.get('near') ?? 1)));
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
-    palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel), waterMaterial,
-    horizonMaterial: makeTerrainMaterial(null, waterLevel), horizonCrownParts: horizonAtlas?.parts, mediumGroundParts,
+    palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel, groundCover), waterMaterial,
+    horizonMaterial: makeTerrainMaterial(null, waterLevel, groundCover), horizonCrownParts: horizonAtlas?.parts, mediumGroundParts,
     nearRadius, manifestSha256: route?.manifestSha256,
   });
+  if (stream.groundCoverTexture) {
+    const cover = stream.world.groundCover;
+    groundCover.coverTexture.value = stream.groundCoverTexture;
+    groundCover.coverOrigin.value.fromArray(cover.originM);
+    groundCover.coverInvSpan.value = 1 / (cover.size * cover.texelM);
+    groundCover.coverHasWater.value = Number.isFinite(stream.world.waterM);
+  }
   const cullHorizon = Boolean(stream.world.horizon) &&
     (renderer ? params.get('horizonCull') !== 'off' : params.get('horizonCull') === 'on');
   const viewFrustum = cullHorizon ? new THREE.Frustum() : undefined;

@@ -23,6 +23,10 @@ The preview reads `mediumGroundModel` from the art palette for medium slot 3. Wh
 streamer, pass `mediumGroundParts` in `openRavine` to supply this optional mesh. Fine grass continues
 to use `palette[3]`. If no override is supplied, both tiers use `palette[3]`.
 
+A pack built with `--ground-cover` includes a linear R8 terrain atlas. The preview samples it across all
+terrain tiers. `openRavine` exposes the loaded `groundCoverTexture` for custom materials and disposes it
+with the stream. Use `world.groundCover` to map pack position into texture coordinates.
+
 Pass an optional `closePalette` of seven entries with mesh parts for slots 0 and 1 and empty entries
 elsewhere. Close meshes use the same metres and ground pivots as the card meshes. The active fine cells
 replace up to `closeFoliageLimit` cards (24 by default) with these meshes. `closeEnterM` and `closeExitM`

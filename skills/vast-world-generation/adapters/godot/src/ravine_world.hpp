@@ -30,6 +30,7 @@ public:
     bool load_palette(const godot::String &path);
     void update_stream(const godot::Vector3 &world_position);
     godot::Dictionary get_stats() const;
+    godot::Dictionary get_ground_cover() const { return ground_cover_.duplicate(); }
     godot::Array get_views() const { return views_; }
 
     void set_manifest_path(const godot::String &path) { manifest_path_ = path; }
@@ -169,6 +170,7 @@ private:
     godot::Array close_mesh_palette_;
     godot::Ref<godot::Mesh> medium_ground_mesh_;
     godot::Array views_;
+    godot::Dictionary ground_cover_;
     godot::Ref<godot::Material> ground_material_;
     godot::Ref<godot::Material> water_material_;
     godot::Ref<godot::Material> fallback_ground_;

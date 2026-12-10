@@ -83,6 +83,78 @@ namespace Gam3.Ravine
             return material;
         }
 
+        internal static Material CreateFlatCover(string name, Color color, string folder)
+        {
+            Shader shader = Shader.Find("Gam3/Ravine Coarse Terrain");
+            if (shader == null) throw new InvalidOperationException("Ravine layered coarse terrain shader is missing.");
+            var material = new Material(shader);
+            material.SetFloat("_RavineFlatTerrain", 1);
+            material.SetColor("_RavineTerrainColor", color);
+            AssetDatabase.CreateAsset(material, $"{folder}/{name}.mat");
+            return material;
+        }
+
+        internal static TerrainLayer CreateGroundCoverLayer(TerrainLayer soil, string folder)
+        {
+            Texture2D source = soil?.diffuseTexture;
+            if (source == null) return null;
+            Texture2D readable = source, decoded = null;
+            try
+            {
+                string path = AssetDatabase.GetAssetPath(source);
+                bool sourceIsSrgb = source.isDataSRGB;
+                bool useAlpha = string.IsNullOrEmpty(path) || !(AssetImporter.GetAtPath(path) is TextureImporter importer) ||
+                    importer.alphaSource != TextureImporterAlphaSource.None;
+                if (!source.isReadable)
+                {
+                    string extension = Path.GetExtension(path).ToLowerInvariant();
+                    if ((extension != ".png" && extension != ".jpg" && extension != ".jpeg") || !File.Exists(path)) return null;
+                    decoded = new Texture2D(2, 2, TextureFormat.RGBA32, false, !sourceIsSrgb);
+                    if (!decoded.LoadImage(File.ReadAllBytes(path))) return null;
+                    readable = decoded;
+                }
+
+                int width = Mathf.Min(256, readable.width), height = Mathf.Min(256, readable.height);
+                var tinted = new Color32[width * height];
+                Color32[] pixels = readable.GetPixels32();
+                var dark = new Color(.052f, .105f, .027f);
+                var bright = new Color(.13f, .20f, .067f);
+                for (int z = 0; z < height; z++)
+                {
+                    int row = ((2 * z + 1) * readable.height / (2 * height)) * readable.width;
+                    for (int x = 0; x < width; x++)
+                    {
+                        Color32 raw = pixels[row + (2 * x + 1) * readable.width / (2 * width)];
+                        Color encoded = raw;
+                        Color sourceColor = sourceIsSrgb ? encoded.linear : encoded;
+                        float luma = .2126f * sourceColor.r + .7152f * sourceColor.g + .0722f * sourceColor.b;
+                        Color leaf = Color.Lerp(dark, bright, Mathf.InverseLerp(.04f, .36f, luma)) * Mathf.Clamp(luma / .19f, .53f, 1.5f);
+                        Color32 result = leaf.gamma;
+                        result.a = useAlpha ? raw.a : (byte)255;
+                        tinted[z * width + x] = result;
+                    }
+                }
+                var variant = new Texture2D(width, height, TextureFormat.RGBA32, true, false)
+                {
+                    name = "Ravine ground cover diffuse",
+                    filterMode = source.filterMode,
+                    anisoLevel = source.anisoLevel,
+                    wrapMode = source.wrapMode
+                };
+                variant.SetPixels32(tinted);
+                variant.Apply(true, true);
+                AssetDatabase.CreateAsset(variant, $"{folder}/GroundCover-color.asset");
+                TerrainLayer layer = UnityEngine.Object.Instantiate(soil);
+                layer.diffuseTexture = variant;
+                AssetDatabase.CreateAsset(layer, $"{folder}/GroundCover.terrainlayer");
+                return layer;
+            }
+            finally
+            {
+                if (decoded != null) UnityEngine.Object.DestroyImmediate(decoded);
+            }
+        }
+
         private static Texture2D ImportImage(string palettePath, string value, string folder, string name,
             TextureImporterType type, bool srgb, bool raw = false)
         {

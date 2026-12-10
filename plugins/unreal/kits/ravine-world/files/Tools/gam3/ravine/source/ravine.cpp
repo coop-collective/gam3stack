@@ -1423,13 +1423,49 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
   return result;
 }
 
-void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround) {
+struct GroundCoverAtlas {
+  int texelM = 4, size, originM;
+  std::vector<float> biomass;
+
+  explicit GroundCoverAtlas(int worldSizeM) : originM(-worldSizeM / 2) {
+    while ((worldSizeM + texelM - 1) / texelM > 2048) texelM *= 2;
+    size = (worldSizeM + texelM - 1) / texelM;
+    biomass.resize(static_cast<std::size_t>(size) * size);
+  }
+
+  void add(Coord cell, const std::vector<Instance>& detail) {
+    const double x0 = cell.x * kFineCellM - originM, z0 = cell.z * kFineCellM - originM;
+    for (const auto& p : detail) {
+      if (p.palette != 2 && p.palette != 3) continue;
+      const auto x = static_cast<int>((x0 + p.x) / texelM), z = static_cast<int>((z0 + p.z) / texelM);
+      // Match the grass asset's planar scale and give a lower soil-color influence to shrub crowns.
+      biomass[static_cast<std::size_t>(z) * size + x] += (p.palette == 3 ? .13F : .48F) * p.scale * p.scale;
+    }
+  }
+
+  void write(const fs::path& output) const {
+    const double texelArea = double(texelM) * texelM;
+    std::vector<std::uint8_t> mask;
+    mask.reserve(biomass.size());
+    for (const float area : biomass) {
+      mask.push_back(static_cast<std::uint8_t>(std::lround(255 * band(.025, .225, area / texelArea))));
+    }
+    auto file = openOutput(output / "ground-cover.r8");
+    file.write(reinterpret_cast<const char*>(mask.data()), static_cast<std::streamsize>(mask.size()));
+    file.close();
+  }
+};
+
+void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
+              bool groundCover) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed};
   const int radius = sizeM / (2 * kFineCellM);
   const HabitatField habitat(seed, (radius + kFinePerStand - 1) / kFinePerStand);
   LayerCounts totals{};
+  std::optional<GroundCoverAtlas> cover;
+  if (groundCover) cover.emplace(sizeM);
   std::vector<std::string> manifestCells;
   std::vector<std::string> manifestPages;
   const bool useHorizon = sizeM > 512;
@@ -1461,6 +1497,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
           const Coord cell{x, z};
           const Surface surface(profile, cell);
           PackCell objects = scatter(profile, habitat, cell, surface);
+          if (cover) cover->add(cell, objects.detail);
           const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy) : std::vector<Instance>{};
           if (mediumFoliage) {
             limitMediumCrownHeight(objects);
@@ -1501,6 +1538,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
       if (useHorizon) page.close();
     }
   }
+  if (cover) cover->write(output);
   auto manifest = openOutput(output / "world.json");
   manifest << "{\n  \"format\":\"gam3-ravine-v1\",\n  \"seed\":" << seed << ",\n  \"sizeM\":" << sizeM
            << ",\n  \"cellSizeM\":" << kFineCellM << ",\n  \"heightGridSize\":" << kGrid
@@ -1509,6 +1547,10 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   writeCounts(manifest, totals);
   if (mediumFoliage) manifest << ",\n  \"mediumTerrain\":\"adaptive-v1\"";
   if (mediumGround) manifest << ",\n  \"mediumGround\":\"clumps-v1\"";
+  if (cover) {
+    manifest << ",\n  \"groundCover\":{\"file\":\"ground-cover.r8\",\"size\":" << cover->size
+             << ",\"originM\":[" << cover->originM << ',' << cover->originM << "],\"texelM\":" << cover->texelM << '}';
+  }
   manifest << ",\n  \"views\":[";
   const auto cameraGround = [&](double x, double z) {
     const auto towers = profile.buttresses(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
@@ -1588,11 +1630,11 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
-    bool mediumFoliage = false, mediumGround = false;
+    bool mediumFoliage = false, mediumGround = false, groundCover = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -1603,6 +1645,10 @@ int main(int argc, char** argv) {
         mediumGround = true;
         continue;
       }
+      if (flag == "--ground-cover") {
+        groundCover = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -1611,7 +1657,9 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
-    generate(argv[1], seed, sizeM, mediumFoliage || mediumGround, mediumGround);
+    mediumGround |= groundCover;
+    mediumFoliage |= mediumGround;
+    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

@@ -1,5 +1,6 @@
 #include "Gam3RavineWorld.h"
 #include "Gam3RavinePalette.h"
+#include "Gam3RavineMaterialParameters.h"
 #include "RavineField.h"
 #include "RavineRoute.h"
 #include "RavineClosePolicy.h"
@@ -11,9 +12,11 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/App.h"
 #include "Misc/Paths.h"
 #include "Misc/ScopeExit.h"
 #include "ProceduralMeshComponent.h"
@@ -99,6 +102,7 @@ struct FGam3RavineStream
     FVector2D LastView = FVector2D(1e20,1e20);
     uint8 PreviewMask = 0;
     TStrongObjectPtr<UStaticMesh> MediumGround;
+    TStrongObjectPtr<UMaterialInstanceDynamic> CoverMaterial;
     bool HasCloseTrees=false,CloseDirty=true;
     int32 LastCloseBudget=-1;
     FVector LastCloseView=FVector(1.e20);
@@ -106,6 +110,51 @@ struct FGam3RavineStream
 
 namespace
 {
+bool BindGroundCover(AGam3RavineWorld& Owner,FGam3RavineStream& Stream,UMaterialInterface* Base)
+{
+    if (!Base || !Stream.Field.GroundCover || !FApp::CanEverRender()) return true;
+    const FName TextureName(Gam3RavineMaterial::CoverTexture), MappingName(Gam3RavineMaterial::CoverMapping);
+    UTexture* DefaultTexture=nullptr;
+    FLinearColor DefaultMapping;
+    if (!Base->GetTextureParameterValue(TextureName,DefaultTexture) || !Base->GetVectorParameterValue(MappingName,DefaultMapping))
+        return true;
+
+    const auto& Atlas=Stream.Field.GroundCover.GetValue();
+    TArray<uint8> Bytes;
+    if (!ReadBytes(Atlas.Path,1,Atlas.Size*Atlas.Size,true,Bytes)) return false;
+    auto* Texture=UTexture2D::CreateTransient(Atlas.Size,Atlas.Size,PF_G8);
+    if (!Texture) return false;
+    Texture->SRGB=false;
+    Texture->CompressionSettings=TC_Masks;
+    Texture->NeverStream=true;
+    Texture->Filter=TF_Trilinear;
+    Texture->AddressX=Texture->AddressY=TA_Clamp;
+    auto& Mips=Texture->GetPlatformData()->Mips;
+    auto* Mip=&Mips[0];
+    int32 Size=Atlas.Size;
+    for (;;)
+    {
+        Mip->BulkData.Lock(LOCK_READ_WRITE);
+        FMemory::Memcpy(Mip->BulkData.Realloc(Bytes.Num()),Bytes.GetData(),Bytes.Num());
+        Mip->BulkData.Unlock();
+        if (Size==1) break;
+        Bytes=DownsampleGroundCover(Bytes,Size);
+        Size/=2;
+        Mip=new FTexture2DMipMap(Size,Size,1);
+        Mips.Add(Mip);
+    }
+    Texture->UpdateResource();
+
+    auto* Material=UMaterialInstanceDynamic::Create(Base,&Owner);
+    if (!Material) return false;
+    Material->SetTextureParameterValue(TextureName,Texture);
+    // For a pack without water, every rendered elevation is at least two metres above this value.
+    const double WaterM=Stream.Field.WaterCm ? Stream.Field.WaterCm.GetValue()*.01 : Stream.Field.MinM-2.;
+    Material->SetVectorParameterValue(MappingName,FLinearColor(Atlas.OriginM.X,Atlas.OriginM.Y,1./(Atlas.Size*Atlas.TexelM),WaterM));
+    Stream.CoverMaterial.Reset(Material);
+    return true;
+}
+
 void UpdateCloseTrees(AGam3RavineWorld& Owner,FGam3RavineStream& S,const FVector& EyeCm,int32 Budget)
 {
     if (!S.CloseDirty && Budget==S.LastCloseBudget && S.LastCloseView.Equals(EyeCm,1.)) return;
@@ -246,6 +295,13 @@ void AGam3RavineWorld::BeginPlay()
         if (Mat) Mat->SetVectorParameterValue(TEXT("Color"), Color);
         PreviewMaterials.Add(Mat);
     }
+    if (!BindGroundCover(*this,*Stream,TerrainMaterial ? TerrainMaterial.Get() : PreviewMaterials[7].Get()))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Gam3Ravine: could not load the declared ground-cover atlas in %s"),*WorldDirectory);
+        if (!RoutePath.IsEmpty()) FRavineRoute::ReportError(TEXT("Invalid ravine ground-cover atlas"));
+        SetActorTickEnabled(false);
+        return;
+    }
     UE_LOG(LogTemp, Display, TEXT("Gam3Ravine: indexed %d cells"), Stream->Field.Cells.Num());
     if (!RoutePath.IsEmpty())
     {
@@ -297,10 +353,12 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         S.Desired.SetNum(FMath::Min(S.Desired.Num(),FMath::Clamp(MaxResidentCells,1,512)));
         for (const auto& D : S.Desired) S.Demand.Add(D.Key,D.Fine);
     }
+    UMaterialInterface* GroundMaterial=S.CoverMaterial.IsValid() ? S.CoverMaterial.Get() :
+        (TerrainMaterial ? TerrainMaterial.Get() : PreviewMaterials[7].Get());
     const bool PreviewCrown=(S.PreviewMask & (1u<<6))!=0;
     S.Horizon.Tick(*this,S.Field,[&](FIntPoint Key){return S.Resident.Contains(Key);},
         bRenderPackedVegetation ? (PreviewCrown ? PreviewMeshes[6].Get() : Palette[6].Get()) : nullptr,
-        PreviewCrown ? PreviewMaterials[6].Get() : nullptr,TerrainMaterial ? TerrainMaterial.Get() : PreviewMaterials[7].Get(),
+        PreviewCrown ? PreviewMaterials[6].Get() : nullptr,GroundMaterial,
         WaterMaterial ? WaterMaterial.Get() : PreviewMaterials[8].Get(),S.PreviewMask);
     // A teleport may evict the entire old window. Retire at most one cell this frame.
     for (auto It=S.Resident.CreateIterator(); It; ++It)
@@ -377,7 +435,7 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         Surface->SetCollisionObjectType(ECC_WorldStatic);
         Surface->SetCustomPrimitiveDataFloat(0,R.Key.X*Size);
         Surface->SetCustomPrimitiveDataFloat(1,R.Key.Y*Size);
-        Surface->SetMaterial(0,TerrainMaterial ? TerrainMaterial : PreviewMaterials[7]);
+        Surface->SetMaterial(0,GroundMaterial);
         Surface->CreateMeshSection_LinearColor(0,R.Data->Vertices,R.Data->Indices,R.Data->Normals,R.Data->UVs,
             R.Data->HorizontalM,R.Data->HeightAndWetness,R.Data->Gradient,{}, {},R.Fine);
         if (!R.Data->Water.ProcIndexBuffer.IsEmpty())

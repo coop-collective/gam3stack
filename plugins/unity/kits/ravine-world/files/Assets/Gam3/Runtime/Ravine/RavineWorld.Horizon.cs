@@ -105,16 +105,28 @@ namespace Gam3.Ravine
             if (expected.Count != 0) throw new InvalidDataException("The ravine horizon is missing pages for some terrain cells.");
 
             horizonMaterial = HorizonTerrainMaterial;
-            if (horizonMaterial != null && !horizonMaterial.HasProperty(ProxyControlId)) return;
-            if (!CoarseTerrainMaterial.HasProperty(ProxyControlId))
+            if (horizonMaterial == null || (horizonMaterial.HasProperty(ProxyControlId) &&
+                (groundCover == null || !SupportsGroundCover(horizonMaterial))))
             {
-                horizonMaterial = CoarseTerrainMaterial;
-                return;
+                Shader coverShader = groundCover != null && GraphicsSettings.currentRenderPipeline == null ?
+                    Shader.Find("Gam3/Ravine Coarse Terrain") : null;
+                if (coverShader != null)
+                {
+                    generatedHorizonMaterial = new Material(coverShader);
+                    generatedHorizonMaterial.SetFloat(FlatTerrainId, 1);
+                    generatedHorizonMaterial.SetColor(TerrainColorId, new Color(.27f, .33f, .21f));
+                    horizonMaterial = generatedHorizonMaterial;
+                }
+                else if (!CoarseTerrainMaterial.HasProperty(ProxyControlId)) horizonMaterial = CoarseTerrainMaterial;
+                else
+                {
+                    Material template = GraphicsSettings.currentRenderPipeline?.defaultMaterial;
+                    generatedHorizonMaterial = template != null ? new Material(template) : new Material(Shader.Find("Standard"));
+                    generatedHorizonMaterial.color = new Color(.27f, .33f, .21f);
+                    horizonMaterial = generatedHorizonMaterial;
+                }
             }
-            Material template = GraphicsSettings.currentRenderPipeline?.defaultMaterial;
-            generatedHorizonMaterial = template != null ? new Material(template) : new Material(Shader.Find("Standard"));
-            generatedHorizonMaterial.color = new Color(.27f, .33f, .21f);
-            horizonMaterial = generatedHorizonMaterial;
+            BindGroundCover(horizonMaterial, ref horizonGroundCoverProperties);
         }
 
         private void SelectHorizon(Vector2Int cell)
@@ -307,6 +319,7 @@ namespace Gam3.Ravine
             Bounds bounds = page.Ranges[range];
             bounds.center += origin;
             var material = new RenderParams(horizonMaterial) { layer = gameObject.layer, worldBounds = bounds,
+                matProps = horizonGroundCoverProperties,
                 receiveShadows = false, shadowCastingMode = ShadowCastingMode.Off };
             Graphics.RenderMesh(material, page.Surface, range, Matrix4x4.Translate(origin));
         }

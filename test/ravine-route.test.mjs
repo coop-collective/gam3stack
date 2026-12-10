@@ -16,11 +16,14 @@ test('shared route identifies binary changes even when the manifest is identical
   writeFileSync(join(folder, 'world.json'), JSON.stringify({
     format: 'gam3-ravine-v1', cellSizeM: 128, heightGridSize: 2, terrainMinM: -20, terrainMaxM: 200,
     cells: [{ x: -1, z: 0, height: 'height.r16', objects: 'fine.instances', proxy: 'medium.proxy' }],
+    groundCover: { file: 'ground-cover.r8', size: 2, originM: [-128, 0], texelM: 64 },
     views: [{ name: 'Creek and understory', eye: [-64, 2, 64], target: [-63, 2, 90] }],
   }));
   writeFileSync(join(folder, 'height.r16'), Buffer.alloc(8));
   writeFileSync(join(folder, 'fine.instances'), Buffer.alloc(0));
   writeFileSync(join(folder, 'medium.proxy'), Buffer.alloc(0));
+  const atlasFile = join(folder, 'ground-cover.r8');
+  writeFileSync(atlasFile, Buffer.alloc(4));
   const generate = (...args) => readRoute(JSON.parse(execFileSync(process.execPath, [
     routeCommand, folder, '--samples=2', ...args,
   ], { encoding: 'utf8' })));
@@ -71,6 +74,14 @@ test('shared route identifies binary changes even when the manifest is identical
   assert.equal(next.manifestSha256, first.manifestSha256);
   assert.notEqual(next.packSha256, first.packSha256);
   assert.throws(() => readRouteResult(report, next), /supplied ravine route/);
+  writeFileSync(atlasFile, Buffer.from([0, 0, 1, 0]));
+  const coverChanged = generate();
+  assert.equal(coverChanged.manifestSha256, next.manifestSha256);
+  assert.notEqual(coverChanged.packSha256, next.packSha256);
+  writeFileSync(atlasFile, Buffer.alloc(3));
+  const truncated = spawnSync(process.execPath, [routeCommand, folder], { encoding: 'utf8' });
+  assert.notEqual(truncated.status, 0);
+  assert.match(truncated.stderr, /atlas size does not match/);
   report.stops.find(({ id }) => id === 'outside').horizon = 1;
   assert.throws(() => readRouteResult(report, first), /evict/);
 });

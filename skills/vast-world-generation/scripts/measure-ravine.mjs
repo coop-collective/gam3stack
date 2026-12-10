@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { readHeight, readHorizonPage, readManifest, readPlacements } from '../adapters/threejs/format.mjs';
+import { readGroundCover, readHeight, readHorizonPage, readManifest, readPlacements } from '../adapters/threejs/format.mjs';
 
 const binM = 4, patchM = 32;
 const layers = ['canopy', 'subcanopy', 'shrub', 'ground', 'rock', 'vine'];
@@ -43,6 +43,7 @@ async function analyse(directory, bounds, groundRadiusM) {
     return data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
   }
   const world = readManifest(JSON.parse(new TextDecoder().decode(await bytes('world.json'))));
+  if (world.groundCover) readGroundCover(await bytes(world.groundCover.file), world.groundCover);
   const { cellSizeM: cellM, heightGridSize, waterM } = world;
   if (cellM % binM) throw new Error('The density grid requires cellSizeM divisible by 4 m');
   const extent = [Infinity, Infinity, -Infinity, -Infinity];

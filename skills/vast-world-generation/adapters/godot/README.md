@@ -65,6 +65,10 @@ The demo blends forest floor, cliff, and riverbed by slope and elevation. World-
 
 The optional `surfaces` map in `palette.json` supplies texture paths relative to the palette. Each entry takes a base-color image, an OpenGL Y+ normal image, and an ORM image with occlusion, roughness, and metallic in RGB order. `tileM` sets the repeat distance in metres. Defaults are 3 m for forest floor, 4 m for cliff, and 2 m for riverbed. Omitted layers use procedural colors.
 
+When the world manifest includes `groundCover`, the extension validates the square raw R8 image and builds linear mip levels. The preview binds one clamped cover texture to its terrain material. Fine cells, medium cells and horizon pages use the same absolute pack coordinates. The meadow tint follows the atlas density, retains the source albedo detail and fades on steep faces and at the waterline.
+
+Custom materials can read `get_ground_cover()` after loading a manifest. A declared atlas supplies an `Image` in `image`, a `Vector2` in `originM` and a square width in metres in `extentM`. A legacy manifest returns an empty dictionary. Use `(UV * 4.0 - originM) / extentM` with a clamped, bilinear mip sampler on the generated terrain meshes.
+
 ```json
 "surfaces": {
   "forestFloor": {"color": "floor/color.jpg", "normal": "floor/normal.jpg", "orm": "floor/orm.jpg", "tileM": 3},
@@ -117,6 +121,14 @@ The ground-cover fixture loads narrow grass and a wide clump from GLBs. It check
 cp tests/medium_ground.gd /tmp/gam3-ravine-godot/
 fixture_dir=$(mktemp -d)
 godot --headless --path /tmp/gam3-ravine-godot --script res://medium_ground.gd -- "$fixture_dir"
+```
+
+The atlas fixture checks raw texel order, linear mip generation, one-texel images, invalid descriptors and payloads, and legacy reload.
+
+```sh
+cp tests/ground_cover_atlas.gd /tmp/gam3-ravine-godot/
+fixture_dir=$(mktemp -d)
+godot --headless --path /tmp/gam3-ravine-godot --script res://ground_cover_atlas.gd -- "$fixture_dir"
 ```
 
 The route smoke runs the preview against a small isolated pack and checks same-cell camera changes, outside eviction, return residency, sample counts, and error exits.

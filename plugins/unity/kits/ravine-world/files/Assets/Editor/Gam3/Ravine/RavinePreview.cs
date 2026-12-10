@@ -23,11 +23,13 @@ namespace Gam3.Ravine
             public Cell[] cells = null;
             public Shot[] views = null;
             public HorizonInfo horizon = null;
+            public GroundCoverInfo groundCover = null;
         }
 
         [Serializable] private sealed class Cell { public int x = 0, z = 0; }
         [Serializable] private sealed class Shot { public float[] eye = null, target = null; }
         [Serializable] private sealed class HorizonInfo { public int pageCells = 0; }
+        [Serializable] private sealed class GroundCoverInfo { public string file = null; }
 
         [Serializable] private sealed class Art
         {
@@ -107,6 +109,9 @@ namespace Gam3.Ravine
                 world.TerrainLayers = art?.surfaces != null ? RavineSurfaceArt.Import(art.surfaces, artPath, generated, meta.cellSizeM) :
                     art?.terrainLayers != null ? Array.ConvertAll(art.terrainLayers, Asset<TerrainLayer>) : GroundLayers(generated);
                 world.RiverbedFollowsWater = art?.surfaces != null;
+                bool stockCover = pipeline == null && !string.IsNullOrEmpty(meta.groundCover?.file);
+                if (stockCover && art?.fineTerrain == null && world.TerrainLayers.Length > 0)
+                    world.FineGroundCoverLayer = RavineSurfaceArt.CreateGroundCoverLayer(world.TerrainLayers[0], generated);
                 if (art?.coarseTerrain != null)
                 {
                     Material customCoarse = Asset<Material>(art.coarseTerrain);
@@ -115,6 +120,8 @@ namespace Gam3.Ravine
                 }
                 else if (art?.surfaces != null && pipeline == null)
                     world.CoarseTerrainMaterial = RavineSurfaceArt.CreateCoarse(world.TerrainLayers, meta.cellSizeM, generated);
+                else if (stockCover)
+                    world.CoarseTerrainMaterial = RavineSurfaceArt.CreateFlatCover("CoarseTerrain", new Color(.23f, .32f, .16f), generated);
                 else
                 {
                     world.CoarseTerrainMaterial = SaveMaterial(generated, "CoarseTerrain", new Color(.23f, .32f, .16f), false);
@@ -123,7 +130,9 @@ namespace Gam3.Ravine
                 }
                 bool hasHorizon = meta.horizon != null && meta.horizon.pageCells > 0;
                 if (hasHorizon)
-                    world.HorizonTerrainMaterial = SaveMaterial(generated, "HorizonTerrain", new Color(.27f, .33f, .21f), false);
+                    world.HorizonTerrainMaterial = stockCover ?
+                        RavineSurfaceArt.CreateFlatCover("HorizonTerrain", new Color(.27f, .33f, .21f), generated) :
+                        SaveMaterial(generated, "HorizonTerrain", new Color(.27f, .33f, .21f), false);
 
                 var cameraObject = new GameObject("Ravine Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
                 var camera = cameraObject.GetComponent<Camera>();

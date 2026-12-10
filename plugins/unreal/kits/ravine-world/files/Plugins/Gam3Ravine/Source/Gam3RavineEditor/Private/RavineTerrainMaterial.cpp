@@ -1,4 +1,5 @@
 #include "RavineTerrainMaterial.h"
+#include "Gam3RavineMaterialParameters.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/Texture2D.h"
 #include "MaterialEditingLibrary.h"
@@ -8,6 +9,8 @@
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
+#include "Materials/MaterialExpressionVectorParameter.h"
 #include "Materials/MaterialExpressionTextureSample.h"
 #include "Materials/MaterialExpressionTransform.h"
 #include "UObject/Package.h"
@@ -106,7 +109,37 @@ UMaterial* CreateRavineTerrainMaterial(const FString& Destination,const FRavineS
             Code,CMOT_Float3,{{TEXT("F"),Samples[K][0]},{TEXT("A"),Samples[K][1]},{TEXT("B"),Samples[K][2]},
                 {TEXT("R"),Samples[K][3]},{TEXT("W"),Weights},{TEXT("Grad"),UV[2]}},-450,K*450);
     }
-    if (!UMaterialEditingLibrary::ConnectMaterialProperty(Blend[0],TEXT(""),MP_BaseColor)) return nullptr;
+    auto* Cover=Node<UMaterialExpressionTextureObjectParameter>(M,-850,-800);
+    Cover->ParameterName=Gam3RavineMaterial::CoverTexture;
+    Cover->Texture=Surfaces[0].Maps[2]; // Linear fallback; the zero mapping disables coverage.
+    Cover->SamplerType=SAMPLERTYPE_Masks;
+    auto* Mapping=Node<UMaterialExpressionVectorParameter>(M,-850,-600);
+    Mapping->ParameterName=Gam3RavineMaterial::CoverMapping;
+    Mapping->DefaultValue=FLinearColor::Transparent;
+    auto* Turf=Formula(M,TEXT("Ground-cover atlas"),TEXT(R"(
+        [branch] if (Map.z <= 0.0) return Base;
+        float2 uv = saturate((XY-Map.xy)*Map.z);
+        float weight = Texture2DSample(Cover,CoverSampler,uv).r * 0.80
+                     * smoothstep(0.30,0.68,rsqrt(1.0+dot(Grad,Grad)))
+                     * smoothstep(0.04,0.85,HW.x-Map.w);
+        float2 p=XY*2.2+HW.x*float2(0.6,1.2), cell=floor(p), f=frac(p);
+        f=f*f*(3.0-2.0*f);
+        float h[4];
+        [unroll] for (int i=0;i<4;++i) {
+            float2 q=cell+float2(i&1,i>>1);
+            float3 v=frac(q.xyx*float3(0.1031,0.1030,0.0973));
+            v+=dot(v,v.yzx+33.33);
+            h[i]=frac((v.x+v.y)*v.z);
+        }
+        float grain=lerp(lerp(h[0],h[1],f.x),lerp(h[2],h[3],f.x),f.y);
+        float3 leaf=lerp(float3(0.052,0.105,0.027),float3(0.13,0.20,0.067),grain);
+        leaf*=clamp(dot(Base,float3(0.2126,0.7152,0.0722))/0.19,0.53,1.5);
+        return lerp(Base,leaf,weight);
+    )"),CMOT_Float3,{{TEXT("Base"),Blend[0]},{TEXT("XY"),XY},{TEXT("HW"),UV[1]},
+                    {TEXT("Grad"),UV[2]},{TEXT("Cover"),Cover},{TEXT("Map"),Mapping}},-180,-220);
+    // Output 5 carries RGBA: pack-space origin, inverse width and water elevation.
+    Turf->Inputs.Last().Input.Connect(5,Mapping);
+    if (!UMaterialEditingLibrary::ConnectMaterialProperty(Turf,TEXT(""),MP_BaseColor)) return nullptr;
     auto* WorldNormal=Node<UMaterialExpressionTransform>(M,-200,350);
     WorldNormal->TransformSourceType=TRANSFORMSOURCE_Local;
     WorldNormal->TransformType=TRANSFORM_World;

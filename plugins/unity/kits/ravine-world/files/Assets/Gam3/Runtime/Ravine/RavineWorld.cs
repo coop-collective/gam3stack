@@ -132,7 +132,8 @@ namespace Gam3.Ravine
                 ValidatePalette();
                 ConfigureCloseFoliage();
                 hasGraphics = SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
-                useProxyControl = TerrainLayers.Length > 0 && CoarseTerrainMaterial.HasProperty(ProxyControlId);
+                useProxyControl = TerrainLayers.Length > 0 && CoarseTerrainMaterial.HasProperty(ProxyControlId) &&
+                    (!CoarseTerrainMaterial.HasProperty(FlatTerrainId) || CoarseTerrainMaterial.GetFloat(FlatTerrainId) < .5f);
                 if (hasGraphics && !SystemInfo.supportsInstancing)
                     throw new InvalidOperationException("This device does not support the GPU instancing used by ravine.");
                 if (View == null && Camera.main != null) View = Camera.main.transform;
@@ -163,10 +164,11 @@ namespace Gam3.Ravine
                     index.Add(coordinate, entry);
                 }
 
+                worldOrigin = transform.position;
+                ConfigureGroundCover(json, directory);
                 ConfigureWater();
                 if (json.IndexOf("\"horizon\"", StringComparison.Ordinal) >= 0)
                     ConfigureHorizon(json, directory);
-                worldOrigin = transform.position;
                 cancellation = new CancellationTokenSource();
             }
             catch (Exception error)
@@ -340,8 +342,10 @@ namespace Gam3.Ravine
                     DrawBatch[] batches = BuildBatches(cell.Key, data.Instances, read.Fine);
                     if (read.Fine)
                     {
+                        var packOrigin = new Vector2(cell.Key.x * manifest.cellSizeM, cell.Key.y * manifest.cellSizeM);
                         TerrainData terrain = RavineSurface.BuildFine(data.Heights, manifest.cellSizeM,
-                            manifest.terrainMaxM - manifest.terrainMinM, TerrainLayers, dampBand);
+                            manifest.terrainMaxM - manifest.terrainMinM, paintedFineLayers ?? TerrainLayers, dampBand,
+                            paintedFineLayers != null ? groundCover : null, packOrigin, manifest.waterM - manifest.terrainMinM);
                         GameObject tile = null;
                         Mesh water = null;
                         try
@@ -356,6 +360,7 @@ namespace Gam3.Ravine
                             cell.Fine.allowAutoConnect = false;
                             cell.Fine.drawInstanced = true;
                             if (FineTerrainMaterial != null) cell.Fine.materialTemplate = FineTerrainMaterial;
+                            if (fineGroundCoverProperties != null) cell.Fine.SetSplatMaterialPropertyBlock(fineGroundCoverProperties);
                             cell.FineBatches = batches;
                             cell.FineWater = water;
                             neighborsDirty = true;
@@ -397,13 +402,15 @@ namespace Gam3.Ravine
                 var clipped = streamWater ? new RavineWaterMesh(waterLevel) : null;
                 surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range, shoreline, clipped, landmarks);
                 water = BuildCellWater(cell, clipped, "proxy");
+                MaterialPropertyBlock properties = null;
                 if (useProxyControl)
                 {
                     control = RavineSurface.BuildProxyControl(heights, manifest.cellSizeM, range, TerrainLayers.Length, dampBand);
-                    var properties = new MaterialPropertyBlock();
+                    properties = new MaterialPropertyBlock();
                     properties.SetTexture(ProxyControlId, control);
-                    cell.ProxyProperties = properties;
                 }
+                BindGroundCover(CoarseTerrainMaterial, ref properties);
+                cell.ProxyProperties = properties;
                 cell.ProxySurface = surface;
                 cell.ProxyControl = control;
                 cell.ProxyWater = water;
@@ -632,6 +639,7 @@ namespace Gam3.Ravine
             index.Clear();
             DisableCloseFoliage();
             DisableHorizon();
+            DisableGroundCover();
             center = null;
             manifest = null;
             FineCellCount = ProxyCellCount = SubmittedInstanceCount = 0;

@@ -11,6 +11,7 @@
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/gltf_document.hpp>
 #include <godot_cpp/classes/gltf_state.hpp>
+#include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
@@ -65,6 +66,46 @@ bool pack_path(const Variant &value, String &result, const String &directory) {
         }
     }
     result = directory.path_join(path);
+    return true;
+}
+
+bool read_ground_cover(const Variant &value, const String &directory, Dictionary &cover) {
+    if (value.get_type() != Variant::DICTIONARY) {
+        return false;
+    }
+    const Dictionary descriptor = value;
+    String path;
+    int32_t size;
+    const Variant origin_value = descriptor.get("originM", Variant());
+    const Variant texel = descriptor.get("texelM", Variant());
+    if (!int32_field(descriptor.get("size", Variant()), size) || size < 1 || size > 2048 ||
+        !pack_path(descriptor.get("file", Variant()), path, directory) ||
+        origin_value.get_type() != Variant::ARRAY || !numeric(texel)) {
+        return false;
+    }
+    const Array origin = origin_value;
+    const float extent = static_cast<float>(static_cast<double>(texel) * size);
+    if (origin.size() != 2 || !numeric(origin[0]) || !numeric(origin[1]) ||
+        !std::isfinite(extent) || extent <= 0) {
+        return false;
+    }
+    const Vector2 origin_m(static_cast<float>(origin[0]), static_cast<float>(origin[1]));
+    const Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
+    const int64_t count = int64_t(size) * size;
+    if (!origin_m.is_finite() || file.is_null() || file->get_length() != static_cast<uint64_t>(count)) {
+        return false;
+    }
+    const PackedByteArray weights = file->get_buffer(count);
+    if (weights.size() != count) {
+        return false;
+    }
+    Ref<Image> image = Image::create_from_data(size, size, false, Image::FORMAT_R8, weights);
+    if (image.is_null() || (size > 1 && image->generate_mipmaps() != OK)) {
+        return false;
+    }
+    cover["image"] = image;
+    cover["originM"] = origin_m;
+    cover["extentM"] = extent;
     return true;
 }
 
@@ -245,6 +286,7 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("load_palette", "path"), &Gam3RavineWorld::load_palette);
     ClassDB::bind_method(D_METHOD("update_stream", "world_position"), &Gam3RavineWorld::update_stream);
     ClassDB::bind_method(D_METHOD("get_stats"), &Gam3RavineWorld::get_stats);
+    ClassDB::bind_method(D_METHOD("get_ground_cover"), &Gam3RavineWorld::get_ground_cover);
     ClassDB::bind_method(D_METHOD("get_views"), &Gam3RavineWorld::get_views);
     ClassDB::bind_method(D_METHOD("set_manifest_path", "path"), &Gam3RavineWorld::set_manifest_path);
     ClassDB::bind_method(D_METHOD("get_manifest_path"), &Gam3RavineWorld::get_manifest_path);
@@ -460,6 +502,11 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
         UtilityFunctions::push_error("Ravine manifest has no cells: ", path);
         return false;
     }
+    Dictionary ground_cover;
+    if (data.has("groundCover") && !read_ground_cover(data["groundCover"], directory, ground_cover)) {
+        UtilityFunctions::push_error("Ravine manifest has an invalid ground cover atlas: ", path);
+        return false;
+    }
     HorizonLayout horizon;
     if (!parse_horizon(data.get("horizon", Variant()), directory, cell_size, sources, horizon)) {
         UtilityFunctions::push_error("Ravine manifest has invalid horizon topology or page paths: ", path);
@@ -488,6 +535,7 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     wanted_.clear();
     failed_cover_.clear();
     failed_fine_.clear();
+    ground_cover_ = ground_cover;
     sources_ = std::move(sources);
     manifest_path_ = path;
     cell_size_ = cell_size;

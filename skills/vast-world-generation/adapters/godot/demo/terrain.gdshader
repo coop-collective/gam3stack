@@ -18,13 +18,19 @@ uniform float cliff_tile_m = 4.0;
 uniform float bed_tile_m = 2.0;
 uniform float water_level_m = -0.8;
 uniform bool has_water = false;
+uniform bool has_cover = false;
+uniform sampler2D cover_map : filter_linear_mipmap, repeat_disable;
+uniform vec2 cover_origin_m;
+uniform float cover_extent_m = 1.0;
 
 varying vec3 world_position;
 varying vec3 world_normal;
+varying float pack_height_m;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = MODEL_NORMAL_MATRIX * NORMAL;
+	pack_height_m = VERTEX.y;
 }
 
 float hash_tile(vec2 p) {
@@ -52,6 +58,15 @@ vec3 triplanar_bump(sampler2D surface, vec3 p, vec3 w) {
 	vec2 y = texture(surface, p.xz).rg * 2.0 - 1.0;
 	vec2 z = texture(surface, p.xy).rg * 2.0 - 1.0;
 	return vec3(0.0, x.y, x.x) * w.x + vec3(y.x, 0.0, y.y) * w.y + vec3(z.x, z.y, 0.0) * w.z;
+}
+
+// Compatibility expects sRGB fragment albedo; Forward+ and Mobile expect linear albedo.
+vec3 cover_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+vec3 cover_srgb(vec3 c) {
+	return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
 }
 
 void fragment() {
@@ -105,6 +120,19 @@ void fragment() {
 	bump -= n * dot(n, bump);
 	NORMAL = normalize(mat3(VIEW_MATRIX) * (n + bump * 0.55));
 	ALBEDO = mix(surface, moss_rgb, moss) * mix(0.74, 1.15, regime) * mix(1.0, 0.64, wetness);
+	if (has_cover) {
+		// All three terrain tiers store pack XZ * 0.25 in UV, independent of node transforms.
+		vec2 cover_uv = clamp((UV * 4.0 - cover_origin_m) / cover_extent_m, vec2(0.0), vec2(1.0));
+		float dry = has_water ? smoothstep(0.04, 0.85, pack_height_m - water_level_m) : 1.0;
+		float weight = 0.80 * texture(cover_map, cover_uv).r * smoothstep(0.30, 0.68, n.y) * dry;
+		if (weight > 0.0) {
+			vec3 base = OUTPUT_IS_SRGB ? cover_linear(ALBEDO) : ALBEDO;
+			float detail = clamp(dot(base, vec3(0.2126, 0.7152, 0.0722)) / 0.19, 0.53, 1.5);
+			vec3 meadow = mix(vec3(0.052, 0.105, 0.027), vec3(0.13, 0.20, 0.067), grain);
+			vec3 covered = mix(base, meadow * detail, weight);
+			ALBEDO = OUTPUT_IS_SRGB ? cover_srgb(covered) : covered;
+		}
+	}
 	AO = mix(0.7, 1.0, properties.r);
 	ROUGHNESS = clamp(properties.g, 0.35, 1.0) * mix(1.0, 0.67, wetness);
 	METALLIC = properties.b;

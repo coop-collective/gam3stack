@@ -78,6 +78,22 @@ bool LoadHorizon(const FString& Folder,const FJsonObject& Horizon,FRavineField& 
     return true;
 }
 
+bool LoadGroundCover(const FString& Folder,const FJsonObject& Object,FGroundCoverAtlas& Atlas)
+{
+    const TArray<TSharedPtr<FJsonValue>>* Origin=nullptr;
+    FString File;
+    if (!Object.HasTypedField<EJson::String>(TEXT("file")) || !Object.TryGetStringField(TEXT("file"),File) || !RelativePath(File) ||
+        !Object.HasTypedField<EJson::Number>(TEXT("size")) || !Integer(Object,TEXT("size"),Atlas.Size) || Atlas.Size<1 || Atlas.Size>2048 ||
+        !Object.TryGetArrayField(TEXT("originM"),Origin) || Origin->Num()!=2 ||
+        (*Origin)[0]->Type!=EJson::Number || (*Origin)[1]->Type!=EJson::Number ||
+        !(*Origin)[0]->TryGetNumber(Atlas.OriginM.X) || !(*Origin)[1]->TryGetNumber(Atlas.OriginM.Y) ||
+        !FMath::IsFinite(Atlas.OriginM.X) || !FMath::IsFinite(Atlas.OriginM.Y) ||
+        !Object.HasTypedField<EJson::Number>(TEXT("texelM")) || !Object.TryGetNumberField(TEXT("texelM"),Atlas.TexelM) ||
+        !FMath::IsFinite(Atlas.TexelM) || Atlas.TexelM<=0) return false;
+    Atlas.Path=Folder/File;
+    return IFileManager::Get().FileSize(*Atlas.Path)==int64(Atlas.Size)*Atlas.Size;
+}
+
 bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
 {
     FString Json, Format;
@@ -91,6 +107,17 @@ bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
         !Root->TryGetNumberField(TEXT("terrainMaxM"), Field.MaxM) || !FMath::IsFinite(Field.MaxM) || Field.MinM >= Field.MaxM ||
         !Integer(*Root, TEXT("heightGridSize"), Field.Grid) || Field.Grid < 2 || Field.Grid > 257 ||
         !Root->TryGetArrayField(TEXT("cells"), Cells) || Cells->IsEmpty()) return false;
+    if (Root->HasField(TEXT("groundCover")))
+    {
+        const TSharedPtr<FJsonObject>* Object=nullptr;
+        FGroundCoverAtlas Atlas;
+        if (!Root->TryGetObjectField(TEXT("groundCover"),Object) || !Object->IsValid() || !LoadGroundCover(Folder,**Object,Atlas))
+        {
+            UE_LOG(LogTemp,Error,TEXT("Gam3Ravine: invalid groundCover metadata or R8 payload in %s"),*Folder);
+            return false;
+        }
+        Field.GroundCover.Emplace(MoveTemp(Atlas));
+    }
     FString MediumMode;
     Field.AdaptiveMedium = gam3::ravine::MediumTerrain::supported(Field.Grid) &&
         Root->HasTypedField<EJson::String>(TEXT("mediumTerrain")) && Root->TryGetStringField(TEXT("mediumTerrain"),MediumMode) &&
@@ -129,6 +156,32 @@ bool ReadBytes(const FString& Path, int32 Stride, int32 MaxCount, bool Exact, TA
     Bytes.SetNumUninitialized(int32(Size));
     if (Size) Reader->Serialize(Bytes.GetData(), Size);
     return !Reader->IsError();
+}
+
+TArray<uint8> DownsampleGroundCover(TConstArrayView<uint8> Source,int32 Size)
+{
+    check(Size>1 && Size<=2048 && Source.Num()==Size*Size);
+    const int32 NextSize=Size/2;
+    TArray<uint8> Next;
+    Next.SetNumUninitialized(NextSize*NextSize);
+    // Integrate the exact covered area. Odd dimensions share an edge texel between adjacent boxes.
+    for (int32 Y=0; Y<NextSize; ++Y)
+        for (int32 X=0; X<NextSize; ++X)
+        {
+            const int32 X0=X*Size,X1=X0+Size,Y0=Y*Size,Y1=Y0+Size;
+            uint32 Sum=0;
+            for (int32 Sy=Y0/NextSize; Sy<=(Y1-1)/NextSize; ++Sy)
+            {
+                const int32 Wy=FMath::Min(Y1,(Sy+1)*NextSize)-FMath::Max(Y0,Sy*NextSize);
+                for (int32 Sx=X0/NextSize; Sx<=(X1-1)/NextSize; ++Sx)
+                {
+                    const int32 Wx=FMath::Min(X1,(Sx+1)*NextSize)-FMath::Max(X0,Sx*NextSize);
+                    Sum+=Source[Sy*Size+Sx]*Wx*Wy;
+                }
+            }
+            Next[Y*NextSize+X]=uint8((Sum+(Size*Size)/2)/(Size*Size));
+        }
+    return Next;
 }
 
 // Engine basic shapes have a 1 m extent and a centered pivot. Project meshes use their native dimensions and pivot.

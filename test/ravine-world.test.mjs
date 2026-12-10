@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from '../skills/vast-world-generation/adapters/threejs/adaptive-terrain.mjs';
-import { readHeight, readHorizonPage, readManifest, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { readGroundCover, readHeight, readHorizonPage, readManifest, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
 import { keepCardMatrices, pickCloseTrees } from '../skills/vast-world-generation/adapters/threejs/close-foliage.mjs';
 import { updateHorizonMask } from '../skills/vast-world-generation/adapters/threejs/horizon-visibility.mjs';
 import { horizonWaterVertices, waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
@@ -217,15 +217,27 @@ function surfaceHeight(tile, manifest, x, z) {
 }
 
 test('medium ground clumps reuse dry fine anchors and enforce the per-patch budget', (t) => {
-  const result = buildPack(t, 512, '--medium-ground');
+  const result = buildPack(t, 512, '--ground-cover');
   if (!result) return;
   const { directory, manifest } = result;
   assert.equal(manifest.mediumTerrain, 'adaptive-v1');
   assert.equal(manifest.mediumGround, 'clumps-v1');
+  const cover = manifest.groundCover;
+  assert.deepEqual(cover, { file: 'ground-cover.r8', size: 128, originM: [-256,-256], texelM: 4 });
+  const mask = readGroundCover(exactBuffer(fs.readFileSync(path.join(directory, cover.file))), cover);
+  const footprint = new Float64Array(mask.length);
   let clumps = 0;
   for (const cell of manifest.cells) {
     const fine = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.objects))), manifest.cellSizeM);
     const medium = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), manifest.cellSizeM);
+    for (const [slot, weight] of [[2, .48], [3, .13]]) {
+      for (let i = 0; i < fine[slot].length; i += 5) {
+        const [x,,z,,scale] = fine[slot].subarray(i, i + 5);
+        const ix = Math.floor((cell.x * manifest.cellSizeM + x - cover.originM[0]) / cover.texelM);
+        const iz = Math.floor((cell.z * manifest.cellSizeM + z - cover.originM[1]) / cover.texelM);
+        footprint[iz * cover.size + ix] += weight * scale ** 2;
+      }
+    }
     const grass = new Set();
     for (let i = 0; i < fine[3].length; i += 5) grass.add(`${fine[3][i]},${fine[3][i+2]}`);
     const parents = new Map(), children = new Set();
@@ -247,6 +259,13 @@ test('medium ground clumps reuse dry fine anchors and enforce the per-patch budg
     assert.equal(cell.counts[3], fine[3].length / 5);
   }
   assert.ok(clumps >= 850, `seed 42: expected distributed medium ground cover, got ${clumps} clumps`);
+  for (let i = 0; i < mask.length; i++) {
+    const density = footprint[i] / cover.texelM ** 2;
+    const blend = Math.max(0, Math.min(1, (density - .025) / .2));
+    const expected = Math.round(255 * blend ** 2 * (3 - 2 * blend));
+    assert.ok(Math.abs(mask[i] - expected) <= 1, `Cover texel ${i} is out of register with fine vegetation`);
+  }
+  assert.ok(mask.includes(0) && mask.includes(255));
   const measure = fileURLToPath(new URL('../skills/vast-world-generation/scripts/measure-ravine.mjs', import.meta.url));
   const { reports: [density] } = JSON.parse(execFileSync(process.execPath, [measure, directory], { encoding:'utf8' }));
   assert.equal(density.regions.all.mediumGround.placements, clumps);
@@ -560,6 +579,13 @@ test('Three.js decoder rejects escaping paths, truncated records and invalid pos
   const manifest = { format: 'gam3-ravine-v1', cellSizeM: 128, heightGridSize: 2, terrainMinM: -24, terrainMaxM: 192,
     cells: [{ x: -1, z: 0, height: '../secret', objects: 'good.instances', proxy: 'good.proxy' }] };
   assert.throws(() => readManifest(manifest), /Invalid or repeated ravine cell/);
+  manifest.cells[0].height = 'good.r16';
+  const atlas = { file: 'cover.r8', size: 32, originM: [-128, 0], texelM: 4 };
+  assert.equal(readManifest({ ...manifest, groundCover: atlas }).groundCover, atlas);
+  for (const invalid of [null, { ...atlas, file: '../cover.r8' }, { ...atlas, size: 2049 },
+    { ...atlas, originM: [0] }, { ...atlas, texelM: 0 }]) {
+    assert.throws(() => readManifest({ ...manifest, groundCover: invalid }), /Invalid ravine ground-cover atlas/);
+  }
   assert.throws(() => readHeight(new ArrayBuffer(4), manifest), /Height tile size/);
   assert.throws(() => readPlacements(new ArrayBuffer(23), 128), /Truncated/);
   const record = new ArrayBuffer(24);

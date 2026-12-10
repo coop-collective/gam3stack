@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { readManifest } from '../adapters/threejs/format.mjs';
+import { readGroundCover, readManifest } from '../adapters/threejs/format.mjs';
 import { readRoute, routeFormat } from '../adapters/threejs/route-format.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
@@ -33,11 +33,13 @@ for (const { x, z, height, objects, proxy } of cells) {
   for (const file of [height, objects, proxy]) files.add(file);
 }
 for (const page of world.horizon?.pages ?? []) files.add(page.data);
+if (world.groundCover) files.add(world.groundCover.file);
 
 // Hash the complete pack outside the timed engine run. Binary data can change with the same manifest.
 const digest = createHash('sha256');
 for (const file of [...files].sort()) {
   const bytes = file === 'world.json' ? manifest : await readFile(path.join(directory, file));
+  if (file === world.groundCover?.file) readGroundCover(bytes, world.groundCover);
   digest.update(`${file}\0${bytes.length}\0`).update(bytes);
 }
 

@@ -16,6 +16,16 @@ export function readManifest(manifest) {
     keys.add(key);
   }
   if (manifest.horizon != null) checkHorizon(manifest.horizon, cellSizeM, heightGridSize);
+  if (Object.hasOwn(manifest, 'groundCover')) {
+    const { file, size, originM, texelM } = manifest.groundCover ?? {};
+    const span = size * texelM;
+    if (!safePath(file) || !Number.isInteger(size) || size < 1 || size > 2048 ||
+        !Number.isFinite(texelM) || texelM <= 0 || !Number.isFinite(span) ||
+        !Array.isArray(originM) || originM.length !== 2 ||
+        !originM.every(v => Number.isFinite(v) && Number.isFinite(v + span))) {
+      throw new Error('Invalid ravine ground-cover atlas');
+    }
+  }
   return manifest;
 }
 
@@ -52,6 +62,11 @@ export function readHeight(buffer, { heightGridSize, terrainMinM, terrainMaxM })
   const count = heightGridSize ** 2;
   if (buffer.byteLength !== count * 2) throw new Error('Height tile size does not match its manifest');
   return decodeR16(new DataView(buffer), 0, count, terrainMinM, terrainMaxM);
+}
+
+export function readGroundCover(buffer, { size }) {
+  if (buffer.byteLength !== size ** 2) throw new Error('Ground-cover atlas size does not match its manifest');
+  return new Uint8Array(buffer);
 }
 
 export function readPlacements(buffer, cellSizeM) {

@@ -9,7 +9,7 @@ Load the shared `gam3-ravine-v1` pack into a Unity 6 desktop scene. The pack def
 3. Run the preview builder from the project root, or choose **Tools → Gam3 → Create Ravine World Preview** in the editor.
 
 ```sh
-node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512 --medium-ground
+node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512 --ground-cover
 node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- -gam3View 0
 ```
 
@@ -127,6 +127,11 @@ these patches to the surrounding coarse terrain and clips water against the resu
 `--medium-ground` also enables a sparse clump layer drawn in the medium instance batches. The FBX
 conversion and preview builder import optional `mediumGroundModel` art for those batches. Assign the
 **Medium Ground** entry when wiring a custom scene. The regular slot 3 mesh remains the fallback.
+
+Include `ground-cover.r8` when copying a pack generated with `--ground-cover` into StreamingAssets.
+The stock medium and horizon terrain materials sample this texture in metres. The preview also builds
+a fine terrain paint layer for a stock terrain palette. A custom terrain shader can bind the atlas using
+`_RavineGroundCover` and `_RavineGroundCoverMapping`.
 
 ```sh
 node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Horizon --seed 42 --size-m 4096 --medium-foliage

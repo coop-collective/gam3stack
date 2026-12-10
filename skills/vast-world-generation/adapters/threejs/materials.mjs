@@ -64,12 +64,29 @@ const mappedNormals = /* glsl */ `
   normal = normalize(mat3(viewMatrix) * (worldNormal + tangentBump * .75));
 `;
 
-export function makeTerrainMaterial(surfaces, waterLevel) {
+const coveredAlbedo = /* glsl */ `
+  if (coverInvSpan > 0.0) {
+    float mask = texture2D(coverTexture, (p.xz - coverOrigin) * coverInvSpan).r;
+    float dry = coverHasWater ? smoothstep(.04, .85, p.y - ravineWater) : 1.0;
+    float amount = .80 * mask * smoothstep(.30, .68, worldNormal.y) * dry;
+    float grain = .5 + .5 * sin(dot(p.xz, vec2(2.23, 1.71))) * sin(dot(p.xz, vec2(.83, -2.46)));
+    vec3 leaves = mix(vec3(.052,.105,.027), vec3(.13,.20,.067), grain);
+    float detail = clamp(dot(diffuseColor.rgb, vec3(.2126,.7152,.0722)) / .19, .53, 1.50);
+    diffuseColor.rgb = mix(diffuseColor.rgb, leaves * detail, amount);
+  }
+`;
+
+export function makeTerrainMaterial(surfaces, waterLevel, cover) {
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .90 });
-  material.customProgramCacheKey = () => surfaces ? 'ravine-pbr-terrain' : 'ravine-fallback-terrain';
+  material.customProgramCacheKey = () => `ravine-${surfaces ? 'pbr' : 'fallback'}-terrain${cover ? '-cover' : ''}`;
   material.onBeforeCompile = shader => {
     shader.uniforms.ravineWater = waterLevel;
     let declarations = 'uniform float ravineWater;\nvarying vec3 ravineWorld;\nvarying vec3 ravineNormal;\n';
+    if (cover) {
+      Object.assign(shader.uniforms, cover);
+      declarations += 'uniform sampler2D coverTexture;\nuniform vec2 coverOrigin;\n' +
+        'uniform float coverInvSpan;\nuniform bool coverHasWater;\n';
+    }
     if (surfaces) {
       for (const [name, textures] of Object.entries(surfaces)) {
         for (const role of ['Color', 'Normal', 'Orm']) {
@@ -92,7 +109,8 @@ export function makeTerrainMaterial(surfaces, waterLevel) {
         vec3 gravel = vec3(.233, .196, .144);
         vec3 stone = mix(vec3(.20, .17, .132), vec3(.39, .34, .275), .5 + .5 * brokenRock);
         diffuseColor.rgb *= macroColor * mix(mix(earth, gravel, dampWeight), stone, cliffWeight);`
-      }`);
+      }
+      ${cover ? coveredAlbedo : ''}`);
     if (surfaces) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = ravineOrm.g;')

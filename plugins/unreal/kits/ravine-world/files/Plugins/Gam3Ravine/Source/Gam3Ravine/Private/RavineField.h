@@ -19,12 +19,20 @@ struct FHorizonPageFile
     FString Path;
     uint16 ChildMask = 0;
 };
+struct FGroundCoverAtlas
+{
+    FString Path;
+    int32 Size=0;
+    FVector2D OriginM=FVector2D::ZeroVector;
+    double TexelM=0;
+};
 struct FRavineField
 {
     double CellM = 0, MinM = 0, MaxM = 0;
     int32 Grid = 0;
     bool AdaptiveMedium = false;
     TOptional<double> WaterCm;
+    TOptional<FGroundCoverAtlas> GroundCover;
     TMap<FIntPoint, FCellFiles> Cells;
     TSharedPtr<const FHorizonLayout> HorizonLayout;
     TMap<FIntPoint,FHorizonPageFile> HorizonPages;
@@ -33,6 +41,7 @@ struct FRavineField
 bool RelativePath(const FString& Path);
 bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon = false);
 bool ReadBytes(const FString& Path, int32 Stride, int32 MaxCount, bool Exact, TArray<uint8>& Bytes);
+TArray<uint8> DownsampleGroundCover(TConstArrayView<uint8> Source,int32 Size);
 FTransform PlacementTransform(const Gam3RavineWire::Record& Record,uint8 PreviewMask);
 bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit,
                      TFunctionRef<void(const Gam3RavineWire::Record&)> Visit);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { paletteHeights, readHeight, readManifest, readPlacements } from './format.mjs';
+import { paletteHeights, readGroundCover, readHeight, readManifest, readPlacements } from './format.mjs';
 import { indexedWaterVertices, waterVertices } from './water.mjs';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from './adaptive-terrain.mjs';
 import { createHorizon } from './horizon.mjs';
@@ -129,6 +129,16 @@ export async function openRavine(scene, manifestUrl, {
   if (horizonCrownParts && (!world.horizon || !Array.isArray(horizonCrownParts) || !horizonCrownParts.length)) {
     throw new Error('Horizon crown parts require a ravine pack with horizon pages');
   }
+  let groundCoverTexture;
+  if (world.groundCover) {
+    const cover = world.groundCover;
+    const bytes = await (await get(new URL(cover.file, file))).arrayBuffer();
+    groundCoverTexture = new THREE.DataTexture(readGroundCover(bytes, cover), cover.size, cover.size, THREE.RedFormat);
+    groundCoverTexture.magFilter = THREE.LinearFilter;
+    groundCoverTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    groundCoverTexture.generateMipmaps = true;
+    groundCoverTexture.needsUpdate = true;
+  }
   const crownPalette = horizonCrownParts ? palette.map((parts, slot) => slot === 6 ? horizonCrownParts : parts) : palette;
   const mediumPalette = mediumGroundParts ? palette.map((parts, slot) => slot === 3 ? mediumGroundParts : parts) : palette;
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
@@ -250,7 +260,7 @@ export async function openRavine(scene, manifestUrl, {
   }
 
   return {
-    world,
+    world, groundCoverTexture,
     update(position, frustum) {
       const x = Math.floor(position.x / world.cellSizeM);
       const z = Math.floor(position.z / world.cellSizeM);
@@ -309,6 +319,7 @@ export async function openRavine(scene, manifestUrl, {
     dispose() {
       for (const tile of active) evict(tile);
       horizon?.dispose();
+      groundCoverTexture?.dispose();
       sceneRoot.removeFromParent();
       prepared.length = 0;
     },
