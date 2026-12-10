@@ -56,10 +56,16 @@ medium or fine replacements are absent. `horizonMaterial` can be a cheaper world
 the distant pages. The update result reports `horizonPages`, `horizonCells`, and `horizonCrowns` when present.
 For a single render view, pass its world-space `THREE.Frustum` as the second argument to `stream.update`.
 The streamer rejects whole offscreen pages before testing their children. Those pages stay resident
-for camera turns. Supply crown mesh bounds that enclose any shader-driven movement. Omit the
-frustum when sharing a streamer across views.
+for camera turns. Fine grass uses a 4×4 grid of bounds per tile. When every occupied square lies
+outside the frustum, the streamer skips the entire non-shadow-casting grass batch. A visible square
+retains the full batch and its original instance order. Supply grass and crown mesh bounds that
+enclose any shader-driven movement. Omit the frustum when sharing a streamer across views.
 `horizonDrawCells` and `horizonDrawCrowns` count children and crowns selected before renderer culling.
 Use `stream.observerTerrain(position)` to check logical terrain coverage in the camera's 3×3 neighborhood.
+
+On a fixed ridge view of the first 8 km escarpment profile, the grass check skipped one batch
+and reduced submissions from 3.45 million to 2.47 million triangles. The color image and object
+mask matched pixel for pixel.
 
 Packs exported with `--skyline` can draw the terrain ridgeline beyond the streamed horizon window.
 The adapter validates the skyline sidecar at open and batches eligible pages in one mesh using

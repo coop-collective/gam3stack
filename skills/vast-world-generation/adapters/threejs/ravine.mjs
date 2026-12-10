@@ -94,7 +94,37 @@ function batches(groups, palette, changingSlots, groundPitch) {
 function dropBatches(batch) {
   if (!batch) return;
   batch.removeFromParent();
-  for (const mesh of batch.children) mesh.dispose();
+  batch.traverse(mesh => { if (mesh.isInstancedMesh) mesh.dispose(); });
+}
+
+// A whole-cell bounding sphere can cross the view while every planted tuft lies below it.
+function fineGroundBounds(mesh, cellSizeM) {
+  const boxes = [];
+  const transform = new THREE.Matrix4();
+  const center = new THREE.Vector3();
+  const corner = new THREE.Vector3();
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  const source = mesh.geometry.boundingBox;
+  if (!source || source.isEmpty()) return boxes;
+  const origin = source.getCenter(new THREE.Vector3());
+  const half = source.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  if (!Number.isFinite(half.lengthSq())) return boxes;
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, transform);
+    center.copy(origin).applyMatrix4(transform);
+    const column = THREE.MathUtils.clamp(Math.floor(center.x * 4 / cellSizeM), 0, 3);
+    const row = THREE.MathUtils.clamp(Math.floor(center.z * 4 / cellSizeM), 0, 3);
+    const slot = row * 4 + column;
+    const box = boxes[slot] ??= new THREE.Box3();
+    // Absolute row sums give the transformed half extents, including nonuniform scale and shear.
+    const e = transform.elements;
+    const x = Math.abs(e[0]) * half.x + Math.abs(e[4]) * half.y + Math.abs(e[8]) * half.z;
+    const y = Math.abs(e[1]) * half.x + Math.abs(e[5]) * half.y + Math.abs(e[9]) * half.z;
+    const z = Math.abs(e[2]) * half.x + Math.abs(e[6]) * half.y + Math.abs(e[10]) * half.z;
+    box.expandByPoint(corner.set(center.x - x, center.y - y, center.z - z));
+    box.expandByPoint(corner.set(center.x + x, center.y + y, center.z + z));
+  }
+  return boxes.filter(Boolean);
 }
 
 const get = async (url, signal) => {
@@ -195,6 +225,7 @@ export async function openRavine(scene, manifestUrl, {
   const skyline = skylinePages && createSkyline(sceneRoot, world, skylinePages, horizonMaterial ?? terrainMaterial, horizon);
   scene.add(sceneRoot);
   const prepared = [];
+  const worldBounds = new THREE.Box3();
   let pending = 0;
 
   function cancel(tile) {
@@ -218,6 +249,26 @@ export async function openRavine(scene, manifestUrl, {
     close?.detach(tile);
     dropBatches(tile.fine);
     tile.fine = undefined;
+    tile.fineGround = undefined;
+  }
+
+  function updateFineGround(tile, frustum) {
+    if (!tile.fineGround) {
+      if (!frustum) return;
+      tile.fineGround = tile.fine.children.filter(mesh => mesh.userData.paletteIndex === 3 && !mesh.castShadow)
+        .map(mesh => {
+          const gate = new THREE.Group();
+          tile.fine.add(gate);
+          gate.add(mesh);
+          return { mesh, gate, boxes: fineGroundBounds(mesh, world.cellSizeM) };
+        });
+    }
+    for (const { mesh, gate, boxes } of tile.fineGround) {
+      gate.visible = true;
+      if (!frustum || mesh.castShadow || !mesh.frustumCulled || !boxes.length) continue;
+      mesh.updateWorldMatrix(true, false);
+      gate.visible = boxes.some(box => frustum.intersectsBox(worldBounds.copy(box).applyMatrix4(mesh.matrixWorld)));
+    }
   }
 
   function evict(tile) {
@@ -357,8 +408,10 @@ export async function openRavine(scene, manifestUrl, {
       let coarse = 0;
       const problems = [];
       for (const tile of active) {
-        if (tile.fine) fine++;
-        else if (tile.proxy) coarse++;
+        if (tile.fine) {
+          fine++;
+          updateFineGround(tile, frustum);
+        } else if (tile.proxy) coarse++;
         if (tile.error) problems.push(`${tile.cell.x},${tile.cell.z}: ${tile.error}`);
       }
       const far = horizon?.update(x, z, frustum);
