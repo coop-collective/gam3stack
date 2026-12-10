@@ -380,6 +380,74 @@ const rockRim = [[-2.45, 1.40, 2.83], [-1.75, 1.22, 2.65], [-1.11, 1.07, 2.76], 
 const rockTop = [[-2.25, 1.984, 1.25], [-1.25, 1.901, 1.50], [-.25, 1.464, 1.75], [.75, 2.221, 1.25],
   [-1.75, 1.209, 2.70], [-.75, .970, 2.80], [.25, .793, 2.70], [1.25, 1.019, 2.70]];
 
+test('cliff thickets retain supported shelf and rock shrubs through the medium tier', (t) => {
+  const result = buildPack(t, 512, '--cliff-thickets');
+  if (!result) return;
+  const { directory, manifest } = result;
+  assert.equal(manifest.shrubVariants, 'bank-v1');
+  const rockSeats = [[-2.50, 1.659, 2.00], [-1.00, 1.444, 2.00], [.25, 1.349, 2.00],
+    [1.75, 1.721, 2.00], [-1.25, 3.446, .25], [1.25, 2.687, .50]];
+  const bytes = file => exactBuffer(fs.readFileSync(path.join(directory, file)));
+  let shelfFine = 0, rockFine = 0, shelfMedium = 0, rockMedium = 0;
+  for (const cell of manifest.cells) {
+    const tile = readHeight(bytes(cell.height), manifest);
+    const { groups: fine } = readFinePlacements(bytes(cell.objects), manifest);
+    const { groups: medium } = readMediumPlacements(bytes(cell.proxy), manifest);
+    const onRock = new Set(), sources = new Map(), pockets = new Map();
+    const rocks = medium[4];
+    for (let i = 0; i < fine[7].length; i += 5) {
+      const [x, y, z, yaw, scale] = fine[7].subarray(i, i + 5);
+      if (y < manifest.waterM + 13.8) continue;
+      const height = surfaceHeight(tile, manifest, x, z);
+      const key = `${x},${z}`;
+      const label = `seed 42, cell ${cell.x},${cell.z}, shrub ${key}`;
+      sources.set(key, { y, yaw, scale });
+      if (y <= height) {
+        assert.ok(Math.abs(y + .025 - height) < .001, `${label}: shelf root must be on terrain`);
+        shelfFine++;
+        continue;
+      }
+      let found = false;
+      for (let r = 0; r < rocks.length; r += 5) {
+        const [rx, ry, rz, angle, rockScale] = rocks.subarray(r, r + 5);
+        const c = Math.cos(angle), s = Math.sin(angle);
+        for (const [sx, sy, sz] of rockSeats) {
+          if (Math.abs(x - rx - (sx*c + sz*s)*rockScale) < .001 &&
+              Math.abs(z - rz - (sz*c - sx*s)*rockScale) < .001 &&
+              Math.abs(y + .025*scale - ry - sy*rockScale) < .001) found = true;
+        }
+      }
+      assert.ok(found, `${label}: rock root must have a supporting medium ledge`);
+      onRock.add(key);
+      rockFine++;
+    }
+    for (let i = 0; i < medium[7].length; i += 5) {
+      const [x, y, z, yaw, scale] = medium[7].subarray(i, i + 5);
+      const key = `${x},${z}`;
+      const source = sources.get(key);
+      if (y < manifest.waterM + 13.4 && !source) continue;
+      assert.ok(source, `seed 42: medium cliff shrub without a fine source in ${cell.x},${cell.z}`);
+      assert.equal(yaw, source.yaw);
+      assert.equal(scale, source.scale);
+      if (onRock.delete(key)) {
+        assert.equal(y, source.y);
+        rockMedium++;
+      } else {
+        assert.ok(Math.abs(y - source.y) < .426);
+        const pocket = `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
+        const count = (pockets.get(pocket) ?? 0) + 1;
+        assert.ok(count <= 2);
+        pockets.set(pocket, count);
+        shelfMedium++;
+      }
+    }
+    assert.equal(onRock.size, 0, 'all retained rock ledges carry their rooted shrubs');
+  }
+  assert.ok(shelfFine >= 100 && shelfMedium >= 60 && rockFine >= 25,
+    `seed 42: found ${shelfFine} fine shelf, ${shelfMedium} medium shelf, and ${rockFine} rock shrubs`);
+  assert.equal(rockMedium, rockFine);
+});
+
 function supportingRockScale(rocks, rootX, rootY, rootZ, sockets = rockRim) {
   for (let i = 0; i < rocks.length; i += 5) {
     const [x, y, z, yaw, scale] = rocks.subarray(i, i + 5);

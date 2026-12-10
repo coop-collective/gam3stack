@@ -283,6 +283,19 @@ bins containing a medium shrub increased from 4.3% to 29.1%. The value measures 
 In the same fixed Three.js medium bank view, the simplified shrub retained approximately 17,200
 visible shrub pixels and reduced submitted triangles from 358,159 to 298,831 at 59 draws.
 
+`--cliff-thickets` includes the creek-bank shrubs and adds colonies high on the crags. The
+exporter follows edges in the fine terrain where a gentler shelf meets a steep downhill face.
+It grows shrubs behind the break in slope and uses measured rock contacts on projecting ledges.
+The medium tier reseats eligible shelf plants on its terrain triangles, with up to two per 8 m
+pocket. The ledges retain their rock-rooted shrubs at the original heights. Both draw with the same
+portable shrub variant and palette as creek-bank shrubs.
+
+Seed 42 at 4,096 m adds 1,373 high shrubs to the `--bank-thickets` pack, including 761 retained in
+medium. Use the **Cliff face and shelves** view and a close view across a projecting lip to check
+coverage. The upper shrubs extend the bounds of the shared shrub batch in cells that span the
+slope. Compare culling and primitive counts from the valley floor before using the denser profile
+in a project with a tight rendering budget.
+
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
 the fitted medium tier showed 3,550 subcanopy and 8,217 shrub pixels. The fine tier showed 11,767

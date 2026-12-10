@@ -397,6 +397,8 @@ struct Surface {
   }
 };
 
+enum class ShrubSite { ordinary, bank, shelf, rock };
+
 struct Instance {
   float x;
   float y;
@@ -405,7 +407,7 @@ struct Instance {
   float scale;
   std::uint32_t palette;
   int pitchUnits = 0;
-  bool bankShrub = false;
+  ShrubSite shrubSite = ShrubSite::ordinary;
 };
 
 struct LedgeColony {
@@ -584,6 +586,12 @@ constexpr std::array<PlantRoot, 8> kRockTop{{
   {-1.75, 1.209, 2.70}, {-.75, .970, 2.80}, {.25, .793, 2.70}, {1.25, 1.019, 2.70}
 }};
 
+// Exposed landings between the stock ledge's fern sockets and its rear wall.
+constexpr std::array<PlantRoot, 6> kRockShrubRoot{{
+  {-2.50, 1.659, 2.00}, {-1.00, 1.444, 2.00}, {.25, 1.349, 2.00}, {1.75, 1.721, 2.00},
+  {-1.25, 3.446, .25}, {1.25, 2.687, .50}
+}};
+
 PlantRoot onRock(const Instance& rock, PlantRoot root) {
   const double fx = std::sin(rock.yaw), fz = std::cos(rock.yaw);
   return {rock.x + rock.scale * (root.x * fz + root.z * fx),
@@ -684,6 +692,25 @@ void growLedgeFerns(const Surface& surface, const BoulderField& rocks, const Ins
   }
 }
 
+void growLedgeShrubs(const Surface& surface, const BoulderField& rocks, const Instance& rock,
+                    PackCell& data, std::uint32_t seed, Coord key) {
+  const auto first = static_cast<std::size_t>(unit(seed, key, 231) * kRockShrubRoot.size());
+  const int limit = unit(seed, key, 232) < .54 ? 2 : 3;
+  int planted = 0;
+  for (std::size_t step = 0; step < kRockShrubRoot.size() && planted < limit; ++step) {
+    const auto i = (first + step) % kRockShrubRoot.size();
+    const auto [x, y, z] = onRock(rock, kRockShrubRoot[i]);
+    if (std::min(x, z) < 0 || std::max(x, z) >= kFineCellM || y < kWaterM + 14.0 ||
+        y < surface.at(x, z).y + .30 * rock.scale || rocks.contains(x, y + .25 * rock.scale, z)) continue;
+    const double scale = rock.scale * between(.63, 1.02, unit(seed, key, 233 + i));
+    const double yaw = kTau * unit(seed, key, 239 + i);
+    data.detail.push_back({static_cast<float>(x), static_cast<float>(y - .025 * scale), static_cast<float>(z),
+                           static_cast<float>(yaw), static_cast<float>(scale), 2, 0, ShrubSite::rock});
+    ++data.counts[2];
+    ++planted;
+  }
+}
+
 void uncoverBoulderVines(PackCell& data, const Surface& surface, std::uint32_t seed, Coord cell) {
   BoulderField field(data);
   for (Instance& vine : data.detail) {
@@ -736,7 +763,20 @@ void placeRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, Pac
   }
 }
 
-void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell) {
+template <class Visitor>
+void visitTerrainEdges(Visitor edge) {
+  const double diagonal = std::sqrt(.5);
+  for (int row = 0; row < kGrid - 1; ++row) {
+    for (int col = 0; col < kGrid - 1; ++col) {
+      const double x = col * kStep, z = row * kStep;
+      if (row > 0) edge(x + kStep * .5, z, 0, 1);
+      if (col > 0) edge(x, z + kStep * .5, 1, 0);
+      edge(x + kStep * .5, z + kStep * .5, diagonal, diagonal);
+    }
+  }
+}
+
+void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell, bool cliffThickets) {
   if (!surface.hasCragPlanting) return;
 
   // Reserve the pockets that already have a runner growing from them.
@@ -795,6 +835,7 @@ void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed,
       if (surface.at(root.x, root.z).y <= root.y && place(root, heading, preferredScale, true) && ++growth == 2) break;
     }
     growLedgeFerns(surface, rocks, rock, data, seed, key);
+    if (cliffThickets) growLedgeShrubs(surface, rocks, rock, data, seed, key);
     colony.growthEnd = data.detail.size();
   }
 
@@ -830,31 +871,64 @@ void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed,
     }
   };
 
-  const double diagonal = std::sqrt(.5);
-  for (int row = 0; row < kGrid - 1; ++row) {
-    for (int col = 0; col < kGrid - 1; ++col) {
-      const double x = col * kStep, z = row * kStep;
-      if (row > 0) edge(x + kStep * .5, z, 0, 1);
-      if (col > 0) edge(x, z + kStep * .5, 1, 0);
-      edge(x + kStep * .5, z + kStep * .5, diagonal, diagonal);
+  visitTerrainEdges(edge);
+}
+
+void placeShelfShrubs(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell) {
+  if (!surface.hasCragPlanting) return;
+  const BoulderField rocks(data);
+  constexpr int pocketM = 2, side = kFineCellM / pocketM;
+  std::array<bool, side * side> planted{};
+  const auto edge = [&](double x, double z, double nx, double nz) {
+    constexpr double probe = .29;
+    const auto a = surface.at(x - probe * nx, z - probe * nz);
+    const auto b = surface.at(x + probe * nx, z + probe * nz);
+    const bool positive = a.slope() < b.slope();
+    const auto& shelf = positive ? a : b;
+    const auto& face = positive ? b : a;
+    const double direction = positive ? 1.0 : -1.0;
+    if (shelf.y < kWaterM + 14.6 || shelf.slope() > 1.12 || face.slope() < 1.72 ||
+        std::max(std::abs(shelf.planting), std::abs(face.planting)) < .095 ||
+        -direction * (face.dx * nx + face.dz * nz) < 1.05) return;
+    const Coord key{cell.x * kFineCellM + static_cast<int>(x), cell.z * kFineCellM + static_cast<int>(z)};
+    const double patch = band(.26, .66, noise(seed, key.x, key.z, 10.0, 246));
+    if (unit(seed, key, 247) >= patch * .90) return;
+    const double tangent = between(-.60, .60, unit(seed, key, 248));
+    const double scale = between(1.10, 2.4, .65 * unit(seed, key, 249) + .35 * patch);
+    for (double back : {.48, .88, 1.26}) {
+      const double px = x - direction * nx * back - nz * tangent;
+      const double pz = z - direction * nz * back + nx * tangent;
+      if (std::min(px, pz) < 0 || std::max(px, pz) >= kFineCellM) continue;
+      const auto bin = (static_cast<int>(pz) / pocketM) * side + static_cast<int>(px) / pocketM;
+      if (planted[bin]) return;
+      const auto root = surface.at(px, pz);
+      if (root.slope() > 1.18 || std::abs(root.y - shelf.y) > .75 ||
+          rocks.contains(px, root.y + .24 * scale, pz) || rocks.contains(px, root.y + .8 * scale, pz)) continue;
+      const double yaw = kTau * unit(seed, key, 250);
+      data.detail.push_back({static_cast<float>(px), static_cast<float>(root.y - .025), static_cast<float>(pz),
+                             static_cast<float>(yaw), static_cast<float>(scale), 2, 0, ShrubSite::shelf});
+      ++data.counts[2];
+      planted[bin] = true;
+      return;
     }
-  }
+  };
+  visitTerrainEdges(edge);
 }
 
 PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell, const Surface& surface,
-                 bool bankThickets) {
+                 bool bankThickets, bool cliffThickets) {
   PackCell data;
   CanopyGroups crownGroups;
   const double originX = cell.x * kFineCellM;
   const double originZ = cell.z * kFineCellM;
 
   auto add = [&](std::uint32_t palette, double x, double y, double z, double scale, double yaw,
-                 bool bankShrub = false) {
+                 ShrubSite shrubSite = ShrubSite::ordinary) {
     const double localX = x - originX;
     const double localZ = z - originZ;
     const Instance value{static_cast<float>(localX), static_cast<float>(y),
                          static_cast<float>(localZ), static_cast<float>(yaw),
-                         static_cast<float>(scale), palette, 0, bankShrub};
+                         static_cast<float>(scale), palette, 0, shrubSite};
     data.detail.push_back(value);
     ++data.counts[palette];
     if (palette == 0) {
@@ -969,14 +1043,15 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
         const double chance = moisture * terrace * colony * between(.36, 1.0, cover);
         if (unit(profile.seed, key, 225) < chance) {
           const double vigor = .6 * unit(profile.seed, key, 226) + .4 * colony;
-          add(2, x, ground.y - .025, z, between(.72, 1.93, vigor), yaw, true);
+          add(2, x, ground.y - .025, z, between(.72, 1.93, vigor), yaw, ShrubSite::bank);
         }
       }
     }
   }
 
   placeRockLedges(profile.seed, cell, surface, data);
-  placeCliffVines(surface, data, profile.seed, cell);
+  placeCliffVines(surface, data, profile.seed, cell, cliffThickets);
+  if (cliffThickets) placeShelfShrubs(surface, data, profile.seed, cell);
 
   for (const auto& group : crownGroups) {
     if (group.empty()) continue;
@@ -1113,7 +1188,7 @@ void addMediumUnderstory(const Surface& surface, const MediumGround& coarse, Pac
   std::array<std::array<Choice, 2>, kMediumGroupsPerSide * kMediumGroupsPerSide> choices{};
   std::vector<const Instance*> bankFerns;
   for (const auto& plant : data.detail) {
-    if ((plant.palette != 1 && plant.palette != 2) || plant.bankShrub) continue;
+    if ((plant.palette != 1 && plant.palette != 2) || plant.shrubSite != ShrubSite::ordinary) continue;
     const auto ground = surface.at(plant.x, plant.z);
     if (plant.y > ground.y) continue;  // Ledge colonies carry their own rooted ferns into medium.
     const int x = static_cast<int>(plant.x), z = static_cast<int>(plant.z);
@@ -1168,10 +1243,11 @@ void addMediumBankShrubs(const MediumGround& ground, PackCell& data) {
   };
   std::array<std::array<Candidate, 2>, side * side> pockets{};
   for (const auto& plant : data.detail) {
-    if (!plant.bankShrub) continue;
+    const bool bank = plant.shrubSite == ShrubSite::bank;
+    if (!bank && plant.shrubSite != ShrubSite::shelf) continue;
     const double y = ground.at(plant.x, plant.z);
     const double error = std::abs(y - plant.y);
-    if (y < kWaterM + .23 || y > kWaterM + 8.5 || error > .40) continue;
+    if (error > .40 || (bank && (y < kWaterM + .23 || y > kWaterM + 8.5))) continue;
     const auto x = static_cast<int>(plant.x) / pocketM;
     const auto z = static_cast<int>(plant.z) / pocketM;
     auto& choices = pockets[z * side + x];
@@ -1331,7 +1407,7 @@ std::ofstream openOutput(const fs::path& file) {
 void writeInstance(std::ostream& output, const Instance& instance) {
   for (float value : {instance.x, instance.y, instance.z, instance.yaw, instance.scale}) writeFloat(output, value);
   const auto pitch = static_cast<std::uint32_t>(static_cast<std::uint8_t>(instance.pitchUnits));
-  const auto variant = instance.bankShrub ? 1U : pitch;
+  const auto variant = instance.shrubSite != ShrubSite::ordinary ? 1U : pitch;
   writeUnsigned(output, instance.palette | (variant << 8), 4);
 }
 
@@ -1524,7 +1600,7 @@ struct GroundCoverAtlas {
   void add(Coord cell, const std::vector<Instance>& detail) {
     const double x0 = cell.x * kFineCellM - originM, z0 = cell.z * kFineCellM - originM;
     for (const auto& p : detail) {
-      if (p.palette != 2 && p.palette != 3) continue;
+      if ((p.palette != 2 && p.palette != 3) || p.shrubSite == ShrubSite::rock) continue;
       const auto x = static_cast<int>((x0 + p.x) / texelM), z = static_cast<int>((z0 + p.z) / texelM);
       // Match the grass asset's planar scale and give a lower soil-color influence to shrub crowns.
       biomass[static_cast<std::size_t>(z) * size + x] += (p.palette == 3 ? .13F : .48F) * p.scale * p.scale;
@@ -1545,7 +1621,7 @@ struct GroundCoverAtlas {
 };
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
-              bool groundCover, bool slopeGround, bool bankThickets) {
+              bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed};
@@ -1584,7 +1660,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
         for (int x = minX; x < maxX; ++x) {
           const Coord cell{x, z};
           const Surface surface(profile, cell);
-          PackCell objects = scatter(profile, habitat, cell, surface, bankThickets);
+          PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, cliffThickets);
           if (cover) cover->add(cell, objects.detail);
           const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy) : std::vector<Instance>{};
           if (mediumFoliage) {
@@ -1720,11 +1796,12 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
+    bool cliffThickets = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -1747,6 +1824,10 @@ int main(int argc, char** argv) {
         bankThickets = true;
         continue;
       }
+      if (flag == "--cliff-thickets") {
+        cliffThickets = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -1755,11 +1836,12 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
+    bankThickets |= cliffThickets;
     slopeGround |= bankThickets;
     groundCover |= slopeGround;
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround;
-    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets);
+    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;
