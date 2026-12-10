@@ -5,7 +5,7 @@
 namespace Gam3RavineField
 {
 FPrepared PrepareCell(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, double MinM, double MaxM,
-                      int32 Limit, uint8 PreviewMask, bool Vegetation, TOptional<double> WaterCm, bool AdaptiveMedium, bool SlopeGround, bool BankShrubs)
+                      int32 Limit, uint8 PreviewMask, bool Vegetation, TOptional<double> WaterCm, bool AdaptiveMedium, bool SlopeGround, bool BankShrubs, TOptional<double> BankShrubSplitM)
 {
     FPrepared Out;
     TArray<uint8> Heights;
@@ -22,7 +22,7 @@ FPrepared PrepareCell(const FCellFiles& Files, bool Fine, int32 Grid, double Cel
         const bool Valid=VisitPlacements(Fine ? Files.Objects : Files.Proxy,Fine,CellM,Limit,SlopeGround,BankShrubs,[&](const Gam3RavineWire::Record& R)
         {
             if (Plan) Plan->mark_landmark(R.X,R.Z,R.Scale,R.Palette);
-            if (Vegetation) Out.Groups[GroupFor(R)].Add(PlacementTransform(R,PreviewMask));
+            if (Vegetation) Out.Groups[GroupFor(R,BankShrubSplitM)].Add(PlacementTransform(R,PreviewMask));
         });
         if (!Valid) return Out;
     }

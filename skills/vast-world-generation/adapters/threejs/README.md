@@ -30,6 +30,8 @@ optional `bankShrubModel` from the art palette. Pass `bankShrubParts` to `openRa
 mesh in a custom project. Pass `mediumBankShrubParts` for a lighter medium shrub, or set
 `mediumBankShrubModel` in the art palette. The medium batch falls back to the full bank shrub, and
 both tiers can use `palette[2]` when the corresponding override is absent.
+When `bankShrubSplitM` is present in a `bank-v1` pack, the streamer gives roots at or above that
+absolute elevation a separate batch and bounds in each cell and tier.
 
 A pack built with `--ground-cover` includes a linear R8 terrain atlas. The preview samples it across all
 terrain tiers. `openRavine` exposes the loaded `groundCoverTexture` for custom materials and disposes it

@@ -415,9 +415,9 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
             R.Future = Async(EAsyncExecution::ThreadPool, [Files=S.Field.Cells[R.Key], Fine=R.Fine,
                 Grid=S.Field.Grid, CellM=Size, MinM=S.Field.MinM, MaxM=S.Field.MaxM,
                 Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask=R.PreviewMask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm,
-                Adaptive=S.Field.AdaptiveMedium, SlopeGround=S.Field.SlopeGround, BankShrubs=S.Field.BankShrubs]()
+                Adaptive=S.Field.AdaptiveMedium, SlopeGround=S.Field.SlopeGround, BankShrubs=S.Field.BankShrubs, SplitM=S.Field.BankShrubSplitM]()
             {
-                return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive,SlopeGround,BankShrubs);
+                return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive,SlopeGround,BankShrubs,SplitM);
             });
         }
         return;
@@ -468,9 +468,10 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         if (R.Offset == Transforms.Num()) { R.Offset=0; continue; }
         auto* Batch = CellComponent<UInstancedStaticMeshComponent>(*this,Origin);
         const int32 Slot=SlotForGroup(R.Group);
+        const int32 MeshGroup=MeshGroupFor(R.Group);
         UStaticMesh* Mesh = !R.Fine && R.Group == 3 ? S.MediumGround.Get() : nullptr;
-        if (R.Group==BankShrubGroup) Mesh=R.Fine ? S.BankShrub.Get() : S.MediumBankShrub.Get();
-        const bool Preview = (R.PreviewMask & (1u<<R.Group)) != 0;
+        if (MeshGroup==BankShrubGroup) Mesh=R.Fine ? S.BankShrub.Get() : S.MediumBankShrub.Get();
+        const bool Preview = (R.PreviewMask & (1u<<MeshGroup)) != 0;
         if (!Mesh) Mesh = Preview ? PreviewMeshes[Slot].Get() : Palette[Slot].Get();
         Batch->SetStaticMesh(Mesh);
         if (Preview && PreviewMaterials[Slot]) Batch->SetMaterial(0,PreviewMaterials[Slot]);

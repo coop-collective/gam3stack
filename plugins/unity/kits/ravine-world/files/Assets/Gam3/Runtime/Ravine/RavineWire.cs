@@ -1,6 +1,10 @@
 using System;
+using System.Globalization;
 using System.IO;
+using System.Runtime.Serialization.Json;
+using System.Text;
 using System.Threading;
+using System.Xml;
 
 namespace Gam3.Ravine
 {
@@ -104,6 +108,31 @@ namespace Gam3.Ravine
             if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                 throw new InvalidDataException($"Pack path leaves its directory: {relativePath}");
             return path;
+        }
+
+        internal static double? ReadBankShrubSplit(string json)
+        {
+            using var input = JsonReaderWriterFactory.CreateJsonReader(Encoding.UTF8.GetBytes(json), XmlDictionaryReaderQuotas.Max);
+            input.MoveToContent();
+            input.ReadStartElement();
+            double? cutoff = null;
+            while (input.MoveToContent() == XmlNodeType.Element)
+            {
+                if (input.LocalName != "bankShrubSplitM")
+                {
+                    input.Skip();
+                    continue;
+                }
+                cutoff = null;
+                if (input.GetAttribute("type") != "number")
+                {
+                    input.Skip();
+                    continue;
+                }
+                if (double.TryParse(input.ReadElementContentAsString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) &&
+                    !double.IsNaN(value) && !double.IsInfinity(value)) cutoff = value;
+            }
+            return cutoff;
         }
 
         internal static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

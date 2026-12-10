@@ -24,7 +24,7 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     if (!IFileManager::Get().MakeDirectory(*Folder,true)) return false;
     ON_SCOPE_EXIT { IFileManager::Get().DeleteDirectory(*Folder,false,true); };
 
-    const TCHAR* Manifest = TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"mediumGround":"slope-v2","shrubVariants":"bank-v1","terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":-1,"z":2,"height":"field.r16","objects":"fine","proxy":"coarse"}]})");
+    const TCHAR* Manifest = TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"mediumGround":"slope-v2","shrubVariants":"bank-v1","bankShrubSplitM":-2.5,"terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":-1,"z":2,"height":"field.r16","objects":"fine","proxy":"coarse"}]})");
     TArray<uint8> Record = {0,0,160,63,0,0,32,192,0,0,128,66,0,0,128,63,0,0,0,63,4,0,0,0};
     TArray<uint8> Fine=Record;
     Record[20]=3;
@@ -70,6 +70,17 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,7,0,Groups,true,true))) return false;
     for (int32 Slot : {1,2,3,4,5,6,7}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
 
+    // The fixture root is exactly -2.5 m. Test both sides and equality in each payload.
+    for (bool FineBand : {false,true}) for (double SplitM : {-3.,-2.5,-2.})
+    {
+        TArray<FTransform> Split[Gam3RavineField::PlacementGroups];
+        const bool Valid=Gam3RavineField::ReadGroups(FineBand ? Folder/TEXT("fine") : MediumPath,
+            FineBand,128,7,0,Split,true,true,SplitM);
+        if (!TestTrue(TEXT("Split records"),Valid)) return false;
+        const int32 High=SplitM<=-2.5 ? 1 : 0;
+        TestEqual(TEXT("Bank roots at or above cutoff"),Split[Gam3RavineField::HighBankShrubGroup].Num(),High);
+        TestEqual(TEXT("Remaining bank roots"),Split[Gam3RavineField::BankShrubGroup].Num(),1-High);
+    }
     auto* Base=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     auto* Clump=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cone.Cone"));
     if (!TestNotNull(TEXT("Base fixture"),Base) || !TestNotNull(TEXT("Clump fixture"),Clump)) return false;
@@ -125,15 +136,17 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Authored scale"),Pose.GetScale3D().Equals(FVector(.5),.001));
         TestTrue(TEXT("Yaw follows converted basis"),FMath::IsNearlyEqual(Pose.Rotator().Yaw,-FMath::RadiansToDegrees(1.),.001));
         const auto* Layer = Points->Metadata->GetConstTypedAttribute<int32>(FName(TEXT("PaletteIndex")));
+        const auto* High = Points->Metadata->GetConstTypedAttribute<bool>(FName(TEXT("BankShrubHigh")));
         const auto* Species = Points->Metadata->GetConstTypedAttribute<int32>(FName(TEXT("ShrubVariant")));
         const auto* Mesh = Points->Metadata->GetConstTypedAttribute<FSoftObjectPath>(FName(TEXT("Mesh")));
-        if (!TestNotNull(TEXT("Shrub species metadata"),Species) || !TestNotNull(TEXT("Palette metadata"),Layer) || !TestNotNull(TEXT("Mesh path metadata"),Mesh)) return false;
+        if (!TestNotNull(TEXT("Bank height metadata"),High) || !TestNotNull(TEXT("Shrub species metadata"),Species) || !TestNotNull(TEXT("Palette metadata"),Layer) || !TestNotNull(TEXT("Mesh path metadata"),Mesh)) return false;
         for (int32 I=0; I<Expected.Num(); ++I)
         {
             const auto Entry=Points->GetConstMetadataEntryValueRange()[I];
             const int32 Slot=Expected[I];
             FSoftObjectPath Asset(Base);
             const bool BankShrub=Slot==2 && I==Expected.Num()-1;
+            TestEqual(TEXT("Upper bank band"),High->GetValueFromItemKey(Entry),BankShrub);
             TestEqual(TEXT("Shrub species"),Species->GetValueFromItemKey(Entry),BankShrub ? 1 : 0);
             if (BankShrub && Pass!=3) Asset=FSoftObjectPath(Pass>=4 ? MediumShrub : Clump);
             if (Slot==2 && Pass==4) Asset=Override;

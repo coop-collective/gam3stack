@@ -109,7 +109,8 @@ for (const plugin of plugins) {
 }
 // Include the portable ravine generator with each native installer.
 const ravineSrc = path.join(root, 'skills', 'vast-world-generation');
-const ravineFiles = ['scripts/build-ravine.mjs', 'source/medium-terrain.hpp', 'source/placement.hpp', 'source/ravine.cpp'];
+const ravineFiles = ['scripts/build-ravine.mjs', 'source/medium-terrain.hpp', 'source/placement.hpp',
+  'source/rock-planting-columns.hpp', 'source/ravine.cpp'];
 function syncRavineFile(filename, dest) {
   const want = fs.readFileSync(path.join(ravineSrc, filename), 'utf8');
   const have = fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : null;

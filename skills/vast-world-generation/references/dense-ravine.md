@@ -32,7 +32,7 @@ pack has 204 of these rooted on rock rims. The longest planted runner extends 9.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
-node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --bank-thickets
+node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --cliff-thickets
 ```
 
 Run the command from the skill directory. In a project with the Unreal or Unity kit installed, use
@@ -286,15 +286,20 @@ visible shrub pixels and reduced submitted triangles from 358,159 to 298,831 at 
 `--cliff-thickets` includes the creek-bank shrubs and adds colonies high on the crags. The
 exporter follows edges in the fine terrain where a gentler shelf meets a steep downhill face.
 It grows shrubs behind the break in slope and uses measured rock contacts on projecting ledges.
-The medium tier reseats eligible shelf plants on its terrain triangles, with up to two per 8 m
-pocket. The ledges retain their rock-rooted shrubs at the original heights. Both draw with the same
-portable shrub variant and palette as creek-bank shrubs.
+Each root and lower stem is checked against the stock rocks in its own cell and neighboring cells.
+The generator tries nearby roots on the same shelf when a rock blocks the first choice. The medium
+tier reseats eligible shelf plants on its terrain triangles, with up to two per 8 m pocket. It retains
+the rock-rooted shrubs at their original heights. Both draw with the same palette as creek-bank shrubs.
 
-Seed 42 at 4,096 m adds 1,373 high shrubs to the `--bank-thickets` pack, including 761 retained in
-medium. Use the **Cliff face and shelves** view and a close view across a projecting lip to check
-coverage. The upper shrubs extend the bounds of the shared shrub batch in cells that span the
-slope. Compare culling and primitive counts from the valley floor before using the denser profile
-in a project with a tight rendering budget.
+Seed 42 at 4,096 m adds 1,300 high shrubs to the `--bank-thickets` pack, including 711 retained in
+medium. Use **Cliff face and shelves** and a close view across a projecting lip to check coverage.
+The high and low batches have independent bounds. Isolating that change on the same pack saved
+135,552 fine primitives in the authored Godot cliff view, with identical rendered pixels.
+At positions that see both layers, the split can add draw calls.
+
+If you replace the stock rock, update its rock-root contacts and regenerate the conservative height
+columns with `node scripts/rock-planting-columns.mjs ART_DIR/rock.glb > source/rock-planting-columns.hpp`.
+The stock column baker expects the prepared closed mesh and covers the raw and normalized model poses.
 
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
@@ -423,6 +428,11 @@ pitch in pack coordinates. This raises local positive Z when pitch is positive.
 fine and medium placements. Its low byte is the canonical shrub slot 2, and its second byte selects
 the broadleaf art. Both shrub shapes count under slot 2. Unsupported words remain invalid. Horizon
 records still use the canopy slot alone.
+
+`--cliff-thickets` adds the optional finite number `bankShrubSplitM`. For `bank-v1` packs, group
+broadleaf roots at or above that absolute elevation separately from lower roots in each cell and tier.
+Both batches still use slot 2 and the tier's bank shrub asset. Packs without a numeric cutoff use
+one broadleaf batch. Unreal's native PCG node exposes the optional `BankShrubHigh` point attribute.
 
 The optional `groundCover` object names one raw `file`, its square `size` in texels, its lower X/Z edge
 as `originM`, and its metre spacing as `texelM`. The unsigned bytes store linear weights in z-major rows

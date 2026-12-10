@@ -1,5 +1,6 @@
 #include "medium-terrain.hpp"
 #include "placement.hpp"
+#include "rock-planting-columns.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -9,6 +10,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <numeric>
 #include <optional>
 #include <sstream>
@@ -410,6 +412,41 @@ struct Instance {
   ShrubSite shrubSite = ShrubSite::ordinary;
 };
 
+struct RavineAnchor {
+  double x, z, dist;
+  Surface::Sample ground;
+  Candidate candidate;
+  double a, b, yaw, rockGroup, downhill;
+
+  std::optional<Instance> rock(Coord cell) const {
+    const double grade = ground.slope();
+    const double openFace = std::max(0.0, -ground.planting);
+    const double shingle = dist < 17.0 ? (1.0 - band(0.55, 1.6, std::abs(ground.y - kWaterM))) *
+                                         (1.0 - band(0.35, 0.9, grade)) : 0.0;
+    if (!((grade > 1.0 && a < (0.12 + 0.45 * rockGroup) * (1.0 - 0.70 * openFace)) ||
+          (dist < 12.0 && a < 0.10) || a < 0.012 || a < 0.40 * shingle)) return {};
+    const double scale = between(between(0.18, grade > 1.38 ? 2.15 : 1.02, b),
+                                 between(0.065, 0.27, b), shingle);
+    const double burial = 6.0 * scale * between(0.19, 0.40, band(0.6, 1.8, grade));
+    const double heading = grade > 0.84 ? downhill + between(-0.42, 0.42, a) : yaw;
+    return Instance{static_cast<float>(x - cell.x * kFineCellM), static_cast<float>(ground.y - burial),
+                    static_cast<float>(z - cell.z * kFineCellM), static_cast<float>(heading),
+                    static_cast<float>(scale), 4};
+  }
+};
+
+RavineAnchor anchorOnSurface(const Ravine& profile, const HabitatField& habitat, Coord cell,
+                             const Surface& surface, int ix, int iz) {
+  const Coord key{cell.x * kSlotsPerCell + ix, cell.z * kSlotsPerCell + iz};
+  const auto candidate = candidateAt(profile.seed, habitat, key);
+  const double x = candidate.positionCm.x / 100.0, z = candidate.positionCm.z / 100.0;
+  const double across = x - profile.channel(z);
+  const double dist = std::abs(across) < 24.0 ? std::abs(across - profile.creekBend(z).offset) : std::abs(across);
+  const auto ground = surface.at(x - cell.x * kFineCellM, z - cell.z * kFineCellM);
+  return {x, z, dist, ground, candidate, unit(profile.seed, key, 45), unit(profile.seed, key, 46),
+          unit(profile.seed, key, 61) * kTau, noise(profile.seed, x, z, 19.0, 63), std::atan2(-ground.dx, -ground.dz)};
+}
+
 struct LedgeColony {
   std::size_t rock, rimEnd;
   std::size_t growthBegin = 0, growthEnd = 0;
@@ -692,25 +729,6 @@ void growLedgeFerns(const Surface& surface, const BoulderField& rocks, const Ins
   }
 }
 
-void growLedgeShrubs(const Surface& surface, const BoulderField& rocks, const Instance& rock,
-                    PackCell& data, std::uint32_t seed, Coord key) {
-  const auto first = static_cast<std::size_t>(unit(seed, key, 231) * kRockShrubRoot.size());
-  const int limit = unit(seed, key, 232) < .54 ? 2 : 3;
-  int planted = 0;
-  for (std::size_t step = 0; step < kRockShrubRoot.size() && planted < limit; ++step) {
-    const auto i = (first + step) % kRockShrubRoot.size();
-    const auto [x, y, z] = onRock(rock, kRockShrubRoot[i]);
-    if (std::min(x, z) < 0 || std::max(x, z) >= kFineCellM || y < kWaterM + 14.0 ||
-        y < surface.at(x, z).y + .30 * rock.scale || rocks.contains(x, y + .25 * rock.scale, z)) continue;
-    const double scale = rock.scale * between(.63, 1.02, unit(seed, key, 233 + i));
-    const double yaw = kTau * unit(seed, key, 239 + i);
-    data.detail.push_back({static_cast<float>(x), static_cast<float>(y - .025 * scale), static_cast<float>(z),
-                           static_cast<float>(yaw), static_cast<float>(scale), 2, 0, ShrubSite::rock});
-    ++data.counts[2];
-    ++planted;
-  }
-}
-
 void uncoverBoulderVines(PackCell& data, const Surface& surface, std::uint32_t seed, Coord cell) {
   BoulderField field(data);
   for (Instance& vine : data.detail) {
@@ -736,7 +754,8 @@ void growLedgeVines(const Surface& surface, const Instance& ledge, PackCell& dat
   }
 }
 
-void placeRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, PackCell& data) {
+template <class Visitor>
+void visitRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, Visitor visit) {
   if (!surface.hasCragPlanting) return;
   constexpr int spacing = 24;
   const int originZ = cell.z * kFineCellM;
@@ -753,13 +772,100 @@ void placeRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, Pac
       if (z < 0 || z >= kFineCellM) continue;
       for (double x = kStep; x < kFineCellM; x += kStep) best.consider(surface, x, z, scale);
     }
-    if (best.rock.scale > 0) {
-      const auto index = data.detail.size();
-      data.detail.push_back(best.rock);
-      ++data.counts[4];
-      growLedgeVines(surface, best.rock, data, seed, key);
-      data.ledges.push_back({index, data.detail.size()});
+    if (best.rock.scale > 0) visit(best.rock, key);
+  }
+}
+
+void placeRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, PackCell& data) {
+  visitRockLedges(seed, cell, surface, [&](const Instance& rock, Coord key) {
+    const auto index = data.detail.size();
+    data.detail.push_back(rock);
+    ++data.counts[4];
+    growLedgeVines(surface, rock, data, seed, key);
+    data.ledges.push_back({index, data.detail.size()});
+  });
+}
+
+// Cache only rocks queried by shelf candidates. A large rock close to a tile
+// edge may cover roots in the next tile even though its pivot is outside it.
+class CliffRockLookup {
+ public:
+  CliffRockLookup(const Ravine& profile, const HabitatField& habitat, int radius)
+      : profile(profile), habitat(habitat), radius(radius) {}
+
+  bool blocks(Coord cell, double x, double z, double ground, double scale, const Instance* support = nullptr) {
+    constexpr double reach = 15.0;
+    const int minX = std::max(-radius, cell.x - (x < reach));
+    const int maxX = std::min(radius - 1, cell.x + (x > kFineCellM - reach));
+    const int minZ = std::max(-radius, cell.z - (z < reach));
+    const int maxZ = std::min(radius - 1, cell.z + (z > kFineCellM - reach));
+    for (int cz = minZ; cz <= maxZ; ++cz) {
+      for (int cx = minX; cx <= maxX; ++cx) {
+        const double px = x + (cell.x - cx) * kFineCellM, pz = z + (cell.z - cz) * kFineCellM;
+        for (const auto& boulder : rocks({cx, cz})) {
+          if (support && cx == cell.x && cz == cell.z && boulder.rock.x == support->x &&
+              boulder.rock.z == support->z && boulder.rock.y == support->y &&
+              boulder.rock.yaw == support->yaw && boulder.rock.scale == support->scale) continue;
+          if (blocksStem(boulder, px, pz, ground, scale)) return true;
+        }
+      }
     }
+    return false;
+  }
+
+ private:
+  const Ravine& profile;
+  const HabitatField& habitat;
+  int radius;
+  std::map<std::pair<int, int>, std::vector<Boulder>> cached;
+
+  const std::vector<Boulder>& rocks(Coord cell) {
+    auto [at, fresh] = cached.try_emplace({cell.x, cell.z});
+    auto& result = at->second;
+    if (!fresh) return result;
+    const Surface surface(profile, cell);
+    const auto retain = [&](const Instance& rock) {
+      result.push_back({rock, std::sin(rock.yaw), std::cos(rock.yaw)});
+    };
+    for (int iz = 0; iz < kSlotsPerCell; ++iz) {
+      for (int ix = 0; ix < kSlotsPerCell; ++ix) {
+        if (const auto rock = anchorOnSurface(profile, habitat, cell, surface, ix, iz).rock(cell)) retain(*rock);
+      }
+    }
+    visitRockLedges(profile.seed, cell, surface, [&](const Instance& rock, Coord) { retain(rock); });
+    return result;
+  }
+
+  static bool blocksStem(const Boulder& boulder, double x, double z, double ground, double scale) {
+    using namespace gam3::ravine;
+    const auto& rock = boulder.rock;
+    const double dx = (x - rock.x) / rock.scale, dz = (z - rock.z) / rock.scale;
+    const double col = (dx*boulder.fz - dz*boulder.fx - kRockColumnMinX) / kRockColumnStep;
+    const double row = (dx*boulder.fx + dz*boulder.fz - kRockColumnMinZ) / kRockColumnStep;
+    if (col < 0 || col >= kRockColumns || row < 0 || row >= kRockRows) return false;
+    const auto column = kRockColumnsByRow[static_cast<int>(row)*kRockColumns + static_cast<int>(col)];
+    const double foot = (ground + .025 - rock.y) * 100 / rock.scale;
+    const double stemTop = (ground + .55 * scale - rock.y) * 100 / rock.scale;
+    return column.floorCm <= column.roofCm && foot <= column.roofCm && stemTop >= column.floorCm;
+  }
+};
+
+void growLedgeShrubs(const Surface& surface, CliffRockLookup& rocks, const Instance& rock,
+                    PackCell& data, std::uint32_t seed, Coord cell, Coord key) {
+  const auto first = static_cast<std::size_t>(unit(seed, key, 231) * kRockShrubRoot.size());
+  const int limit = unit(seed, key, 232) < .54 ? 2 : 3;
+  int planted = 0;
+  for (std::size_t step = 0; step < kRockShrubRoot.size() && planted < limit; ++step) {
+    const auto i = (first + step) % kRockShrubRoot.size();
+    const auto [x, y, z] = onRock(rock, kRockShrubRoot[i]);
+    const double scale = rock.scale * between(.63, 1.02, unit(seed, key, 233 + i));
+    if (std::min(x, z) < 0 || std::max(x, z) >= kFineCellM || y < kWaterM + 14.0 ||
+        y < surface.at(x, z).y + .30 * rock.scale || rocks.blocks(cell, x, z, y, scale, &rock)) continue;
+    const double yaw = kTau * unit(seed, key, 239 + i);
+    data.detail.push_back({static_cast<float>(x), static_cast<float>(y - .025 * scale), static_cast<float>(z),
+                           static_cast<float>(yaw), static_cast<float>(scale), 2, 0, ShrubSite::rock});
+    ++data.counts[2];
+    ++planted;
   }
 }
 
@@ -776,7 +882,7 @@ void visitTerrainEdges(Visitor edge) {
   }
 }
 
-void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell, bool cliffThickets) {
+void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell, CliffRockLookup* cliffRocks) {
   if (!surface.hasCragPlanting) return;
 
   // Reserve the pockets that already have a runner growing from them.
@@ -835,7 +941,7 @@ void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed,
       if (surface.at(root.x, root.z).y <= root.y && place(root, heading, preferredScale, true) && ++growth == 2) break;
     }
     growLedgeFerns(surface, rocks, rock, data, seed, key);
-    if (cliffThickets) growLedgeShrubs(surface, rocks, rock, data, seed, key);
+    if (cliffRocks) growLedgeShrubs(surface, *cliffRocks, rock, data, seed, cell, key);
     colony.growthEnd = data.detail.size();
   }
 
@@ -874,9 +980,8 @@ void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed,
   visitTerrainEdges(edge);
 }
 
-void placeShelfShrubs(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell) {
+void placeShelfShrubs(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell, CliffRockLookup& rocks) {
   if (!surface.hasCragPlanting) return;
-  const BoulderField rocks(data);
   constexpr int pocketM = 2, side = kFineCellM / pocketM;
   std::array<bool, side * side> planted{};
   const auto edge = [&](double x, double z, double nx, double nz) {
@@ -887,36 +992,37 @@ void placeShelfShrubs(const Surface& surface, PackCell& data, std::uint32_t seed
     const auto& shelf = positive ? a : b;
     const auto& face = positive ? b : a;
     const double direction = positive ? 1.0 : -1.0;
-    if (shelf.y < kWaterM + 14.6 || shelf.slope() > 1.12 || face.slope() < 1.72 ||
+    if (shelf.y < kWaterM + 14.6 || shelf.slope() > 1.12 || face.slope() < 1.62 ||
         std::max(std::abs(shelf.planting), std::abs(face.planting)) < .095 ||
         -direction * (face.dx * nx + face.dz * nz) < 1.05) return;
     const Coord key{cell.x * kFineCellM + static_cast<int>(x), cell.z * kFineCellM + static_cast<int>(z)};
     const double patch = band(.26, .66, noise(seed, key.x, key.z, 10.0, 246));
-    if (unit(seed, key, 247) >= patch * .90) return;
+    if (unit(seed, key, 247) >= patch) return;
     const double tangent = between(-.60, .60, unit(seed, key, 248));
     const double scale = between(1.10, 2.4, .65 * unit(seed, key, 249) + .35 * patch);
-    for (double back : {.48, .88, 1.26}) {
-      const double px = x - direction * nx * back - nz * tangent;
-      const double pz = z - direction * nz * back + nx * tangent;
-      if (std::min(px, pz) < 0 || std::max(px, pz) >= kFineCellM) continue;
-      const auto bin = (static_cast<int>(pz) / pocketM) * side + static_cast<int>(px) / pocketM;
-      if (planted[bin]) return;
-      const auto root = surface.at(px, pz);
-      if (root.slope() > 1.18 || std::abs(root.y - shelf.y) > .75 ||
-          rocks.contains(px, root.y + .24 * scale, pz) || rocks.contains(px, root.y + .8 * scale, pz)) continue;
-      const double yaw = kTau * unit(seed, key, 250);
-      data.detail.push_back({static_cast<float>(px), static_cast<float>(root.y - .025), static_cast<float>(pz),
-                             static_cast<float>(yaw), static_cast<float>(scale), 2, 0, ShrubSite::shelf});
-      ++data.counts[2];
-      planted[bin] = true;
-      return;
+    for (double shift : {0.0, .55, -.55, 1.05, -1.05, 1.48, -1.48}) {
+      for (double back : {.48, .88, 1.26, 1.62}) {
+        const double px = x - direction * nx * back - nz * (tangent + shift);
+        const double pz = z - direction * nz * back + nx * (tangent + shift);
+        if (std::min(px, pz) < 0 || std::max(px, pz) >= kFineCellM) continue;
+        const auto bin = (static_cast<int>(pz) / pocketM) * side + static_cast<int>(px) / pocketM;
+        if (planted[bin]) continue;
+        const auto root = surface.at(px, pz);
+        if (root.slope() > 1.18 || std::abs(root.y - shelf.y) > .75 || rocks.blocks(cell, px, pz, root.y, scale)) continue;
+        const double yaw = kTau * unit(seed, key, 250);
+        data.detail.push_back({static_cast<float>(px), static_cast<float>(root.y - .025), static_cast<float>(pz),
+                               static_cast<float>(yaw), static_cast<float>(scale), 2, 0, ShrubSite::shelf});
+        ++data.counts[2];
+        planted[bin] = true;
+        return;
+      }
     }
   };
   visitTerrainEdges(edge);
 }
 
 PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell, const Surface& surface,
-                 bool bankThickets, bool cliffThickets) {
+                 bool bankThickets, CliffRockLookup* cliffRocks) {
   PackCell data;
   CanopyGroups crownGroups;
   const double originX = cell.x * kFineCellM;
@@ -942,18 +1048,11 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
   for (int iz = 0; iz < kSlotsPerCell; ++iz) {
     for (int ix = 0; ix < kSlotsPerCell; ++ix) {
       const Coord key{cell.x * kSlotsPerCell + ix, cell.z * kSlotsPerCell + iz};
-      const auto candidate = candidateAt(profile.seed, habitat, key);
-      const double x = candidate.positionCm.x / 100.0;
-      const double z = candidate.positionCm.z / 100.0;
-      const double across = x - profile.channel(z);
-      const double dist = std::abs(across) < 24.0 ? std::abs(across - profile.creekBend(z).offset) : std::abs(across);
-      const auto ground = surface.at(x - originX, z - originZ);
+      const auto anchor = anchorOnSurface(profile, habitat, cell, surface, ix, iz);
+      const auto& [x, z, dist, ground, candidate, a, b, yaw, rockGroup, downhill] = anchor;
       const double grade = ground.slope();
       const double cover = std::clamp(profile.cover(x, z) + 0.26 * ground.planting, 0.0, 1.0);
       const double forestBias = candidate.habitat == Habitat::Forest ? 1.0 : 0.80;
-      const double a = unit(profile.seed, key, 45);
-      const double b = unit(profile.seed, key, 46);
-      const double yaw = unit(profile.seed, key, 61) * kTau;
       if (dist > 6.5 && ground.y > kWaterM + 0.45 &&
           grade < 1.28 + 0.13 * cover && a < (0.06 + 0.64 * cover) * forestBias) {
         add(0, x, ground.y - 0.15, z, between(0.63, 1.78, b), yaw);
@@ -966,18 +1065,9 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
           add(1, sx, ledge.y - 0.08, sz, between(0.43, 1.48, a), yaw);
         }
       }
-      const double rockGroup = noise(profile.seed, x, z, 19.0, 63);
-      const double downhill = std::atan2(-ground.dx, -ground.dz);
-      const double openFace = std::max(0.0, -ground.planting);
-      const double shingle = dist < 17.0 ? (1.0 - band(0.55, 1.6, std::abs(ground.y - kWaterM))) *
-                                           (1.0 - band(0.35, 0.9, grade)) : 0.0;
-      if ((grade > 1.0 && a < (0.12 + 0.45 * rockGroup) * (1.0 - 0.70 * openFace)) ||
-          (dist < 12.0 && a < 0.10) || a < 0.012 || a < 0.40 * shingle) {
-        const double scale = between(between(0.18, grade > 1.38 ? 2.15 : 1.02, b),
-                                     between(0.065, 0.27, b), shingle);
-        const double burial = 6.0 * scale * between(0.19, 0.40, band(0.6, 1.8, grade));
-        const double heading = grade > 0.84 ? downhill + between(-0.42, 0.42, a) : yaw;
-        add(4, x, ground.y - burial, z, scale, heading);
+      if (const auto rock = anchor.rock(cell)) {
+        data.detail.push_back(*rock);
+        ++data.counts[4];
       }
       bool cascade = false;
       if (grade > 1.75 && cover > 0.26 && rockGroup > 0.40 && b < 0.60) {
@@ -1050,8 +1140,8 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
   }
 
   placeRockLedges(profile.seed, cell, surface, data);
-  placeCliffVines(surface, data, profile.seed, cell, cliffThickets);
-  if (cliffThickets) placeShelfShrubs(surface, data, profile.seed, cell);
+  placeCliffVines(surface, data, profile.seed, cell, cliffRocks);
+  if (cliffRocks) placeShelfShrubs(surface, data, profile.seed, cell, *cliffRocks);
 
   for (const auto& group : crownGroups) {
     if (group.empty()) continue;
@@ -1235,7 +1325,7 @@ void addMediumUnderstory(const Surface& surface, const MediumGround& coarse, Pac
   placeBankFerns(data, coarse, firstFern, bankFerns);
 }
 
-void addMediumBankShrubs(const MediumGround& ground, PackCell& data) {
+void addMediumBankShrubs(const MediumGround& ground, PackCell& data, Coord cell, CliffRockLookup* cliffRocks) {
   constexpr int pocketM = 8, side = kFineCellM / pocketM;
   struct Candidate {
     const Instance* plant = nullptr;
@@ -1248,6 +1338,7 @@ void addMediumBankShrubs(const MediumGround& ground, PackCell& data) {
     const double y = ground.at(plant.x, plant.z);
     const double error = std::abs(y - plant.y);
     if (error > .40 || (bank && (y < kWaterM + .23 || y > kWaterM + 8.5))) continue;
+    if (!bank && cliffRocks && cliffRocks->blocks(cell, plant.x, plant.z, y, plant.scale)) continue;
     const auto x = static_cast<int>(plant.x) / pocketM;
     const auto z = static_cast<int>(plant.z) / pocketM;
     auto& choices = pockets[z * side + x];
@@ -1627,6 +1718,9 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   const Ravine profile{seed};
   const int radius = sizeM / (2 * kFineCellM);
   const HabitatField habitat(seed, (radius + kFinePerStand - 1) / kFinePerStand);
+  std::optional<CliffRockLookup> cliffRocks;
+  if (cliffThickets) cliffRocks.emplace(profile, habitat, radius);
+  auto* shelfRocks = cliffRocks ? &*cliffRocks : nullptr;
   LayerCounts totals{};
   std::optional<GroundCoverAtlas> cover;
   if (groundCover) cover.emplace(sizeM);
@@ -1660,7 +1754,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
         for (int x = minX; x < maxX; ++x) {
           const Coord cell{x, z};
           const Surface surface(profile, cell);
-          PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, cliffThickets);
+          PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, shelfRocks);
           if (cover) cover->add(cell, objects.detail);
           const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy) : std::vector<Instance>{};
           if (mediumFoliage) {
@@ -1670,7 +1764,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
             const MediumGround ground(surface, objects.proxy);
             const auto count = objects.proxy.size();
             addMediumUnderstory(surface, ground, objects, seed, cell);
-            if (bankThickets) addMediumBankShrubs(ground, objects);
+            if (bankThickets) addMediumBankShrubs(ground, objects, cell, shelfRocks);
             understoryTotal += objects.proxy.size() - count;
             if (mediumGround) {
               const auto prior = objects.proxy.size();
@@ -1713,6 +1807,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (mediumFoliage) manifest << ",\n  \"mediumTerrain\":\"adaptive-v1\"";
   if (mediumGround) manifest << ",\n  \"mediumGround\":\"" << (slopeGround ? "slope-v2" : "clumps-v1") << '"';
   if (bankThickets) manifest << ",\n  \"shrubVariants\":\"bank-v1\"";
+  if (cliffThickets) manifest << ",\n  \"bankShrubSplitM\":" << kWaterM + 12.0;
   if (cover) {
     manifest << ",\n  \"groundCover\":{\"file\":\"ground-cover.r8\",\"size\":" << cover->size
              << ",\"originM\":[" << cover->originM << ',' << cover->originM << "],\"texelM\":" << cover->texelM << '}';

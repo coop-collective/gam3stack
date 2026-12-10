@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { paletteHeights, readFinePlacements, readGroundCover, readHeight, readManifest, readMediumPlacements } from './format.mjs';
+import { paletteHeights, readFinePlacements, readGroundCover, readHeight, readManifest, readMediumPlacements, splitBankShrubs } from './format.mjs';
 import { indexedWaterVertices, waterVertices } from './water.mjs';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from './adaptive-terrain.mjs';
 import { createHorizon } from './horizon.mjs';
@@ -65,9 +65,10 @@ function batches(groups, palette, changingSlots, groundPitch) {
       const instances = new THREE.InstancedMesh(geometry, material, placements.length / 5);
       instances.castShadow = shadow === true;
       instances.receiveShadow = true;
-      const bankShrub = paletteId === paletteHeights.length;
+      const bankShrub = paletteId >= paletteHeights.length;
       instances.userData.paletteIndex = bankShrub ? 2 : paletteId;
       if (bankShrub) instances.userData.bankShrub = true;
+      if (paletteId > paletteHeights.length) instances.userData.bankShrubHigh = true;
       if (changingSlots?.[paletteId]) instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       for (let i = 0; i < placements.length; i += 5) {
         rotation.setFromAxisAngle(up, placements[i + 3]);
@@ -150,10 +151,12 @@ export async function openRavine(scene, manifestUrl, {
   }
   const crownPalette = horizonCrownParts ? palette.map((parts, slot) => slot === 6 ? horizonCrownParts : parts) : palette;
   const groundParts = world.mediumGround === 'slope-v2' ? slopeGroundParts ?? mediumGroundParts : mediumGroundParts;
+  const shrubSplit = world.shrubVariants === 'bank-v1' ? world.bankShrubSplitM : undefined;
   const finePalette = world.shrubVariants === 'bank-v1' ? [...palette, bankShrubParts ?? palette[2]] : palette;
+  if (Number.isFinite(shrubSplit)) finePalette.push(finePalette[paletteHeights.length]);
   const mediumPalette = finePalette.map((parts, slot) => {
     if (slot === 3) return groundParts ?? parts;
-    if (slot === paletteHeights.length) return mediumBankShrubParts ?? parts;
+    if (slot >= paletteHeights.length) return mediumBankShrubParts ?? parts;
     return parts;
   });
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
@@ -228,7 +231,8 @@ export async function openRavine(scene, manifestUrl, {
       ]);
       if (tile.job === job) {
         const decoded = mode === 'proxy' ? readMediumPlacements(placements, world) : readFinePlacements(placements, world);
-        prepared.push({ tile, job, ...decoded, heights: heights && readHeight(heights, world) });
+        const groups = splitBankShrubs(decoded.groups, shrubSplit);
+        prepared.push({ tile, job, groups, groundPitch: decoded.groundPitch, heights: heights && readHeight(heights, world) });
       }
     } catch (error) {
       if (tile.job === job) {

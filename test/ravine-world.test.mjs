@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from '../skills/vast-world-generation/adapters/threejs/adaptive-terrain.mjs';
-import { readFinePlacements, readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { readFinePlacements, readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements, readPlacements, splitBankShrubs } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
 import { keepCardMatrices, pickCloseTrees } from '../skills/vast-world-generation/adapters/threejs/close-foliage.mjs';
 import { updateHorizonMask } from '../skills/vast-world-generation/adapters/threejs/horizon-visibility.mjs';
 import { horizonWaterVertices, waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
@@ -385,6 +385,7 @@ test('cliff thickets retain supported shelf and rock shrubs through the medium t
   if (!result) return;
   const { directory, manifest } = result;
   assert.equal(manifest.shrubVariants, 'bank-v1');
+  assert.ok(Math.abs(manifest.bankShrubSplitM - manifest.waterM - 12) < .001);
   const rockSeats = [[-2.50, 1.659, 2.00], [-1.00, 1.444, 2.00], [.25, 1.349, 2.00],
     [1.75, 1.721, 2.00], [-1.25, 3.446, .25], [1.25, 2.687, .50]];
   const bytes = file => exactBuffer(fs.readFileSync(path.join(directory, file)));
@@ -446,6 +447,29 @@ test('cliff thickets retain supported shelf and rock shrubs through the medium t
   assert.ok(shelfFine >= 100 && shelfMedium >= 60 && rockFine >= 25,
     `seed 42: found ${shelfFine} fine shelf, ${shelfMedium} medium shelf, and ${rockFine} rock shrubs`);
   assert.equal(rockMedium, rockFine);
+});
+
+test('bank shrub batches split at the same absolute elevation in both tiers', () => {
+  const buffer = new ArrayBuffer(24 * 4);
+  const view = new DataView(buffer);
+  for (const [i, [height, word]] of [[9, 258], [11, 258], [12, 258], [11, 2]].entries()) {
+    view.setFloat32(i * 24 + 4, height, true);
+    view.setFloat32(i * 24 + 16, 1, true);
+    view.setUint32(i * 24 + 20, word, true);
+  }
+  for (const read of [readFinePlacements, readMediumPlacements]) {
+    const { groups } = read(buffer, { cellSizeM: 128, shrubVariants: 'bank-v1' });
+    assert.equal(splitBankShrubs(groups, '11'), groups);
+    assert.equal(splitBankShrubs(groups, undefined), groups);
+    assert.equal(splitBankShrubs(groups, 13), groups);
+    const split = splitBankShrubs(groups, 11);
+    assert.equal(split[2], groups[2]);
+    assert.deepEqual([...split[7]], [0, 9, 0, 0, 1]);
+    assert.deepEqual([...split[8]], [0, 11, 0, 0, 1, 0, 12, 0, 0, 1]);
+    const highOnly = splitBankShrubs(groups, 9);
+    assert.equal(highOnly[7].length, 0);
+    assert.equal(highOnly[8], groups[7]);
+  }
 });
 
 function supportingRockScale(rocks, rootX, rootY, rootZ, sockets = rockRim) {

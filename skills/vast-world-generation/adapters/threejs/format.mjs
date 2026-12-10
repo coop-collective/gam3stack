@@ -81,6 +81,26 @@ export function readFinePlacements(buffer, world) {
   return decodePlacements(buffer, world.cellSizeM, false, world.shrubVariants === 'bank-v1');
 }
 
+export function splitBankShrubs(groups, cutoff) {
+  const bank = paletteHeights.length;
+  const shrubs = groups[bank];
+  if (!Number.isFinite(cutoff) || !shrubs?.length) return groups;
+  let high = 0;
+  for (let i = 1; i < shrubs.length; i += 5) if (shrubs[i] >= cutoff) high += 5;
+  if (!high) return groups;
+  const low = new Float32Array(shrubs.length - high);
+  const upper = low.length ? new Float32Array(high) : shrubs;
+  if (low.length) {
+    let lowerOffset = 0, upperOffset = 0;
+    for (let i = 0; i < shrubs.length; i += 5) {
+      const pose = shrubs.subarray(i, i + 5);
+      if (pose[1] >= cutoff) { upper.set(pose, upperOffset); upperOffset += 5; }
+      else { low.set(pose, lowerOffset); lowerOffset += 5; }
+    }
+  }
+  return [...groups.slice(0, bank), low, upper];
+}
+
 function decodePlacements(buffer, cellSizeM, sloped, bankThickets) {
   const stride = 24;
   if (buffer.byteLength % stride !== 0) throw new Error('Truncated ravine placement file');

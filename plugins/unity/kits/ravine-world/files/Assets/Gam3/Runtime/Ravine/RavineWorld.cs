@@ -130,6 +130,7 @@ namespace Gam3.Ravine
         private Vector3 worldOrigin;
         private Vector2 dampBand;
         private bool neighborsDirty, hasGraphics, useProxyControl;
+        private double? bankShrubSplitM;
         private bool UsesSlopedGround => manifest?.mediumGround == RavineWire.SlopeGroundFormat;
         private bool UsesBankShrubs => manifest?.shrubVariants == RavineWire.BankShrubFormat;
 
@@ -156,6 +157,7 @@ namespace Gam3.Ravine
                 if (UsesSlopedGround) ValidateOptionalEntry(SlopeGround, "Ravine sloped ground cover");
                 if (UsesBankShrubs)
                 {
+                    bankShrubSplitM = RavineWire.ReadBankShrubSplit(json);
                     ValidateOptionalEntry(BankShrub, "Ravine bank shrub");
                     ValidateOptionalEntry(MediumBankShrub, "Ravine medium bank shrub");
                 }
@@ -360,7 +362,7 @@ namespace Gam3.Ravine
                 {
                     Decoded data = read.Work.GetAwaiter().GetResult();
                     if (data.Error != null) throw data.Error;
-                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances, read.Fine, UsesBankShrubs);
+                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances, read.Fine, UsesBankShrubs, bankShrubSplitM);
                     if (read.Fine)
                     {
                         var packOrigin = new Vector2(cell.Key.x * manifest.cellSizeM, cell.Key.y * manifest.cellSizeM);
@@ -447,7 +449,7 @@ namespace Gam3.Ravine
 
         private PaletteEntry EntryForBatch(int slot, bool fine)
         {
-            if (slot == Palette.Length)
+            if (slot >= Palette.Length)
             {
                 if (!fine && MediumBankShrub?.Mesh != null) return MediumBankShrub;
                 return BankShrub?.Mesh != null ? BankShrub : Palette[ShrubSlot];
@@ -458,11 +460,11 @@ namespace Gam3.Ravine
         }
 
         private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances, bool fine = false,
-            bool bankShrubs = false)
+            bool bankShrubs = false, double? splitM = null)
         {
             bool keepClosePlacements = fine && closeSlots != null;
             int bankBatch = Palette.Length;
-            int batchCount = bankBatch + (bankShrubs ? 1 : 0);
+            int batchCount = bankShrubs ? bankBatch + (splitM.HasValue ? 2 : 1) : bankBatch;
             var groups = new List<Matrix4x4>[batchCount];
             var closeGroups = keepClosePlacements ? new List<ClosePlacement>[Palette.Length] : null;
             var bounds = new Bounds[batchCount];
@@ -487,6 +489,7 @@ namespace Gam3.Ravine
                 var position = new Vector3(origin.x + item.X, worldOrigin.y + item.Y, origin.z + item.Z);
                 int slot = item.Palette;
                 int batch = item.BankShrub ? bankBatch : slot;
+                if (item.BankShrub && splitM.HasValue && item.Y >= splitM.Value) batch++;
                 float extent = item.Scale * radius[batch];
                 var envelope = new Bounds(position, Vector3.one * (2 * extent));
                 if (groups[batch] == null)
@@ -510,7 +513,7 @@ namespace Gam3.Ravine
             for (int i = 0; i < groups.Length; i++)
             {
                 if (groups[i] == null) continue;
-                int slot = i == bankBatch ? ShrubSlot : i;
+                int slot = i >= bankBatch ? ShrubSlot : i;
                 PaletteEntry entry = EntryForBatch(i, fine);
                 Matrix4x4[] matrices = groups[i].ToArray();
                 batches.Add(new DrawBatch { Entry = entry, Matrices = matrices, Bounds = bounds[i], Slot = slot,
@@ -680,6 +683,7 @@ namespace Gam3.Ravine
             DisableGroundCover();
             center = null;
             manifest = null;
+            bankShrubSplitM = null;
             FineCellCount = ProxyCellCount = SubmittedInstanceCount = 0;
         }
     }

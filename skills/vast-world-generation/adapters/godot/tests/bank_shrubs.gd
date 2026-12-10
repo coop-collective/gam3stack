@@ -23,9 +23,9 @@ func _run() -> void:
 	heights.resize(65 * 65 * 2)
 	FileAccess.open(dir.path_join("tile.r16"), FileAccess.WRITE).store_buffer(heights)
 	_write_records(dir.path_join("fine.bin"), [2, BANK_SHRUB, 2, BANK_SHRUB, BANK_SHRUB, BANK_SHRUB, 3])
-	_write_records(dir.path_join("medium.bin"), [BANK_SHRUB, 2, 2, 2, 0xE003])
+	_write_records(dir.path_join("medium.bin"), [BANK_SHRUB, 2, 2, 2, BANK_SHRUB, BANK_SHRUB, 0xE003])
 	var data := {"format": "gam3-ravine-v1", "cellSizeM": 128, "heightGridSize": 65,
-		"terrainMinM": 0, "terrainMaxM": 256, "shrubVariants": "bank-v1", "mediumGround": "slope-v2",
+		"terrainMinM": 0, "terrainMaxM": 256, "shrubVariants": "bank-v1", "bankShrubSplitM": 9, "mediumGround": "slope-v2",
 		"cells": [{"x": 0, "z": 0, "height": "tile.r16", "proxy": "medium.bin", "objects": "fine.bin"}]}
 	var manifest := dir.path_join("world.json")
 	FileAccess.open(manifest, FileAccess.WRITE).store_string(JSON.stringify(data))
@@ -63,19 +63,33 @@ func _run() -> void:
 			medium_mesh = fine_mesh
 		var state: Dictionary = await world.stream_settled
 		var medium: Node3D = world.get_node("Cell_0_0/Coarse")
-		if state["visible_proxy_instances"] != 5 or not _matches(medium, 3, 1, medium_mesh):
+		if state["visible_proxy_instances"] != 7 or not _matches(medium, 3, 1, 2, medium_mesh):
 			_fail("Wrong medium shrub mesh, batch, or count")
 			return
 		observer.position.x = 64
 		state = await world.stream_settled
-		if state["visible_fine_instances"] != 7 or medium.visible or not _matches(world.get_node("Cell_0_0/Fine"), 2, 4, fine_mesh):
+		if state["visible_fine_instances"] != 7 or medium.visible or not _matches(world.get_node("Cell_0_0/Fine"), 2, 2, 2, fine_mesh):
 			_fail("Wrong fine shrub mesh, batch, or count")
 			return
 		observer.position.x = 320
 		await world.stream_settled
-		if world.has_node("Cell_0_0/Fine") or not _matches(medium, 3, 1, medium_mesh):
+		if world.has_node("Cell_0_0/Fine") or not _matches(medium, 3, 1, 2, medium_mesh):
 			_fail("Demotion did not restore the resident mixed medium batch")
 			return
+	for split in [null, "9", true]:
+		if split == null:
+			data.erase("bankShrubSplitM")
+		else:
+			data["bankShrubSplitM"] = split
+		FileAccess.open(manifest, FileAccess.WRITE).store_string(JSON.stringify(data))
+		if not world.load_manifest(manifest):
+			_fail("Could not reload a pack without a numeric split")
+			return
+		await world.stream_settled
+		if not _matches(world.get_node("Cell_0_0/Coarse"), 3, 3, 0, null):
+			_fail("An omitted or nonnumeric split separated the bank shrubs")
+			return
+	data["bankShrubSplitM"] = 9
 	data.erase("shrubVariants")
 	FileAccess.open(manifest, FileAccess.WRITE).store_string(JSON.stringify(data))
 	if not world.load_manifest(manifest):
@@ -88,13 +102,18 @@ func _run() -> void:
 	print("GAM3_GODOT_BANK_SHRUBS_OK")
 	quit()
 
-func _matches(owner: Node3D, common_count: int, bank_count: int, expected_bank: Mesh) -> bool:
+func _matches(owner: Node3D, common_count: int, low_count: int, high_count: int, expected_bank: Mesh) -> bool:
 	var common := owner.get_node_or_null("Layer_2") as MultiMeshInstance3D
+	var high := owner.get_node_or_null("Layer_2_Bank_High") as MultiMeshInstance3D
 	var bank := owner.get_node_or_null("Layer_2_Bank") as MultiMeshInstance3D
 	if not owner.is_visible_in_tree() or not common or not bank:
 		return false
+	if (high != null) != (high_count > 0):
+		return false
+	if high and (high.multimesh.instance_count != high_count or high.multimesh.mesh != bank.multimesh.mesh):
+		return false
 	return (common.multimesh.instance_count == common_count
-		and bank.multimesh.instance_count == bank_count
+		and bank.multimesh.instance_count == low_count
 		and bank.multimesh.mesh == (expected_bank if expected_bank else common.multimesh.mesh))
 
 func _write_model(path: String, width: float) -> bool:
@@ -111,7 +130,7 @@ func _write_model(path: String, width: float) -> bool:
 func _write_records(path: String, words: Array) -> void:
 	var records := FileAccess.open(path, FileAccess.WRITE)
 	for index in words.size():
-		for value in [32.0 + index, 0.0, 64.0, .3, 1.0]:
+		for value in [32.0 + index, 8.0 + 0.25 * index, 64.0, .3, 1.0]:
 			records.store_float(value)
 		records.store_32(words[index])
 

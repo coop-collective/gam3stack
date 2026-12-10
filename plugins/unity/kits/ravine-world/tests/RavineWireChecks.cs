@@ -99,6 +99,17 @@ internal static class RavineWireChecks
             Check(!mixedClump.BankShrub && mixedClump.Palette == 3 && mixedClump.PitchRadians == -1f / 128,
                 "Slope pitch must decode when both feature flags are enabled.");
 
+            foreach (string json in new[] { "{}", "{\"nested\":{\"bankShrubSplitM\":11.2}}", "{\"bankShrubSplitM\":null}",
+                "{\"bankShrubSplitM\":\"11.2\"}", "{\"bankShrubSplitM\":true}", "{\"bankShrubSplitM\":[11.2]}",
+                "{\"bankShrubSplitM\":{\"value\":11.2}}", "{\"bankShrubSplitM\":1e9999}" })
+                Check(!RavineWire.ReadBankShrubSplit(json).HasValue, "Missing or invalid cutoff must preserve the unsplit groups.");
+            Check(RavineWire.ReadBankShrubSplit("{\"bankShrubSplitM\":-1.125e1}") == -11.25,
+                "A finite negative cutoff is measured in pack metres.");
+            Check(RavineWire.ReadBankShrubSplit("{\"bankShrubSplitM\":0}") == 0,
+                "A zero cutoff must enable the split.");
+            Check(RavineWire.ReadBankShrubSplit("{\"bankShrubSplitM\":11.0000001}") > 11f,
+                "A cutoff just above a packed height must retain its double precision.");
+
             WriteRecord(positions, float.NaN, 0);
             Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 1, CancellationToken.None));
             WriteRecord(positions, 128, 0);

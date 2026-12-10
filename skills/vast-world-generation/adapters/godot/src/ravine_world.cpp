@@ -553,6 +553,9 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     cell_size_ = cell_size;
     resolution_ = resolution;
     bank_shrubs_ = data.get("shrubVariants", Variant()) == String("bank-v1");
+    const Variant split = data.get("bankShrubSplitM", Variant());
+    bank_shrub_split_ = bank_shrubs_ && numeric(split) && std::isfinite(static_cast<double>(split))
+        ? static_cast<double>(split) : gam3::ravine::no_bank_shrub_split;
     slope_ground_ = data.get("mediumGround", Variant()) == String("slope-v2");
     adaptive_medium_ = data.get("mediumTerrain", Variant()) == String("adaptive-v1") &&
                        gam3::ravine::MediumTerrain::supported(resolution);
@@ -788,7 +791,7 @@ void Gam3RavineWorld::update_stream(const Vector3 &world_position) {
     }
 }
 
-void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground, bool bank_shrubs) {
+void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground, bool bank_shrubs, double bank_shrub_split) {
     Decoded decoded;
     if (!height.is_empty()) {
         const Ref<FileAccess> file = FileAccess::open(height, FileAccess::READ);
@@ -814,7 +817,8 @@ void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground
             const PackedByteArray raw = file->get_buffer(length);
             const auto size = static_cast<std::size_t>(raw.size());
             auto *pitch = slope_ground ? &decoded.ground_pitch : nullptr;
-            if (size != length || !gam3::ravine::decode_placements(raw.ptr(), size, cell_size_, decoded.batches, pitch, bank_shrubs)) {
+            if (size != length || !gam3::ravine::decode_placements(raw.ptr(), size, cell_size_, decoded.batches,
+                                                                   pitch, bank_shrubs, bank_shrub_split)) {
                 decoded.error = String("Cannot decode ravine placements: ") + objects;
             }
         }
@@ -826,7 +830,8 @@ void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground
 void Gam3RavineWorld::schedule(Key key, bool fine) {
     const Source &source = sources_.at(key);
     const Callable task = callable_mp(this, &Gam3RavineWorld::read_cell).bind(
-        fine ? String() : source.height, fine ? source.objects : source.proxy, !fine && slope_ground_, bank_shrubs_);
+        fine ? String() : source.height, fine ? source.objects : source.proxy,
+        !fine && slope_ground_, bank_shrubs_, bank_shrub_split_);
     const int64_t id = WorkerThreadPool::get_singleton()->add_task(task, false, "Read ravine cell");
     pending_ = Pending{id, key, fine ? Tier::Fine : Tier::Cover};
     prefer_horizon_ = true;
@@ -961,7 +966,7 @@ Dictionary Gam3RavineWorld::get_stats() const {
 
 Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t batch_id, Tier tier) {
     auto slot = batch_id;
-    if (batch_id == gam3::ravine::bank_shrub_batch) {
+    if (batch_id >= gam3::ravine::bank_shrub_batch) {
         if (tier == Tier::Cover && medium_bank_shrub_mesh_.is_valid()) {
             return medium_bank_shrub_mesh_;
         }
@@ -1048,7 +1053,7 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Ti
         if (placements.empty()) {
             continue;
         }
-        const bool bank_shrub = batch_id == gam3::ravine::bank_shrub_batch;
+        const bool bank_shrub = batch_id >= gam3::ravine::bank_shrub_batch;
         const auto slot = bank_shrub ? 2u : batch_id;
         const Ref<Mesh> mesh = mesh_for(batch_id, tier);
         const AABB mesh_bounds = mesh->get_aabb();
@@ -1079,7 +1084,11 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Ti
         multi->set_buffer(buffer);
         multi->set_custom_aabb(bounds.grow(.65f));
         MultiMeshInstance3D *batch = memnew(MultiMeshInstance3D);
-        batch->set_name(bank_shrub ? String("Layer_2_Bank") : String("Layer_") + String::num_int64(slot));
+        if (bank_shrub) {
+            batch->set_name(batch_id == gam3::ravine::high_bank_shrub_batch ? "Layer_2_Bank_High" : "Layer_2_Bank");
+        } else {
+            batch->set_name(String("Layer_") + String::num_int64(slot));
+        }
         batch->set_multimesh(multi);
         if (slot == 3 || slot == 6) {
             batch->set_cast_shadows_setting(GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);

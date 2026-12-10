@@ -121,6 +121,11 @@ bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
     FString ShrubMode;
     Field.BankShrubs = Root->HasTypedField<EJson::String>(TEXT("shrubVariants")) &&
         Root->TryGetStringField(TEXT("shrubVariants"),ShrubMode) && ShrubMode.Equals(TEXT("bank-v1"),ESearchCase::CaseSensitive);
+    double SplitM;
+    Field.BankShrubSplitM.Reset();
+    if (Field.BankShrubs && Root->HasTypedField<EJson::Number>(TEXT("bankShrubSplitM")) &&
+        Root->TryGetNumberField(TEXT("bankShrubSplitM"),SplitM) && FMath::IsFinite(SplitM))
+        Field.BankShrubSplitM=SplitM;
     FString GroundMode;
     Field.SlopeGround = Root->HasTypedField<EJson::String>(TEXT("mediumGround")) &&
         Root->TryGetStringField(TEXT("mediumGround"),GroundMode) && GroundMode.Equals(TEXT("slope-v2"),ESearchCase::CaseSensitive);
@@ -199,7 +204,7 @@ FTransform PlacementTransform(const Gam3RavineWire::Record& R,uint8 PreviewMask)
     FQuat Rotation = FRotator(0,-FMath::RadiansToDegrees(double(R.Yaw)),0).Quaternion();
     // Pack local +Z is Unreal +Y. Tilt it uphill about the unchanged local +X axis.
     if (R.Pitch!=0) Rotation = Rotation*FQuat(FVector::ForwardVector,double(R.Pitch));
-    if (PreviewMask & (1u<<GroupFor(R)))
+    if (PreviewMask & (1u<<(R.BankShrub ? BankShrubGroup : R.Palette)))
     {
         Scale *= PreviewSizeM[R.Palette];
         Pos += Rotation.GetAxisZ()*(Scale.Z*50.);
@@ -219,11 +224,11 @@ bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit, 
     }
     return true;
 }
-bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8 PreviewMask, TArray<FTransform> (&Groups)[PlacementGroups],bool SlopeGround,bool BankShrubs)
+bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8 PreviewMask, TArray<FTransform> (&Groups)[PlacementGroups],bool SlopeGround,bool BankShrubs,TOptional<double> BankShrubSplitM)
 {
     return VisitPlacements(Path,Fine,CellM,Limit,SlopeGround,BankShrubs,[&](const Gam3RavineWire::Record& R)
     {
-        Groups[GroupFor(R)].Add(PlacementTransform(R,PreviewMask));
+        Groups[GroupFor(R,BankShrubSplitM)].Add(PlacementTransform(R,PreviewMask));
     });
 }
 }

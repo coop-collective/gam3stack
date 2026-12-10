@@ -76,8 +76,15 @@ int main() {
         decode_placements(shrub, sizeof(shrub), 128, mixed)) {
         return 12;
     }
+    // The two thresholds round to the same float. The manifest retains double precision.
+    Batches split;
+    if (!decode_placements(shrub, sizeof(shrub), 128, split, nullptr, true, -1.0) ||
+        !decode_placements(shrub, sizeof(shrub), 128, split, nullptr, true, -0.999999999) ||
+        split[high_bank_shrub_batch].size() != 1 || split[bank_shrub_batch].size() != 1) {
+        return 16;
+    }
     shrub[21] = 0;
-    if (!decode_placements(shrub, sizeof(shrub), 128, mixed, nullptr, true) || mixed[2].size() != 1) {
+    if (!decode_placements(shrub, sizeof(shrub), 128, mixed, nullptr, true, -2.0) || mixed[2].size() != 1) {
         return 13;
     }
     for (const std::uint32_t bad : {7u, 0x101u, 0x202u, 0x10102u, 0x1000102u}) {

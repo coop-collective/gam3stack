@@ -31,9 +31,11 @@ struct Placement {
     float scale;
 };
 
-// The eighth render batch is a species within canonical slot 2, outside the wire palette.
+// Bank shrubs share wire slot 2 and can use separate low and high render bounds.
 constexpr std::size_t bank_shrub_batch = palette_size;
-using Batches = std::array<std::vector<Placement>, palette_size + 1>;
+constexpr std::size_t high_bank_shrub_batch = bank_shrub_batch + 1;
+constexpr double no_bank_shrub_split = std::numeric_limits<double>::infinity();
+using Batches = std::array<std::vector<Placement>, high_bank_shrub_batch + 1>;
 
 inline std::uint16_t read_u16(const std::uint8_t *p) {
     return static_cast<std::uint16_t>(p[0] | (static_cast<std::uint16_t>(p[1]) << 8));
@@ -70,7 +72,8 @@ inline bool decode_heights(const std::uint8_t *bytes, std::size_t size, int reso
 }
 
 inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float cell_size, Batches &batches,
-                              std::vector<std::int8_t> *ground_pitch = nullptr, bool bank_shrubs = false) {
+                              std::vector<std::int8_t> *ground_pitch = nullptr, bool bank_shrubs = false,
+                              double bank_shrub_split = no_bank_shrub_split) {
     if (size % record_size != 0) {
         return false;
     }
@@ -92,7 +95,11 @@ inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float
             const int byte = record[21];
             ground_pitch->push_back(static_cast<std::int8_t>(byte < 128 ? byte : byte - 256));
         }
-        batches[bank_shrub ? bank_shrub_batch : id].push_back(p);
+        auto batch = static_cast<std::size_t>(id);
+        if (bank_shrub) {
+            batch = p.y >= bank_shrub_split ? high_bank_shrub_batch : bank_shrub_batch;
+        }
+        batches[batch].push_back(p);
     }
     return true;
 }

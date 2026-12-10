@@ -9,7 +9,7 @@ Load the shared `gam3-ravine-v1` pack into a Unity 6 desktop scene. The pack def
 3. Run the preview builder from the project root, or choose **Tools → Gam3 → Create Ravine World Preview** in the editor.
 
 ```sh
-node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512 --bank-thickets
+node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512 --cliff-thickets
 node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- -gam3View 0
 ```
 
@@ -135,6 +135,7 @@ optional `bankShrubModel` for **Bank Shrub** in the preview. Custom scenes can a
 use the regular slot 2 mesh for all shrubs.
 Set `mediumBankShrubModel` in the palette or assign **Medium Bank Shrub** for lighter medium batches.
 The medium batch falls back to **Bank Shrub**, then to the regular slot 2 mesh.
+`--cliff-thickets` uses separate draw bounds for low and high shrubs in each cell and tier.
 
 Include `ground-cover.r8` when copying a pack generated with `--ground-cover` into StreamingAssets.
 The stock medium and horizon terrain materials sample this texture in metres. The preview also builds

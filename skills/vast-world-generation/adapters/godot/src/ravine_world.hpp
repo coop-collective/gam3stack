@@ -144,7 +144,7 @@ private:
 
     static bool parse_horizon(const godot::Variant &value, const godot::String &directory, float cell_size,
                               const std::map<Key, Source> &sources, HorizonLayout &layout);
-    void read_cell(godot::String height, godot::String objects, bool slope_ground, bool bank_shrubs);
+    void read_cell(godot::String height, godot::String objects, bool slope_ground, bool bank_shrubs, double bank_shrub_split);
     void schedule(Key key, bool fine);
     void read_horizon(godot::String path, godot::Vector2i coordinate);
     void schedule_horizon(Key key);
@@ -194,6 +194,7 @@ private:
     bool adaptive_medium_ = false;
     bool slope_ground_ = false;
     bool bank_shrubs_ = false;
+    double bank_shrub_split_ = gam3::ravine::no_bank_shrub_split;
     bool settled_ = false;
     bool close_foliage_enabled_ = true;
     bool close_dirty_ = false;
