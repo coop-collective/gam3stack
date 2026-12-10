@@ -502,6 +502,39 @@ test('fractured outcrops keep previously buried crown groups visible', (t) => {
   }
 });
 
+test('fractured outcrops keep or improve canopy exposure when a crown pivot is buried', (t) => {
+  for (const { seed, cell, col, row, moved } of [
+    { seed: '126', cell: '1,-3', col: 2, row: 0, moved: false },
+    { seed: '158', cell: '-1,-1', col: 3, row: 2, moved: true },
+  ]) {
+    const pack = buildPack(t, 768, '--seed', seed, '--skyline-canopy', '--canopy-strata',
+      '--woodland-succession', '--fractured-outcrops');
+    if (!pack) return;
+    const { cellSizeM } = pack.manifest;
+    const fixture = `seed ${seed}, cell ${cell}, group (${col},${row})`;
+    let found = false;
+    visitKarstCrowns(pack, (key, [x, y, z, , scale], horizonAt, fineAt) => {
+      if (key !== cell || Math.floor(x / 32) !== col || Math.floor(z / 32) !== row) return;
+      found = true;
+      // The first original crown exposes five sides, and its proposed move
+      // exposes only three. The second move improves exposure from two to five.
+      let exposed = 0;
+      for (const dz of [-1, 0, 1]) {
+        for (const dx of [-1, 0, 1]) {
+          if (dx === 0 && dz === 0) continue;
+          const reach = 3.6 * scale / Math.hypot(dx, dz);
+          const px = x + dx * reach, pz = z + dz * reach;
+          if (px < 0 || px > cellSizeM || pz < 0 || pz > cellSizeM) continue;
+          if (y + 7.5 * scale > Math.max(horizonAt(px, pz), fineAt(px, pz))) exposed++;
+        }
+      }
+      assert.ok(exposed >= 5, `${fixture}: only ${exposed} exposed sides`);
+      if (moved) assert.ok(y + 10 * scale > Math.max(horizonAt(x, z), fineAt(x, z)), `${fixture}: crown is buried`);
+    });
+    assert.ok(found, `${fixture}: expected a crown`);
+  }
+});
+
 test('canopy strata retain rooted tops through both proxy tiers at seed 42', (t) => {
   const base = buildPack(t, 768, '--skyline', '--escarpments');
   if (!base) return;

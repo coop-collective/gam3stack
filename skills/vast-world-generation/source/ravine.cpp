@@ -2537,16 +2537,36 @@ void seatHorizonCrown(const Surface& surface, const std::array<const Instance*, 
     // A cleft can put the merged centre on another wall. Prefer an intact
     // crown on a real source stem. Only refit its base if that cannot work.
     Instance chosen = crown;
-    const auto considerStem = [&](const Instance& stem, double modelHeight, bool refit) {
+    enum class StemFit { intact, rooted, overlapping };
+    // A thin pocket can seat the stem while its walls bury the canopy.
+    const auto exposedUpperCrown = [&](const Instance& pose, double cx, double cz) {
+      int exposed = 0;
+      for (int dz : {-1, 0, 1}) for (int dx : {-1, 0, 1}) {
+        if (!dx && !dz) continue;
+        const double reach = 3.6 * pose.scale / std::hypot(dx, dz);
+        const double x = cx + dx * reach, z = cz + dz * reach;
+        if (x < 0 || x > kFineCellM || z < 0 || z > kFineCellM) continue;
+        exposed += pose.y + 7.5 * pose.scale > std::max(surface.at(x, z).y, farHeight(x, z));
+      }
+      return exposed;
+    };
+    int originalExposure = 0;
+    const auto considerStem = [&](const Instance& stem, double modelHeight, StemFit fit) {
       const double shift = std::hypot(double(stem.x) - crown.x, double(stem.z) - crown.z);
       const double radius = 6.1 * crown.scale;
-      if (shift > .5 * groupM || shift > std::max(radius, .6 * radius + 6.1 * stem.scale)) return;
+      const double stemRadius = 6.1 * stem.scale;
+      // Last resort on a broken stand: keep the exact pose on a contributing
+      // stem whose disk still overlaps, within the half-diagonal of this group.
+      const double reach = fit == StemFit::overlapping
+        ? std::min(std::sqrt(.5) * groupM, radius + stemRadius)
+        : std::min(.5 * groupM, std::max(radius, .6 * radius + stemRadius));
+      if (shift > reach) return;
       const double fine = surface.at(stem.x, stem.z).y, far = farHeight(stem.x, stem.z);
       const double minClearance = std::clamp(1.25 * crown.scale, 2.0, 6.0);
       if (std::abs(stem.y - fine) > 2.0 || top - std::max(fine, far) < minClearance) return;
       double topDifference = std::abs(top - (stem.y + modelHeight * stem.scale));
       Instance pose = crown;
-      if (refit) {
+      if (fit == StemFit::rooted) {
         // A smaller rooted tree may stand beneath the top-bearing parent.
         // Keep that parent's top and limit both root depth and footprint growth.
         for (const Instance* parent : parents) {
@@ -2563,23 +2583,16 @@ void seatHorizonCrown(const Surface& surface, const std::array<const Instance*, 
       if (topDifference > .25 * modelHeight * stem.scale || pose.y > std::min(fine, far) + .01) return;
       const auto foot = crownFootContact(surface, farHeight, pose, stem.x, stem.z);
       if (!foot || foot->fine > -.10 || foot->far > -.25) return;
-      // Check the width of the upper crown as well as its centre. A thin
-      // pocket can seat the stem yet bury the neighbouring crown cards.
-      int exposed = 0;
-      for (int dz : {-1, 0, 1}) for (int dx : {-1, 0, 1}) {
-        if (!dx && !dz) continue;
-        const double reach = 3.6 * pose.scale / std::hypot(dx, dz);
-        const double x = stem.x + dx * reach, z = stem.z + dz * reach;
-        if (x < 0 || x > kFineCellM || z < 0 || z > kFineCellM) continue;
-        exposed += pose.y + 7.5 * pose.scale > std::max(surface.at(x, z).y, farHeight(x, z));
-      }
+      const int exposed = exposedUpperCrown(pose, stem.x, stem.z);
+      if (fit == StemFit::overlapping && exposed <= originalExposure) return;
       const double cost = (8 - exposed) * 8.0 + topDifference + std::abs(fine - far) + shift + (crown.y - pose.y);
       if (cost < best) { best = cost; bestX = stem.x; bestZ = stem.z; chosen = pose; }
     };
-    for (bool refit : {false, true}) {
-      for (const Instance* parent : parents) if (parent) considerStem(*parent, 10.0, refit);
+    for (const auto fit : {StemFit::intact, StemFit::rooted, StemFit::overlapping}) {
+      if (fit == StemFit::overlapping) originalExposure = exposedUpperCrown(crown, crown.x, crown.z);
+      for (const Instance* parent : parents) if (parent) considerStem(*parent, 10.0, fit);
       for (const Instance& tree : detail) {
-        if (tree.palette == 0 && inside(tree.x, tree.z)) considerStem(tree, 12.0, refit);
+        if (tree.palette == 0 && inside(tree.x, tree.z)) considerStem(tree, 12.0, fit);
       }
       if (std::isfinite(best)) break;
     }
