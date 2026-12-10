@@ -66,6 +66,7 @@ func _ready() -> void:
 		meshes.append(world.get_ivy_mesh())
 		meshes.append(world.get_bank_shrub_mesh())
 		meshes.append(world.get_medium_bank_shrub_mesh())
+		meshes.append(world.get_skyline_canopy_mesh())
 		var prepared := FOLIAGE_MIPMAPS.prepare(meshes, foliage_aa == "coverage")
 		print("GAM3_GODOT_FOLIAGE ", JSON.stringify({"mode": foliage_aa, "generated_mipmaps": prepared}))
 	if not world.load_manifest(manifest):

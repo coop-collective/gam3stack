@@ -155,7 +155,7 @@ const get = async (url, signal) => {
 
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
-  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts,
+  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts, skylineCrownParts,
   mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
   closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23, fineShrubBatchM = 0,
   manifestSha256,
@@ -163,7 +163,7 @@ export async function openRavine(scene, manifestUrl, {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
   }
-  if ([mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts]
+  if ([mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts, skylineCrownParts]
     .some(parts => parts != null && (!Array.isArray(parts) || !parts.length))) {
     throw new Error('Pass mesh parts for optional palette overrides');
   }
@@ -250,7 +250,9 @@ export async function openRavine(scene, manifestUrl, {
       return batches(groups, crownPalette);
     },
   });
-  const skyline = skylinePages && createSkyline(sceneRoot, world, skylinePages, horizonMaterial ?? terrainMaterial, horizon);
+  const skyline = skylinePages && createSkyline(
+    sceneRoot, world, skylinePages, horizonMaterial ?? terrainMaterial, horizon, skylineCrownParts ?? palette[6],
+  );
   scene.add(sceneRoot);
   const prepared = [];
   const worldBounds = new THREE.Box3();
@@ -448,7 +450,13 @@ export async function openRavine(scene, manifestUrl, {
         ...far, fine, coarse, pending: pending + far.pending, prepared: prepared.length + far.prepared,
         problems: [...problems, ...far.problems],
       } : { fine, coarse, pending, prepared: prepared.length, problems };
-      if (skyline) state.skylinePages = skyline.update(x, z, tiles.has(`${x},${z}`));
+      if (skyline) {
+        state.skylinePages = skyline.update(x, z, tiles.has(`${x},${z}`), frustum);
+        if (skyline.stands !== undefined) {
+          state.skylineStands = skyline.stands;
+          state.skylineDrawStands = skyline.drawStands;
+        }
+      }
       if (close) state.closeFoliage = close.update(position);
       return state;
     },

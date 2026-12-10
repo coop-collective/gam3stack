@@ -227,6 +227,78 @@ test('skyline pack seed 42 preserves fine heights and stitches partial page boun
   assert.throws(() => readSkyline(corrupt, manifest), /Invalid skyline index/);
 });
 
+test('skyline canopy stands retain parent tops on sparse terrain and validate their page records', (t) => {
+  const legacy = buildPack(t, 768, '--skyline');
+  if (!legacy) return;
+  const result = buildPack(t, 768, '--skyline-canopy');
+  const { directory, manifest } = result;
+  const load = (folder, file) => exactBuffer(fs.readFileSync(path.join(folder, file)));
+  const data = load(directory, manifest.skyline.data);
+  const oldData = load(legacy.directory, legacy.manifest.skyline.data);
+  const pages = readSkyline(data, manifest);
+  assert.deepEqual(manifest, legacy.manifest);
+  assert.deepEqual(pages.map(({ stands, ...terrain }) => terrain), readSkyline(oldData, manifest));
+  let total = 0;
+  for (const page of pages) {
+    const { x, z, positions, indices, stands } = page;
+    const source = manifest.horizon.pages.find(p => p.x === x && p.z === z);
+    const payload = load(directory, source.data);
+    assert.deepEqual(payload, load(legacy.directory, source.data));
+    const parents = [];
+    for (const child of readHorizonPage(payload, manifest, source)) {
+      const dx = (child.x - x * 4) * 128, dz = (child.z - z * 4) * 128;
+      for (let i = 0; i < child.crowns.length; i += 5) {
+        const [px, py, pz, yaw, scale] = child.crowns.subarray(i, i + 5);
+        parents.push({ x: dx + px, z: dz + pz, top: py + 10 * scale, yaw });
+      }
+    }
+    for (let i = 0; i < stands.length; i += 6) {
+      const [sx, y, sz, yaw, , height] = stands.subarray(i, i + 6);
+      const parent = parents.find(p => Math.abs(p.x - sx) < .0001 && Math.abs(p.z - sz) < .0001 && p.yaw === yaw);
+      assert.ok(parent, `stand ${x},${z}/${sx},${sz} must have a source crown`);
+      assert.ok(Math.abs(y + 10 * height - parent.top) < .0001);
+      let ground;
+      for (let j = 0; j < indices.length; j += 3) {
+        const [a, b, c] = Array.from(indices.subarray(j, j + 3), index => positions.subarray(index * 3, index * 3 + 3));
+        const abX = b[0] - a[0], abZ = b[2] - a[2], acX = c[0] - a[0], acZ = c[2] - a[2];
+        const area = abX * acZ - abZ * acX;
+        const u = ((sx - a[0]) * acZ - (sz - a[2]) * acX) / area;
+        const v = (abX * (sz - a[2]) - abZ * (sx - a[0])) / area;
+        if (u < -1e-8 || v < -1e-8 || u + v > 1 + 1e-8) continue;
+        ground = (1 - u - v) * a[1] + u * b[1] + v * c[1];
+        break;
+      }
+      assert.ok(Math.abs(y - ground) < .0001 && y > manifest.waterM + .2);
+      total++;
+    }
+  }
+  assert.ok(total > 100 && total <= 144, `seed 42 produced ${total} stands`);
+
+  const wire = new DataView(data);
+  const firstCount = 20 + 6 * wire.getUint16(16, true) + 2 * wire.getUint16(18, true);
+  assert.ok(wire.getUint32(firstCount, true) >= 2);
+  const first = firstCount + 4;
+  const invalid = [
+    view => view.setUint32(firstCount, 65, true),
+    view => view.setFloat32(first, 512, true),
+    view => view.setFloat32(first + 4, manifest.terrainMaxM + 1, true),
+    view => view.setFloat32(first + 8, -1, true),
+    view => view.setFloat32(first + 12, NaN, true),
+    view => view.setFloat32(first + 16, 0, true),
+    view => view.setFloat32(first + 20, 17, true),
+    view => {
+      view.setFloat32(first + 24, view.getFloat32(first, true), true);
+      view.setFloat32(first + 32, view.getFloat32(first + 8, true), true);
+    },
+  ];
+  for (const corrupt of invalid) {
+    const copy = data.slice();
+    corrupt(new DataView(copy));
+    assert.throws(() => readSkyline(copy, manifest), /Invalid skyline (canopy count|stand)/);
+  }
+  assert.throws(() => readSkyline(data.slice(0, -1), manifest), /skyline canopy/);
+});
+
 test('escarpments at seed 42 add broad relief while preserving creek and terrain seams', (t) => {
   const base = buildPack(t, 768, '--skyline');
   if (!base) return;

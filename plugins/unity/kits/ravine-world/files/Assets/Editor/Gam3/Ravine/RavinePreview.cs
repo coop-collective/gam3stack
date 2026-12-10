@@ -42,6 +42,7 @@ namespace Gam3.Ravine
             public string slopeGroundModel = null;
             public string bankShrubModel = null;
             public string mediumBankShrubModel = null;
+            public string skylineCanopyModel = null;
             public string ivyModel = null;
             public RavineFbxArt.Source[] fbxMaterials = null;
             public RavineFbxArt.MaterialSet[] closeFbxMaterials = null;
@@ -49,6 +50,7 @@ namespace Gam3.Ravine
             public RavineFbxArt.Source slopeGroundFbxMaterial = null;
             public RavineFbxArt.Source bankShrubFbxMaterial = null;
             public RavineFbxArt.Source mediumBankShrubFbxMaterial = null;
+            public RavineFbxArt.Source skylineCanopyFbxMaterial = null;
             public RavineFbxArt.Source ivyFbxMaterial = null;
             public RavineSurfaceArt.Palette surfaces = null;
             public string coarseTerrain = null, fineTerrain = null, water = null;
@@ -107,7 +109,7 @@ namespace Gam3.Ravine
                     ((art?.palette == null && art?.fbxMaterials != null) || art?.closeFbxMaterials != null ||
                         art?.mediumGroundFbxMaterial != null || art?.slopeGroundFbxMaterial != null ||
                         art?.bankShrubFbxMaterial != null || art?.mediumBankShrubFbxMaterial != null ||
-                        art?.ivyFbxMaterial != null) &&
+                        art?.ivyFbxMaterial != null || art?.skylineCanopyFbxMaterial != null) &&
                     QualitySettings.antiAliasing > 1;
                 if (requestCoverage && !msaaCoverage)
                     Debug.LogWarning("GAM3RAVINE: foliage coverage requires converted FBX materials and MSAA enabled in the Built-in quality level.");
@@ -126,6 +128,9 @@ namespace Gam3.Ravine
                 if (!string.IsNullOrEmpty(art?.mediumBankShrubModel))
                     world.MediumBankShrub = ImportModel(generated, artPath, RavineWorld.ShrubSlot, art.mediumBankShrubModel,
                         "MediumBankShrub", msaaCoverage, art.mediumBankShrubFbxMaterial, null);
+                if (!string.IsNullOrEmpty(art?.skylineCanopyModel))
+                    world.SkylineCanopy = ImportModel(generated, artPath, RavineWorld.CrownSlot, art.skylineCanopyModel,
+                        "SkylineCanopy", msaaCoverage, art.skylineCanopyFbxMaterial, null);
                 if (!string.IsNullOrEmpty(art?.ivyModel))
                     world.Ivy = ImportModel(generated, artPath, RavineWorld.VineSlot, art.ivyModel,
                         "Ivy", msaaCoverage, art.ivyFbxMaterial, null);
@@ -290,6 +295,8 @@ namespace Gam3.Ravine
                 throw new InvalidDataException("Converted bank shrub art requires a model and FBX material.");
             if (result.mediumBankShrubFbxMaterial != null && string.IsNullOrEmpty(result.mediumBankShrubModel))
                 throw new InvalidDataException("Converted medium bank shrub art requires a model and FBX material.");
+            if (result.skylineCanopyFbxMaterial != null && string.IsNullOrEmpty(result.skylineCanopyModel))
+                throw new InvalidDataException("Converted skyline canopy art requires a model and FBX material.");
             if (result.ivyFbxMaterial != null && string.IsNullOrEmpty(result.ivyModel))
                 throw new InvalidDataException("Converted ivy art requires a model and FBX material.");
             return result;

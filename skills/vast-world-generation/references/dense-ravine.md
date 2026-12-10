@@ -575,8 +575,9 @@ tiles. Packs without this option keep their original streaming behavior.
 
 The skyline can draw whenever the camera is inside a declared cell and the page is at least two
 512 m rings away. A published horizon page or any fine or medium terrain in the page takes precedence.
-The skyline carries no foliage, water, collision or shadows. The route reports `skylinePages` separately
-from local terrain ownership. Preview cameras can extend to the world diagonal for skyline packs.
+The skyline is a visual tier. Working water and physics use the streamed terrain. The route reports
+`skylinePages` separately from local terrain ownership. Preview cameras can extend to the world diagonal
+for skyline packs.
 
 At 8,192 m, the skyline adds 3.3 MiB across 256 pages. With the same far clip and fog in both runs,
 Godot reduced mean silhouette error relative to the original 2 m terrain from 0.563° to 0.124° at the
@@ -584,6 +585,24 @@ ridge and from 1.494° to 0.072° at the opposite corner. The analysis sampled 1
 using the actual terrain triangles. The creek silhouette was unchanged.
 In a matched 640 × 400 Three.js ridge capture, the skyline added one draw call and about 149,000
 submitted triangles. The ground mask covered 1,146 pixels of the previous sky.
+
+Use `--skyline-canopy` to retain stands beyond the horizon window. It includes `--skyline`. The exporter
+selects a viable crown from the 32 m horizon groups in each occupied 64 m square, where the sparse
+terrain can support the crown at its original top height. It fits a wider stand to the surrounding
+viable source crowns. The stand uses the same page ownership as the skyline mesh and skips shadows
+and collision. The starter art baker supplies a 12-triangle `skylineCanopyModel`. Older palettes use
+their horizon crown mesh. The Unreal import, Unity preview and FBX converter, Godot palette loader,
+and Three.js preview all accept the optional art entry.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-skyline-canopy --seed 42 --size-m 8192 \
+  --skyline-canopy --canopy-strata --woodland-succession --karst-outcrops
+```
+
+This pack contains 14,760 stands. The route reports stands on active skyline pages as
+`skylineStands` and Three.js also reports `skylineDrawStands` after frustum culling. Compare the
+ridge and opposite-corner views at the target resolution, where the sparse terrain would otherwise
+show through the distant forest.
 
 Use `--escarpments` to generate broad stepped uplands around the ravine.
 
@@ -715,9 +734,15 @@ a uint32 crown count, followed by one little-endian uint16 height sample per sha
 that child's regular 24-byte placement records, all in slot 6. Its heights use the same terrain range as
 the medium and fine tiles. Partial pages contain only their in-bounds children.
 
-The optional `skyline.data` names a single G3S1 sidecar included in the route digest. Its binary data
-starts with ASCII `G3S1` and a little-endian uint32 page count matching the horizon index. Each page
+The optional `skyline.data` names a single sidecar included in the route digest. Its binary data
+starts with ASCII `G3S1` or `G3S2` and a little-endian uint32 page count matching the horizon index. Each page
 starts with int32 page X and Z, uint16 vertex count and uint16 index count. Vertices are three uint16
 values in local X metres, local Z metres, and R16 height order. Positions use the 2 m sample grid.
 Unsigned 16-bit indices refer to vertices within the page and form upward-facing triangles.
 Partial page vertices stay within the rectangle of the in-bounds children.
+
+`G3S2` appends a little-endian uint32 stand count to each page after its last index. The 24-byte stand
+records store six float32 values in `x, y, z, yawRadians, widthScale, heightScale` order. X and Z are
+page-local, Y is absolute in metres, and the scales apply to 10 m bottom-centered art. Width scales
+both horizontal axes. A page has at most 64 stands with one center per 64 m square. Centers occupy
+the page rectangle including its minima and excluding its maxima. G3S1 pages end after their indices.

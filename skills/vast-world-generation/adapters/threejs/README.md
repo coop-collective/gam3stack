@@ -82,6 +82,11 @@ The adapter validates the skyline sidecar at open and batches eligible pages in 
 `horizonMaterial`. A page yields to live terrain at higher detail. The optional `skylinePages`
 counter reports selected pages, and the preview extends its far clip for these packs.
 
+The `--skyline-canopy` profile batches far stands on the same owned pages. The preview reads
+`skylineCanopyModel` from the palette and uses slot 6 when the field is absent. To compare the
+same stands with one-frame octahedral impostors, pass `skylineAtlas=/art/atlas/canopy-octa.json`.
+The route reports owned stands as `skylineStands` and submitted stands as `skylineDrawStands`.
+
 With an authored surface palette, the preview derives distant earth, riverbed and cliff shading
 from small samples of its existing base-color and ORM maps. These averages carry the near palette
 through the horizon and skyline materials without texture lookups for those layers at distance.

@@ -52,7 +52,7 @@ namespace Gam3.Ravine
             public double settleMs;
             public double[] frameMs;
             public ObserverTerrain observerTerrain;
-            [NonSerialized] public int? skylinePages;
+            [NonSerialized] public int? skylinePages, skylineStands;
             [NonSerialized] public TravelResult travel;
         }
 
@@ -301,7 +301,7 @@ namespace Gam3.Ravine
             var current = (world.FineCellCount, world.ProxyCellCount, world.HorizonCellCount, world.CloseFoliageCount);
             Stop stop = route.stops[stopIndex];
             if (stop.id == "outside" && (current != (0, 0, 0, 0) ||
-                world.ResidentCellCount != 0 || world.HorizonResidentPageCount != 0 || world.SkylinePageCount != 0))
+                world.ResidentCellCount != 0 || world.HorizonResidentPageCount != 0 || world.SkylinePageCount != 0 || world.SkylineStandCount != 0))
             {
                 Fail(new InvalidDataException("The outside stop still selects terrain or foliage. Place its eye beyond the streaming windows."));
                 return;
@@ -330,7 +330,7 @@ namespace Gam3.Ravine
             result.stops[stopIndex++] = new StopResult { id = stop.id, fine = counts.fine, medium = counts.medium,
                 horizon = counts.horizon, close = counts.close, settleMs = settleMs, frameMs = samples.ToArray(),
                 observerTerrain = observer, skylinePages = world.HasSkyline ? world.SkylinePageCount : (int?)null,
-                travel = travel };
+                skylineStands = world.HasSkylineCanopy ? world.SkylineStandCount : (int?)null, travel = travel };
             if (stopIndex < route.stops.Length)
             {
                 BeginStop(now);
@@ -352,6 +352,8 @@ namespace Gam3.Ravine
                 json.Append(serialized, 0, serialized.Length - 1);
                 if (stop.skylinePages.HasValue)
                     json.Append(",\"skylinePages\":").Append(stop.skylinePages.Value.ToString(CultureInfo.InvariantCulture));
+                if (stop.skylineStands.HasValue)
+                    json.Append(",\"skylineStands\":").Append(stop.skylineStands.Value.ToString(CultureInfo.InvariantCulture));
                 if (stop.travel != null)
                     json.Append(",\"travel\":").Append(JsonUtility.ToJson(stop.travel));
                 json.Append("},");

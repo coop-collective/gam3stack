@@ -3,6 +3,8 @@
 #include "Gam3RavineWorld.h"
 #include "Async/Async.h"
 #include "ProceduralMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #endif
@@ -38,11 +40,14 @@ bool ReadSkyline(const FString& Path,FRavineField& Field,bool KeepGeometry)
         const FIntPoint Owner(Gam3RavineWire::PageCoordinate(Cell.Key.X),Gam3RavineWire::PageCoordinate(Cell.Key.Y));
         if (!Field.HorizonPages.Contains(Owner)) return false;
     }
-    const int64 Limit=8+int64(Count)*(12+6*MaxVertices+2*MaxIndices);
+    const int64 Limit=8+int64(Count)*(12+6*MaxVertices+2*MaxIndices+4+64*24);
     TArray<uint8> Bytes;
     if (!ReadBytes(Path,1,int32(FMath::Min<int64>(MAX_int32,Limit)),false,Bytes) || Bytes.Num()<8 ||
-        FMemory::Memcmp(Bytes.GetData(),"G3S1",4) || Gam3RavineWire::ReadU32(Bytes.GetData()+4)!=uint32(Count)) return false;
+        Gam3RavineWire::ReadU32(Bytes.GetData()+4)!=uint32(Count)) return false;
+    const bool HasStands=FMemory::Memcmp(Bytes.GetData(),"G3S2",4)==0;
+    if (!HasStands && FMemory::Memcmp(Bytes.GetData(),"G3S1",4)) return false;
     auto Result=MakeShared<FSkylineData>();
+    Result->HasStands=HasStands;
     TSet<FIntPoint> Seen;
     int32 Offset=8;
     for (int32 PageIndex=0; PageIndex<Count; ++PageIndex)
@@ -91,6 +96,31 @@ bool ReadSkyline(const FString& Path,FRavineField& Field,bool KeepGeometry)
             if ((Vb.X-Va.X)*(Vc.Z-Va.Z)-(Vb.Z-Va.Z)*(Vc.X-Va.X)>=0) return false;
             if (KeepGeometry) Page.Indices.Append({A,B,C});
         }
+        if (HasStands)
+        {
+            if (Bytes.Num()-Offset<4) return false;
+            const uint32 N=Gam3RavineWire::ReadU32(Bytes.GetData()+Offset);
+            Offset+=4;
+            if (N>64 || Bytes.Num()-Offset<int32(N)*24) return false;
+            uint64 Squares=0;
+            for (uint32 J=0; J<N; ++J,Offset+=24)
+            {
+                P=Bytes.GetData()+Offset;
+                const float X=Gam3RavineWire::ReadFloat(P),Y=Gam3RavineWire::ReadFloat(P+4),Z=Gam3RavineWire::ReadFloat(P+8);
+                const float Yaw=Gam3RavineWire::ReadFloat(P+12),W=Gam3RavineWire::ReadFloat(P+16),H=Gam3RavineWire::ReadFloat(P+20);
+                if (!(X>=Min.X && X<Max.X && Z>=Min.Y && Z<Max.Y && Y>=Field.MinM && Y<=Field.MaxM &&
+                    FMath::IsFinite(Yaw) && W>0 && W<=16 && H>0 && H<=16)) return false;
+                const uint64 Bit=uint64(1)<<(int32(Z/64)*8+int32(X/64));
+                if (Squares&Bit) return false;
+                Squares|=Bit;
+                if (KeepGeometry)
+                {
+                    FTransform T=PlacementTransform({X,Y,Z,Yaw,1,6},0);
+                    T.SetScale3D(FVector(W,W,H));
+                    Page.Stands.Add(T);
+                }
+            }
+        }
         if (KeepGeometry) Result->Pages.Add(MoveTemp(Page));
     }
     if (Offset!=Bytes.Num()) return false;
@@ -100,7 +130,7 @@ bool ReadSkyline(const FString& Path,FRavineField& Field,bool KeepGeometry)
 
 namespace
 {
-struct FReadyPage { FIntPoint Key; FProcMeshSection Mesh; };
+struct FReadyPage { FIntPoint Key; FProcMeshSection Mesh; TArray<FTransform> Stands; };
 struct FReadyBlock { FIntPoint Key; TArray<FReadyPage> Pages; };
 TArray<FReadyBlock> BuildBlocks(const FSkylineData& Data,double MinM,double MaxM,TOptional<double> Water)
 {
@@ -117,6 +147,7 @@ TArray<FReadyBlock> BuildBlocks(const FSkylineData& Data,double MinM,double MaxM
         }
         auto& Section=Blocks[*Found].Pages.AddDefaulted_GetRef();
         Section.Key=Page.Key;
+        Section.Stands=Page.Stands;
         auto& Mesh=Section.Mesh;
         const FVector2D Origin((Page.Key.X-2*Key.X)*PageM,(Page.Key.Y-2*Key.Y)*PageM);
         Mesh.ProcVertexBuffer.Reserve(Page.Vertices.Num());
@@ -151,7 +182,13 @@ TArray<FReadyBlock> BuildBlocks(const FSkylineData& Data,double MinM,double MaxM
     }
     return Blocks;
 }
-struct FBlock { UProceduralMeshComponent* Mesh; TArray<FIntPoint> Keys; };
+struct FPageDraw
+{
+    FIntPoint Key;
+    UInstancedStaticMeshComponent* Stands;
+    int32 Count;
+};
+struct FBlock { UProceduralMeshComponent* Mesh; TArray<FPageDraw> Pages; };
 }
 struct FSkylineState
 {
@@ -160,8 +197,8 @@ struct FSkylineState
     TArray<FBlock> Resident;
     FIntPoint LastPage=FIntPoint::ZeroValue;
     uint64 Revision=0;
-    bool LastInside=false;
-    int32 Visible=0;
+    bool LastInside=false,HasStands=false;
+    int32 Visible=0,VisibleStands=0;
 };
 
 FSkylineStream::FSkylineStream():State(MakePimpl<FSkylineState>()) {}
@@ -169,10 +206,12 @@ FSkylineStream::~FSkylineStream()=default;
 void FSkylineStream::Start(FRavineField& Field)
 {
     if (!Field.Skyline) return;
+    State->HasStands=Field.Skyline->HasStands;
     State->Build=Async(EAsyncExecution::ThreadPool,[Data=MoveTemp(Field.Skyline),Min=Field.MinM,Max=Field.MaxM,Water=Field.WaterCm]()
     { return BuildBlocks(*Data,Min,Max,Water); });
 }
-void FSkylineStream::Tick(AGam3RavineWorld& Owner,UMaterialInterface* Material,FIntPoint Viewer,bool Inside,
+void FSkylineStream::Tick(AGam3RavineWorld& Owner,UMaterialInterface* Material,UStaticMesh* Canopy,
+    UMaterialInterface* CanopyMaterial,bool PreviewCanopy,FIntPoint Viewer,bool Inside,
     uint64 Version,TFunctionRef<bool(FIntPoint)> HasLocalOwner)
 {
     auto& S=*State;
@@ -194,34 +233,70 @@ void FSkylineStream::Tick(AGam3RavineWorld& Owner,UMaterialInterface* Material,F
         Mesh->SetCastShadow(false); Mesh->SetVisibleInRayTracing(false);
         Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); Mesh->SetCanEverAffectNavigation(false);
         auto& Entry=S.Resident.AddDefaulted_GetRef(); Entry.Mesh=Mesh;
+        FTransform ArtBasis=FTransform::Identity;
+        if (Canopy)
+        {
+            if (PreviewCanopy) ArtBasis=PlacementTransform({0,0,0,0,1,6},1u<<6);
+            else
+            {
+                const FBox Box=Canopy->GetBoundingBox();
+                if (Box.IsValid && Box.GetSize().Z>UE_SMALL_NUMBER)
+                {
+                    const double Scale=1000./Box.GetSize().Z;
+                    const FVector Pivot(Box.GetCenter().X,Box.GetCenter().Y,Box.Min.Z);
+                    ArtBasis=FTransform(FQuat::Identity,-Pivot*Scale,FVector(Scale));
+                }
+            }
+        }
         for (auto& Page:Block.Pages)
         {
-            const int32 I=Entry.Keys.Add(Page.Key);
+            UInstancedStaticMeshComponent* Batch=nullptr;
+            if (Canopy && !Page.Stands.IsEmpty())
+            {
+                Batch=NewObject<UInstancedStaticMeshComponent>(&Owner);
+                Owner.AddInstanceComponent(Batch); Batch->SetupAttachment(Owner.GetRootComponent());
+                Batch->SetRelativeLocation({Page.Key.X*(100.*PageM),Page.Key.Y*(100.*PageM),0});
+                Batch->SetStaticMesh(Canopy);
+                if (CanopyMaterial) Batch->SetMaterial(0,CanopyMaterial);
+                Batch->SetCastShadow(false); Batch->SetVisibleInRayTracing(false);
+                Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision); Batch->SetCanEverAffectNavigation(false);
+                Batch->SetVisibility(false);
+                for (auto& Stand:Page.Stands) Stand=ArtBasis*Stand;
+                Batch->AddInstances(Page.Stands,false,false,false);
+                Batch->RegisterComponent();
+            }
+            const int32 I=Entry.Pages.Add({Page.Key,Batch,Page.Stands.Num()});
             Page.Mesh.bSectionVisible=false;
             Mesh->SetMaterial(I,Material); Mesh->SetProcMeshSection(I,Page.Mesh);
         }
         Mesh->RegisterComponent(); Added=true;
     }
     if (!Added && S.LastPage==Viewer && S.LastInside==Inside && S.Revision==Version) return;
-    S.LastPage=Viewer; S.LastInside=Inside; S.Revision=Version; S.Visible=0;
+    S.LastPage=Viewer; S.LastInside=Inside; S.Revision=Version; S.Visible=0; S.VisibleStands=0;
     for (auto& Block:S.Resident)
     {
-        for (int32 I=0; I<Block.Keys.Num(); ++I)
+        for (int32 I=0; I<Block.Pages.Num(); ++I)
         {
-            auto Key=Block.Keys[I];
-            const bool Show=ShouldDrawPage(Key,Viewer,Inside,HasLocalOwner);
+            const auto& Page=Block.Pages[I];
+            const bool Show=ShouldDrawPage(Page.Key,Viewer,Inside,HasLocalOwner);
             if (Block.Mesh->IsMeshSectionVisible(I)!=Show) Block.Mesh->SetMeshSectionVisible(I,Show);
-            if (Show) ++S.Visible;
+            if (Page.Stands && Page.Stands->IsVisible()!=Show) Page.Stands->SetVisibility(Show);
+            if (Show) { ++S.Visible; S.VisibleStands+=Page.Count; }
         }
     }
 }
 bool FSkylineStream::Ready() const { return !State->Build.IsValid() && State->Prepared.IsEmpty(); }
 int32 FSkylineStream::VisiblePages() const { return State->Visible; }
+TOptional<int32> FSkylineStream::VisibleStands() const { return State->HasStands ? TOptional<int32>(State->VisibleStands) : TOptional<int32>(); }
 void FSkylineStream::Clear()
 {
     if (State->Build.IsValid()) State->Build.Wait();
-    for (auto& Block:State->Resident) Block.Mesh->DestroyComponent();
-    State->Resident.Reset(); State->Prepared.Reset(); State->Visible=0;
+    for (auto& Block:State->Resident)
+    {
+        for (auto& Page:Block.Pages) if (Page.Stands) Page.Stands->DestroyComponent();
+        Block.Mesh->DestroyComponent();
+    }
+    State->Resident.Reset(); State->Prepared.Reset(); State->Visible=0; State->VisibleStands=0; State->HasStands=false;
 }
 
 #if WITH_DEV_AUTOMATION_TESTS

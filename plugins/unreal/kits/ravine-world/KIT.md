@@ -194,6 +194,8 @@ page or fine/medium cell in that page hides its skyline section until eviction. 
 has no collision, shadows or vegetation. Settled route output reports displayed pages in
 `skylinePages`; `observerTerrain` continues to measure local tier ownership.
 
+With `--skyline-canopy`, G3S2 pages also carry distant canopy stands. The actor attaches one shadowless, collision-free instanced mesh per occupied page and applies the same ownership rule as its skyline section. The importer accepts a relative `skylineCanopyModel` GLB in the palette. The runtime fits that mesh, or fallback slot 6, to the 10 m stand basis. The route reports the number of stands on owned skyline pages as `skylineStands`.
+
 ## Generate through a native PCG graph
 
 The kit also supplies **Ravine Cell Points** (`UGam3RavinePointsSettings` and `IPCGElement`).

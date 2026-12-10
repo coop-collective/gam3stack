@@ -129,7 +129,12 @@ The runtime reads desktop `StreamingAssets` with standard file I/O. Android and 
 
 Packs over 512 m include a third tier. Each horizon page covers four by four cells, spanning 512 m with the standard cell size. Terrain uses the pack's 8 m interior and 2 m edge samples. Crown groups use the distant canopy model. Terrain and crowns are batched by page without colliders or horizon shadow casting. A child remains in the horizon until its medium or fine replacement becomes active. Evicting that replacement restores the horizon child from the resident page.
 
-Packs with `skyline.bin` can draw distant terrain beyond the horizon window. A skyline page yields as soon as its horizon mesh or any nearer child is published. It uses the horizon material with no collision, foliage, water, or shadows. New skyline previews extend their far clip to the pack diagonal. Route results report skyline pages separately from streamed terrain and observer coverage.
+Packs with `skyline.bin` can draw distant terrain beyond the horizon window. A skyline page yields as soon as its horizon mesh or any nearer child is published. It uses the horizon material as a visual tier. Skyline previews extend their far clip to the pack diagonal. Route results report skyline pages separately from streamed terrain and observer coverage.
+
+Export with `--skyline-canopy` for the G3S2 stand layer. Each owned skyline page submits its stand mesh
+with the same batched drawing path as the other vegetation and shadows disabled. The Editor palette
+and FBX converter accept `skylineCanopyModel`. Older palettes use slot 6. The route reports owned stands
+as `skylineStands`.
 
 For packs generated with `--medium-foliage`, medium rocks and vines select nearby 2 m terrain
 patches so their ledges and roots use the same support surface as fine. The medium mesh stitches

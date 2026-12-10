@@ -40,7 +40,9 @@ public:
     godot::String get_manifest_path() const { return manifest_path_; }
     void set_observer_path(const godot::NodePath &path) { observer_path_ = path; }
     godot::NodePath get_observer_path() const { return observer_path_; }
-    void set_mesh_palette(const godot::Array &palette) { mesh_palette_ = palette; }
+    void set_mesh_palette(const godot::Array &palette);
+    void set_skyline_canopy_mesh(const godot::Ref<godot::Mesh> &mesh);
+    godot::Ref<godot::Mesh> get_skyline_canopy_mesh() const { return skyline_canopy_mesh_; }
     godot::Array get_mesh_palette() const { return mesh_palette_; }
     void set_bank_shrub_mesh(const godot::Ref<godot::Mesh> &mesh) { bank_shrub_mesh_ = mesh; }
     godot::Ref<godot::Mesh> get_bank_shrub_mesh() const { return bank_shrub_mesh_; }
@@ -157,9 +159,20 @@ private:
     };
 
     static godot::MeshInstance3D *page_surface(const godot::Array &arrays, const char *name, const godot::Ref<godot::Material> &material);
+    struct SkylinePage {
+        godot::Array terrain;
+        std::vector<godot::Transform3D> stands;
+    };
+    struct SkylineDraw {
+        godot::MeshInstance3D *terrain;
+        godot::Ref<godot::MultiMesh> stands;
+        std::vector<godot::Transform3D> placements;
+    };
+    void refresh_skyline_mesh();
+    void configure_skyline_batch(SkylineDraw &draw);
     static bool read_skyline(const godot::String &path, const HorizonLayout &horizon, float cell_size,
-                             float minimum, float maximum, std::map<Key, godot::Array> &arrays);
-    void install_skyline(const std::map<Key, godot::Array> &arrays);
+                             float minimum, float maximum, std::map<Key, SkylinePage> &arrays, bool &has_stands);
+    void install_skyline(std::map<Key, SkylinePage> &arrays);
     void update_skyline_page(Key key);
     static bool parse_horizon(const godot::Variant &value, const godot::String &directory, float cell_size,
                               const std::map<Key, Source> &sources, HorizonLayout &layout);
@@ -235,7 +248,10 @@ private:
     std::map<Key, Source> sources_;
     std::map<Key, Resident> resident_;
     HorizonLayout horizon_;
-    std::map<Key, godot::MeshInstance3D *> skyline_;
+    std::map<Key, SkylineDraw> skyline_;
+    godot::Ref<godot::Mesh> skyline_canopy_mesh_;
+    bool has_skyline_canopy_ = false;
+    int64_t visible_skyline_stands_ = 0;
     int64_t visible_skyline_pages_ = 0;
     std::map<Key, HorizonPage> horizon_resident_;
     std::set<Key> failed_cover_;

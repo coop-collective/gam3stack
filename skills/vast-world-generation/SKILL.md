@@ -36,6 +36,7 @@ terrain and placements from C++ and connects the same pack to the four engine ad
    within the active area. Thin middle-distance grass with a stable subset and carry its color and coverage
    in the far terrain material. Compare native tree LODs or HLODs with an impostor at matching apparent quality.
    Use stand proxies or canopy coverage for a distant ridge and retain a separate gameplay representation.
+   In a ravine wider than 512 m, `--skyline-canopy` carries a lightweight canopy beyond the streamed hill meshes.
    Presence in generated data, GPU submission and live cell residency are three different counts to record.
 5. **Replay and budget before expanding.** Walk out and back across tile edges and fly the same ridge route in
    a target build. Keep ready-gated captures and repeat the timings. Check frame-time tails, foliage and shadow

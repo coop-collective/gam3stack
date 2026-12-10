@@ -8,13 +8,14 @@
 using namespace godot;
 
 bool Gam3RavineWorld::read_skyline(const String &path, const HorizonLayout &horizon, float cell_size,
-                                   float minimum, float maximum, std::map<Key, Array> &pages) {
+                                   float minimum, float maximum, std::map<Key, SkylinePage> &pages, bool &has_stands) {
     const Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
     if (file.is_null()) {
         return false;
     }
     const PackedByteArray header = file->get_buffer(8);
-    if (header.size() != 8 || std::memcmp(header.ptr(), "G3S1", 4) != 0 ||
+    has_stands = header.size() == 8 && std::memcmp(header.ptr(), "G3S2", 4) == 0;
+    if (header.size() != 8 || (!has_stands && std::memcmp(header.ptr(), "G3S1", 4) != 0) ||
         gam3::ravine::read_u32(header.ptr() + 4) != horizon.pages.size()) {
         return false;
     }
@@ -100,32 +101,104 @@ bool Gam3RavineWorld::read_skyline(const String &path, const HorizonLayout &hori
         arrays[Mesh::ARRAY_TEX_UV] = uv;
         arrays[Mesh::ARRAY_COLOR] = colors;
         arrays[Mesh::ARRAY_INDEX] = indices;
-        pages.emplace(key, std::move(arrays));
+        SkylinePage decoded{std::move(arrays), {}};
+        if (has_stands) {
+            const PackedByteArray count_bytes = file->get_buffer(4);
+            if (count_bytes.size() != 4) return false;
+            const uint32_t count = gam3::ravine::read_u32(count_bytes.ptr());
+            if (count > 64) return false;
+            if (count) {
+                const auto records = file->get_buffer(count * 24);
+                if (records.size() != count * 24) return false;
+                std::bitset<64> squares;
+                decoded.stands.reserve(count);
+                for (uint32_t i = 0; i < count; ++i) {
+                    const auto *r = records.ptr() + i * 24;
+                    const float x = gam3::ravine::read_f32(r), y = gam3::ravine::read_f32(r + 4), z = gam3::ravine::read_f32(r + 8);
+                    const float yaw = gam3::ravine::read_f32(r + 12), width = gam3::ravine::read_f32(r + 16), height = gam3::ravine::read_f32(r + 20);
+                    if (!(x >= bounds.lower.x * cell_size && x < bounds.upper.x * cell_size &&
+                          z >= bounds.lower.y * cell_size && z < bounds.upper.y * cell_size &&
+                          y >= minimum && y <= maximum && std::isfinite(yaw) &&
+                          width > 0 && width <= 16 && height > 0 && height <= 16)) return false;
+                    const unsigned square = static_cast<unsigned>(z / 64) * 8 + static_cast<unsigned>(x / 64);
+                    if (squares.test(square)) return false;
+                    squares.set(square);
+                    decoded.stands.emplace_back(Basis(Vector3(0, 1, 0), yaw).scaled(Vector3(width, height, width)), Vector3(x, y, z));
+                }
+            }
+        }
+        pages.emplace(key, std::move(decoded));
     }
     return file->get_position() == file->get_length();
 }
 
-void Gam3RavineWorld::install_skyline(const std::map<Key, Array> &pages) {
+void Gam3RavineWorld::install_skyline(std::map<Key, SkylinePage> &pages) {
     for (const auto &[key, node] : skyline_) {
-        remove_child(node);
-        node->queue_free();
+        remove_child(node.terrain);
+        node.terrain->queue_free();
     }
     skyline_.clear();
     visible_skyline_pages_ = 0;
+    visible_skyline_stands_ = 0;
     const float width = cell_size_ * gam3::ravine::horizon_page_cells;
-    for (const auto &[key, arrays] : pages) {
-        MeshInstance3D *node = page_surface(arrays, "Skyline", ground_surface_material());
+    for (auto &[key, page] : pages) {
+        MeshInstance3D *node = page_surface(page.terrain, "Skyline", ground_surface_material());
         node->set_name(String("Skyline_") + String::num_int64(key.x) + "_" + String::num_int64(key.z));
         node->set_position(Vector3(key.x * width, 0, key.z * width));
         node->hide();
         add_child(node);
-        skyline_.emplace(key, node);
+        Ref<MultiMesh> multi;
+        if (!page.stands.empty()) {
+            multi.instantiate();
+            multi->set_transform_format(MultiMesh::TRANSFORM_3D);
+            multi->set_instance_count(static_cast<int>(page.stands.size()));
+            auto *batch = memnew(MultiMeshInstance3D);
+            batch->set_name("CanopyStands");
+            batch->set_multimesh(multi);
+            batch->set_cast_shadows_setting(GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+            node->add_child(batch);
+        }
+        auto &draw = skyline_.emplace(key, SkylineDraw{node, multi, std::move(page.stands)}).first->second;
+        configure_skyline_batch(draw);
     }
+}
+
+void Gam3RavineWorld::set_mesh_palette(const Array &palette) {
+    mesh_palette_ = palette;
+    refresh_skyline_mesh();
+}
+
+void Gam3RavineWorld::set_skyline_canopy_mesh(const Ref<Mesh> &mesh) {
+    skyline_canopy_mesh_ = mesh;
+    refresh_skyline_mesh();
+}
+
+void Gam3RavineWorld::refresh_skyline_mesh() {
+    for (auto &[key, draw] : skyline_) configure_skyline_batch(draw);
+}
+
+void Gam3RavineWorld::configure_skyline_batch(SkylineDraw &draw) {
+    if (draw.stands.is_null()) return;
+    const Ref<Mesh> mesh = skyline_canopy_mesh_.is_valid() ? skyline_canopy_mesh_ : mesh_for(gam3::ravine::horizon_palette, Tier::Horizon);
+    const AABB art = mesh->get_aabb();
+    draw.stands->set_mesh(mesh);
+    if (art.size.y <= 0) return;
+    const real_t scale = 10.0 / art.size.y;
+    const Vector3 pivot(art.get_center().x, art.position.y, art.get_center().z);
+    const Transform3D normalized(Basis().scaled(Vector3(scale, scale, scale)), -pivot * scale);
+    AABB bounds;
+    for (std::size_t i = 0; i < draw.placements.size(); ++i) {
+        const Transform3D transform = draw.placements[i] * normalized;
+        draw.stands->set_instance_transform(i, transform);
+        const AABB instance = transform.xform(art);
+        bounds = i ? bounds.merge(instance) : instance;
+    }
+    draw.stands->set_custom_aabb(bounds);
 }
 
 void Gam3RavineWorld::set_ground_material(const Ref<Material> &material) {
     ground_material_ = material;
     for (const auto &[key, node] : skyline_) {
-        node->set_material_override(ground_surface_material());
+        node.terrain->set_material_override(ground_surface_material());
     }
 }

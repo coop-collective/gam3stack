@@ -318,6 +318,8 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_manifest_path"), &Gam3RavineWorld::get_manifest_path);
     ClassDB::bind_method(D_METHOD("set_observer_path", "path"), &Gam3RavineWorld::set_observer_path);
     ClassDB::bind_method(D_METHOD("get_observer_path"), &Gam3RavineWorld::get_observer_path);
+    ClassDB::bind_method(D_METHOD("set_skyline_canopy_mesh", "mesh"), &Gam3RavineWorld::set_skyline_canopy_mesh);
+    ClassDB::bind_method(D_METHOD("get_skyline_canopy_mesh"), &Gam3RavineWorld::get_skyline_canopy_mesh);
     ClassDB::bind_method(D_METHOD("set_mesh_palette", "palette"), &Gam3RavineWorld::set_mesh_palette);
     ClassDB::bind_method(D_METHOD("get_mesh_palette"), &Gam3RavineWorld::get_mesh_palette);
     ClassDB::bind_method(D_METHOD("set_bank_shrub_mesh", "mesh"), &Gam3RavineWorld::set_bank_shrub_mesh);
@@ -357,6 +359,8 @@ void Gam3RavineWorld::_bind_methods() {
                  "set_manifest_path", "get_manifest_path");
     ADD_PROPERTY(PropertyInfo(Variant::NODE_PATH, "observer_path", PROPERTY_HINT_NODE_PATH_VALID_TYPES, "Node3D"),
                  "set_observer_path", "get_observer_path");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "skyline_canopy_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
+                 "set_skyline_canopy_mesh", "get_skyline_canopy_mesh");
     ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "mesh_palette", PROPERTY_HINT_ARRAY_TYPE, "Mesh"),
                  "set_mesh_palette", "get_mesh_palette");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "bank_shrub_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
@@ -578,13 +582,14 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
         return false;
     }
 
-    std::map<Key, Array> skyline_arrays;
+    std::map<Key, SkylinePage> skyline_arrays;
+    bool has_skyline_canopy = false;
     if (data.has("skyline")) {
         const Variant descriptor = data["skyline"];
         String skyline_path;
         if (descriptor.get_type() != Variant::DICTIONARY || horizon.pages.empty() ||
             !pack_path(Dictionary(descriptor).get("data", Variant()), skyline_path, directory) ||
-            !read_skyline(skyline_path, horizon, cell_size, terrain_minimum, terrain_maximum, skyline_arrays)) {
+            !read_skyline(skyline_path, horizon, cell_size, terrain_minimum, terrain_maximum, skyline_arrays, has_skyline_canopy)) {
             UtilityFunctions::push_error("Ravine manifest has invalid skyline data: ", path);
             return false;
         }
@@ -619,6 +624,7 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     cell_size_ = cell_size;
     pack_grass_microcells_ = fine_grass_microcells_;
     pack_shrub_quadrants_ = fine_shrub_quadrants_;
+    has_skyline_canopy_ = has_skyline_canopy;
     install_skyline(skyline_arrays);
     resolution_ = resolution;
     ivy_vines_ = data.get("vineVariants", Variant()) == String("ivy-v1");
@@ -717,12 +723,13 @@ bool Gam3RavineWorld::load_palette(const String &path) {
         (data.has("closeModels") && !import_mesh_palette(data["closeModels"], directory, "closeModels", close))) {
         return false;
     }
-    Ref<Mesh> medium_ground, slope_ground, bank_shrub, medium_bank_shrub, ivy;
+    Ref<Mesh> medium_ground, slope_ground, bank_shrub, medium_bank_shrub, ivy, skyline_canopy;
     if (!import_optional_model(data, directory, "mediumGroundModel", medium_ground) ||
         !import_optional_model(data, directory, "slopeGroundModel", slope_ground) ||
         !import_optional_model(data, directory, "bankShrubModel", bank_shrub) ||
         !import_optional_model(data, directory, "mediumBankShrubModel", medium_bank_shrub) ||
-        !import_optional_model(data, directory, "ivyModel", ivy)) {
+        !import_optional_model(data, directory, "ivyModel", ivy) ||
+        !import_optional_model(data, directory, "skylineCanopyModel", skyline_canopy)) {
         return false;
     }
     ivy_mesh_ = ivy;
@@ -732,6 +739,7 @@ bool Gam3RavineWorld::load_palette(const String &path) {
     slope_ground_mesh_ = slope_ground;
     mesh_palette_ = loaded;
     close_mesh_palette_ = close;
+    set_skyline_canopy_mesh(skyline_canopy);
     return true;
 }
 
@@ -788,8 +796,12 @@ void Gam3RavineWorld::update_skyline_page(Key key) {
             show = !resident_.count({key.x * side + x, key.z * side + z});
         }
     }
-    if (show != item->second->is_visible()) {
-        item->second->set_visible(show);
+    if (show != item->second.terrain->is_visible()) {
+        item->second.terrain->set_visible(show);
+        if (item->second.stands.is_valid()) {
+            const int count = item->second.stands->get_instance_count();
+            visible_skyline_stands_ += show ? count : -count;
+        }
         visible_skyline_pages_ += show ? 1 : -1;
     }
 }
@@ -1103,6 +1115,7 @@ Dictionary Gam3RavineWorld::get_stats() const {
         horizon_resident_cells += static_cast<int64_t>(page.children.size());
     }
     result["skyline_pages"] = visible_skyline_pages_;
+    if (has_skyline_canopy_) result["skyline_stands"] = visible_skyline_stands_;
     result["horizon_pages"] = static_cast<int64_t>(horizon_resident_.size());
     result["horizon_resident_cells"] = horizon_resident_cells;
     result["horizon_visible_cells"] = horizon_cells;

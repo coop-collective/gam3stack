@@ -2019,15 +2019,103 @@ void writeCounts(std::ostream& output, const LayerCounts& counts) {
   output << ']';
 }
 
-void writeSkyline(const fs::path& directory, int radius, bool preservePeaks = false) {
+constexpr int kSkylineStandM = 64;
+constexpr int kSkylinePageM = kFinePerStand * kFineCellM;
+constexpr int kSkylineColumns = kSkylinePageM / kSkylineStandM;
+
+int skylineBlock(double x, double z) {
+  return static_cast<int>(z / kSkylineStandM) * kSkylineColumns + static_cast<int>(x / kSkylineStandM);
+}
+
+std::uint32_t readWord(std::istream& input) {
+  unsigned char bytes[4];
+  input.read(reinterpret_cast<char*>(bytes), sizeof(bytes));
+  return std::uint32_t(bytes[0]) | (std::uint32_t(bytes[1]) << 8) |
+         (std::uint32_t(bytes[2]) << 16) | (std::uint32_t(bytes[3]) << 24);
+}
+
+float readFloat(std::istream& input) {
+  const auto bits = readWord(input);
+  float value;
+  std::memcpy(&value, &bits, sizeof(value));
+  return value;
+}
+
+template <class Ground>
+unsigned writeSkylineCanopy(std::ostream& output, const fs::path& directory, Coord page, std::size_t heightCount,
+                            const Ground& ground) {
+  // Reuse the published crowns one page at a time to keep exporter memory
+  // independent of the total forest population.
+  const auto path = directory / "horizon" / (std::to_string(page.x) + "_" + std::to_string(page.z) + ".bin");
+  std::ifstream input;
+  input.exceptions(std::ios::failbit | std::ios::badbit);
+  input.open(path, std::ios::binary);
+  char magic[4];
+  input.read(magic, sizeof(magic));
+  const unsigned children = readWord(input);
+  if (std::string_view(magic, 4) != "G3H1" || children > kFinePerStand * kFinePerStand)
+    throw std::runtime_error("invalid written horizon page for skyline canopy");
+  struct Stand {
+    double area = 0, top = 0;
+    float x = 0, y = 0, z = 0, yaw = 0, sourceScale = 0;
+  };
+  std::array<Stand, kSkylineColumns * kSkylineColumns> stands{};
+  const auto toPage = [](float local, int offset) {
+    const float end = static_cast<float>(offset + kFineCellM);
+    return std::min(local + static_cast<float>(offset), std::nextafter(end, 0.0F));
+  };
+  for (unsigned child = 0; child < children; ++child) {
+    const int x = static_cast<std::int32_t>(readWord(input)) - page.x * kFinePerStand;
+    const int z = static_cast<std::int32_t>(readWord(input)) - page.z * kFinePerStand;
+    const unsigned crowns = readWord(input);
+    if (x < 0 || x >= kFinePerStand || z < 0 || z >= kFinePerStand || crowns > 16)
+      throw std::runtime_error("invalid written horizon child for skyline canopy");
+    input.seekg(static_cast<std::streamoff>(heightCount * 2), std::ios::cur);
+    for (unsigned i = 0; i < crowns; ++i) {
+      const float localX = toPage(readFloat(input), x * kFineCellM);
+      const float parentBase = readFloat(input);
+      const float localZ = toPage(readFloat(input), z * kFineCellM);
+      const float yaw = readFloat(input), scale = readFloat(input);
+      readWord(input); // Palette word. Horizon children contain only canopy records.
+      const int block = skylineBlock(localX, localZ);
+      const float base = static_cast<float>(ground(block, localX, localZ));
+      const double top = parentBase + 10.0 * scale, height = top - base;
+      // Exclude crowns the sparse triangles would bury or have to stretch
+      // into unsupported tall shapes, and leave the river surface clear.
+      if (base <= kWaterM + .20 || height < 5.5 * scale || height > 15.0 * scale) continue;
+      auto& stand = stands[block];
+      if (stand.area == 0 || top > stand.top) {
+        stand.top = top;
+        stand.x = localX;
+        stand.y = base;
+        stand.z = localZ;
+        stand.yaw = yaw;
+        stand.sourceScale = scale;
+      }
+      stand.area += double(scale) * scale;
+    }
+  }
+  const auto populated = [](const Stand& stand) { return stand.area > 0; };
+  const auto count = static_cast<unsigned>(std::count_if(stands.begin(), stands.end(), populated));
+  writeUnsigned(output, count, 4);
+  for (const auto& stand : stands) {
+    if (!populated(stand)) continue;
+    const float widthScale = static_cast<float>(std::min(1.67 * stand.sourceScale, std::sqrt(stand.area)));
+    const float heightScale = static_cast<float>((stand.top - stand.y) / 10);
+    for (const float value : {stand.x, stand.y, stand.z, stand.yaw, widthScale, heightScale}) writeFloat(output, value);
+  }
+  return count;
+}
+
+std::uint64_t writeSkyline(const fs::path& directory, int radius, bool preservePeaks, std::size_t canopyHeightCount) {
   constexpr int pageCells = kFinePerStand;
-  constexpr int pageM = pageCells * kFineCellM;
-  constexpr int coarseStep = 64, mediumStep = 16, detailedStep = 8;
+  constexpr int coarseStep = kSkylineStandM, mediumStep = 16, detailedStep = 8;
   constexpr int edgeStep = kFineCellM / (kGrid - 1);
   const int first = floorDivide(-radius, pageCells), last = floorDivide(radius - 1, pageCells);
   auto output = openOutput(directory / "skyline.bin");
-  output.write("G3S1", 4);
+  output.write(canopyHeightCount ? "G3S2" : "G3S1", 4);
   writeUnsigned(output, static_cast<std::uint32_t>(last - first + 1) * (last - first + 1), 4);
+  std::uint64_t totalStands = 0;
 
   for (int pz = first; pz <= last; ++pz) {
     for (int px = first; px <= last; ++px) {
@@ -2056,7 +2144,7 @@ void writeSkyline(const fs::path& directory, int radius, bool preservePeaks = fa
         return std::uint32_t(tile[offset]) | (std::uint32_t(tile[offset + 1]) << 8);
       };
 
-      constexpr int blockColumns = pageM / coarseStep;
+      constexpr int blockColumns = kSkylineColumns;
       std::array<int, blockColumns * blockColumns> spacing;
       spacing.fill(coarseStep);
       const auto blockIndex = [](int x, int z) { return z / coarseStep * blockColumns + x / coarseStep; };
@@ -2108,7 +2196,7 @@ void writeSkyline(const fs::path& directory, int radius, bool preservePeaks = fa
         }
       }
 
-      constexpr int rowSize = pageM / edgeStep + 1;
+      constexpr int rowSize = kSkylinePageM / edgeStep + 1;
       std::vector<int> lookup(rowSize * rowSize, -1);
       std::vector<Coord> vertices;
       std::vector<std::uint16_t> indices;
@@ -2159,9 +2247,12 @@ void writeSkyline(const fs::path& directory, int radius, bool preservePeaks = fa
           indices.insert(indices.end(), {center, vertex(boundary[i]), vertex(boundary[(i + 1) % boundary.size()])});
         }
       };
+      std::array<std::pair<std::size_t, std::size_t>, kSkylineColumns * kSkylineColumns> blockTriangles{};
       for (int z = top; z < bottom; z += coarseStep) {
         for (int x = left; x < right; x += coarseStep) {
-          const int step = spacing[blockIndex(x, z)];
+          const auto block = blockIndex(x, z);
+          const int step = spacing[block];
+          const auto firstIndex = indices.size();
           for (int dz = z; dz < z + coarseStep; dz += step) {
             for (int dx = x; dx < x + coarseStep; dx += step) {
               const Coord a{dx, dz}, b{dx + step, dz}, c{dx, dz + step}, d{dx + step, dz + step};
@@ -2169,6 +2260,7 @@ void writeSkyline(const fs::path& directory, int radius, bool preservePeaks = fa
               triangle(c, d, b);
             }
           }
+          if (canopyHeightCount) blockTriangles[block] = {firstIndex, indices.size()};
         }
       }
       if (vertices.size() > 2048 || indices.size() > 8192) throw std::runtime_error("skyline page exceeds G3S1 limits");
@@ -2182,9 +2274,27 @@ void writeSkyline(const fs::path& directory, int radius, bool preservePeaks = fa
         writeUnsigned(output, heightAt(p), 2);
       }
       for (const auto index : indices) writeUnsigned(output, index, 2);
+      if (canopyHeightCount) {
+        const auto ground = [&](int block, double x, double z) {
+          const auto [firstIndex, lastIndex] = blockTriangles[block];
+          for (auto i = firstIndex; i < lastIndex; i += 3) {
+            const auto a = vertices[indices[i]], b = vertices[indices[i + 1]], c = vertices[indices[i + 2]];
+            const double abX = b.x - a.x, abZ = b.z - a.z, acX = c.x - a.x, acZ = c.z - a.z;
+            const double area = abX * acZ - abZ * acX;
+            const double u = ((x - a.x) * acZ - (z - a.z) * acX) / area;
+            const double v = (abX * (z - a.z) - abZ * (x - a.x)) / area;
+            if (u < -1e-8 || v < -1e-8 || u + v > 1 + 1e-8) continue;
+            const double h = (1 - u - v) * heightAt(a) + u * heightAt(b) + v * heightAt(c);
+            return kTerrainMin + h * ((kTerrainMax - kTerrainMin) / 65535.0);
+          }
+          throw std::runtime_error("skyline canopy centre has no supporting terrain");
+        };
+        totalStands += writeSkylineCanopy(output, directory, {px, pz}, canopyHeightCount, ground);
+      }
     }
   }
   output.close();
+  return totalStands;
 }
 
 struct HorizonTopology {
@@ -2545,7 +2655,8 @@ struct MossCoverAtlas : TerrainAtlasGrid {
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
-              bool skyline, bool escarpments, bool canopyStrata, bool ridgeVegetation, bool woodlandSuccession, bool karstOutcrops) {
+              bool skyline, bool skylineCanopy, bool escarpments, bool canopyStrata, bool ridgeVegetation,
+              bool woodlandSuccession, bool karstOutcrops) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops};
@@ -2661,7 +2772,9 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   }
   if (cover) cover->write(output);
   if (moss) moss->write(output);
-  if (skyline && useHorizon) writeSkyline(output, radius, karstOutcrops);
+  const auto skylineStands = skyline && useHorizon
+    ? writeSkyline(output, radius, karstOutcrops, skylineCanopy ? topology.vertices.size() : 0)
+    : 0;
   auto manifest = openOutput(output / "world.json");
   manifest << "{\n  \"format\":\"gam3-ravine-v1\",\n  \"seed\":" << seed << ",\n  \"sizeM\":" << sizeM
            << ",\n  \"cellSizeM\":" << kFineCellM << ",\n  \"heightGridSize\":" << kGrid
@@ -2793,6 +2906,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (mediumFoliage) std::cout << understoryTotal << " medium understory and " << ledgeTotal << " cliff instances, ";
   if (mediumGround) std::cout << groundTotal << " medium ground clumps, ";
   if (useHorizon) std::cout << manifestPages.size() << " horizon pages, " << horizonTotal << " horizon crowns, ";
+  if (skylineCanopy && useHorizon) std::cout << skylineStands << " skyline stands, ";
   std::cout << (output / "world.json") << '\n';
 }
 
@@ -2808,12 +2922,13 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
     bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false, canopyStrata = false;
+    bool skylineCanopy = false;
     bool ridgeVegetation = false, woodlandSuccession = false, karstOutcrops = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
@@ -2853,6 +2968,10 @@ int main(int argc, char** argv) {
         skyline = true;
         continue;
       }
+      if (flag == "--skyline-canopy") {
+        skylineCanopy = true;
+        continue;
+      }
       if (flag == "--escarpments") {
         escarpments = true;
         continue;
@@ -2883,6 +3002,7 @@ int main(int argc, char** argv) {
     }
     ridgeVegetation |= karstOutcrops;
     escarpments |= ridgeVegetation;
+    skyline |= skylineCanopy;
     mossCliffs |= skyline || ridgeVegetation;
     wallIvy |= mossCliffs;
     cliffThickets |= wallIvy;
@@ -2892,7 +3012,7 @@ int main(int argc, char** argv) {
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround || woodlandSuccession;
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
-             wallIvy, mossCliffs, skyline, escarpments, canopyStrata, ridgeVegetation, woodlandSuccession, karstOutcrops);
+             wallIvy, mossCliffs, skyline, skylineCanopy, escarpments, canopyStrata, ridgeVegetation, woodlandSuccession, karstOutcrops);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

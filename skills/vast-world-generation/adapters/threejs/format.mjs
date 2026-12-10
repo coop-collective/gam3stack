@@ -195,7 +195,9 @@ export function readHorizonPage(buffer, world, page) {
 
 export function readSkyline(buffer, { cells, cellSizeM, horizon, terrainMinM, terrainMaxM }) {
   const data = new DataView(buffer);
-  if (data.byteLength < 8 || data.getUint32(0, true) !== 0x31533347) throw new Error('Invalid G3S1 header');
+  const magic = data.byteLength >= 8 ? data.getUint32(0, true) : 0;
+  const canopy = magic === 0x32533347; // G3S2
+  if (!canopy && magic !== 0x31533347) throw new Error('Invalid G3S1 or G3S2 header');
   const count = data.getUint32(4, true);
   if (!horizon || count !== horizon.pages.length) throw new Error('Invalid skyline page count');
 
@@ -255,7 +257,28 @@ export function readSkyline(buffer, { cells, cellSizeM, horizon, terrainMinM, te
       const acX = positions[c] - positions[a], acZ = positions[c + 2] - positions[a + 2];
       if (abZ * acX - abX * acZ <= 0) throw new Error(`Invalid skyline face in ${key}`);
     }
-    pages.push({ x, z, positions, indices });
+    let stands;
+    if (canopy) {
+      if (offset + 4 > data.byteLength) throw new Error(`Truncated skyline canopy in ${key}`);
+      const count = data.getUint32(offset, true);
+      offset += 4;
+      if (count > 64 || offset + count * 24 > data.byteLength) throw new Error(`Invalid skyline canopy count in ${key}`);
+      stands = new Float32Array(count * 6);
+      const bins = new Set();
+      for (let i = 0; i < stands.length; i += 6, offset += 24) {
+        const pose = stands.subarray(i, i + 6);
+        for (let field = 0; field < 6; field++) pose[field] = data.getFloat32(offset + field * 4, true);
+        const [lx, y, lz, , width, height] = pose;
+        const bin = Math.floor(lz / 64) * 8 + Math.floor(lx / 64);
+        if (!pose.every(Number.isFinite) || lx < bounds.minX || lx >= bounds.maxX ||
+            lz < bounds.minZ || lz >= bounds.maxZ || y < terrainMinM || y > terrainMaxM ||
+            width <= 0 || width > 16 || height <= 0 || height > 16 || bins.has(bin)) {
+          throw new Error(`Invalid skyline stand in ${key}`);
+        }
+        bins.add(bin);
+      }
+    }
+    pages.push({ x, z, positions, indices, ...(stands && { stands }) });
   }
   if (offset !== data.byteLength) throw new Error('Trailing bytes in skyline data');
   return pages;

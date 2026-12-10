@@ -34,11 +34,13 @@ for (const file of reports) {
     viewport: result.viewport ?? null,
     settings: result.settings ?? null,
     stops: result.stops.map(({ id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, drawCalls, triangles,
-      horizonDrawCells, horizonDrawCrowns, travel, observerTerrain, viewerCellCollision, skylinePages }) => ({
+      horizonDrawCells, horizonDrawCrowns, travel, observerTerrain, viewerCellCollision, skylinePages, skylineStands, skylineDrawStands }) => ({
       id, fine, medium, horizon, close, settleMs,
       horizonDrawCells: horizonDrawCells ?? null,
       horizonDrawCrowns: horizonDrawCrowns ?? null,
       ...(skylinePages !== undefined && { skylinePages }),
+      ...(skylineStands !== undefined && { skylineStands }),
+      ...(skylineDrawStands !== undefined && { skylineDrawStands }),
       frame: metric(frameMs),
       streamUpdate: metric(updateMs),
       gpu: metric(gpuMs),

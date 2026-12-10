@@ -11,6 +11,7 @@ class FJsonValue;
 struct FRavineRouteStatus
 {
     int32 Fine = 0, Medium = 0, Horizon = 0, Close = 0, Pages = 0, SkylinePages=0;
+    TOptional<int32> SkylineStands;
     int32 ObserverChecked=0, ObserverMissing=0;
     bool ViewerCollision=false;
     bool Settled = false, Failed = false;

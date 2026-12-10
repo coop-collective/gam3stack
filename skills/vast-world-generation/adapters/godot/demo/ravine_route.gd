@@ -158,7 +158,7 @@ static func _run_stop(world: Node3D, camera: Camera3D, stop: Dictionary, sample_
 		previous_tick = tick
 	if world.get_stats() != stats:
 		return _fail("native stream counters changed while sampling stop %s" % stop["id"])
-	return {
+	var result := {
 		"id": stop["id"],
 		"fine": stats["fine_cells"],
 		"medium": stats["proxy_cells"],
@@ -175,6 +175,9 @@ static func _run_stop(world: Node3D, camera: Camera3D, stop: Dictionary, sample_
 		"settleMs": settle_usec / 1000.0,
 		"frameMs": frame_ms,
 	}
+	if stats.has("skyline_stands"):
+		result["skylineStands"] = stats["skyline_stands"]
+	return result
 
 static func _camera_position(value: Variant) -> Vector3:
 	if not value is Array or value.size() != 3:

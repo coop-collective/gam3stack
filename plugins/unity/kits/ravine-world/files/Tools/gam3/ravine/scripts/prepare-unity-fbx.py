@@ -153,6 +153,7 @@ def prepare(source, destination):
         ("slopeGroundModel", "slopeGroundFbxMaterial", "ground-slope"),
         ("bankShrubModel", "bankShrubFbxMaterial", "bank-shrub"),
         ("mediumBankShrubModel", "mediumBankShrubFbxMaterial", "bank-shrub-medium"),
+        ("skylineCanopyModel", "skylineCanopyFbxMaterial", "skyline-canopy"),
         ("ivyModel", "ivyFbxMaterial", "ivy"),
     )
     for model_key, material_key, _ in alternatives:

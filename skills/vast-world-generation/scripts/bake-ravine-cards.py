@@ -110,9 +110,14 @@ def bake(positions, colors, layers, pixels, rasterize):
             ox, oy = column * stride + 2, row * stride + 2
             atlas[oy:oy + pixels, ox:ox + pixels] = tile
             base = len(vertices)
+            plane = lower[axis] + extent[axis] * (depth + .5) / layers
+            if layers == 1:
+                # At skyline scale each axis has a single card. Put its image at
+                # the projected-area centroid of the shell it represents.
+                plane = np.average(centers[selected, axis], weights=np.abs(normals[selected, axis]))
             for x, y in ((left, bottom), (right, bottom), (right, top), (left, top)):
                 p = np.zeros(3)
-                p[axis] = lower[axis] + extent[axis] * (depth + .5) / layers
+                p[axis] = plane
                 p[u_axis] = lower[u_axis] + extent[u_axis] * x / pixels
                 p[v_axis] = lower[v_axis] + extent[v_axis] * (1 - y / pixels)
                 vertices.append(p)
@@ -440,6 +445,7 @@ def main():
         staging = Path(temporary) / "art"
         staging.mkdir()
         models = make_palette(args.base_art, staging)
+        palette = {"attribution": "Poly Haven", "models": models}
         rasterize = compile_rasterizer(Path(temporary))
         for source, variants in [("island_tree_02", [(0, "canopy", 12, args.layers, args.pixels, .375),
                                                      (6, "canopy-proxy", 10, 4, 128, .25)]),
@@ -449,7 +455,11 @@ def main():
                 mesh = bake(vertices, colors, layers, pixels, rasterize)
                 models[slot] = label + ".glb"
                 write_glb(staging / models[slot], mesh, height, slot, cutoff, source, double_sided=slot != 6)
-        palette = {"attribution": "Poly Haven", "models": models}
+                if slot == 6:
+                    skyline = "canopy-skyline.glb"
+                    mesh = bake(vertices, colors, 1, 96, rasterize)
+                    write_glb(staging / skyline, mesh, height, slot, .33, source, double_sided=False)
+                    palette["skylineCanopyModel"] = skyline
         if models[3] and bake_ground_clump(staging / models[3], staging / "ground-medium.glb"):
             palette["mediumGroundModel"] = "ground-medium.glb"
             if bake_ground_clump(staging / models[3], staging / "ground-slope.glb", slope=True):

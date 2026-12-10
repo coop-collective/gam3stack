@@ -31,6 +31,9 @@ public:
     UPROPERTY(EditAnywhere, Category="Ravine")
     TObjectPtr<UStaticMesh> IvyMesh;
 
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TObjectPtr<UStaticMesh> SkylineCanopyMesh;
+
     UStaticMesh* MeshForBand(int32 Slot, bool Medium, bool SlopeGround=false, bool BankShrub=false, bool Ivy=false) const
     {
         if (Slot==5 && Ivy && IvyMesh) return IvyMesh.Get();

@@ -105,14 +105,46 @@ func _run() -> void:
 	if not world.load_manifest(path) or world.has_node("Skyline_2_0"):
 		_fail("Legacy pack did not replace skyline")
 		return
+	_write_json(path, _write_pack(dir, true))
+	observer.position.x = 64
+	if not world.load_manifest(path):
+		_fail("Valid canopy stands rejected")
+		return
+	await world.stream_settled
+	far_page = world.get_node("Skyline_2_0")
+	var batch := far_page.get_node("CanopyStands") as MultiMeshInstance3D
+	if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.multimesh.instance_count != 2 \
+			or world.get_stats()["skyline_stands"] != 2 or not batch.is_visible_in_tree() \
+			or not is_equal_approx(batch.multimesh.custom_aabb.end.y, 261):
+		_fail("Skyline canopy did not inherit page ownership, height, or shadow settings")
+		return
+	var valid := FileAccess.get_file_as_bytes(dir.path_join("skyline.bin"))
+	for mutation in ["short count", "too many", "duplicate square", "partial bound", "nonfinite", "zero height"]:
+		var bad := valid.duplicate()
+		match mutation:
+			"short count": bad.resize(46)
+			"too many": bad.encode_u32(44, 65)
+			"duplicate square": bad.encode_float(bad.size()-24, 1)
+			"partial bound": bad.encode_float(bad.size()-24, 128)
+			"nonfinite": bad.encode_float(bad.size()-12, NAN)
+			"zero height": bad.encode_float(bad.size()-4, 0)
+		FileAccess.open(dir.path_join("skyline.bin"), FileAccess.WRITE).store_buffer(bad)
+		if world.load_manifest(path) or far_page != world.get_node("Skyline_2_0"):
+			_fail("Malformed canopy replaced its live page: " + mutation)
+			return
+	observer.position.x = 8192
+	await world.stream_settled
+	if batch.is_visible_in_tree() or world.get_stats()["skyline_stands"] != 0:
+		_fail("Outside observer retained skyline canopy")
+		return
 	print("GAM3_GODOT_SKYLINE_FIXTURE")
 	quit()
 
-func _write_pack(dir: String) -> Dictionary:
+func _write_pack(dir: String, stands := false) -> Dictionary:
 	FileAccess.open(dir.path_join("height"), FileAccess.WRITE).store_64(0)
 	FileAccess.open(dir.path_join("empty"), FileAccess.WRITE)
 	var s := FileAccess.open(dir.path_join("skyline.bin"), FileAccess.WRITE)
-	s.store_buffer("G3S1".to_ascii_buffer())
+	s.store_buffer(("G3S2" if stands else "G3S1").to_ascii_buffer())
 	s.store_32(3)
 	var pages := []
 	var cells := []
@@ -132,6 +164,11 @@ func _write_pack(dir: String) -> Dictionary:
 		s.store_16(3)
 		for value in [local_x, local_z, 0, local_x, local_z+128, 0, local_x+128, local_z, 65535, 0, 1, 2]:
 			s.store_16(value)
+		if stands:
+			s.store_32(x)
+			for i in x:
+				for value in [local_x + 64 * i, 256, local_z, .4, 3, .5]:
+					s.store_float(value)
 		pages.append({"x":x,"z":0,"data":page_path})
 		cells.append({"x":child_x,"z":child_z,"height":"height","proxy":"empty","objects":"empty"})
 	return {"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":2,"terrainMinM":0,"terrainMaxM":256,

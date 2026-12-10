@@ -15,6 +15,7 @@ namespace Gam3.Ravine
         private const int InstanceBatchLimit = 511;
         private const int SubcanopySlot = 1;
         public const int ShrubSlot = RavineWire.ShrubSlot;
+        public const int CrownSlot = RavineHorizonWire.CrownPalette;
         public const int GroundCoverSlot = RavineWire.GroundCoverSlot;
         public const int VineSlot = RavineWire.VineSlot;
 
@@ -242,6 +243,7 @@ namespace Gam3.Ravine
                 throw new InvalidOperationException("Configure seven ravine palette entries and a coarse terrain material.");
             for (int i = 0; i < Palette.Length; i++)
                 ValidateEntry(Palette[i], $"Ravine palette entry {i}");
+            ValidateOptionalEntry(SkylineCanopy, "Ravine skyline canopy");
             ValidateOptionalEntry(MediumGround, "Ravine medium ground cover");
             if (TerrainLayers == null || TerrainLayers.Length > 3)
                 throw new InvalidOperationException("Ravine terrain uses up to three layers: ground, rock and damp cover.");

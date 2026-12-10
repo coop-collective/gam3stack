@@ -424,16 +424,21 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
     }
     UMaterialInterface* GroundMaterial=S.CoverMaterial.IsValid() ? S.CoverMaterial.Get() :
         (TerrainMaterial ? TerrainMaterial.Get() : PreviewMaterials[7].Get());
+    const bool PreviewCrown=(S.PreviewMask & (1u<<6))!=0;
+    UStaticMesh* Crown=bRenderPackedVegetation ? (PreviewCrown ? PreviewMeshes[6].Get() : Palette[6].Get()) : nullptr;
+    UStaticMesh* SkylineCanopy=bRenderPackedVegetation && AuthoredPalette && AuthoredPalette->SkylineCanopyMesh ?
+        AuthoredPalette->SkylineCanopyMesh.Get() : Crown;
+    const bool PreviewCanopy=PreviewCrown && SkylineCanopy==Crown;
     // Reconcile after all near/horizon publications and before the route samples this tick.
     ON_SCOPE_EXIT
     {
-        if (S.HasSkyline) S.Skyline.Tick(*this,GroundMaterial,S.PageOf(ViewerCell),S.Field.Cells.Contains(ViewerCell),
+        if (S.HasSkyline) S.Skyline.Tick(*this,GroundMaterial,SkylineCanopy,
+            PreviewCanopy ? PreviewMaterials[6].Get() : nullptr,PreviewCanopy,S.PageOf(ViewerCell),S.Field.Cells.Contains(ViewerCell),
             S.NearPageRevision+S.Horizon.PageRevision(),[&](FIntPoint Page)
             { return S.NearPageCounts.Contains(Page) || S.Horizon.HasPublishedPage(Page); });
     };
-    const bool PreviewCrown=(S.PreviewMask & (1u<<6))!=0;
     S.Horizon.Tick(*this,S.Field,[&](FIntPoint Key){return S.Resident.Contains(Key);},
-        bRenderPackedVegetation ? (PreviewCrown ? PreviewMeshes[6].Get() : Palette[6].Get()) : nullptr,
+        Crown,
         PreviewCrown ? PreviewMaterials[6].Get() : nullptr,GroundMaterial,
         WaterMaterial ? WaterMaterial.Get() : PreviewMaterials[8].Get(),S.PreviewMask);
     // A teleport may evict the entire old window. Retire at most one cell this frame.
@@ -601,6 +606,7 @@ FRavineRouteStatus AGam3RavineWorld::GetRouteStatus(const FVector& Eye) const
     }
     for (const auto& D : S.Demand) Out.Failed |= (D.Value ? S.FailedFine : S.FailedProxy).Contains(D.Key);
     Out.SkylinePages=S.Skyline.VisiblePages();
+    Out.SkylineStands=S.Skyline.VisibleStands();
     if (S.Field.Cells.Contains(Center)) Out.Settled &= S.Skyline.Ready();
     Out.Settled &= S.Horizon.GetRouteStatus(Out.Horizon, Out.Pages, Out.Failed);
     return Out;

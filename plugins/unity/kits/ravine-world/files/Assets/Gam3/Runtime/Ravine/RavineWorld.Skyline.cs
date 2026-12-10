@@ -7,11 +7,15 @@ namespace Gam3.Ravine
 {
     public sealed partial class RavineWorld
     {
+        public PaletteEntry SkylineCanopy;
+        public bool HasSkylineCanopy { get; private set; }
+        public int SkylineStandCount { get; private set; }
         public bool HasSkyline => skyline.Count != 0;
         public int SkylinePageCount { get; private set; }
 
         private const int SkylineMinPageDistance = 2;
-        private readonly Dictionary<Vector2Int, Mesh> skyline = new Dictionary<Vector2Int, Mesh>();
+        private readonly Dictionary<Vector2Int, (Mesh terrain, DrawBatch canopy, int stands)> skyline =
+            new Dictionary<Vector2Int, (Mesh, DrawBatch, int)>();
 
         private void ConfigureSkyline(string json, string directory)
         {
@@ -39,8 +43,48 @@ namespace Gam3.Ravine
             }
 
             float range = manifest.terrainMaxM - manifest.terrainMinM;
-            foreach (RavineSkylineWire.Page page in RavineSkylineWire.Read(path, extents))
-                skyline.Add(new Vector2Int(page.X, page.Z), hasGraphics ? BuildSkylineMesh(page, range) : null);
+            var pages = RavineSkylineWire.Read(path, extents, manifest.terrainMinM, manifest.terrainMaxM);
+            HasSkylineCanopy = pages[0].Stands != null;
+            PaletteEntry canopyEntry = SkylineCanopy?.Mesh != null ? SkylineCanopy : Palette[RavineHorizonWire.CrownPalette];
+            Matrix4x4? canopyBasis = null;
+            foreach (RavineSkylineWire.Page page in pages)
+            {
+                int count = page.Stands?.Length ?? 0;
+                DrawBatch canopy = null;
+                if (hasGraphics && count > 0)
+                {
+                    canopyBasis ??= SkylineCanopyBasis(canopyEntry);
+                    canopy = BuildSkylineCanopy(page, canopyEntry, canopyBasis.Value);
+                }
+                skyline.Add(new Vector2Int(page.X, page.Z), (hasGraphics ? BuildSkylineMesh(page, range) : null, canopy, count));
+            }
+        }
+
+        private static Matrix4x4 SkylineCanopyBasis(PaletteEntry entry)
+        {
+            Matrix4x4 basis = entry.MeshToPlacement.m33 == 0 ? Matrix4x4.identity : entry.MeshToPlacement;
+            Bounds placed = BuildSubmissionBounds(entry.Mesh.bounds, new[] { basis })[0];
+            if (!(placed.size.y > 0) || !RavineWire.Finite(placed.size.y))
+                throw new InvalidDataException("Skyline canopy art requires a finite positive mesh height.");
+            var root = new Vector3(placed.center.x, placed.min.y, placed.center.z);
+            return Matrix4x4.Scale(Vector3.one * (10f / placed.size.y)) * Matrix4x4.Translate(-root) * basis;
+        }
+
+        private DrawBatch BuildSkylineCanopy(RavineSkylineWire.Page page, PaletteEntry entry, Matrix4x4 basis)
+        {
+            var origin = worldOrigin + new Vector3((long)page.X * RavineSkylineWire.PageSizeM, 0,
+                (long)page.Z * RavineSkylineWire.PageSizeM);
+            var matrices = new Matrix4x4[page.Stands.Length];
+            for (int i = 0; i < matrices.Length; i++)
+            {
+                var stand = page.Stands[i];
+                double halfYaw = stand.Yaw * .5;
+                var yaw = new Quaternion(0, (float)Math.Sin(halfYaw), 0, (float)Math.Cos(halfYaw));
+                matrices[i] = Matrix4x4.TRS(origin + new Vector3(stand.X, stand.Y, stand.Z), yaw,
+                    new Vector3(stand.Width, stand.Height, stand.Width)) * basis;
+            }
+            // A page has at most 64 stands, so the shared instancing helper returns one conservative world bound.
+            return new DrawBatch { Entry = entry, Matrices = matrices, Bounds = BuildSubmissionBounds(entry.Mesh.bounds, matrices)[0] };
         }
 
         private static Mesh BuildSkylineMesh(RavineSkylineWire.Page page, float range)
@@ -69,7 +113,7 @@ namespace Gam3.Ravine
 
         private void SubmitSkyline()
         {
-            SkylinePageCount = 0;
+            SkylinePageCount = SkylineStandCount = 0;
             if (!HasSkyline || !center.HasValue || !index.ContainsKey(center.Value)) return;
             Vector2Int focus = HorizonPageKey(center.Value);
             foreach (var pair in skyline)
@@ -77,10 +121,15 @@ namespace Gam3.Ravine
                 Vector2Int key = pair.Key;
                 if (Distance(focus, key) < SkylineMinPageDistance || SkylineClaimed(key)) continue;
                 SkylinePageCount++;
+                SkylineStandCount += pair.Value.stands;
                 if (!hasGraphics) continue;
                 var origin = worldOrigin + new Vector3((long)key.x * RavineSkylineWire.PageSizeM, manifest.terrainMinM,
                     (long)key.y * RavineSkylineWire.PageSizeM);
-                DrawDistantTerrain(pair.Value, 0, pair.Value.bounds, origin);
+                Mesh terrain = pair.Value.terrain;
+                DrawDistantTerrain(terrain, 0, terrain.bounds, origin);
+                DrawBatch canopy = pair.Value.canopy;
+                if (canopy != null)
+                    DrawInstanceRange(canopy.Entry, canopy.Matrices, canopy.Bounds, 0, canopy.Matrices.Length, false, false);
             }
         }
 
@@ -94,10 +143,11 @@ namespace Gam3.Ravine
 
         private void DisableSkyline()
         {
-            foreach (Mesh mesh in skyline.Values)
-                if (mesh != null) Destroy(mesh);
+            foreach (var page in skyline.Values)
+                if (page.terrain != null) Destroy(page.terrain);
+            HasSkylineCanopy = false;
             skyline.Clear();
-            SkylinePageCount = 0;
+            SkylinePageCount = SkylineStandCount = 0;
         }
     }
 }
