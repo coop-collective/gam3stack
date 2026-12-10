@@ -306,6 +306,29 @@ visible stem contact with both terrain meshes. Among those crowns in the seed-42
 unsupported lower stems fell from 211 to 82 and wholly unsupported cards fell from 26 to 11.
 The 130 moved crowns kept their heights, scales, yaw, and owning group.
 
+Use `--fractured-outcrops` to open angled joints in some of the inland pillars and expose
+lower shelves for ivy and shrubs. It enables `--karst-outcrops` and records
+`karstFractures` as `joints-v1`. The existing terrain, atlas, and instance formats carry the
+result to all four engines.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-fractured --seed 42 --size-m 8192 \
+  --skyline-canopy --canopy-strata --woodland-succession --fractured-outcrops
+```
+
+Use the same **Karst pillars and planted shelves** camera on the two packs to inspect the
+upper rock joints, the lower ledges, and the plants along their edges. Add an eye-level
+view from the woods beneath the outcrops to check how much of the new relief remains visible
+through the canopy. In the seed-42 comparison, the nearest changed fine terrain sample was
+196.05 m from the creek centerline. The creek water and its surrounding terrain and atlas
+samples matched, and the medium mesh rose from 5.58 to 5.62 million triangles. Grounded ivy
+on the raised terrain increased from 11,018 to 12,050 instances. Local shrub and ivy counts
+vary by shelf.
+
+In the matched 768 × 432 Godot captures, the terrain outline dropped by up to 32 pixels
+on the woodland approach. Trees covered most of the opening. From the crest, the outer
+outline held while 5,031 terrain pixels shifted by at least 10 m in view depth.
+
 ## Check the reference shots in a running scene
 
 Capture the creek, the ledge and the overlook using the pack's first three camera positions. Compare the creek

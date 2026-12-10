@@ -184,11 +184,11 @@ struct Ridge {
 };
 
 struct Outcrop {
-  double x, z, length, width, bedding, height, cs, sn, shear, setback;
+  double x, z, length, width, bedding, height, cs, sn, shear, setback, jointPosition, jointSide;
 
   struct Sample { double ground, planting; };
 
-  Sample at(double wx, double wz, double dx, double dz, double ground) const {
+  Sample at(double wx, double wz, double dx, double dz, double ground, double fracture) const {
     const double ox = wx - x, oz = wz - z;
     if (std::abs(ox) > kOutcropReach || std::abs(oz) > kOutcropReach) return {ground, 0.0};
     // Bent and offset joint planes break the outline while retaining long, recognizable faces.
@@ -201,11 +201,31 @@ struct Outcrop {
     };
     const double talus = joint(u, v, length + 7.0, width + 6.0);
     if (talus >= 16.0) return {ground, 0.0};
-    const double body = joint(u, v, length, width);
-    const double cap = joint(u - .17 * length, v - setback * width, length * .76, width * .76);
-    // On a single fractured side the top recedes again, leaving a separate planted shoulder.
-    const double split = std::max(cap, -.84 * u + .25 * v - .22 * length);
+    const double outline = joint(u, v, length, width);
+    // Differential weathering opens joints in some beds while adjacent
+    // massive members retain their uninterrupted crown and ledges.
+    fracture *= 1.0 - band(.46, .62, jointPosition);
+    const double side = jointSide < .5 ? -v : v;
+    const double along = u - length * between(-.04, .46, jointPosition) - (.26 + shear) * side;
+    // A bedding joint is open from one side. A narrow rock rib remains on its
+    // far side, and the rock column remains continuous at the sheltered back.
+    const double jointTip = width * between(.12, .63, std::abs(2 * jointSide - 1));
+    const double turn = std::max(0.0, side - .10 * width) * (.18 + .32 * jointPosition);
+    const double chisel = between(2.3, 5.5, jointPosition);
+    const double fissure = std::min(width * .245 - std::abs(along + turn), side + jointTip);
+    const double lowerJoint = std::min(width * .22 - std::abs(along - chisel + .35 * turn), side - .13 * width);
+    const double body = between(outline, std::max(outline, lowerJoint), fracture);
+    const double capOutline = joint(u - .17 * length, v - setback * width, length * .76, width * .76);
+    const double cap = between(capOutline, std::max(capOutline, fissure), fracture);
+    const double brokenTop = std::min(width * .26 - std::abs(along + 1.6 * turn + .48 * chisel), side + jointTip + 2.6);
+    const double upperOutline = std::max(cap, -.84 * u + .25 * v - .22 * length);
+    const double split = between(upperOutline, std::max(upperOutline, brokenTop), fracture);
+    // The lower bed projects on only the jointed flank. Its two angled end
+    // planes terminate the lip before it can wrap the entire tower.
+    const double bench = std::max({outline - between(4.5, 9.5, jointPosition),
+                                    std::abs(along + 2.2) - length * .61, -side - jointTip});
     const double foot = 1.0 - band(-2.0, 16.0, talus);
+    const double collar = fracture * (1.0 - band(-1.8, 2.0, bench));
     const double wall = 1.0 - band(-2.0, 3.5, body);
     const double upper = 1.0 - band(-1.9, 2.5, cap);
     const double summit = 1.0 - band(-2.0, 2.3, split);
@@ -214,14 +234,15 @@ struct Outcrop {
       return lower + weight * std::max(0.0, level - lower);
     };
     double y = raise(ground, bed + .18 * height, foot);
+    y = raise(y, bed + between(.34, .48, jointSide) * height, collar);
     y = raise(y, bed + .61 * height, wall);
     y = raise(y, bed + .82 * height, upper);
-    y = raise(y, bed + height, summit);
-    // The lips carry soil. The adjacent exposed faces collect streaks of moss.
+    const double detached = fracture * band(1.5, 7.5, along) * band(-jointTip, width * .32, side);
+    y = raise(y, bed + height * (1.0 - .14 * detached), summit);
     const auto lip = [](double edge) { return band(-9.0, -6.0, edge) * (1.0 - band(-3.6, -1.8, edge)); };
     const auto face = [](double edge) { return band(-2.9, -.9, edge) * (1.0 - band(1.9, 4.2, edge)); };
-    const double shelf = std::max({lip(body) * (1.0 - upper), lip(cap) * (1.0 - summit), lip(split)});
-    const double bare = std::max({face(body) * (1.0 - upper), face(cap) * (1.0 - summit), face(split)});
+    const double shelf = std::max({fracture * lip(bench) * (1.0 - wall), lip(body) * (1.0 - upper), lip(cap) * (1.0 - summit), lip(split)});
+    const double bare = std::max({fracture * face(bench) * (1.0 - wall), face(body) * (1.0 - upper), face(cap) * (1.0 - summit), face(split)});
     return {y, .71 * shelf - .94 * bare};
   }
 };
@@ -232,6 +253,7 @@ struct Ravine {
   bool canopyStrata = false;
   bool ridgeVegetation = false;
   bool karstOutcrops = false;
+  bool fracturedOutcrops = false;
 
   struct Relief {
     double height, planting;
@@ -472,9 +494,12 @@ struct Ravine {
       const double drainage = (1.0 - band(175.0, 198.0, distance)) * band(.54, .64, drainageNoise);
       const double upland = band(135.0, 180.0, distance) * (1.0 - drainage) *
                             band(kWaterM + 5.0, kWaterM + 20.0, ground);
+      // Keep the contact and planting halo around valley drainage on the existing beds.
+      const double fracture = fracturedOutcrops ? band(196.0, 220.0, distance) *
+                              (1.0 - (1.0 - band(178.0, 208.0, distance)) * band(.36, .53, drainageNoise)) : 0.0;
       Outcrop::Sample highest{ground, 0.0};
       for (const auto& spire : spires) {
-        const auto sample = spire.at(x, z, dx, dz, ground);
+        const auto sample = spire.at(x, z, dx, dz, ground, fracture);
         if (sample.ground > highest.ground) highest = sample;
       }
       if (highest.ground > ground) {
@@ -525,7 +550,7 @@ struct Ravine {
           const double direction = heading + between(-.81, .81, draw(3));
           result.push_back({x, z, between(17.0, 33.0, draw(4)), between(13.0, 23.5, draw(5)),
                             foundation, height, std::cos(direction), std::sin(direction),
-                            between(-.31, .31, draw(6)), between(-.32, .32, draw(7))});
+                            between(-.31, .31, draw(6)), between(-.32, .32, draw(7)), draw(8), draw(9)});
         }
       }
     }
@@ -2449,7 +2474,7 @@ std::optional<CrownContact> crownFootContact(const Surface& surface, const FarHe
 // Relocate a buried crown or visibly unsupported feet into the inner canopy
 // of a real tree on the same shelf and in the same 32 m group.
 void seatHorizonCrown(const Surface& surface, const std::array<const Instance*, 4>& parents,
-                      const std::vector<Instance>& detail, Instance& crown) {
+                      const std::vector<Instance>& detail, Instance& crown, bool fracturedOutcrops) {
   static_assert(kGrid == 65 && kHorizonStride == 4 && kFineCellM == 128);
   // An unmarked medium mesh has the same 8 m diagonals and stitched 2 m
   // boundary fans as makeHorizonTopology, including the four tile corners.
@@ -2508,12 +2533,65 @@ void seatHorizonCrown(const Surface& surface, const std::array<const Instance*, 
   for (const Instance& tree : detail) {
     if (tree.palette == 0 && inside(tree.x, tree.z)) consider(tree, 7.3);
   }
+  if (fracturedOutcrops && buried && !std::isfinite(best)) {
+    // A cleft can put the merged centre on another wall. Prefer an intact
+    // crown on a real source stem. Only refit its base if that cannot work.
+    Instance chosen = crown;
+    const auto considerStem = [&](const Instance& stem, double modelHeight, bool refit) {
+      const double shift = std::hypot(double(stem.x) - crown.x, double(stem.z) - crown.z);
+      const double radius = 6.1 * crown.scale;
+      if (shift > .5 * groupM || shift > std::max(radius, .6 * radius + 6.1 * stem.scale)) return;
+      const double fine = surface.at(stem.x, stem.z).y, far = farHeight(stem.x, stem.z);
+      const double minClearance = std::clamp(1.25 * crown.scale, 2.0, 6.0);
+      if (std::abs(stem.y - fine) > 2.0 || top - std::max(fine, far) < minClearance) return;
+      double topDifference = std::abs(top - (stem.y + modelHeight * stem.scale));
+      Instance pose = crown;
+      if (refit) {
+        // A smaller rooted tree may stand beneath the top-bearing parent.
+        // Keep that parent's top and limit both root depth and footprint growth.
+        for (const Instance* parent : parents) {
+          if (!parent) continue;
+          const double distance = std::hypot(double(stem.x) - parent->x, double(stem.z) - parent->z);
+          if (distance <= 6.1 * parent->scale)
+            topDifference = std::min(topDifference, std::abs(top - (parent->y + 10.0 * parent->scale)));
+        }
+        pose.y = static_cast<float>(std::min({double(crown.y), double(stem.y), fine, far}) - .75);
+        pose.scale = static_cast<float>((top - pose.y) / 10.0);
+        if (std::abs(pose.y - fine) > 2.0 || pose.scale > std::min(4.7, 1.2 * crown.scale)) return;
+        pose.yaw = stem.yaw;
+      }
+      if (topDifference > .25 * modelHeight * stem.scale || pose.y > std::min(fine, far) + .01) return;
+      const auto foot = crownFootContact(surface, farHeight, pose, stem.x, stem.z);
+      if (!foot || foot->fine > -.10 || foot->far > -.25) return;
+      // Check the width of the upper crown as well as its centre. A thin
+      // pocket can seat the stem yet bury the neighbouring crown cards.
+      int exposed = 0;
+      for (int dz : {-1, 0, 1}) for (int dx : {-1, 0, 1}) {
+        if (!dx && !dz) continue;
+        const double reach = 3.6 * pose.scale / std::hypot(dx, dz);
+        const double x = stem.x + dx * reach, z = stem.z + dz * reach;
+        if (x < 0 || x > kFineCellM || z < 0 || z > kFineCellM) continue;
+        exposed += pose.y + 7.5 * pose.scale > std::max(surface.at(x, z).y, farHeight(x, z));
+      }
+      const double cost = (8 - exposed) * 8.0 + topDifference + std::abs(fine - far) + shift + (crown.y - pose.y);
+      if (cost < best) { best = cost; bestX = stem.x; bestZ = stem.z; chosen = pose; }
+    };
+    for (bool refit : {false, true}) {
+      for (const Instance* parent : parents) if (parent) considerStem(*parent, 10.0, refit);
+      for (const Instance& tree : detail) {
+        if (tree.palette == 0 && inside(tree.x, tree.z)) considerStem(tree, 12.0, refit);
+      }
+      if (std::isfinite(best)) break;
+    }
+    crown = chosen;
+  }
   crown.x = bestX;
   crown.z = bestZ;
 }
 
 std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<Instance>& proxies,
-                                   const std::vector<float>& coverageScales, const std::vector<Instance>* detail) {
+                                   const std::vector<float>& coverageScales, const std::vector<Instance>* detail,
+                                   bool fracturedOutcrops) {
   constexpr int groupM = 32;
   constexpr int columns = kFineCellM / groupM;
   struct Group {
@@ -2568,7 +2646,7 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
   if (detail) {
     for (Instance& crown : result) {
       const auto& group = groups[(static_cast<int>(crown.z) / groupM) * columns + static_cast<int>(crown.x) / groupM];
-      seatHorizonCrown(surface, group.parents, *detail, crown);
+      seatHorizonCrown(surface, group.parents, *detail, crown, fracturedOutcrops);
     }
   }
   return result;
@@ -2656,10 +2734,10 @@ struct MossCoverAtlas : TerrainAtlasGrid {
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
               bool skyline, bool skylineCanopy, bool escarpments, bool canopyStrata, bool ridgeVegetation,
-              bool woodlandSuccession, bool karstOutcrops) {
+              bool woodlandSuccession, bool karstOutcrops, bool fracturedOutcrops) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
-  const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops};
+  const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops, fracturedOutcrops};
   const int radius = sizeM / (2 * kFineCellM);
   const HabitatField habitat(seed, (radius + kFinePerStand - 1) / kFinePerStand);
   std::optional<CliffRockLookup> cliffRocks;
@@ -2717,7 +2795,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
             }
             limitMediumCrownHeight(objects);
           }
-          const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy, coverageScales, karstOutcrops ? &objects.detail : nullptr) : std::vector<Instance>{};
+          const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy, coverageScales,
+              karstOutcrops ? &objects.detail : nullptr, fracturedOutcrops) : std::vector<Instance>{};
           std::vector<unsigned> refinement;
           if (mediumFoliage) {
             if (!canopyStrata) limitMediumCrownHeight(objects);
@@ -2788,6 +2867,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
   if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v2\"";
   if (canopyStrata) manifest << ",\n  \"canopyProfile\":\"strata-v1\"";
+  if (fracturedOutcrops) manifest << ",\n  \"karstFractures\":\"joints-v1\"";
   if (karstOutcrops) manifest << ",\n  \"karstProfile\":\"outcrops-v1\"";
   if (ridgeVegetation) manifest << ",\n  \"ridgeVegetation\":\"strata-v1\"";
   if (woodlandSuccession) manifest << ",\n  \"woodlandSuccession\":\"woodland-v1\"";
@@ -2922,14 +3002,14 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops] [--fractured-outcrops]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
     bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false, canopyStrata = false;
     bool skylineCanopy = false;
-    bool ridgeVegetation = false, woodlandSuccession = false, karstOutcrops = false;
+    bool ridgeVegetation = false, woodlandSuccession = false, karstOutcrops = false, fracturedOutcrops = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -2980,6 +3060,10 @@ int main(int argc, char** argv) {
         canopyStrata = true;
         continue;
       }
+      if (flag == "--fractured-outcrops") {
+        fracturedOutcrops = true;
+        continue;
+      }
       if (flag == "--karst-outcrops") {
         karstOutcrops = true;
         continue;
@@ -3000,6 +3084,7 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
+    karstOutcrops |= fracturedOutcrops;
     ridgeVegetation |= karstOutcrops;
     escarpments |= ridgeVegetation;
     skyline |= skylineCanopy;
@@ -3012,7 +3097,7 @@ int main(int argc, char** argv) {
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround || woodlandSuccession;
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
-             wallIvy, mossCliffs, skyline, skylineCanopy, escarpments, canopyStrata, ridgeVegetation, woodlandSuccession, karstOutcrops);
+             wallIvy, mossCliffs, skyline, skylineCanopy, escarpments, canopyStrata, ridgeVegetation, woodlandSuccession, karstOutcrops, fracturedOutcrops);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;
