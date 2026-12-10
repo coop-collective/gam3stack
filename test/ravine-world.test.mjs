@@ -216,6 +216,43 @@ function surfaceHeight(tile, manifest, x, z) {
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 
+test('medium ground clumps reuse dry fine anchors and enforce the per-patch budget', (t) => {
+  const result = buildPack(t, 512, '--medium-ground');
+  if (!result) return;
+  const { directory, manifest } = result;
+  assert.equal(manifest.mediumTerrain, 'adaptive-v1');
+  assert.equal(manifest.mediumGround, 'clumps-v1');
+  let clumps = 0;
+  for (const cell of manifest.cells) {
+    const fine = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.objects))), manifest.cellSizeM);
+    const medium = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), manifest.cellSizeM);
+    const grass = new Set();
+    for (let i = 0; i < fine[3].length; i += 5) grass.add(`${fine[3][i]},${fine[3][i+2]}`);
+    const parents = new Map(), children = new Set();
+    const patch = (x,z,width) => `${Math.floor(x/width)},${Math.floor(z/width)}`;
+    for (let i = 0; i < medium[3].length; i += 5) {
+      const [x,y,z,,scale] = medium[3].subarray(i, i + 5);
+      const label = `seed 42 at ${cell.x},${cell.z} anchor ${x},${z}`;
+      assert.ok(grass.has(`${x},${z}`), `${label}: clump needs an original fine grass anchor`);
+      assert.ok(y >= manifest.waterM + .079, `${label}: clump needs a dry root`);
+      const reach = Math.hypot(1.95, .38) * scale;
+      assert.ok(Math.min(x,z) >= reach - .001 && Math.max(x,z) <= manifest.cellSizeM - reach + .001,
+        `${label}: clump leaves its owning tile`);
+      const child = patch(x,z,4), parent = patch(x,z,8);
+      assert.ok(!children.has(child) && (parents.get(parent) ?? 0) < 2, `${label}: clump budget exceeded`);
+      children.add(child);
+      parents.set(parent, (parents.get(parent) ?? 0) + 1);
+      clumps++;
+    }
+    assert.equal(cell.counts[3], fine[3].length / 5);
+  }
+  assert.ok(clumps >= 850, `seed 42: expected distributed medium ground cover, got ${clumps} clumps`);
+  const measure = fileURLToPath(new URL('../skills/vast-world-generation/scripts/measure-ravine.mjs', import.meta.url));
+  const { reports: [density] } = JSON.parse(execFileSync(process.execPath, [measure, directory], { encoding:'utf8' }));
+  assert.equal(density.regions.all.mediumGround.placements, clumps);
+  assert.ok(density.regions.creekBank.mediumGround.placements > 0);
+});
+
 // Measured rim points on the six-metre Rock Face 01 stock asset.
 const rockRim = [[-2.45, 1.40, 2.83], [-1.75, 1.22, 2.65], [-1.11, 1.07, 2.76], [-.52, .99, 2.67],
   [.12, .76, 2.77], [.78, .95, 2.73], [1.42, .99, 2.82]];

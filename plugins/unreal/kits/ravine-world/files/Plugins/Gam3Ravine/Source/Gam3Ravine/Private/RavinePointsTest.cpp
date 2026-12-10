@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Gam3RavinePoints.h"
+#include "Gam3RavinePalette.h"
 #include "RavineField.h"
 #include "PCGContext.h"
 #include "PCGElement.h"
@@ -25,19 +26,22 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
 
     const TCHAR* Manifest = TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":-1,"z":2,"height":"field.r16","objects":"fine","proxy":"coarse"}]})");
     TArray<uint8> Record = {0,0,160,63,0,0,32,192,0,0,128,66,0,0,128,63,0,0,0,63,4,0,0,0};
+    TArray<uint8> Fine=Record;
+    Record[20]=3;
+    Fine.Append(Record);
     if (!FFileHelper::SaveStringToFile(Manifest,*(Folder/TEXT("world.json"))) ||
-        !FFileHelper::SaveArrayToFile(Record,*(Folder/TEXT("fine")))) return false;
+        !FFileHelper::SaveArrayToFile(Fine,*(Folder/TEXT("fine")))) return false;
     Gam3RavineWire::Record Decoded;
     for (int32 Slot=0; Slot<8; ++Slot)
     {
         Record[20]=uint8(Slot);
         TestEqual(TEXT("Fine wire palette"),Gam3RavineWire::ReadRecord(Record.GetData(),128,false,Decoded),Slot<6);
         TestEqual(TEXT("Medium wire palette"),Gam3RavineWire::ReadRecord(Record.GetData(),128,true,Decoded),
-            Slot==1 || Slot==2 || Slot==4 || Slot==5 || Slot==6);
+            Slot>0 && Slot<=6);
         TestEqual(TEXT("Horizon wire palette"),Gam3RavineWire::ReadHorizonCrown(Record.GetData(),128,Decoded),Slot==6);
     }
     TArray<uint8> Medium;
-    for (int32 Slot : {1,2,4,5,6})
+    for (int32 Slot : {1,2,3,4,5,6})
     {
         Record[20] = uint8(Slot);
         Medium.Append(Record);
@@ -45,19 +49,28 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     const FString MediumPath=Folder/TEXT("coarse");
     if (!FFileHelper::SaveArrayToFile(Medium,*MediumPath)) return false;
     TArray<FTransform> Groups[7];
-    if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,5,0,Groups))) return false;
-    for (int32 Slot : {1,2,4,5,6}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
+    if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,6,0,Groups))) return false;
+    for (int32 Slot : {1,2,3,4,5,6}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
 
-    const FSoftObjectPath Asset(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    for (int32 Pass = 0; Pass < 2; ++Pass)
+    auto* Base=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    auto* Clump=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cone.Cone"));
+    if (!TestNotNull(TEXT("Base fixture"),Base) || !TestNotNull(TEXT("Clump fixture"),Clump)) return false;
+    const FSoftObjectPath Override(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    for (int32 Pass=0; Pass<5; ++Pass)
     {
-        const int32 Slot = Pass == 0 ? 4 : 6;
-        auto* Settings = NewObject<UGam3RavinePointsSettings>();
-        Settings->bUseExecutionCell = false;
-        Settings->Cell = FIntPoint(-1,2);
-        Settings->WorldDirectory = Name;
-        Settings->bCanopyProxy = Pass != 0;
-        Settings->MeshPalette[Slot] = TSoftObjectPtr<UStaticMesh>(Asset);
+        auto* Settings=NewObject<UGam3RavinePointsSettings>();
+        Settings->bUseExecutionCell=false;
+        Settings->Cell=FIntPoint(-1,2);
+        Settings->WorldDirectory=Name;
+        Settings->bCanopyProxy=Pass==1;
+        Settings->bAllMediumPlacements=Pass>=2;
+        auto* Palette=NewObject<UGam3RavinePalette>(Settings);
+        Palette->Meshes.Init(Base,7);
+        Palette->MediumGroundMesh=Pass==3 ? nullptr : Clump;
+        Settings->AuthoredPalette=Palette;
+        if (Pass==4) Settings->MeshPalette[3]=TSoftObjectPtr<UStaticMesh>(Override);
+        const TArray<int32> Expected=Pass==0 ? TArray<int32>{3,4} :
+                                    Pass==1 ? TArray<int32>{6} : TArray<int32>{1,2,3,4,5,6};
 
         FPCGDataCollection Input;
         Input.TaggedData.Emplace_GetRef().Data = Settings;
@@ -68,17 +81,24 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         while (!Element->Execute(Context.Get())) {}
         if (!TestEqual(TEXT("One output"),Context->OutputData.TaggedData.Num(),1)) return false;
         const auto* Points = Cast<UPCGBasePointData>(Context->OutputData.TaggedData[0].Data);
-        if (!TestNotNull(TEXT("Point data"),Points) || !TestEqual(TEXT("One point"),Points->GetNumPoints(),1)) return false;
+        if (!TestNotNull(TEXT("Point data"),Points) || !TestEqual(TEXT("Band point count"),Points->GetNumPoints(),Expected.Num())) return false;
         const FTransform& Pose = Points->GetConstTransformValueRange()[0];
         TestTrue(TEXT("Signed cell, metres and axes"),Pose.GetLocation().Equals(FVector(-12675,32000,-250),.001));
         TestTrue(TEXT("Authored scale"),Pose.GetScale3D().Equals(FVector(.5),.001));
         TestTrue(TEXT("Yaw follows converted basis"),FMath::IsNearlyEqual(Pose.Rotator().Yaw,-FMath::RadiansToDegrees(1.),.001));
-        const int64 Key = Points->GetConstMetadataEntryValueRange()[0];
         const auto* Layer = Points->Metadata->GetConstTypedAttribute<int32>(FName(TEXT("PaletteIndex")));
         const auto* Mesh = Points->Metadata->GetConstTypedAttribute<FSoftObjectPath>(FName(TEXT("Mesh")));
         if (!TestNotNull(TEXT("Palette metadata"),Layer) || !TestNotNull(TEXT("Mesh path metadata"),Mesh)) return false;
-        TestEqual(TEXT("Palette index"),Layer->GetValueFromItemKey(Key),Slot);
-        TestTrue(TEXT("Native mesh-selector path"),Mesh->GetValueFromItemKey(Key)==Asset);
+        for (int32 I=0; I<Expected.Num(); ++I)
+        {
+            const auto Entry=Points->GetConstMetadataEntryValueRange()[I];
+            const int32 Slot=Expected[I];
+            FSoftObjectPath Asset(Base);
+            if (Slot==3 && Pass==2) Asset=FSoftObjectPath(Clump);
+            if (Slot==3 && Pass==4) Asset=Override;
+            TestEqual(TEXT("Palette index"),Layer->GetValueFromItemKey(Entry),Slot);
+            TestTrue(TEXT("Native mesh-selector path"),Mesh->GetValueFromItemKey(Entry)==Asset);
+        }
     }
     return true;
 }

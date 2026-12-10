@@ -38,6 +38,8 @@ public:
     godot::NodePath get_observer_path() const { return observer_path_; }
     void set_mesh_palette(const godot::Array &palette) { mesh_palette_ = palette; }
     godot::Array get_mesh_palette() const { return mesh_palette_; }
+    void set_medium_ground_mesh(const godot::Ref<godot::Mesh> &mesh) { medium_ground_mesh_ = mesh; }
+    godot::Ref<godot::Mesh> get_medium_ground_mesh() const { return medium_ground_mesh_; }
     void set_close_mesh_palette(const godot::Array &palette) { close_mesh_palette_ = palette; }
     godot::Array get_close_mesh_palette() const { return close_mesh_palette_; }
     void set_close_foliage_enabled(bool enabled);
@@ -146,7 +148,7 @@ private:
     bool evict_one(Key focus);
     bool evict_horizon(Key focus);
     void activate(Pending request, Decoded &&decoded);
-    godot::Node3D *make_batches(const Batches &batches, int64_t &count, Resident *fine = nullptr);
+    godot::Node3D *make_batches(const Batches &batches, int64_t &count, Tier tier, Resident *fine = nullptr);
     static godot::Transform3D placement_transform(const Placement &placement);
     void register_close_layer(Resident &tile, std::size_t slot, const std::vector<Placement> &trees,
                               const godot::Ref<godot::MultiMesh> &cards);
@@ -165,6 +167,7 @@ private:
     godot::NodePath observer_path_;
     godot::Array mesh_palette_;
     godot::Array close_mesh_palette_;
+    godot::Ref<godot::Mesh> medium_ground_mesh_;
     godot::Array views_;
     godot::Ref<godot::Material> ground_material_;
     godot::Ref<godot::Material> water_material_;

@@ -32,7 +32,7 @@ pack has 204 of these rooted on rock rims. The longest planted runner extends 9.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
-node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --medium-foliage
+node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --medium-ground
 ```
 
 Run the command from the skill directory. In a project with the Unreal or Unity kit installed, use
@@ -231,6 +231,19 @@ fine grass and keeps the terrain-fern count per cell. On seed 42 at 4,096 m, thi
 horizontal fern footprint on those banks from 3,652 to 7,524 m² with the same 8,192 terrain ferns. The
 estimate uses 2 m samples and the starter fern's footprint.
 
+Use `--medium-ground` to retain grass clumps between the fine grass and the distant canopy. It also
+enables `--medium-foliage`. The exporter picks grass anchors from the fine placements near a dry,
+supported contour, rotates each clump to follow the terrain, and keeps up to two per 8 m patch. Use the
+starter palette's `mediumGroundModel` to render slot 3 as a 3.85 m grass strip with cutout blades and a
+planted origin. The 48-triangle mesh carries the same leaf lighting on both sides. A custom palette can
+use a mesh with the same 3.85 m × 0.70 m footprint and 0.35 m height. An omitted field uses its ordinary
+ground mesh for the same clump placements. Keep the medium strip free of collision and shadow casting.
+
+Seed 42 at 4,096 m produces 121,347 medium grass clumps across 1,024 cells. Fine placements and horizon
+pages are byte-identical to the `--medium-foliage` pack. The density evaluator reports `mediumGround`
+counts and 4 m bin occupancy by region. Use fixed cameras on a bank and from above the forest to check
+where the new blades are visible and count the additional draw work before increasing the budget.
+
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
 the fitted medium tier showed 3,550 subcanopy and 8,217 shrub pixels. The fine tier showed 11,767
@@ -338,7 +351,7 @@ between `(1,0)` and `(0,1)` in each quad. Adjacent tile edges are bit-identical.
 metres, Y is absolute elevation in metres, and positive Z is the second ground axis. Placement coordinates
 add `x * cellSizeM` and `z * cellSizeM` only to the horizontal axes.
 `objects` uses fine slots 0–5. `proxy` uses slot 6 and may include slots 1 and 2 for medium
-subcanopy and shrubs, including the ferns rooted on rock ledges, and slots 4 and 5 for ledges and vines. The manifest's seven counts
+subcanopy and shrubs, slot 3 for ground clumps, and slots 4 and 5 for ledges and vines. The manifest's seven counts
 describe fine slots 0–5 and medium canopy slot 6. The density evaluator reports medium understory
 and cliff placements separately.
 
@@ -346,6 +359,8 @@ and cliff placements separately.
 Godot, and Three.js use it to build the stitched medium mesh from the existing height tile and the
 medium ledge and vine placements. Packs without the field retain the adapter's previous medium mesh.
 Unity already applies the same medium patch rules from the height tile and placements.
+`--medium-ground` sets `mediumGround` to `"clumps-v1"` and includes the new slot-3 records in `proxy`.
+They use the same placement layout and keep the same owning cell. Use current adapters to read them.
 
 Packs larger than 512 m add `horizon` to the same manifest. Its `vertices` and `indices` define one shared
 128 m child mesh in local `[x,z]` metres. Indices are grouped into upward-facing triangles. Its `pages`

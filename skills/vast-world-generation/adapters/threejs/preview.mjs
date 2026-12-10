@@ -56,7 +56,7 @@ async function loadArt(url, multisampled) {
   const source = new URL(url, location.href);
   const reply = await fetch(source);
   if (!reply.ok) throw new Error(`Palette load failed (${reply.status})`);
-  const { models, closeModels, surfaces, attribution } = await reply.json();
+  const { models, closeModels, mediumGroundModel, surfaces, attribution } = await reply.json();
   if (!Array.isArray(models) || models.length !== paletteHeights.length) throw new Error('Palette needs seven model entries');
   const loader = new GLTFLoader();
   async function loadModel(entry, index) {
@@ -85,6 +85,10 @@ async function loadArt(url, multisampled) {
   for (const [index, entry] of models.entries()) {
     if (entry) palette[index] = await loadModel(entry, index);
   }
+  if (mediumGroundModel != null && (typeof mediumGroundModel !== 'string' || !mediumGroundModel.trim())) {
+    throw new Error('The medium ground model must be a model path');
+  }
+  const mediumGroundParts = mediumGroundModel == null ? undefined : await loadModel(mediumGroundModel, 3);
   let closePalette = null;
   if (closeModels != null && params.get('close') !== 'off') {
     if (!Array.isArray(closeModels) || closeModels.length !== paletteHeights.length) {
@@ -96,7 +100,7 @@ async function loadArt(url, multisampled) {
     }
   }
   if (attribution === 'Poly Haven') document.getElementById('credits').hidden = false;
-  return { palette, closePalette, surfaces: await loadSurfaces(surfaces, source) };
+  return { palette, closePalette, mediumGroundParts, surfaces: await loadSurfaces(surfaces, source) };
 }
 
 try {
@@ -136,7 +140,7 @@ try {
     sun.shadow.bias = -.0002;
   }
   const camera = new THREE.PerspectiveCamera(55, canvas.width / canvas.height, 0.12, 900);
-  const { palette, closePalette, surfaces } = await loadArt(params.get('art'), renderer?.getContext().getContextAttributes()?.antialias);
+  const { palette, closePalette, mediumGroundParts, surfaces } = await loadArt(params.get('art'), renderer?.getContext().getContextAttributes()?.antialias);
   const horizonAtlas = params.has('horizonAtlas') ? await loadHorizonAtlas(params.get('horizonAtlas'), {
     renderer, samples: Number(params.get('horizonSamples') ?? 3),
   }) : null;
@@ -145,7 +149,7 @@ try {
   const nearRadius = Math.min(3, Math.max(0, Number(params.get('near') ?? 1)));
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel), waterMaterial,
-    horizonMaterial: makeTerrainMaterial(null, waterLevel), horizonCrownParts: horizonAtlas?.parts,
+    horizonMaterial: makeTerrainMaterial(null, waterLevel), horizonCrownParts: horizonAtlas?.parts, mediumGroundParts,
     nearRadius, manifestSha256: route?.manifestSha256,
   });
   const cullHorizon = Boolean(stream.world.horizon) &&

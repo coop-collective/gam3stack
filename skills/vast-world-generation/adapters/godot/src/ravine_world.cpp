@@ -252,6 +252,8 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_observer_path"), &Gam3RavineWorld::get_observer_path);
     ClassDB::bind_method(D_METHOD("set_mesh_palette", "palette"), &Gam3RavineWorld::set_mesh_palette);
     ClassDB::bind_method(D_METHOD("get_mesh_palette"), &Gam3RavineWorld::get_mesh_palette);
+    ClassDB::bind_method(D_METHOD("set_medium_ground_mesh", "mesh"), &Gam3RavineWorld::set_medium_ground_mesh);
+    ClassDB::bind_method(D_METHOD("get_medium_ground_mesh"), &Gam3RavineWorld::get_medium_ground_mesh);
     ClassDB::bind_method(D_METHOD("set_close_mesh_palette", "palette"), &Gam3RavineWorld::set_close_mesh_palette);
     ClassDB::bind_method(D_METHOD("get_close_mesh_palette"), &Gam3RavineWorld::get_close_mesh_palette);
     ClassDB::bind_method(D_METHOD("set_close_foliage_enabled", "enabled"), &Gam3RavineWorld::set_close_foliage_enabled);
@@ -277,6 +279,8 @@ void Gam3RavineWorld::_bind_methods() {
                  "set_observer_path", "get_observer_path");
     ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "mesh_palette", PROPERTY_HINT_ARRAY_TYPE, "Mesh"),
                  "set_mesh_palette", "get_mesh_palette");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "medium_ground_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
+                 "set_medium_ground_mesh", "get_medium_ground_mesh");
     ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "close_mesh_palette", PROPERTY_HINT_ARRAY_TYPE, "Mesh"),
                  "set_close_mesh_palette", "get_close_mesh_palette");
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, "close_foliage_enabled"), "set_close_foliage_enabled", "get_close_foliage_enabled");
@@ -504,6 +508,36 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
 
 namespace {
 
+Ref<Mesh> import_palette_model(const Variant &model, const String &directory, const char *field) {
+    String source;
+    if (!pack_path(model, source, directory)) {
+        UtilityFunctions::push_error("Invalid model path in ravine palette field ", field);
+        return {};
+    }
+    Ref<GLTFDocument> document;
+    document.instantiate();
+    Ref<GLTFState> state;
+    state.instantiate();
+    if (document->append_from_file(source, state) != OK) {
+        UtilityFunctions::push_error("Cannot import ravine GLB: ", source);
+        return {};
+    }
+    Node *root = document->generate_scene(state);
+    if (!root) {
+        UtilityFunctions::push_error("Ravine GLB has no scene: ", source);
+        return {};
+    }
+    Ref<ArrayMesh> mesh;
+    mesh.instantiate();
+    collect_surfaces(root, Transform3D(), mesh);
+    memdelete(root);
+    if (mesh->get_surface_count() == 0) {
+        UtilityFunctions::push_error("Ravine GLB has no static mesh surfaces: ", source);
+        return {};
+    }
+    return mesh;
+}
+
 bool import_mesh_palette(const Variant &models, const String &directory, const char *field, Array &loaded) {
     if (models.get_type() != Variant::ARRAY || Array(models).size() != gam3::ravine::palette_size) {
         UtilityFunctions::push_error("Ravine palette requires seven entries for ", field);
@@ -514,30 +548,8 @@ bool import_mesh_palette(const Variant &models, const String &directory, const c
             loaded.append(Variant());
             continue;
         }
-        String source;
-        if (!pack_path(model, source, directory)) {
-            UtilityFunctions::push_error("Invalid model path in ravine palette field ", field);
-            return false;
-        }
-        Ref<GLTFDocument> document;
-        document.instantiate();
-        Ref<GLTFState> state;
-        state.instantiate();
-        if (document->append_from_file(source, state) != OK) {
-            UtilityFunctions::push_error("Cannot import ravine GLB: ", source);
-            return false;
-        }
-        Node *root = document->generate_scene(state);
-        if (!root) {
-            UtilityFunctions::push_error("Ravine GLB has no scene: ", source);
-            return false;
-        }
-        Ref<ArrayMesh> mesh;
-        mesh.instantiate();
-        collect_surfaces(root, Transform3D(), mesh);
-        memdelete(root);
-        if (mesh->get_surface_count() == 0) {
-            UtilityFunctions::push_error("Ravine GLB has no static mesh surfaces: ", source);
+        const Ref<Mesh> mesh = import_palette_model(model, directory, field);
+        if (mesh.is_null()) {
             return false;
         }
         loaded.append(mesh);
@@ -562,6 +574,15 @@ bool Gam3RavineWorld::load_palette(const String &path) {
         (data.has("closeModels") && !import_mesh_palette(data["closeModels"], directory, "closeModels", close))) {
         return false;
     }
+    Ref<Mesh> medium_ground;
+    const Variant medium_model = data.get("mediumGroundModel", Variant());
+    if (medium_model.get_type() != Variant::NIL) {
+        medium_ground = import_palette_model(medium_model, directory, "mediumGroundModel");
+        if (medium_ground.is_null()) {
+            return false;
+        }
+    }
+    medium_ground_mesh_ = medium_ground;
     mesh_palette_ = loaded;
     close_mesh_palette_ = close;
     return true;
@@ -787,7 +808,7 @@ void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
         }
         Resident &chunk = it->second;
         int64_t count = 0;
-        Node3D *fine = make_batches(decoded.batches, count, &chunk);
+        Node3D *fine = make_batches(decoded.batches, count, request.tier, &chunk);
         fine->set_name("Fine");
         if (adaptive_medium_) {
             add_terrain(fine, chunk.heights, request.key);
@@ -804,7 +825,7 @@ void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
         root->set_name(String("Cell_") + String::num_int64(request.key.x) + "_" + String::num_int64(request.key.z));
         root->set_position(Vector3(request.key.x * cell_size_, 0, request.key.z * cell_size_));
         int64_t count = 0;
-        Node3D *cover = make_batches(decoded.batches, count);
+        Node3D *cover = make_batches(decoded.batches, count, request.tier);
         cover->set_name("Coarse");
         if (adaptive_medium_) {
             add_terrain(cover, decoded.heights, request.key, &decoded.batches);
@@ -923,14 +944,15 @@ Transform3D Gam3RavineWorld::placement_transform(const Placement &placement) {
     return Transform3D(basis, Vector3(placement.x, placement.y, placement.z));
 }
 
-Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Resident *fine) {
+Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Tier tier, Resident *fine) {
     Node3D *node = memnew(Node3D);
     for (std::size_t slot = 0; slot < batches.size(); ++slot) {
         const auto &placements = batches[slot];
         if (placements.empty()) {
             continue;
         }
-        const Ref<Mesh> mesh = mesh_for(slot);
+        const Ref<Mesh> mesh = tier == Tier::Cover && slot == 3 && medium_ground_mesh_.is_valid()
+            ? medium_ground_mesh_ : mesh_for(slot);
         const AABB mesh_bounds = mesh->get_aabb();
         Ref<MultiMesh> multi;
         multi.instantiate();

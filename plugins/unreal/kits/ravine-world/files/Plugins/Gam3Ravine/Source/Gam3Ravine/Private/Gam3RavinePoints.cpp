@@ -80,7 +80,7 @@ protected:
         const FCellFiles* Files = Index->Cells.Find(Key);
         if (!Files) return true;
         TArray<FTransform> Groups[7];
-        const bool Fine = !Settings->bCanopyProxy;
+        const bool Fine = !Settings->bCanopyProxy && !Settings->bAllMediumPlacements;
         if (!ReadGroups(Fine ? Files->Objects : Files->Proxy,Fine,Index->CellM,150000,0,Groups))
         {
             PCGE_LOG(Error,GraphAndLog,NSLOCTEXT("Gam3Ravine","BadCell","Invalid ravine instance payload or cell exceeds 150,000 records."));
@@ -88,8 +88,7 @@ protected:
         }
 
         const FVector Origin(Key.X*Width,Key.Y*Width,0);
-        // The canopy-only PCG output omits the optional understory used by the medium renderer.
-        const int32 FirstSlot = Fine ? 0 : 6;
+        const int32 FirstSlot = Settings->bCanopyProxy ? 6 : 0;
         const int32 EndSlot = Fine ? 6 : 7;
         int32 Count = 0;
         for (int32 Slot=FirstSlot; Slot<EndSlot; ++Slot)
@@ -118,9 +117,10 @@ protected:
         {
             FSoftObjectPath Asset = Settings->MeshPalette.IsValidIndex(Slot)
                 ? Settings->MeshPalette[Slot].ToSoftObjectPath() : FSoftObjectPath();
-            if (Asset.IsNull() && Settings->AuthoredPalette && Settings->AuthoredPalette->Meshes.IsValidIndex(Slot))
+            if (const auto* Palette = Settings->AuthoredPalette.Get())
             {
-                Asset = FSoftObjectPath(Settings->AuthoredPalette->Meshes[Slot].Get());
+                if (Asset.IsNull() || Asset == FSoftObjectPath(Palette->MeshForBand(Slot,false)))
+                    Asset = FSoftObjectPath(Palette->MeshForBand(Slot,!Fine));
             }
             if (!Groups[Slot].IsEmpty() && Asset.IsNull())
             {

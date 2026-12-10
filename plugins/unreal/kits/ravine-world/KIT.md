@@ -8,7 +8,7 @@ exporter. All Unreal placement, geometry, streaming and presentation code is C++
 ## Open the pilot
 
 1. From the installed project root, generate a new pack with
-   `node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512 --medium-foliage`.
+   `node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512 --medium-ground`.
    This requires a C++17 compiler and a new output directory. Alternatively, copy a complete pack from
    the other engine integrations. The actor expects `Content/RavineWorld/world.json` and the relative
    files under `cells`. The World Directory property can select a different folder under Content.
@@ -113,6 +113,10 @@ standard medium cell from stitched 8 m interior, 4 m shoreline and 2 m ledge pat
 2 m tile perimeter. The worker reads ledge and vine placements for support even when PCG handles
 vegetation. Fine terrain and collision continue to use the full height grid.
 
+`--medium-ground` adds non-colliding slot-3 clumps in medium terrain cells. The palette importer stores
+`mediumGroundModel` as a cooked mesh reference. The runtime uses it for medium slot 3, with the normal
+ground mesh available as a fallback. The clump instances do not cast shadows.
+
 Water is clipped against each tier's native terrain triangles during worker decode. Water materials can
 read the depth below the waterline in metres from `UV1.x`. The native **Gam3.Ravine.WaterClip** test
 checks dry triangles, water depth and consistent intersections on shared edges.
@@ -162,7 +166,8 @@ Choose this path to integrate the field into an existing Unreal PCG authoring an
    Use the CPU spawner and set the descriptor's collision to NoCollision for decorative vegetation.
 2. For the first cell, disable Use Execution Cell on the node, specify e.g. `(-1,0)` and generate once on a
    single unpartitioned component. Compare the point count and palette totals with that cell in
-   `world.json`. Enable Canopy Proxy to read the coarse records instead. For a terrain-only backdrop on
+   `world.json`. Enable **All Medium Placements** to read the complete medium layer, including
+   ground clumps. **Canopy Proxy** reads only the medium crowns. For a terrain-only backdrop on
    either graph run, disable **Render Packed Vegetation** on the native ravine actor.
 3. For many cells, enable Use Execution Cell, enable partitioning on the PCG component, enable the **2D**
    grid and set the graph's default hierarchical grid to **12,800 cm**. Align the generation grid with the

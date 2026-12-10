@@ -148,7 +148,10 @@ def prepare(source, destination):
     close_models = palette.get("closeModels")
     if close_models is not None and (not isinstance(close_models, list) or len(close_models) != 7):
         raise ValueError("Use seven optional close model slots.")
-    if "palette" in palette or "fbxMaterials" in palette or "closeFbxMaterials" in palette:
+    medium_ground = palette.get("mediumGroundModel")
+    if medium_ground is not None and (not isinstance(medium_ground, str) or not medium_ground):
+        raise ValueError("Use a model filename for optional medium ground cover.")
+    if any(key in palette for key in ("palette", "fbxMaterials", "closeFbxMaterials", "mediumGroundFbxMaterial")):
         raise ValueError("Use the original shared palette, which names GLB model files.")
     if destination.exists():
         raise FileExistsError(f"Use a new output folder: {destination}")
@@ -172,6 +175,11 @@ def prepare(source, destination):
                 if model is not None:
                     close_models[i], close_materials[i] = convert_close_model(inside(source.parent, model), output, work, i)
             palette["closeFbxMaterials"] = close_materials
+        if medium_ground is not None:
+            path = inside(source.parent, medium_ground)
+            palette["mediumGroundModel"] = "ground-medium.fbx"
+            palette["mediumGroundFbxMaterial"] = read_material(path, output, "ground-medium")
+            export_model(path, output / palette["mediumGroundModel"])
         copy_surfaces(palette, source.parent, output)
         palette["fbxMaterials"] = materials
         (output / "palette.json").write_text(json.dumps(palette, indent=2) + "\n", encoding="utf-8")

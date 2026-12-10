@@ -1082,7 +1082,8 @@ void placeBankFerns(PackCell& cell, const MediumGround& ground, std::size_t firs
   }
 }
 
-void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell) {
+void addMediumUnderstory(const Surface& surface, const MediumGround& coarse, PackCell& data,
+                         std::uint32_t seed, Coord cell) {
   constexpr int diskColumns = kFineCellM / 2;
   std::array<bool, diskColumns * diskColumns> denseCrown{};
   for (const auto& crown : data.proxy) {
@@ -1090,7 +1091,6 @@ void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t s
     visitCanopyDisk(crown.x, crown.z, 6.1F * crown.scale,
                     [&](int index, bool inner) { denseCrown[index] |= inner; });
   }
-  const MediumGround coarse(surface, data.proxy);
   struct Choice {
     const Instance* plant = nullptr;
     double score = -1.0;
@@ -1143,6 +1143,78 @@ void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t s
   const auto firstFern = data.proxy.size();
   append(4, 2);
   placeBankFerns(data, coarse, firstFern, bankFerns);
+}
+
+std::optional<Instance> fitGroundClump(const MediumGround& ground, const Instance& plant, double scale, double angle) {
+  constexpr double acrossM = 1.95, alongM = .38;
+  const double px = plant.x, pz = plant.z, y = ground.at(px, pz);
+  const double edge = std::hypot(acrossM, alongM) * scale;
+  if (std::min(px, pz) < edge || std::max(px, pz) > kFineCellM - edge ||
+      y <= kWaterM + .18 || std::abs(y - plant.y) > .40) return {};
+  const double dx = ground.at(px + .45, pz) - ground.at(px - .45, pz);
+  const double dz = ground.at(px, pz + .45) - ground.at(px, pz - .45);
+  const double yaw = std::hypot(dx, dz) > .022 ? std::atan2(dx, dz) : angle;
+  const double fx = std::sin(yaw), fz = std::cos(yaw);
+
+  // Align the ribbon to the contour and seat its base beneath the root strip.
+  double low = y, high = y;
+  for (int column = -3; column <= 3; ++column) {
+    const double a = column * (acrossM / 3);
+    for (double b : {-alongM, 0.0, alongM}) {
+      const double h = ground.at(px + scale * (a * fz + b * fx), pz + scale * (b * fz - a * fx));
+      low = std::min(low, h);
+      high = std::max(high, h);
+    }
+  }
+  const double seatedY = low - .025 * scale;
+  if (seatedY <= kWaterM + .08 || high - low > .29 * scale) return {};
+  return Instance{plant.x, static_cast<float>(seatedY), plant.z, static_cast<float>(yaw), static_cast<float>(scale), 3};
+}
+
+void addMediumGround(const MediumGround& ground, PackCell& data, std::uint32_t seed, Coord cell) {
+  constexpr int patchSize = 4, columns = kFineCellM / patchSize;
+  struct Patch {
+    int count = 0;
+    std::array<const Instance*, 4> anchors{};
+  };
+  std::array<Patch, columns * columns> patches{};
+  for (const auto& plant : data.detail) {
+    if (plant.palette != 3) continue;
+    const int x = static_cast<int>(plant.x), z = static_cast<int>(plant.z);
+    auto& patch = patches[(z / patchSize) * columns + (x / patchSize)];
+    ++patch.count;
+    const auto quadrant = (z % patchSize / 2) * 2 + (x % patchSize / 2);
+    auto& best = patch.anchors[quadrant];
+    if (!best || plant.scale > best->scale) best = &plant;
+  }
+
+  // Try the four 4 m areas within each 8 m parent. Two surviving clumps per
+  // parent bound the vertex cost while keeping cover distributed along banks.
+  for (int z = 0; z < columns; z += 2) {
+    for (int x = 0; x < columns; x += 2) {
+      const Coord parent{cell.x * columns + x, cell.z * columns + z};
+      const int start = static_cast<int>(unit(seed, parent, 220) * 4);
+      int placed = 0;
+      for (int i = 0; i < 4 && placed < 2; ++i) {
+        const int corner = (start + i) % 4, bx = x + corner % 2, bz = z + corner / 2;
+        const auto& patch = patches[bz * columns + bx];
+        if (patch.count < 3) continue;
+        const Coord key{cell.x * columns + bx, cell.z * columns + bz};
+        const int first = static_cast<int>(unit(seed, key, 217) * patch.anchors.size());
+        const double scale = between(.69, 1.23, patch.count / 16.0) * between(.86, 1.14, unit(seed, key, 218));
+        const double angle = kTau * unit(seed, key, 219);
+        for (std::size_t j = 0; j < patch.anchors.size(); ++j) {
+          const auto* plant = patch.anchors[(first + j) % patch.anchors.size()];
+          if (!plant) continue;
+          const auto clump = fitGroundClump(ground, *plant, scale, angle);
+          if (!clump) continue;
+          data.proxy.push_back(*clump);
+          ++placed;
+          break;
+        }
+      }
+    }
+  }
 }
 
 void addMediumLedges(PackCell& data) {
@@ -1351,7 +1423,7 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
   return result;
 }
 
-void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage) {
+void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed};
@@ -1366,7 +1438,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   const int pageCells = useHorizon ? kFinePerStand : 1;
   const int firstPage = floorDivide(-radius, pageCells);
   const int lastPage = floorDivide(radius - 1, pageCells);
-  std::uint64_t horizonTotal = 0, understoryTotal = 0, ledgeTotal = 0;
+  std::uint64_t horizonTotal = 0, understoryTotal = 0, ledgeTotal = 0, groundTotal = 0;
   if (useHorizon) fs::create_directory(output / "horizon");
   for (int pageZ = firstPage; pageZ <= lastPage; ++pageZ) {
     for (int pageX = firstPage; pageX <= lastPage; ++pageX) {
@@ -1394,9 +1466,15 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
             limitMediumCrownHeight(objects);
             addMediumLedges(objects);
             ledgeTotal += objects.proxy.size() - objects.counts[6];
+            const MediumGround ground(surface, objects.proxy);
             const auto count = objects.proxy.size();
-            addMediumUnderstory(surface, objects, seed, cell);
+            addMediumUnderstory(surface, ground, objects, seed, cell);
             understoryTotal += objects.proxy.size() - count;
+            if (mediumGround) {
+              const auto prior = objects.proxy.size();
+              addMediumGround(ground, objects, seed, cell);
+              groundTotal += objects.proxy.size() - prior;
+            }
           }
           const auto name = "cells/" + std::to_string(x) + "_" + std::to_string(z);
           auto height = openOutput(output / (name + ".r16"));
@@ -1430,6 +1508,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
            << ",\n  \"waterM\":" << kWaterM << ",\n  \"palette\":[\"canopy\",\"subcanopy\",\"shrub\",\"ground\",\"rock\",\"vine\",\"canopy-proxy\"],\n  \"counts\":";
   writeCounts(manifest, totals);
   if (mediumFoliage) manifest << ",\n  \"mediumTerrain\":\"adaptive-v1\"";
+  if (mediumGround) manifest << ",\n  \"mediumGround\":\"clumps-v1\"";
   manifest << ",\n  \"views\":[";
   const auto cameraGround = [&](double x, double z) {
     const auto towers = profile.buttresses(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
@@ -1490,8 +1569,9 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   manifest.close();
   const auto fine = std::accumulate(totals.begin(), totals.begin() + 6, std::uint64_t{0});
   std::cout << "GAM3RAVINE: " << manifestCells.size() << " cells, " << fine << " detailed instances, "
-            << totals[6] + understoryTotal + ledgeTotal << " coarse instances, ";
+            << totals[6] + understoryTotal + ledgeTotal + groundTotal << " coarse instances, ";
   if (mediumFoliage) std::cout << understoryTotal << " medium understory and " << ledgeTotal << " cliff instances, ";
+  if (mediumGround) std::cout << groundTotal << " medium ground clumps, ";
   if (useHorizon) std::cout << manifestPages.size() << " horizon pages, " << horizonTotal << " horizon crowns, ";
   std::cout << (output / "world.json") << '\n';
 }
@@ -1508,15 +1588,19 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
-    bool mediumFoliage = false;
+    bool mediumFoliage = false, mediumGround = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
         mediumFoliage = true;
+        continue;
+      }
+      if (flag == "--medium-ground") {
+        mediumGround = true;
         continue;
       }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
@@ -1527,7 +1611,7 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
-    generate(argv[1], seed, sizeM, mediumFoliage);
+    generate(argv[1], seed, sizeM, mediumFoliage || mediumGround, mediumGround);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

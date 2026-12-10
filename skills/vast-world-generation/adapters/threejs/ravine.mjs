@@ -91,12 +91,15 @@ const get = async (url, signal) => {
 
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
-  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts,
+  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts, mediumGroundParts,
   closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23,
   manifestSha256,
 } = {}) {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
+  }
+  if (mediumGroundParts != null && (!Array.isArray(mediumGroundParts) || !mediumGroundParts.length)) {
+    throw new Error('Pass mesh parts for the medium ground override');
   }
   if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isSafeInteger) ||
       nearRadius < 0 || farRadius < nearRadius || maxLoads < 1 || commitsPerFrame < 1) throw new Error('Invalid ravine stream settings');
@@ -127,6 +130,7 @@ export async function openRavine(scene, manifestUrl, {
     throw new Error('Horizon crown parts require a ravine pack with horizon pages');
   }
   const crownPalette = horizonCrownParts ? palette.map((parts, slot) => slot === 6 ? horizonCrownParts : parts) : palette;
+  const mediumPalette = mediumGroundParts ? palette.map((parts, slot) => slot === 3 ? mediumGroundParts : parts) : palette;
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
   const active = new Set();
   const sceneRoot = new THREE.Group();
@@ -212,7 +216,7 @@ export async function openRavine(scene, manifestUrl, {
   function commit(item) {
     const { tile, job, groups, heights } = item;
     if (tile.job !== job) return false;
-    const group = batches(groups, palette, close && job.mode === 'fine' ? closePalette : null);
+    const group = job.mode === 'proxy' ? batches(groups, mediumPalette) : batches(groups, palette, close ? closePalette : null);
     if (job.mode === 'proxy') {
       const topology = adaptive ? adaptiveTerrain(heights, world, groups) : fullTerrain(heights, world);
       if (adaptive) tile.heights = heights;

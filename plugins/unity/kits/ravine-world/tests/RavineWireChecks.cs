@@ -50,6 +50,15 @@ internal static class RavineWireChecks
                 "Placement decoding changed field order, local position, height, orientation, scale, or palette.");
             Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 0, CancellationToken.None));
             Reject<OperationCanceledException>(() => RavineWire.ReadInstances(positions, 128, 1, new CancellationToken(true)));
+
+            string proxy = RavineWire.Inside(root, "cover.proxy");
+            WriteRecord(proxy, 25f, 3);
+            var cover = RavineWire.ReadInstances(proxy, 128, 1, CancellationToken.None);
+            Check(cover.Length == 1 && cover[0].Palette == 3 && cover[0].Scale == 0.5f,
+                "Medium ground cover must use the ordinary slot-3 placement record.");
+            using (var horizon = new BinaryReader(File.OpenRead(proxy)))
+                Reject<InvalidDataException>(() => RavineWire.ReadInstances(horizon, 1, 128, proxy, CancellationToken.None, 6));
+
             WriteRecord(positions, float.NaN, 0);
             Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 1, CancellationToken.None));
             WriteRecord(positions, 128, 0);

@@ -34,8 +34,10 @@ namespace Gam3.Ravine
             public ArtSlot[] palette = null;
             public string[] models = null;
             public string[] closeModels = null;
+            public string mediumGroundModel = null;
             public RavineFbxArt.Source[] fbxMaterials = null;
             public RavineFbxArt.MaterialSet[] closeFbxMaterials = null;
+            public RavineFbxArt.Source mediumGroundFbxMaterial = null;
             public RavineSurfaceArt.Palette surfaces = null;
             public string coarseTerrain = null, fineTerrain = null, water = null;
             public string[] terrainLayers = null;
@@ -88,13 +90,17 @@ namespace Gam3.Ravine
                 var pipeline = GraphicsSettings.defaultRenderPipeline;
                 bool requestCoverage = Array.IndexOf(Environment.GetCommandLineArgs(), "-gam3FoliageCoverage") >= 0;
                 bool msaaCoverage = requestCoverage && pipeline == null && GraphicsSettings.currentRenderPipeline == null &&
-                    ((art?.palette == null && art?.fbxMaterials != null) || art?.closeFbxMaterials != null) &&
+                    ((art?.palette == null && art?.fbxMaterials != null) || art?.closeFbxMaterials != null ||
+                        art?.mediumGroundFbxMaterial != null) &&
                     QualitySettings.antiAliasing > 1;
                 if (requestCoverage && !msaaCoverage)
                     Debug.LogWarning("GAM3RAVINE: foliage coverage requires converted FBX materials and MSAA enabled in the Built-in quality level.");
                 world.Palette = art?.palette != null ? ImportPalette(generated, art) : ImportModels(generated, artPath, art, msaaCoverage);
                 if (art?.closeModels != null)
                     world.ClosePalette = ImportCloseModels(generated, artPath, art, msaaCoverage);
+                if (!string.IsNullOrEmpty(art?.mediumGroundModel))
+                    world.MediumGround = ImportModel(generated, artPath, RavineWorld.GroundCoverSlot, art.mediumGroundModel,
+                        "MediumGround", msaaCoverage, art.mediumGroundFbxMaterial, null);
                 world.FineTerrainMaterial = art?.fineTerrain != null ? Asset<Material>(art.fineTerrain) :
                     pipeline != null ? pipeline.defaultTerrainMaterial :
                     AssetDatabase.GetBuiltinExtraResource<Material>("Default-Terrain-Standard.mat");
@@ -221,6 +227,8 @@ namespace Gam3.Ravine
                 throw new InvalidDataException("Converted ravine art requires seven model and FBX material slots.");
             if (result.closeFbxMaterials != null && (result.closeModels == null || result.closeFbxMaterials.Length != Names.Length))
                 throw new InvalidDataException("Converted close art requires seven model and FBX material slots.");
+            if (result.mediumGroundFbxMaterial != null && string.IsNullOrEmpty(result.mediumGroundModel))
+                throw new InvalidDataException("Converted medium ground cover requires a model and FBX material.");
             return result;
         }
 

@@ -28,6 +28,10 @@ public:
     UPROPERTY(EditAnywhere, Category="Ravine")
     bool bCanopyProxy = false;
 
+    // Read all placed layers from the medium payload when the canopy-only mode is disabled.
+    UPROPERTY(EditAnywhere, Category="Ravine", meta=(EditCondition="!bCanopyProxy"))
+    bool bAllMediumPlacements = false;
+
     UPROPERTY(EditAnywhere, Category="Ravine")
     TObjectPtr<UGam3RavinePalette> AuthoredPalette;
 

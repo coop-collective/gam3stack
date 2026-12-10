@@ -13,7 +13,7 @@ namespace Gam3.Ravine
     {
         private static readonly int ProxyControlId = Shader.PropertyToID("_RavineControl");
         private const int InstanceBatchLimit = 511;
-        private const int GroundCoverSlot = 3;
+        public const int GroundCoverSlot = 3;
 
         [Serializable]
         public sealed class PaletteEntry
@@ -31,6 +31,7 @@ namespace Gam3.Ravine
         public TerrainLayer[] TerrainLayers = Array.Empty<TerrainLayer>();
         public bool RiverbedFollowsWater;
         public PaletteEntry[] Palette = new PaletteEntry[RavineWire.PaletteCount];
+        public PaletteEntry MediumGround;
         [Min(0)] public int FineRadius = 2;
         [Min(0)] public int ProxyRadius = 8;
         [Min(1)] public int MaxReads = 4;
@@ -188,21 +189,24 @@ namespace Gam3.Ravine
             if (Palette == null || Palette.Length != RavineWire.PaletteCount || CoarseTerrainMaterial == null)
                 throw new InvalidOperationException("Configure seven ravine palette entries and a coarse terrain material.");
             for (int i = 0; i < Palette.Length; i++)
-            {
-                PaletteEntry entry = Palette[i];
-                if (entry == null || entry.Mesh == null || entry.Materials == null ||
-                    entry.Materials.Length != entry.Mesh.subMeshCount || entry.Materials.Length == 0)
-                    throw new InvalidOperationException($"Ravine palette entry {i} needs a mesh and one material per submesh.");
-                foreach (Material material in entry.Materials)
-                {
-                    if (material == null || !material.enableInstancing)
-                        throw new InvalidOperationException($"Ravine palette entry {i} needs instancing enabled on each material.");
-                }
-            }
+                ValidateEntry(Palette[i], $"Ravine palette entry {i}");
+            // Unity can deserialize an absent inline entry as an empty object.
+            if (MediumGround != null && (MediumGround.Mesh != null || MediumGround.Materials?.Length > 0))
+                ValidateEntry(MediumGround, "Ravine medium ground cover");
             if (TerrainLayers == null || TerrainLayers.Length > 3)
                 throw new InvalidOperationException("Ravine terrain uses up to three layers: ground, rock and damp cover.");
             foreach (TerrainLayer layer in TerrainLayers)
                 if (layer == null) throw new InvalidOperationException("Ravine terrain layers cannot be empty entries.");
+        }
+
+        private static void ValidateEntry(PaletteEntry entry, string label)
+        {
+            if (entry == null || entry.Mesh == null || entry.Materials == null ||
+                entry.Materials.Length != entry.Mesh.subMeshCount || entry.Materials.Length == 0)
+                throw new InvalidOperationException($"{label} needs a mesh and one material per submesh.");
+            foreach (Material material in entry.Materials)
+                if (material == null || !material.enableInstancing)
+                    throw new InvalidOperationException($"{label} needs instancing enabled on each material.");
         }
 
         private void Update()
@@ -413,6 +417,9 @@ namespace Gam3.Ravine
             }
         }
 
+        private PaletteEntry EntryForTier(int slot, bool fine) =>
+            !fine && slot == GroundCoverSlot && MediumGround?.Mesh != null ? MediumGround : Palette[slot];
+
         private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances, bool fine = false)
         {
             bool keepClosePlacements = fine && closeSlots != null;
@@ -423,7 +430,7 @@ namespace Gam3.Ravine
             var poses = new Matrix4x4[Palette.Length];
             for (int i = 0; i < Palette.Length; i++)
             {
-                PaletteEntry entry = Palette[i];
+                PaletteEntry entry = EntryForTier(i, fine);
                 Bounds meshBounds = entry.Mesh.bounds;
                 // Older serialized previews have no imported model pose.
                 Matrix4x4 pose = entry.MeshToPlacement.m33 == 0 ? Matrix4x4.identity : entry.MeshToPlacement;
@@ -460,7 +467,7 @@ namespace Gam3.Ravine
             for (int i = 0; i < groups.Length; i++)
             {
                 if (groups[i] == null) continue;
-                var entry = Palette[i];
+                PaletteEntry entry = EntryForTier(i, fine);
                 Matrix4x4[] matrices = groups[i].ToArray();
                 batches.Add(new DrawBatch { Entry = entry, Matrices = matrices, Bounds = bounds[i], Slot = i,
                     ClosePlacements = closeGroups?[i]?.ToArray(), SubmissionBounds = fine && hasGraphics && i == GroundCoverSlot

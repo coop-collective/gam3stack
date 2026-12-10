@@ -25,7 +25,7 @@ int main(int argc, char** argv)
     {
         bytes[20]=slot;
         assert(ReadRecord(bytes.data(),128,false,r) == (slot < 6));
-        assert(ReadRecord(bytes.data(),128,true,r) == (slot == 1 || slot == 2 || slot == 4 || slot == 5 || slot == 6));
+        assert(ReadRecord(bytes.data(),128,true,r) == (slot > 0 && slot <= 6));
         assert(ReadHorizonCrown(bytes.data(),128,r) == (slot == 6));
     }
     bytes[20]=6;
@@ -53,6 +53,7 @@ int main(int argc, char** argv)
     std::cout << '\n';
     if (medium[1] || medium[2])
         std::cout << "Medium understory " << medium[1] << " subcanopy, " << medium[2] << " shrubs\n";
+    if (medium[3]) std::cout << "Medium ground " << medium[3] << " clumps\n";
     if (medium[4] || medium[5])
         std::cout << "Medium cliff " << medium[4] << " rocks, " << medium[5] << " vines\n";
 }

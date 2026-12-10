@@ -121,22 +121,22 @@ def bake(positions, colors, layers, pixels, rasterize):
     return np.asarray(vertices, "<f4"), np.asarray(uvs, "<f4"), np.asarray(indices, "<u2"), atlas
 
 
-def write_glb(path, mesh, height, slot, cutoff, source_name):
+def write_glb(path, mesh, height, slot, cutoff, source_name, *, normals=None, double_sided=True):
     positions, uvs, indices, atlas = mesh
     lower, upper = positions.min(axis=0), positions.max(axis=0)
     pivot = (lower + upper) * .5
     pivot[1] = lower[1]
     positions = np.asarray((positions - pivot) * (height / (upper[1] - lower[1])), "<f4")
     # Continuous crown normals give the cards a common lighting direction.
-    center = (positions.max(axis=0) + positions.min(axis=0)) * .5
-    radii = np.maximum((positions.max(axis=0) - positions.min(axis=0)) * .5, .001)
-    normals = (positions - center) / (radii * radii)
-    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-6)
+    if normals is None:
+        center = (positions.max(axis=0) + positions.min(axis=0)) * .5
+        radii = np.maximum((positions.max(axis=0) - positions.min(axis=0)) * .5, .001)
+        normals = (positions - center) / (radii * radii)
+        normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-6)
 
-    double_sided = slot != 6
     if not double_sided:
         # glTF reverses the shading normal on the back of a double-sided face.
-        # Give both sides of the distant crown the same authored outward normals.
+        # Keep the authored foliage lighting on both sides of each card.
         # Separate vertices keep importers from discarding coincident reversed faces.
         back_faces = indices.reshape(-1, 3)[:, [0, 2, 1]].ravel() + len(positions)
         positions = np.concatenate((positions, positions))
@@ -187,7 +187,62 @@ def write_glb(path, mesh, height, slot, cutoff, source_name):
         output.write(header)
         output.write(struct.pack("<II", len(blob), 0x004e4942))
         output.write(blob)
-    print(f"{path.name}: {len(indices) // 3} triangles, {atlas.shape[0]} px atlas, {path.stat().st_size:,} bytes")
+    print(f"{path.name}: {len(indices) // 3} triangles, {atlas.shape[1]}×{atlas.shape[0]} px atlas, {path.stat().st_size:,} bytes")
+
+
+def bake_ground_clump(source, destination):
+    """Stagger stock grass silhouettes in a short, contour-aligned strip."""
+    glb = source.read_bytes()
+    magic, version, total, json_size, tag = struct.unpack_from("<4sIII4s", glb)
+    if (magic, version, total, tag) != (b"glTF", 2, len(glb), b"JSON"):
+        raise ValueError("Expected a binary glTF 2.0 ground palette file.")
+    gltf = json.loads(glb[20:20 + json_size])
+    stock = next((material for material in gltf.get("materials", []) if material.get("name") == "grass_medium_01"), None)
+    if not stock:
+        return False
+    texture_id = stock["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+    image_id = gltf["textures"][texture_id]["source"]
+    view = gltf["bufferViews"][gltf["images"][image_id]["bufferView"]]
+    start = 28 + json_size + view.get("byteOffset", 0)
+    with Image.open(io.BytesIO(glb[start:start + view["byteLength"]])) as stock_image:
+        if stock_image.size != (1024, 1024) or "A" not in stock_image.getbands():
+            return False
+        source_rgba = stock_image.convert("RGBA")
+
+    atlas = Image.new("RGBA", (512, 128))
+    samples = []
+    # Three photographed groups from the lower part of the registered alpha atlas.
+    boxes = [(208, 768, 501, 913), (604, 778, 838, 880), (606, 902, 814, 1024)]
+    for index, box in enumerate(boxes):
+        tuft = source_rgba.crop(box)
+        tuft.thumbnail((161, 116), Image.Resampling.LANCZOS)
+        x, y = 5 + index * 169, 6
+        atlas.paste(tuft, (x, y))
+        samples.append((x / 512, y / 128, (x + tuft.width) / 512, (y + tuft.height) / 128))
+
+    positions, uvs, indices, normals = [], [], [], []
+    # x/z centre, width, height, angle, texture group. Short diagonal tufts
+    # thicken the strip when viewed along it without extending across the bank.
+    cards = [(-1.47, .02, .91, .23, .15, 0), (-1.30, -.10, .62, .32, -.69, 2),
+             (-.90, .13, .87, .35, -.12, 1), (-.73, -.12, .63, .24, .72, 2),
+             (-.25, .08, 1.05, .27, -.24, 0), (-.22, -.15, .51, .32, -.60, 2),
+             (.32, .04, .93, .32, .26, 0), (.48, .12, .56, .26, -.69, 2),
+             (.86, -.06, .94, .25, -.23, 1), (1.01, .11, .51, .34, .76, 2),
+             (1.47, -.01, .91, .22, .15, 0), (1.36, -.14, .62, .26, -.58, 1)]
+    for x, z, width, height, angle, sample in cards:
+        dx, dz = .5 * width * math.cos(angle), .5 * width * math.sin(angle)
+        lean_x, lean_z = .10 * math.sin(angle), -.10 * math.cos(angle)
+        a, b, c, d = samples[sample]
+        offset = len(positions)
+        positions.extend(((x - dx, 0, z - dz), (x + dx, 0, z + dz),
+                          (x + dx + lean_x, height, z + dz + lean_z), (x - dx + lean_x, height, z - dz + lean_z)))
+        uvs.extend(((a, d), (c, d), (c, b), (a, b)))
+        indices.extend((offset, offset + 1, offset + 2, offset, offset + 2, offset + 3))
+        normals.extend(((.28 * math.sin(angle), .96, .28 * math.cos(angle)),) * 4)
+    mesh = (np.asarray(positions, "<f4"), np.asarray(uvs, "<f4"), np.asarray(indices, "<u2"), np.asarray(atlas))
+    write_glb(destination, mesh, .35, 3, .34, "grass_medium_01",
+              normals=np.asarray(normals, "<f4"), double_sided=False)
+    return True
 
 
 def make_palette(base, output):
@@ -255,8 +310,10 @@ def main():
             for slot, label, height, layers, pixels, cutoff in variants:
                 mesh = bake(vertices, colors, layers, pixels, rasterize)
                 models[slot] = label + ".glb"
-                write_glb(staging / models[slot], mesh, height, slot, cutoff, source)
+                write_glb(staging / models[slot], mesh, height, slot, cutoff, source, double_sided=slot != 6)
         palette = {"attribution": "Poly Haven", "models": models}
+        if models[3] and bake_ground_clump(staging / models[3], staging / "ground-medium.glb"):
+            palette["mediumGroundModel"] = "ground-medium.glb"
         if (surfaces := copy_surfaces(args.sources, staging)) is not None:
             palette["surfaces"] = surfaces
         (staging / "palette.json").write_text(json.dumps(palette, indent=2) + "\n")

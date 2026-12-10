@@ -103,17 +103,17 @@ async function analyse(directory, bounds, groundRadiusM) {
     }
     const fine = readPlacements(await bytes(cell.objects), cellM);
     const mid = readPlacements(await bytes(cell.proxy), cellM);
-    if (fine[6].length || mid[0].length || mid[3].length) throw new Error('Unexpected placement tier');
+    if (fine[6].length || mid[0].length) throw new Error('Unexpected placement tier');
     if (cell.counts && (cell.counts.length!==7 || cell.counts.some((v,p)=>v!==(p===6 ? mid[6] : fine[p]).length/5)))
       throw new Error(`Placement counts differ from manifest for cell ${cell.x},${cell.z}`);
-    if (mid[1].length || mid[2].length) {
-      mediumCounts ??= [new Uint32Array(n), new Uint32Array(n)];
-      for (const slot of [1, 2]) {
-        const group = mid[slot];
-        for (let j=0; j<group.length; j+=5) {
-          const x=ox+group[j], z=oz+group[j+2];
-          if (!outside(x,z)) mediumCounts[slot-1][Math.floor((x-x0)/binM)+Math.floor((z-z0)/binM)*w]++;
-        }
+    for (const slot of [1, 2, 3]) {
+      const group = mid[slot];
+      if (!group.length) continue;
+      mediumCounts ??= [];
+      const bins = mediumCounts[slot-1] ??= new Uint32Array(n);
+      for (let j=0; j<group.length; j+=5) {
+        const x=ox+group[j], z=oz+group[j+2];
+        if (!outside(x,z)) bins[Math.floor((x-x0)/binM)+Math.floor((z-z0)/binM)*w]++;
       }
     }
     for (const slot of [4, 5]) {
@@ -170,7 +170,7 @@ async function analyse(directory, bounds, groundRadiusM) {
   function makeRegion() {
     return { bins:0, horizonBins:0, totals:Array(6).fill(0), occupied:Array(6).fill(0), cover:[0,0,0], inner:[0,0,0],
       herbs:[0,0], threeStrata:0,
-      mediumTotals:[0,0], mediumOccupied:[0,0],
+      mediumTotals:[0,0,0], mediumOccupied:[0,0,0],
       fineToMid: { outer: coveragePair(), inner: coveragePair() },
       midToHorizon: { outer: coveragePair(), inner: coveragePair() } };
   }
@@ -188,9 +188,10 @@ async function analyse(directory, bounds, groundRadiusM) {
       if (counts[p][i]) region.occupied[p]++;
     }
     if (mediumCounts) {
-      for (let p=0; p<2; p++) {
-        region.mediumTotals[p] += mediumCounts[p][i];
-        if (mediumCounts[p][i]) region.mediumOccupied[p]++;
+      for (const [p, bins] of mediumCounts.entries()) {
+        if (!bins) continue;
+        region.mediumTotals[p] += bins[i];
+        if (bins[i]) region.mediumOccupied[p]++;
       }
     }
     for (let t=0; t<3; t++) {
@@ -207,8 +208,9 @@ async function analyse(directory, bounds, groundRadiusM) {
       occupiedBinFraction:ratio(occupied,region.bins) });
     return { areaM2, horizonSampleAreaM2:horizonAvailable ? region.horizonBins*binM**2 : null,
       layers:Object.fromEntries(layers.map((name,p) => [name, describe(region.totals[p],region.occupied[p])])),
-      ...(mediumCounts ? { mediumUnderstory: Object.fromEntries(layers.slice(1, 3).map((name,p) =>
+      ...(mediumCounts?.[0] || mediumCounts?.[1] ? { mediumUnderstory: Object.fromEntries(layers.slice(1, 3).map((name,p) =>
         [name,describe(region.mediumTotals[p],region.mediumOccupied[p])])) } : {}),
+      ...(mediumCounts?.[2] ? { mediumGround: describe(region.mediumTotals[2],region.mediumOccupied[2]) } : {}),
       estimatedCanopyFootprintFraction:Object.fromEntries(['fine','mid','horizon'].map((name,t) =>
         [name,disks[t] ? ratio(region.cover[t],t===2 ? region.horizonBins : region.bins) : null])),
       estimatedInnerCanopyFootprintFraction:Object.fromEntries(['fine','mid','horizon'].map((name,t) =>

@@ -9,7 +9,7 @@ Load the shared `gam3-ravine-v1` pack into a Unity 6 desktop scene. The pack def
 3. Run the preview builder from the project root, or choose **Tools → Gam3 → Create Ravine World Preview** in the editor.
 
 ```sh
-node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512 --medium-foliage
+node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512 --medium-ground
 node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- -gam3View 0
 ```
 
@@ -124,6 +124,9 @@ Packs over 512 m include a third tier. Each horizon page covers four by four cel
 For packs generated with `--medium-foliage`, medium rocks and vines select nearby 2 m terrain
 patches so their ledges and roots use the same support surface as fine. The medium mesh stitches
 these patches to the surrounding coarse terrain and clips water against the resulting triangles.
+`--medium-ground` also enables a sparse clump layer drawn in the medium instance batches. The FBX
+conversion and preview builder import optional `mediumGroundModel` art for those batches. Assign the
+**Medium Ground** entry when wiring a custom scene. The regular slot 3 mesh remains the fallback.
 
 ```sh
 node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Horizon --seed 42 --size-m 4096 --medium-foliage

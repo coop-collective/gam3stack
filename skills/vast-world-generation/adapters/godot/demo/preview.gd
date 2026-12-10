@@ -49,6 +49,7 @@ func _ready() -> void:
 		return
 	if foliage_aa != "off" and not palette.is_empty():
 		var meshes: Array = world.get_mesh_palette() + world.get_close_mesh_palette()
+		meshes.append(world.get_medium_ground_mesh())
 		var prepared := FOLIAGE_MIPMAPS.prepare(meshes, foliage_aa == "coverage")
 		print("GAM3_GODOT_FOLIAGE ", JSON.stringify({"mode": foliage_aa, "generated_mipmaps": prepared}))
 	if not world.load_manifest(manifest):

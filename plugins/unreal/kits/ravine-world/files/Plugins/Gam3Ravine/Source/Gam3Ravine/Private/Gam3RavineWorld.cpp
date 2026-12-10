@@ -18,6 +18,7 @@
 #include "Misc/ScopeExit.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UObject/StrongObjectPtr.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #endif
@@ -97,6 +98,7 @@ struct FGam3RavineStream
     TUniquePtr<FRequest> Request;
     FVector2D LastView = FVector2D(1e20,1e20);
     uint8 PreviewMask = 0;
+    TStrongObjectPtr<UStaticMesh> MediumGround;
     bool HasCloseTrees=false,CloseDirty=true;
     int32 LastCloseBudget=-1;
     FVector LastCloseView=FVector(1.e20);
@@ -213,6 +215,8 @@ void AGam3RavineWorld::BeginPlay()
     if (AuthoredPalette)
     {
         Palette.SetNum(7);
+        if (!Palette[3] || Palette[3] == AuthoredPalette->MeshForBand(3,false))
+            Stream->MediumGround.Reset(AuthoredPalette->MediumGroundMesh.Get());
         for (int32 Slot=0; Slot<7; ++Slot)
         {
             if (!Palette[Slot] && AuthoredPalette->Meshes.IsValidIndex(Slot)) Palette[Slot] = AuthoredPalette->Meshes[Slot];
@@ -334,9 +338,11 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
             auto& R = *(S.Request = MakeUnique<FRequest>());
             R.Key = Next->Key;
             R.Stage.Fine = R.Fine = Next->Fine;
+            uint8 Mask=S.PreviewMask;
+            if (!R.Fine && S.MediumGround.IsValid()) Mask &= ~uint8(1u<<3);
             R.Future = Async(EAsyncExecution::ThreadPool, [Files=S.Field.Cells[R.Key], Fine=R.Fine,
                 Grid=S.Field.Grid, CellM=Size, MinM=S.Field.MinM, MaxM=S.Field.MaxM,
-                Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask=S.PreviewMask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm,
+                Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm,
                 Adaptive=S.Field.AdaptiveMedium]()
             {
                 return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive);
@@ -389,8 +395,10 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         const auto& Transforms = R.Data->Groups[R.Group];
         if (R.Offset == Transforms.Num()) { R.Offset=0; continue; }
         auto* Batch = CellComponent<UInstancedStaticMeshComponent>(*this,Origin);
-        const bool Preview = (S.PreviewMask & (1u<<R.Group)) != 0;
-        Batch->SetStaticMesh(Preview ? PreviewMeshes[R.Group] : Palette[R.Group]);
+        UStaticMesh* Mesh = !R.Fine && R.Group == 3 ? S.MediumGround.Get() : nullptr;
+        const bool Preview = !Mesh && (S.PreviewMask & (1u<<R.Group)) != 0;
+        if (!Mesh) Mesh = Preview ? PreviewMeshes[R.Group].Get() : Palette[R.Group].Get();
+        Batch->SetStaticMesh(Mesh);
         if (Preview && PreviewMaterials[R.Group]) Batch->SetMaterial(0,PreviewMaterials[R.Group]);
         Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Batch->SetCastShadow(R.Group != 3 && R.Group != 6);

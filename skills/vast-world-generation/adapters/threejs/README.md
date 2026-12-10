@@ -19,6 +19,10 @@ sample. A tile switches terrain and clipped water together when it changes tiers
 terrain throughout. Add player collision and large-world terrain queries through your game's own systems. The
 adapter indexes the pack once and checks nearby and active cells from one viewer on each update.
 
+The preview reads `mediumGroundModel` from the art palette for medium slot 3. When integrating the
+streamer, pass `mediumGroundParts` in `openRavine` to supply this optional mesh. Fine grass continues
+to use `palette[3]`. If no override is supplied, both tiers use `palette[3]`.
+
 Pass an optional `closePalette` of seven entries with mesh parts for slots 0 and 1 and empty entries
 elsewhere. Close meshes use the same metres and ground pivots as the card meshes. The active fine cells
 replace up to `closeFoliageLimit` cards (24 by default) with these meshes. `closeEnterM` and `closeExitM`

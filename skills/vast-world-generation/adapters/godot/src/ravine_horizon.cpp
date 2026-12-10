@@ -153,7 +153,7 @@ void Gam3RavineWorld::rebuild_horizon_page(Key key) {
     }
 
     int64_t crown_count = 0;
-    Node3D *draw = make_batches(batches, crown_count);
+    Node3D *draw = make_batches(batches, crown_count, Tier::Horizon);
     if (!vertices.is_empty()) {
         Array arrays;
         arrays.resize(Mesh::ARRAY_MAX);
