@@ -55,6 +55,8 @@ Set `ground_material`, `water_material` and `mesh_palette` before streaming. Mes
 
 Water is clipped to the terrain triangles in each tier and streams with that tier's terrain. Water materials can read the depth below the waterline in metres from `UV2.x`.
 
+Fine slot 3 grass defaults to one batch per occupied cell. Pass `--grass-batches microcell` to the preview or set `fine_grass_microcells = true` before loading the manifest to group it on a 4×4 grid. Each occupied group covers 32×32 m of roots in a 128 m cell. The worker puts each packed tuft in one group. Each group's `MultiMesh` bounds include the transformed mesh extents and a 0.65 m margin, so Godot can cull it separately for each view. Finer bounds can skip grass beyond the frustum at the cost of additional draw calls. Use `--grass-batches cell` for the default. The route reports published `fineGrassBatches` and `fineGrassInstances` before frustum culling.
+
 A palette can supply a relative GLB path in `mediumGroundModel` for slot 3 ground cover in medium cells. Use a ground-centred clump with the same 0.35 m authored height as the fine grass. Godot uses its authored width when computing batch bounds. Medium cells use the ordinary slot 3 mesh when the palette omits this field. Projects using native mesh resources can set `medium_ground_mesh` before streaming.
 
 Packs declaring `"mediumGround": "slope-v2"` can pitch medium slot 3 placements to follow a slope. Local X follows the contour, and a positive pitch raises the local +Z edge. The optional `slopeGroundModel` palette path or `slope_ground_mesh` resource selects a wider clump for this mode. Its fallbacks are the medium clump, then ordinary grass. Fine cells always use the ordinary slot 3 mesh.
@@ -111,6 +113,14 @@ The native smoke test reads a real pack and checks exact packed instance counts,
 ```sh
 cp tests/smoke.gd /tmp/gam3-ravine-godot/
 godot --headless --path /tmp/gam3-ravine-godot --script res://smoke.gd -- /absolute/path/world.json
+```
+
+The native grass fixture checks default and microcell grouping, occupied subcell bounds with scaled and rotated grass at tile edges, close-tree ownership and medium-tier handoff.
+
+```sh
+cp tests/grass_microcells.gd /tmp/gam3-ravine-godot/
+fixture_dir=$(mktemp -d)
+godot --headless --path /tmp/gam3-ravine-godot --script res://grass_microcells.gd -- "$fixture_dir"
 ```
 
 The close foliage smoke checks the instance limit, stable ties, range hysteresis, height-aware selection, card ownership, and eviction.

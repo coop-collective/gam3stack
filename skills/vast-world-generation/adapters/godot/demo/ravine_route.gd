@@ -73,6 +73,7 @@ static func run(world: Node3D, camera: Camera3D, route: Dictionary, foliage_aa: 
 		"renderDevice": RenderingServer.get_video_adapter_name() if rendered else "",
 		"viewport": [int(size.x), int(size.y)] if rendered else null,
 		"settings": {
+			"grassBatches": "microcell" if world.get_fine_grass_microcells() else "cell",
 			"fineRadius": world.get_fine_radius(),
 			"viewRadius": world.get_view_radius(),
 			"horizonRadius": world.get_horizon_radius(),
@@ -162,6 +163,8 @@ static func _run_stop(world: Node3D, camera: Camera3D, stop: Dictionary, sample_
 		"medium": stats["proxy_cells"],
 		"horizon": stats["horizon_visible_cells"],
 		"close": stats["close_instances"],
+		"fineGrassBatches": stats["fine_grass_batches"],
+		"fineGrassInstances": stats["fine_grass_instances"],
 		"fineInstances": stats["visible_fine_instances"],
 		"mediumInstances": stats["visible_proxy_instances"],
 		"horizonInstances": stats["horizon_instances"],

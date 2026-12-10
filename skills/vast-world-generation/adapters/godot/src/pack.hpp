@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -36,9 +37,12 @@ constexpr std::size_t bank_shrub_batch = palette_size;
 constexpr std::size_t high_bank_shrub_batch = bank_shrub_batch + 1;
 constexpr std::size_t ivy_batch = high_bank_shrub_batch + 1;
 constexpr double no_bank_shrub_split = std::numeric_limits<double>::infinity();
-using Batches = std::array<std::vector<Placement>, ivy_batch + 1>;
+constexpr int grass_grid_axis = 4;
+constexpr std::size_t first_grass_microcell = ivy_batch + 1;
+using Batches = std::array<std::vector<Placement>, first_grass_microcell + grass_grid_axis * grass_grid_axis>;
 
 constexpr std::size_t palette_slot(std::size_t batch) {
+    if (batch >= first_grass_microcell) return 3;
     if (batch == ivy_batch) return 5;
     if (batch == bank_shrub_batch || batch == high_bank_shrub_batch) return 2;
     return batch;
@@ -80,8 +84,9 @@ inline bool decode_heights(const std::uint8_t *bytes, std::size_t size, int reso
 
 inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float cell_size, Batches &batches,
                               std::vector<std::int8_t> *ground_pitch = nullptr, bool bank_shrubs = false,
-                              double bank_shrub_split = no_bank_shrub_split, bool ivy_vines = false) {
-    if (size % record_size != 0) {
+                              double bank_shrub_split = no_bank_shrub_split, bool ivy_vines = false,
+                              bool fine_grass_microcells = false) {
+    if (size % record_size != 0 || !std::isfinite(cell_size) || cell_size <= 0) {
         return false;
     }
     for (std::size_t i = 0; i < size; i += record_size) {
@@ -106,6 +111,12 @@ inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float
         auto batch = static_cast<std::size_t>(id);
         if (bank_shrub) {
             batch = p.y >= bank_shrub_split ? high_bank_shrub_batch : bank_shrub_batch;
+        } else if (fine_grass_microcells && id == 3) {
+            // Positions on the inclusive outer edge belong to the last subcell.
+            const auto axis = [cell_size](float position) {
+                return std::min(grass_grid_axis - 1, static_cast<int>((static_cast<double>(position) / cell_size) * grass_grid_axis));
+            };
+            batch = first_grass_microcell + axis(p.z) * grass_grid_axis + axis(p.x);
         } else if (ivy) {
             batch = ivy_batch;
         }

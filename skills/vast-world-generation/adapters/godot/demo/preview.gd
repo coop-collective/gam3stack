@@ -37,6 +37,12 @@ func _ready() -> void:
 		push_error("--close-foliage expects on or off")
 		get_tree().quit(1)
 		return
+	var grass_batches := _argument(args, "--grass-batches", "" if args.has("--grass-batches") else "cell")
+	if grass_batches not in ["cell", "microcell"]:
+		push_error("--grass-batches expects cell or microcell")
+		get_tree().quit(1)
+		return
+	world.set_fine_grass_microcells(grass_batches == "microcell")
 	world.set_close_foliage_enabled(close_foliage == "on")
 	if not capture.is_empty():
 		if DisplayServer.get_name() == "headless":

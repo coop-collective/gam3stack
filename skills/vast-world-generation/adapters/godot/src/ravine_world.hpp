@@ -62,6 +62,8 @@ public:
     godot::Ref<godot::Material> get_ground_material() const { return ground_material_; }
     void set_water_material(const godot::Ref<godot::Material> &material) { water_material_ = material; }
     godot::Ref<godot::Material> get_water_material() const { return water_material_; }
+    void set_fine_grass_microcells(bool enabled) { fine_grass_microcells_ = enabled; }
+    bool get_fine_grass_microcells() const { return fine_grass_microcells_; }
     void set_fine_radius(int radius);
     int get_fine_radius() const { return fine_radius_; }
     void set_view_radius(int radius);
@@ -128,6 +130,8 @@ private:
         std::vector<float> heights;
         int64_t proxy_count = 0;
         int64_t fine_count = 0;
+        int64_t fine_grass_instances = 0;
+        int fine_grass_batches = 0;
         std::map<std::size_t, CloseLayer> close;
     };
     struct HorizonSource {
@@ -201,6 +205,8 @@ private:
     godot::Ref<godot::Material> fallback_ground_;
     godot::Ref<godot::Material> fallback_water_;
     std::array<godot::Ref<godot::Mesh>, gam3::ravine::palette_size> fallback_meshes_;
+    bool fine_grass_microcells_ = false;
+    bool pack_grass_microcells_ = false;
     int fine_radius_ = 1;
     int view_radius_ = 3;
     int horizon_radius_ = 6;

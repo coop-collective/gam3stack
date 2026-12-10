@@ -325,6 +325,8 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_ground_material"), &Gam3RavineWorld::get_ground_material);
     ClassDB::bind_method(D_METHOD("set_water_material", "material"), &Gam3RavineWorld::set_water_material);
     ClassDB::bind_method(D_METHOD("get_water_material"), &Gam3RavineWorld::get_water_material);
+    ClassDB::bind_method(D_METHOD("set_fine_grass_microcells", "enabled"), &Gam3RavineWorld::set_fine_grass_microcells);
+    ClassDB::bind_method(D_METHOD("get_fine_grass_microcells"), &Gam3RavineWorld::get_fine_grass_microcells);
     ClassDB::bind_method(D_METHOD("set_fine_radius", "radius"), &Gam3RavineWorld::set_fine_radius);
     ClassDB::bind_method(D_METHOD("get_fine_radius"), &Gam3RavineWorld::get_fine_radius);
     ClassDB::bind_method(D_METHOD("set_view_radius", "radius"), &Gam3RavineWorld::set_view_radius);
@@ -359,6 +361,7 @@ void Gam3RavineWorld::_bind_methods() {
                  "set_ground_material", "get_ground_material");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "water_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
                  "set_water_material", "get_water_material");
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "fine_grass_microcells"), "set_fine_grass_microcells", "get_fine_grass_microcells");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "fine_radius", PROPERTY_HINT_RANGE, "0,8,1,or_greater"),
                  "set_fine_radius", "get_fine_radius");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "view_radius", PROPERTY_HINT_RANGE, "0,16,1,or_greater"),
@@ -588,6 +591,7 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     sources_ = std::move(sources);
     manifest_path_ = path;
     cell_size_ = cell_size;
+    pack_grass_microcells_ = fine_grass_microcells_;
     install_skyline(skyline_arrays);
     resolution_ = resolution;
     ivy_vines_ = data.get("vineVariants", Variant()) == String("ivy-v1");
@@ -790,6 +794,8 @@ bool Gam3RavineWorld::evict_one(Key focus) {
             chunk.fine->queue_free();
             chunk.fine = nullptr;
             chunk.fine_count = 0;
+            chunk.fine_grass_batches = 0;
+            chunk.fine_grass_instances = 0;
             close_dirty_ = close_dirty_ || !chunk.close.empty();
             chunk.close.clear();
             return true;
@@ -889,7 +895,8 @@ void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground
             const auto size = static_cast<std::size_t>(raw.size());
             auto *pitch = slope_ground ? &decoded.ground_pitch : nullptr;
             if (size != length || !gam3::ravine::decode_placements(raw.ptr(), size, cell_size_, decoded.batches,
-                                                                   pitch, bank_shrubs, bank_shrub_split, ivy_vines)) {
+                                                                   pitch, bank_shrubs, bank_shrub_split, ivy_vines,
+                                                                   height.is_empty() && pack_grass_microcells_)) {
                 decoded.error = String("Cannot decode ravine placements: ") + objects;
             }
         }
@@ -1029,6 +1036,8 @@ Dictionary Gam3RavineWorld::get_observer_terrain(const Vector3 &world_position) 
 Dictionary Gam3RavineWorld::get_stats() const {
     Dictionary result;
     int64_t fine = 0;
+    int64_t fine_grass_batches = 0;
+    int64_t fine_grass_instances = 0;
     int64_t visible_proxy_instances = 0;
     int64_t visible_fine_instances = 0;
     int64_t resident_proxy_instances = 0;
@@ -1038,6 +1047,8 @@ Dictionary Gam3RavineWorld::get_stats() const {
         if (chunk.fine) {
             ++fine;
             visible_fine_instances += chunk.fine_count;
+            fine_grass_instances += chunk.fine_grass_instances;
+            fine_grass_batches += chunk.fine_grass_batches;
             for (const auto &[slot, layer] : chunk.close) {
                 close_instances += static_cast<int64_t>(layer.trees.size()) - layer.visible_cards;
             }
@@ -1049,6 +1060,8 @@ Dictionary Gam3RavineWorld::get_stats() const {
     result["fine_cells"] = fine;
     result["proxy_cells"] = static_cast<int64_t>(resident_.size()) - fine;
     result["visible_fine_instances"] = visible_fine_instances;
+    result["fine_grass_batches"] = fine_grass_batches;
+    result["fine_grass_instances"] = fine_grass_instances;
     result["close_instances"] = close_instances;
     result["visible_proxy_instances"] = visible_proxy_instances;
     result["resident_proxy_instances"] = resident_proxy_instances;
@@ -1192,7 +1205,9 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Ti
         multi->set_buffer(buffer);
         multi->set_custom_aabb(bounds.grow(.65f));
         MultiMeshInstance3D *batch = memnew(MultiMeshInstance3D);
-        if (batch_id == gam3::ravine::ivy_batch) {
+        if (batch_id >= gam3::ravine::first_grass_microcell) {
+            batch->set_name(String("Layer_3_Grass_") + String::num_int64(batch_id - gam3::ravine::first_grass_microcell));
+        } else if (batch_id == gam3::ravine::ivy_batch) {
             batch->set_name("Layer_5_Ivy");
         } else if (slot == 2 && batch_id != slot) {
             batch->set_name(batch_id == gam3::ravine::high_bank_shrub_batch ? "Layer_2_Bank_High" : "Layer_2_Bank");
@@ -1204,6 +1219,10 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Ti
             batch->set_cast_shadows_setting(GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
         }
         node->add_child(batch);
+        if (fine && slot == 3) {
+            ++fine->fine_grass_batches;
+            fine->fine_grass_instances += static_cast<int64_t>(placements.size());
+        }
         if (fine && slot < 2 && slot < static_cast<std::size_t>(close_mesh_palette_.size())) {
             register_close_layer(*fine, slot, placements, multi);
         }
