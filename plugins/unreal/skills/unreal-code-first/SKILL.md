@@ -7,8 +7,8 @@ description: How to write Unreal Engine gameplay as code only - no Blueprint cla
 
 Two decisions for every project that uses these kits:
 
-1. **No Blueprints.** Gameplay, UI and data are C++ and text. An agent cannot read, diff, review or merge a
-   Blueprint: it is a binary asset edited in a graph. Everything an agent writes must be text.
+1. **No Blueprints.** Write gameplay, UI, animation control and world generation logic in C++. Keep editable
+   inputs in text or native data assets and keep generated level content reproducible from those inputs.
 2. **Entities for anything numerous.** Enemies in a crowd, projectiles, pickups, ambient creatures: data in
    fragments, behaviour in processors (the Mass framework), not one Actor each.
 
@@ -22,7 +22,8 @@ as data plus systems carries forward; a Blueprint written today does not. Detail
 
 **No Blueprint, anywhere:**
 
-- No Blueprint classes, level Blueprints, Blueprint function libraries, widget Blueprints or Blueprint interfaces.
+- No Blueprint classes, level Blueprints, function libraries, widget or animation Blueprints, Blueprint
+  interfaces, or Blueprint-defined PCG elements.
 - No `BlueprintCallable`, `BlueprintPure`, `BlueprintAssignable`, `BlueprintImplementableEvent`,
   `BlueprintNativeEvent` or `Blueprintable` specifiers. Delegates are native (`DECLARE_MULTICAST_DELEGATE`), bound
   with `AddUObject` or `AddWeakLambda`.
@@ -30,7 +31,8 @@ as data plus systems carries forward; a Blueprint written today does not. Detail
 - UI is Slate in C++ (the `ready-gate` cover is a small example). HUD text and bars do not need a widget asset.
 - Tunable data lives in config (`UCLASS(Config=Game)` and `DefaultGame.ini`), in C++ data asset classes, or in a
   JSON file the game reads. Not in Blueprint defaults.
-- Levels are built from data and script (`world-landscape`, editor Python), so they can be rebuilt and reviewed.
+- Build levels from data with a native C++ generation path. External editor automation can prepare inputs,
+  launch commands and verify outputs. Native PCG runs C++ nodes and can store their wiring as generated data.
 - **Every saved level uses One File Per Actor** (external actors): each actor is its own small file under
   `Content/__ExternalActors__/`, and the `.umap` holds only the level. A level that keeps its actors inside the
   `.umap` is one binary file every edit rewrites: any two people or agents who touch it conflict, and the conflict
@@ -38,9 +40,8 @@ as data plus systems carries forward; a Blueprint written today does not. Detail
   (`LevelEditorSubsystem.new_level(path, is_partitioned_world=True)`) or turn on **Use External Actors** in World
   Settings before the first actor goes in. `gam3 doctor` flags levels with no external actor files.
   A world built entirely at run time from data, with no saved level, is better still: there is nothing to conflict.
-- Animation is the one place an asset graph is still hard to avoid. Keep it to a pose graph with no event graph:
-  every variable is set from a C++ `UAnimInstance` subclass. Prefer playing sequences from code or motion
-  matching assets where the game allows.
+- Use animation sequence assets with native playback for simple cases. Implement any required pose evaluation
+  or state updates in C++ for more complex cases.
 - Do not enable the engine's `BlueprintToolsets` tool plugin; nothing here should be editing Blueprints.
 
 **Entities with Mass:**

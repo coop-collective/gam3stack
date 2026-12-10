@@ -22,6 +22,10 @@ Needs the `world-landscape` kit (see `gam3stack-unreal-kits`). The whole level i
 
 ## Method
 
+Keep project world generation and runtime logic in C++. This kit's Python editor automation is a baseline
+for terrain input and validation. Native Landscape, PCG and World Partition can be driven by a project C++
+builder using native PCG elements. Follow [the code-first rules](../unreal-code-first/SKILL.md) for every path.
+
 1. **Write the layout as functions.** `height(x, y)`, and one weight function per paint layer (`road_w`,
    `clear_w`): 1 where the layer is, 0 where it is not, smooth in between. Keep them pure Python so they can be
    checked without the editor. Everything else reads these, so one edit moves terrain, paint and scatter together.

@@ -8,6 +8,9 @@ description: Generate and optimize detailed outdoor worlds with deterministic ti
 Build one playable district before scaling its rules across the map. Use the engine's terrain, scatter and
 rendering tools. Keep the shared recipe and evidence portable.
 
+For Unreal projects, author generation and runtime logic in C++ with native PCG or instancing APIs. The path
+uses no Blueprint assets, graphs, or gameplay dependencies. See the engine references for native integrations.
+
 1. **Write the world brief as data.** Record the seed, tile grid in metres, terrain and reference sources,
    water and access constraints, population targets by biome, ownership of generated content, and the target
    device and frame budget. Copy [the example recipe](assets/temperate-valley.json) and run

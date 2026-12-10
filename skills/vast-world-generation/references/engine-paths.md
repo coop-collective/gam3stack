@@ -5,16 +5,35 @@ in metres on an X/Z ground plane and convert axes, units and origin at the engin
 seeded terrain sampler, tile `(x, z)` has its center at `(x × tileSize, z × tileSize)` and its southwest
 corner one half tile lower on both axes. Load the saved metadata rather than inferring positions from filenames.
 
+For the same forest, export shared elevation, biome and exclusion masks, a species and asset palette, and
+target densities per stand. If the four builds need the exact same tree locations, bake stable IDs, poses and
+asset keys once and import that placement file. To compare each engine's native scatter, use the same masks,
+density, crown sizes and review camera positions. Record actual stem count and canopy cover in the reference
+plots for each build.
+
+In the example recipe, the canopy starts with individual mesh trees within 160 m, uses low meshes or impostors
+to 900 m, then uses stand proxies at a distance. Grass uses full clumps near the camera, a stable thinned
+subset farther out, and terrain cover for the vista. Apply those as initial trial distances. Tune the transitions
+at the target camera height, field of view, resolution and shadow quality in each renderer.
+
 ## Unreal Engine
 
 Use Landscape plus partitioned, hierarchical PCG in a World Partition map with One File Per Actor. Use the
 large grids for biome areas, roads and shared constraints. Generate small-grid trees, shrubs and material
 details after sampling the same landscape layers or biome masks. Where inputs overlap, keep only objects
-whose anchors belong to the current cell. Prefer native PCG graph assets, static mesh instancing and
-engine-side C++ where code is needed. Give gameplay entities their own Mass or gameplay representation.
+whose anchors belong to the current cell. Use native static mesh instancing for vegetation and Mass for large
+interactive populations. Keep any necessary cell-level actors native and externally packaged.
 [Epic PCG overview](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-overview-for-unreal-engine) ·
 [Generation modes](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-pcg-generation-modes-in-unreal-engine) ·
 [Biome Core and Sample](https://dev.epicgames.com/documentation/en-us/unreal-engine/procedural-content-generation-pcg-biome-core-and-sample-plugins-reference-guide-in-unreal-engine)
+
+Implement project generation and runtime logic in C++. Build reusable PCG nodes as native `UPCGSettings`
+and `IPCGElement` implementations, configure the graph from the recipe in C++, and control generation using
+the native `UPCGComponent` API. A PCG graph can hold the wiring for native nodes as a generated data asset.
+Use no Blueprint classes, events, functions, animation graphs, or Blueprint-defined PCG elements. For an
+explicit placement import, a C++ builder can populate per-cell ISM/HISM batches directly.
+[PCG settings C++ API](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/PCG/UPCGSettings) ·
+[PCG component C++ API](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/PCG/UPCGComponent)
 
 Use `PCGWorldPartitionBuilder` to persist appropriate generated content from a partitioned graph. Assign
 Data Layers and HLOD Layers, then run `WorldPartitionHLODsBuilder` for distant clusters, using the arguments
@@ -25,14 +44,15 @@ detail. [Builder commandlets](https://dev.epicgames.com/documentation/en-us/unre
 [PCG with World Partition](https://dev.epicgames.com/documentation/unreal-engine/using-pcg-with-world-partition-in-unreal-engine) ·
 [PCG GPU processing](https://dev.epicgames.com/documentation/unreal-engine/using-pcg-with-gpu-processing-in-unreal-engine)
 
-The gam3stack `world-landscape` kit is a one-Landscape terrain and PCG baseline. Its independent build stages
-let an agent change terrain, light or scatter separately. Build the multi-tile import and PCG partitioning in
-the game project. Measure with `streaming-qa` and `perf-pass` in the running level.
+The gam3stack `world-landscape` kit is a one-Landscape editor automation baseline. Use its terrain data and
+review loop as references for the project's C++ multi-tile importer and PCG setup. Measure with `streaming-qa`
+and `perf-pass` in the running level.
 
 ## Unity
 
-Create adjacent Terrain objects from the same elevation datum and vertex spacing, set their neighbors and
-write coherent splat layers, `TerrainData.SetTreeInstances` and `TerrainData.SetDetailLayer`. Normalize heights
+Use a C# editor builder to create adjacent Terrain objects from the same elevation datum and vertex spacing,
+set their neighbors and write coherent splat layers, `TerrainData.SetTreeInstances` and
+`TerrainData.SetDetailLayer`. Normalize heights
 using a common vertical origin and range or explicitly verify reconstructed world elevations coincide at each
 seam. Use additive scenes or project streaming for tile lifetime and keep shared prototype assets resident only
 as long as needed. Start with Terrain trees and detail rendering on the chosen pipeline. For forests made of
@@ -44,21 +64,25 @@ gameplay meshes, explicitly test the chosen batching or Entities Graphics path a
 The `terrain-from-data` kit builds one Terrain and provides a capture loop. Add tree and detail outputs to the
 project builder, keep the same source data, and use a Player fly-by for actual grass rendering and streaming
 behavior. For SpeedTree, compare the authored `LODGroup` and billboard with a custom far tier on the same trees.
+For farther stands, test a baked canopy or stand proxy in a coarser additive scene.
 
 ## Godot
 
-Build terrain meshes per shared-edge tile or use a plugin such as Terrain3D with a compatible project, importer
-and renderer. Batch scatter by tile, species and representation using `MultiMeshInstance3D`, with a conservative
+Use a C++ GDExtension for the generator and importer. Build terrain meshes per shared-edge tile or use a plugin
+such as Terrain3D with a compatible project, importer and renderer. Batch scatter by tile, species and
+representation using `MultiMeshInstance3D`, with a conservative
 AABB for the full local batch. A MultiMesh culls as one unit. Create visibility ranges for small cluster proxies
 and keep collision and navigation close to the player. Perform CPU tile preparation off the interaction path,
 then bound scene and resource activation by frame. Test layout, seams and lifetime in the exported game.
+[C++ GDExtension](https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/gdextension_cpp_example.html) ·
 [MultiMesh optimization](https://docs.godotengine.org/en/stable/tutorials/performance/using_multimesh.html) ·
 [Visibility ranges](https://docs.godotengine.org/en/stable/tutorials/3d/visibility_ranges.html) ·
 [Terrain3D import](https://github.com/TokisanGames/Terrain3D/blob/main/doc/docs/import_export.md)
 
 ## Three.js
 
-Bake or progressively request terrain, shared assets and placement buffers by cell. Build one `InstancedMesh`
+Bake or progressively request terrain, shared assets and placement buffers by cell in the JavaScript or
+TypeScript integration. Build one `InstancedMesh`
 per visible cell, geometry and material for an initial baseline. Refresh bounds when its transforms change.
 Cull and select tiers by cell, cap resident cells and queued uploads, and release per-cell GPU resources on
 eviction. Reference-count shared geometry and material resources across cells. Consider WebGPU compute for
@@ -68,3 +92,12 @@ scatter or culling only after a profile shows the existing CPU or upload path is
 
 Use gam3stack's Foliage Range for a raw WebGL 2 comparison of two grass and two tree tiers. A Three.js
 integration needs its own streaming and runtime measurement.
+
+## Share the generator in C++ if placements must match
+
+A portable C++ library or offline command-line tool can generate the height, masks and placements once.
+An Unreal module and a Godot GDExtension can call the library directly. A Unity C# adapter can consume its
+files or call a native plugin. Three.js can consume the same files or call the generator as WebAssembly from
+a JavaScript worker. The adapters own tile lifecycle, renderer resources, collision and LOD selection in each
+engine. [Unity native plugins](https://docs.unity3d.com/6000.0/Documentation/Manual/plug-ins-native.html) ·
+[Emscripten C++ bindings](https://emscripten.org/docs/porting/connecting_cpp_and_javascript/embind.html)
