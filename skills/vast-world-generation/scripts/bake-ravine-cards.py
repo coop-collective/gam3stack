@@ -1,4 +1,4 @@
-"""Bake the two Poly Haven ravine trees into ordinary masked, double-sided glTF meshes."""
+"""Bake the two Poly Haven ravine trees into masked glTF meshes."""
 
 import argparse
 import io
@@ -133,6 +133,17 @@ def write_glb(path, mesh, height, slot, cutoff, source_name):
     normals = (positions - center) / (radii * radii)
     normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-6)
 
+    double_sided = slot != 6
+    if not double_sided:
+        # glTF reverses the shading normal on the back of a double-sided face.
+        # Give both sides of the distant crown the same authored outward normals.
+        # Separate vertices keep importers from discarding coincident reversed faces.
+        back_faces = indices.reshape(-1, 3)[:, [0, 2, 1]].ravel() + len(positions)
+        positions = np.concatenate((positions, positions))
+        normals = np.concatenate((normals, normals))
+        uvs = np.concatenate((uvs, uvs))
+        indices = np.concatenate((indices, back_faces)).astype("<u2", copy=False)
+
     blob = bytearray()
     views, accessors = [], []
 
@@ -163,7 +174,7 @@ def write_glb(path, mesh, height, slot, cutoff, source_name):
         "extras": {"source": source_name, "paletteIndex": slot, "heightM": height, "pivot": "ground-center"},
         "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": path.stem, "mesh": 0}],
         "meshes": [{"primitives": [primitive]}],
-        "materials": [{"name": "Foliage", "alphaMode": "MASK", "alphaCutoff": cutoff, "doubleSided": True,
+        "materials": [{"name": "Foliage", "alphaMode": "MASK", "alphaCutoff": cutoff, "doubleSided": double_sided,
                        "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 1}}],
         "images": [{"bufferView": image_view, "mimeType": "image/png"}], "textures": [{"source": 0, "sampler": 0}],
         "samplers": [{"wrapS": 33071, "wrapT": 33071, "magFilter": 9729, "minFilter": 9987}],

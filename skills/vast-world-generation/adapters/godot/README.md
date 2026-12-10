@@ -17,7 +17,7 @@ godot --headless --path /tmp/gam3-ravine-godot --editor --import
 godot --path /tmp/gam3-ravine-godot -- --manifest /absolute/path/world.json --palette /absolute/path/palette.json
 ```
 
-The demo opens the first view in the manifest. Keys 1 to 9 select the listed views. Pass `--view 2 --capture /tmp/overlook.png` after `--` to capture the third view after streams settle. A graphics backend is required for frame capture. For headless import and count checks, pass `--headless` before `--path` and `--quit-ready` after `--`. The `GAM3_GODOT_RAVINE` line reports settled cell and instance counts.
+The demo opens the first view in the manifest with a 55° vertical field of view. Keys 1 to 9 select the listed views. Pass `--view 2 --capture /tmp/overlook.png` after `--` to capture the third view after streams settle. A graphics backend is required for frame capture. For headless import and count checks, pass `--headless` before `--path` and `--quit-ready` after `--`. The `GAM3_GODOT_RAVINE` line reports settled cell and instance counts.
 
 ## Run a shared acceptance route
 

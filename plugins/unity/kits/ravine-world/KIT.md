@@ -13,7 +13,7 @@ node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravin
 node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- -gam3View 0
 ```
 
-The builder saves `Assets/Gam3RavinePreview/Ravine.unity`. Open the scene and enter Play mode to stream the initial camera view. `-gam3View` selects a zero-based view from the pack. `-gam3Pack` selects another folder relative to `StreamingAssets`. `-gam3Scene` lets you save another view as a new scene. The builder protects existing scene files and writes assets beside the new scene.
+The builder saves `Assets/Gam3RavinePreview/Ravine.unity`. New preview cameras use a 55° vertical field of view to match Three and Unreal route framing. Open the scene and enter Play mode to stream the initial camera view. `-gam3View` selects a zero-based view from the pack. `-gam3Pack` selects another folder relative to `StreamingAssets`. `-gam3Scene` lets you save another view as a new scene. The builder protects existing scene files and writes assets beside the new scene.
 
 ## Replay a shared acceptance route
 

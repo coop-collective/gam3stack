@@ -127,7 +127,7 @@ namespace Gam3.Ravine
                     camera.allowMSAA = true;
                 }
                 camera.nearClipPlane = .15f;
-                camera.fieldOfView = 59;
+                camera.fieldOfView = 55;
                 PlaceCamera(camera.transform, meta, viewIndex);
                 camera.farClipPlane = hasHorizon ? HorizonFarClip(meta, camera.transform.position) : 2400;
                 world.View = camera.transform;

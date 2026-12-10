@@ -74,10 +74,17 @@ target build. [Poly Haven license](https://polyhaven.com/license) · [Powered by
 
 The original Poly Haven trees have modeled leaves. Many disconnected leaves survive Blender decimation.
 Bake the three sets of intersecting, depth-sliced cards before binding the palette to a large pack.
-Each source triangle contributes its albedo and silhouette to a slice. The GLBs use one double-sided
-masked material with an embedded texture. The canopy
-and subcanopy use up to 48 triangles each at their 12 m and 4 m planted heights. The 10 m canopy proxy
-uses up to 24. The command copies the four other slots from the base art palette into a **new** directory.
+Each source triangle contributes its albedo and silhouette to a slice. The GLBs use one masked material
+with an embedded texture. The double-sided canopy and subcanopy use up to 48 triangles each at their
+12 m and 4 m planted heights. The 10 m proxy uses up to 24 triangle pairs with opposing winding and
+the same crown normals. Backface culling leaves one triangle per pair facing the viewer. Keep culling
+and the imported normals when assigning replacement materials. This keeps the lighting consistent
+across the two sides of a card. In the fixed 960 × 540 Godot ridge capture, adjacent proxy pixels that
+differed by at least 35 luma levels fell from 20.9% to 15.0%. The proxy silhouette covered about 31.7%
+of both frames. The paired faces increase submitted triangles and keep the same instance and batch
+counts. Profile the geometry cost in the target renderer.
+
+The command copies the four other slots from the base art palette into a **new** directory.
 Omit `--base-art` to keep those four slots empty for the preview's fallback meshes.
 
 ```sh
@@ -141,6 +148,10 @@ to Epic's foreground cliff still. Occluding leaves, rock-root contact and unders
 as separate spatial layers. Compare the overlook to the wide ravine still. The canopy should continue up
 successive slopes while exposed rock and the wet channel read as shaped breaks. Check that coarse canopy
 preserves the occupied silhouette when fine foliage unloads. [Epic's PCG Short](https://www.youtube.com/shorts/kjD5qJTLTFQ)
+
+Use a 16:9 viewport for matching engine captures. The Godot and Three.js previews, newly generated Unity
+previews, and Unreal route camera use a 55° vertical field of view. Set the same field of view on any
+authored camera you use in their place.
 
 Use **Creek trunk and crown** to compare the close tier on and off in the same engine. It is the fourth
 view in the 512 m pack and the sixth in packs with horizon pages. Look for continuous trunks, self-occluding

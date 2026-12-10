@@ -28,6 +28,7 @@ observer_path = NodePath("../Camera3D")
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true
+fov = 55.0
 far = 1800.0
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
