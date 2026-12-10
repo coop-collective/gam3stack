@@ -97,6 +97,13 @@ Across the fixed 4 km creek and overlook views, compact grass covered approximat
 grass pixels in the offscreen depth-and-cutout pass. The default palette uses the full mesh. If the
 prepared source topology changes, the build reports that it kept that source mesh.
 
+Add `--compact-fern` to bake the stock ordinary shrub at 320 triangles instead of 420. The recipe
+keeps the planted bounds, basal vertices, cutout material and texture. It applies to the verified
+`fern_02_c` source. Across three matched Three.js woodland views, the option reduced color-pass
+triangles by 3.5–3.9% with identical draw and shadow counts. The fern mask intersection over union
+was 0.908–0.935 within 5 m. Review close foliage with the same camera before choosing the smaller
+mesh. All four engines can use the palette with the same pack.
+
 Add `--fine-vines` to bake finer leaves and longer trailing shoots in slot 5. The 426-triangle mesh
 uses the same planting root, tip, bounds and material textures as the 346-triangle stock vine. It
 can use the same pack in every engine. Use the authored cliff camera to review both options with
@@ -330,6 +337,12 @@ while measuring separate 128 m or 32 m grass draws. [Fine grass workload](../../
 | Godot | Pass `--grass-batches microcell` to let the renderer cull up to sixteen native MultiMeshes per fine cell. [Godot adapter](../adapters/godot/README.md) |
 | Unity | Enable `SpatialFineGrass` or pass `-gam3SpatialFineGrass` to the preview builder. Nearby tufts share the existing 511-instance draw ranges and use the engine's camera and shadow culling. [Unity kit](../../../plugins/unity/kits/ravine-world/KIT.md) |
 | Unreal | Profile the native instanced mesh components on the target platform. Their bounds and per-view instance culling govern the cost of the larger existing groups. [Unreal kit](../../../plugins/unreal/kits/ravine-world/KIT.md) |
+
+For dense ordinary fine shrubs with opaque or cutout materials, test the Three.js `fineShrubBatchM`
+option or Godot's `--shrub-batches quadrant`. They keep each existing plant and give the renderer smaller bounds.
+Unity's **Tight Fine Understory Bounds** option uses the transformed mesh extents for each existing
+fine sapling or shrub submission. In Unreal, measure native ISM instance culling and activation cost
+with the target foliage materials before changing component grouping.
 
 Use `--ground-cover` to carry the vegetation pattern into the terrain material. The generator pools the
 fine grass and shrub placements across cell boundaries into one texture. It uses 4 m texels for the 4 km

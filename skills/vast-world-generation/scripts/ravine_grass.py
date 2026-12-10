@@ -120,23 +120,23 @@ def simplify(document, binary):
     return True
 
 
-def compact_grass(path):
+def rewrite_prepared_glb(path, asset, update):
     path = Path(path)
     data = path.read_bytes()
     magic, version, total, json_size, tag = struct.unpack_from("<4sIII4s", data)
     if (magic, version, total, tag) != (b"glTF", 2, len(data), b"JSON"):
-        raise ValueError("Expected a binary glTF 2.0 grass file")
+        raise ValueError(f"Expected a binary glTF 2.0 {asset} file")
     boundary = 20 + json_size
     size, tag = struct.unpack_from("<I4s", data, boundary)
     if tag != b"BIN\0" or len(data) != boundary + 8 + size:
-        raise ValueError("Expected a single embedded grass buffer")
+        raise ValueError(f"Expected a single embedded {asset} buffer")
     document = json.loads(data[20:boundary])
     binary = bytearray(data[boundary + 8:])
-    if not simplify(document, binary):
+    if not update(document, binary):
         return False
     encoded = json.dumps(document, separators=(",", ":")).encode()
     encoded += b" " * (-len(encoded) % 4)
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".grass-", delete=False) as file:
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{asset}-", delete=False) as file:
         temporary = Path(file.name)
     try:
         with temporary.open("wb") as file:
@@ -149,6 +149,10 @@ def compact_grass(path):
     finally:
         temporary.unlink(missing_ok=True)
     return True
+
+
+def compact_grass(path):
+    return rewrite_prepared_glb(path, "grass", simplify)
 
 
 if __name__ == "__main__":
