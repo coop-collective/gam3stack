@@ -32,7 +32,7 @@ pack has 204 of these rooted on rock rims. The longest planted runner extends 9.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
-node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --slope-ground
+node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --bank-thickets
 ```
 
 Run the command from the skill directory. In a project with the Unreal or Unity kit installed, use
@@ -268,6 +268,17 @@ was 1.2 cm. In the fixed Godot bank view, medium grass rose from 4,573 to 26,830
 visible pixels at 127 draws. Submitted primitives rose from 142,442 to 214,418. Use the ordinary
 `--ground-cover` profile when the medium triangle budget is tighter.
 
+`--bank-thickets` adds broadleaf shrubs in clustered patches above the wet gravel, on planted creek
+terraces and gentler bank slopes. It includes the slope grass and ground-cover atlas. The near tier
+keeps all eligible shrubs. The medium tier keeps up to two shrubs in each 8 m pocket, reuses their
+horizontal positions, yaw and scale, and seats them against the stitched terrain. The starter
+palette's optional `bankShrubModel` supplies an upright 1.2 m shrub with 384 cutout triangles and a
+ground-centred origin. When omitted, the ordinary fern mesh renders those placements.
+
+Seed 42 at 4,096 m adds 8,720 fine and 3,051 medium bank shrubs. In the 512 m density probe, creek-bank
+bins containing a medium shrub increased from 4.3% to 29.1%. The value measures the occupancy of
+4 m sample bins by plant centres.
+
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
 the fitted medium tier showed 3,550 subcanopy and 8,217 shrub pixels. The fine tier showed 11,767
@@ -389,8 +400,12 @@ They use the same placement layout and keep the same owning cell. Use current ad
 `--slope-ground` sets `mediumGround` to `"slope-v2"`. In medium slot 3, the last word of the record
 packs the slot in the low byte and a signed two's-complement pitch in the second byte, in units of
 1/128 radian. Its upper 16 bits are zero. Use the original yaw about Y followed by local negative X
-pitch in pack coordinates. This raises local positive Z when pitch is positive. Other palette slots,
-fine records and horizon crown records still use the slot alone in the last word.
+pitch in pack coordinates. This raises local positive Z when pitch is positive.
+
+`--bank-thickets` sets `shrubVariants` to `"bank-v1"`. This enables the exact word `0x00000102` in
+fine and medium placements. Its low byte is the canonical shrub slot 2, and its second byte selects
+the broadleaf art. Both shrub shapes count under slot 2. Unsupported words remain invalid. Horizon
+records still use the canopy slot alone.
 
 The optional `groundCover` object names one raw `file`, its square `size` in texels, its lower X/Z edge
 as `originM`, and its metre spacing as `texelM`. The unsigned bytes store linear weights in z-major rows

@@ -101,7 +101,7 @@ struct FGam3RavineStream
     TUniquePtr<FRequest> Request;
     FVector2D LastView = FVector2D(1e20,1e20);
     uint8 PreviewMask = 0;
-    TStrongObjectPtr<UStaticMesh> MediumGround;
+    TStrongObjectPtr<UStaticMesh> MediumGround, BankShrub;
     TStrongObjectPtr<UMaterialInstanceDynamic> CoverMaterial;
     bool HasCloseTrees=false,CloseDirty=true;
     int32 LastCloseBudget=-1;
@@ -264,6 +264,8 @@ void AGam3RavineWorld::BeginPlay()
     if (AuthoredPalette)
     {
         Palette.SetNum(7);
+        if (!Palette[2] || Palette[2] == AuthoredPalette->MeshForBand(2,false))
+            Stream->BankShrub.Reset(AuthoredPalette->BankShrubMesh.Get());
         if (!Palette[3] || Palette[3] == AuthoredPalette->MeshForBand(3,false))
             Stream->MediumGround.Reset(AuthoredPalette->MeshForBand(3,true,Stream->Field.SlopeGround));
         for (int32 Slot=0; Slot<7; ++Slot)
@@ -289,6 +291,7 @@ void AGam3RavineWorld::BeginPlay()
             Stream->PreviewMask |= uint8(1u<<I);
         }
     }
+    if ((Stream->PreviewMask & (1u<<2)) && !Stream->BankShrub.IsValid()) Stream->PreviewMask |= uint8(1u<<BankShrubGroup);
     for (const FLinearColor& Color : Colors)
     {
         auto* Mat = PreviewBase ? UMaterialInstanceDynamic::Create(PreviewBase,this) : nullptr;
@@ -401,9 +404,9 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
             R.Future = Async(EAsyncExecution::ThreadPool, [Files=S.Field.Cells[R.Key], Fine=R.Fine,
                 Grid=S.Field.Grid, CellM=Size, MinM=S.Field.MinM, MaxM=S.Field.MaxM,
                 Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm,
-                Adaptive=S.Field.AdaptiveMedium, SlopeGround=S.Field.SlopeGround]()
+                Adaptive=S.Field.AdaptiveMedium, SlopeGround=S.Field.SlopeGround, BankShrubs=S.Field.BankShrubs]()
             {
-                return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive,SlopeGround);
+                return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive,SlopeGround,BankShrubs);
             });
         }
         return;
@@ -448,16 +451,18 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         return;
     }
     const int32 Budget = FMath::Clamp(InstancesPerTick,1,16384);
-    for (; R.Group < 7; ++R.Group)
+    for (; R.Group < PlacementGroups; ++R.Group)
     {
         const auto& Transforms = R.Data->Groups[R.Group];
         if (R.Offset == Transforms.Num()) { R.Offset=0; continue; }
         auto* Batch = CellComponent<UInstancedStaticMeshComponent>(*this,Origin);
+        const int32 Slot=SlotForGroup(R.Group);
         UStaticMesh* Mesh = !R.Fine && R.Group == 3 ? S.MediumGround.Get() : nullptr;
+        if (R.Group==BankShrubGroup) Mesh=S.BankShrub.Get();
         const bool Preview = !Mesh && (S.PreviewMask & (1u<<R.Group)) != 0;
-        if (!Mesh) Mesh = Preview ? PreviewMeshes[R.Group].Get() : Palette[R.Group].Get();
+        if (!Mesh) Mesh = Preview ? PreviewMeshes[Slot].Get() : Palette[Slot].Get();
         Batch->SetStaticMesh(Mesh);
-        if (Preview && PreviewMaterials[R.Group]) Batch->SetMaterial(0,PreviewMaterials[R.Group]);
+        if (Preview && PreviewMaterials[Slot]) Batch->SetMaterial(0,PreviewMaterials[Slot]);
         Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Batch->SetCastShadow(R.Group != 3 && R.Group != 6);
         const int32 Count = FMath::Min(Budget,Transforms.Num()-R.Offset);

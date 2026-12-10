@@ -25,6 +25,10 @@ to use `palette[3]`. If no override is supplied, both tiers use `palette[3]`.
 For `slope-v2` packs, `slopeGroundModel` in the palette or `slopeGroundParts` in `openRavine` takes
 precedence for medium slot 3. The streamer applies the packed pitch with whichever mesh it selects.
 
+`--bank-thickets` adds a separate broadleaf batch in fine and medium cells. The preview loads the
+optional `bankShrubModel` from the art palette. Pass `bankShrubParts` to `openRavine` to supply that
+mesh in a custom project, or omit it to use `palette[2]` for both shrub shapes.
+
 A pack built with `--ground-cover` includes a linear R8 terrain atlas. The preview samples it across all
 terrain tiers. `openRavine` exposes the loaded `groundCoverTexture` for custom materials and disposes it
 with the stream. Use `world.groundCover` to map pack position into texture coordinates.

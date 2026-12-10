@@ -75,6 +75,30 @@ internal static class RavineWireChecks
             using (var horizon = new BinaryReader(File.OpenRead(proxy)))
                 Reject<InvalidDataException>(() => RavineWire.ReadInstances(horizon, 1, 128, proxy, CancellationToken.None, 6));
 
+            foreach (string shrubs in new[] { positions, proxy })
+            {
+                WriteRecord(shrubs, 25f, 0x00000102u);
+                var bank = RavineWire.ReadInstances(shrubs, 128, 1, CancellationToken.None, bankShrubs: true)[0];
+                Check(bank.BankShrub && bank.Palette == RavineWire.ShrubSlot && bank.PitchRadians == 0,
+                    "Bank shrub tags must retain canonical slot 2 with no pitch.");
+                Reject<InvalidDataException>(() => RavineWire.ReadInstances(shrubs, 128, 1, CancellationToken.None, slopeGround: true));
+                foreach (uint word in new[] { 0x00000202u, 0x00010102u, 0x00000101u })
+                {
+                    WriteRecord(shrubs, 25f, word);
+                    Reject<InvalidDataException>(() => RavineWire.ReadInstances(shrubs, 128, 1, CancellationToken.None, true, true));
+                }
+                WriteRecord(shrubs, 25f, 2);
+                var ordinary = RavineWire.ReadInstances(shrubs, 128, 1, CancellationToken.None, bankShrubs: true)[0];
+                Check(!ordinary.BankShrub && ordinary.Palette == RavineWire.ShrubSlot, "Ordinary shrubs must retain their base mesh slot.");
+            }
+            WriteRecord(proxy, 25f, 0x00000102u);
+            using (var horizon = new BinaryReader(File.OpenRead(proxy)))
+                Reject<InvalidDataException>(() => RavineWire.ReadInstances(horizon, 1, 128, proxy, CancellationToken.None, 6));
+            WriteRecord(proxy, 25f, 0x0000ff03u);
+            var mixedClump = RavineWire.ReadInstances(proxy, 128, 1, CancellationToken.None, true, true)[0];
+            Check(!mixedClump.BankShrub && mixedClump.Palette == 3 && mixedClump.PitchRadians == -1f / 128,
+                "Slope pitch must decode when both feature flags are enabled.");
+
             WriteRecord(positions, float.NaN, 0);
             Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 1, CancellationToken.None));
             WriteRecord(positions, 128, 0);

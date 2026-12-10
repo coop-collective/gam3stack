@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { paletteHeights, readGroundCover, readHeight, readManifest, readMediumPlacements, readPlacements } from './format.mjs';
+import { paletteHeights, readFinePlacements, readGroundCover, readHeight, readManifest, readMediumPlacements } from './format.mjs';
 import { indexedWaterVertices, waterVertices } from './water.mjs';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from './adaptive-terrain.mjs';
 import { createHorizon } from './horizon.mjs';
@@ -65,7 +65,9 @@ function batches(groups, palette, changingSlots, groundPitch) {
       const instances = new THREE.InstancedMesh(geometry, material, placements.length / 5);
       instances.castShadow = shadow === true;
       instances.receiveShadow = true;
-      instances.userData.paletteIndex = paletteId;
+      const bankShrub = paletteId === paletteHeights.length;
+      instances.userData.paletteIndex = bankShrub ? 2 : paletteId;
+      if (bankShrub) instances.userData.bankShrub = true;
       if (changingSlots?.[paletteId]) instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       for (let i = 0; i < placements.length; i += 5) {
         rotation.setFromAxisAngle(up, placements[i + 3]);
@@ -96,15 +98,15 @@ const get = async (url, signal) => {
 
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
-  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts, mediumGroundParts, slopeGroundParts,
+  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts, mediumGroundParts, slopeGroundParts, bankShrubParts,
   closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23,
   manifestSha256,
 } = {}) {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
   }
-  if ([mediumGroundParts, slopeGroundParts].some(parts => parts != null && (!Array.isArray(parts) || !parts.length))) {
-    throw new Error('Pass mesh parts for the ground cover overrides');
+  if ([mediumGroundParts, slopeGroundParts, bankShrubParts].some(parts => parts != null && (!Array.isArray(parts) || !parts.length))) {
+    throw new Error('Pass mesh parts for optional palette overrides');
   }
   if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isSafeInteger) ||
       nearRadius < 0 || farRadius < nearRadius || maxLoads < 1 || commitsPerFrame < 1) throw new Error('Invalid ravine stream settings');
@@ -146,7 +148,8 @@ export async function openRavine(scene, manifestUrl, {
   }
   const crownPalette = horizonCrownParts ? palette.map((parts, slot) => slot === 6 ? horizonCrownParts : parts) : palette;
   const groundParts = world.mediumGround === 'slope-v2' ? slopeGroundParts ?? mediumGroundParts : mediumGroundParts;
-  const mediumPalette = groundParts ? palette.map((parts, slot) => slot === 3 ? groundParts : parts) : palette;
+  const finePalette = world.shrubVariants === 'bank-v1' ? [...palette, bankShrubParts ?? palette[2]] : palette;
+  const mediumPalette = groundParts ? finePalette.map((parts, slot) => slot === 3 ? groundParts : parts) : finePalette;
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
   const active = new Set();
   const sceneRoot = new THREE.Group();
@@ -218,8 +221,7 @@ export async function openRavine(scene, manifestUrl, {
         read(mode === 'fine' ? 'objects' : 'proxy'), mode === 'proxy' ? read('height') : undefined,
       ]);
       if (tile.job === job) {
-        const decoded = mode === 'proxy' ? readMediumPlacements(placements, world) :
-          { groups: readPlacements(placements, world.cellSizeM) };
+        const decoded = mode === 'proxy' ? readMediumPlacements(placements, world) : readFinePlacements(placements, world);
         prepared.push({ tile, job, ...decoded, heights: heights && readHeight(heights, world) });
       }
     } catch (error) {
@@ -236,7 +238,7 @@ export async function openRavine(scene, manifestUrl, {
     const { tile, job, groups, groundPitch, heights } = item;
     if (tile.job !== job) return false;
     const group = job.mode === 'proxy' ? batches(groups, mediumPalette, undefined, groundPitch) :
-      batches(groups, palette, close ? closePalette : null);
+      batches(groups, finePalette, close ? closePalette : null);
     if (job.mode === 'proxy') {
       const topology = adaptive ? adaptiveTerrain(heights, world, groups) : fullTerrain(heights, world);
       if (adaptive) tile.heights = heights;

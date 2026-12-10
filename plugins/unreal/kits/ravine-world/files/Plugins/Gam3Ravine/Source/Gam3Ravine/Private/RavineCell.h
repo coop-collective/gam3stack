@@ -12,9 +12,9 @@ struct FPrepared
     TArray<FVector> Vertices, Normals;
     TArray<FVector2D> UVs, HorizontalM, HeightAndWetness, Gradient;
     TArray<int32> Indices;
-    TArray<FTransform> Groups[7];
+    TArray<FTransform> Groups[PlacementGroups];
 };
 
 FPrepared PrepareCell(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, double MinM, double MaxM,
-                      int32 Limit, uint8 PreviewMask, bool Vegetation, TOptional<double> WaterCm, bool AdaptiveMedium, bool SlopeGround=false);
+                      int32 Limit, uint8 PreviewMask, bool Vegetation, TOptional<double> WaterCm, bool AdaptiveMedium, bool SlopeGround=false, bool BankShrubs=false);
 }

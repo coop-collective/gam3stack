@@ -24,11 +24,14 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     if (!IFileManager::Get().MakeDirectory(*Folder,true)) return false;
     ON_SCOPE_EXIT { IFileManager::Get().DeleteDirectory(*Folder,false,true); };
 
-    const TCHAR* Manifest = TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"mediumGround":"slope-v2","terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":-1,"z":2,"height":"field.r16","objects":"fine","proxy":"coarse"}]})");
+    const TCHAR* Manifest = TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"mediumGround":"slope-v2","shrubVariants":"bank-v1","terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":-1,"z":2,"height":"field.r16","objects":"fine","proxy":"coarse"}]})");
     TArray<uint8> Record = {0,0,160,63,0,0,32,192,0,0,128,66,0,0,128,63,0,0,0,63,4,0,0,0};
     TArray<uint8> Fine=Record;
     Record[20]=3;
     Fine.Append(Record);
+    Record[20]=2; Record[21]=1;
+    Fine.Append(Record);
+    Record[21]=0;
     if (!FFileHelper::SaveStringToFile(Manifest,*(Folder/TEXT("world.json"))) ||
         !FFileHelper::SaveArrayToFile(Fine,*(Folder/TEXT("fine")))) return false;
     Gam3RavineWire::Record Decoded;
@@ -47,6 +50,12 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         Record[21]=Slot==3 ? 248 : 0; // -8/128 radians in the slope-v2 ground record.
         Medium.Append(Record);
     }
+    Record[20]=2; Record[21]=1;
+    Medium.Append(Record);
+    TestFalse(TEXT("Legacy fine rejects shrub species"),Gam3RavineWire::ReadRecord(Record.GetData(),128,false,Decoded,true));
+    TestFalse(TEXT("Horizon rejects shrub species"),Gam3RavineWire::ReadHorizonCrown(Record.GetData(),128,Decoded));
+    Record[21]=2;
+    TestFalse(TEXT("Unassigned shrub species"),Gam3RavineWire::ReadRecord(Record.GetData(),128,false,Decoded,true,true));
     Record[20]=3; Record[21]=248;
     TestFalse(TEXT("Fine rejects pitch"),Gam3RavineWire::ReadRecord(Record.GetData(),128,false,Decoded,true));
     TestFalse(TEXT("Legacy medium rejects pitch"),Gam3RavineWire::ReadRecord(Record.GetData(),128,true,Decoded));
@@ -57,9 +66,9 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Slope medium rejects reserved bits"),Gam3RavineWire::ReadRecord(Record.GetData(),128,true,Decoded,true));
     const FString MediumPath=Folder/TEXT("coarse");
     if (!FFileHelper::SaveArrayToFile(Medium,*MediumPath)) return false;
-    TArray<FTransform> Groups[7];
-    if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,6,0,Groups,true))) return false;
-    for (int32 Slot : {1,2,3,4,5,6}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
+    TArray<FTransform> Groups[Gam3RavineField::PlacementGroups];
+    if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,7,0,Groups,true,true))) return false;
+    for (int32 Slot : {1,2,3,4,5,6,7}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
 
     auto* Base=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     auto* Clump=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cone.Cone"));
@@ -77,10 +86,12 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         Palette->Meshes.Init(Base,7);
         Palette->MediumGroundMesh=Pass==3 ? nullptr : Clump;
         if (Pass==5) Palette->SlopeGroundMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+        if (Pass!=3) Palette->BankShrubMesh=Clump;
         Settings->AuthoredPalette=Palette;
         if (Pass==4) Settings->MeshPalette[3]=TSoftObjectPtr<UStaticMesh>(Override);
-        const TArray<int32> Expected=Pass==0 ? TArray<int32>{3,4} :
-                                    Pass==1 ? TArray<int32>{6} : TArray<int32>{1,2,3,4,5,6};
+        if (Pass==4) Settings->MeshPalette[2]=TSoftObjectPtr<UStaticMesh>(Override);
+        const TArray<int32> Expected=Pass==0 ? TArray<int32>{3,4,2} :
+                                    Pass==1 ? TArray<int32>{6} : TArray<int32>{1,2,3,4,5,6,2};
 
         FPCGDataCollection Input;
         Input.TaggedData.Emplace_GetRef().Data = Settings;
@@ -97,13 +108,18 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Authored scale"),Pose.GetScale3D().Equals(FVector(.5),.001));
         TestTrue(TEXT("Yaw follows converted basis"),FMath::IsNearlyEqual(Pose.Rotator().Yaw,-FMath::RadiansToDegrees(1.),.001));
         const auto* Layer = Points->Metadata->GetConstTypedAttribute<int32>(FName(TEXT("PaletteIndex")));
+        const auto* Species = Points->Metadata->GetConstTypedAttribute<int32>(FName(TEXT("ShrubVariant")));
         const auto* Mesh = Points->Metadata->GetConstTypedAttribute<FSoftObjectPath>(FName(TEXT("Mesh")));
-        if (!TestNotNull(TEXT("Palette metadata"),Layer) || !TestNotNull(TEXT("Mesh path metadata"),Mesh)) return false;
+        if (!TestNotNull(TEXT("Shrub species metadata"),Species) || !TestNotNull(TEXT("Palette metadata"),Layer) || !TestNotNull(TEXT("Mesh path metadata"),Mesh)) return false;
         for (int32 I=0; I<Expected.Num(); ++I)
         {
             const auto Entry=Points->GetConstMetadataEntryValueRange()[I];
             const int32 Slot=Expected[I];
             FSoftObjectPath Asset(Base);
+            const bool BankShrub=Slot==2 && I==Expected.Num()-1;
+            TestEqual(TEXT("Shrub species"),Species->GetValueFromItemKey(Entry),BankShrub ? 1 : 0);
+            if (BankShrub && Pass!=3) Asset=FSoftObjectPath(Clump);
+            if (Slot==2 && Pass==4) Asset=Override;
             if (Slot==3 && Pass==2) Asset=FSoftObjectPath(Clump);
             if (Slot==3 && Pass==4) Asset=Override;
             if (Slot==3 && Pass==5) Asset=FSoftObjectPath(Palette->SlopeGroundMesh.Get());

@@ -57,6 +57,8 @@ A palette can supply a relative GLB path in `mediumGroundModel` for slot 3 groun
 
 Packs declaring `"mediumGround": "slope-v2"` can pitch medium slot 3 placements to follow a slope. Local X follows the contour, and a positive pitch raises the local +Z edge. The optional `slopeGroundModel` palette path or `slope_ground_mesh` resource selects a wider clump for this mode. Its fallbacks are the medium clump, then ordinary grass. Fine cells always use the ordinary slot 3 mesh.
 
+With `"shrubVariants": "bank-v1"`, fine and medium cells can mix ordinary slot 2 shrubs with a riparian species. The native streamer draws each species in its own batch. The palette can specify its relative GLB path in `bankShrubModel`, or a project can supply a mesh in `bank_shrub_mesh`. The ordinary shrub mesh supplies the fallback. Both species count toward slot 2.
+
 The optional `closeModels` array uses the same seven slots. Put full tree models in the canopy and subcanopy slots with the same pivot and scale as the corresponding cards. Use `null` where a slot has no close model, or set `close_mesh_palette` with Godot mesh resources before streaming. The closest eligible trees enter within 18 m and stay eligible until 23 m, measured against each tree's scaled vertical span. `close_foliage_limit` defaults to 24 across the observer's fine cells. The native adapter groups full models by cell and slot and hides the corresponding card instances. `close_instances` is included in the fine instance total. Use `--close-foliage off` to capture the same view with cards.
 
 Use model families and silhouette variation appropriate to a dense ravine. The generated placements control distribution, while tree and cliff materials, textures, canopy structure, and lighting establish the final visual quality. Check both a creek-level and an overlook view before comparing the pack with a visual reference. In packaged games, keep the manifest and raw payloads in a readable external folder or include their file types in the project export filters.
@@ -131,6 +133,14 @@ The atlas fixture checks raw texel order, linear mip generation, one-texel image
 cp tests/ground_cover_atlas.gd /tmp/gam3-ravine-godot/
 fixture_dir=$(mktemp -d)
 godot --headless --path /tmp/gam3-ravine-godot --script res://ground_cover_atlas.gd -- "$fixture_dir"
+```
+
+The mixed-shrub fixture checks ordinary and riparian mesh selection, tagged grass in the same medium cell, exact instance counts, fine promotion and demotion, palette fallback and strict legacy decoding.
+
+```sh
+cp tests/bank_shrubs.gd /tmp/gam3-ravine-godot/
+fixture_dir=$(mktemp -d)
+godot --headless --path /tmp/gam3-ravine-godot --script res://bank_shrubs.gd -- "$fixture_dir"
 ```
 
 The route smoke runs the preview against a small isolated pack and checks same-cell camera changes, outside eviction, return residency, sample counts, and error exits.

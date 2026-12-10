@@ -66,6 +66,29 @@ int main() {
         return 10;
     }
 
+    std::uint8_t shrub[sizeof(record)];
+    std::copy_n(record, sizeof(record), shrub);
+    shrub[20] = 2;
+    shrub[21] = 1;
+    Batches mixed;
+    if (!decode_placements(shrub, sizeof(shrub), 128, mixed, nullptr, true) ||
+        !mixed[2].empty() || mixed[bank_shrub_batch].size() != 1 ||
+        decode_placements(shrub, sizeof(shrub), 128, mixed)) {
+        return 12;
+    }
+    shrub[21] = 0;
+    if (!decode_placements(shrub, sizeof(shrub), 128, mixed, nullptr, true) || mixed[2].size() != 1) {
+        return 13;
+    }
+    for (const std::uint32_t bad : {7u, 0x101u, 0x202u, 0x10102u, 0x1000102u}) {
+        for (int byte = 0; byte < 4; ++byte) {
+            shrub[20 + byte] = static_cast<std::uint8_t>(bad >> (byte * 8));
+        }
+        if (decode_placements(shrub, sizeof(shrub), 128, mixed, &ground_pitch, true)) {
+            return 14;
+        }
+    }
+
     std::vector<std::uint8_t> page{
         'G', '3', 'H', '1', 1, 0, 0, 0,
         255, 255, 255, 255, 252, 255, 255, 255, 1, 0, 0, 0,
@@ -88,6 +111,10 @@ int main() {
     page[page.size() - 3] = 1;
     if (decode_horizon(page.data(), page.size(), 3, {-1, -1}, 128, -24, 192, horizon)) {
         return 11;
+    }
+    page[page.size() - 4] = 2;
+    if (decode_horizon(page.data(), page.size(), 3, {-1, -1}, 128, -24, 192, horizon)) {
+        return 15;
     }
     std::cout << "Godot ravine packed-data checks passed\n";
 }

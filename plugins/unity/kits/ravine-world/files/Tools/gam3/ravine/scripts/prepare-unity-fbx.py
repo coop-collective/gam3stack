@@ -148,11 +148,12 @@ def prepare(source, destination):
     close_models = palette.get("closeModels")
     if close_models is not None and (not isinstance(close_models, list) or len(close_models) != 7):
         raise ValueError("Use seven optional close model slots.")
-    ground_models = (
+    alternatives = (
         ("mediumGroundModel", "mediumGroundFbxMaterial", "ground-medium"),
         ("slopeGroundModel", "slopeGroundFbxMaterial", "ground-slope"),
+        ("bankShrubModel", "bankShrubFbxMaterial", "bank-shrub"),
     )
-    for model_key, material_key, _ in ground_models:
+    for model_key, material_key, _ in alternatives:
         model = palette.get(model_key)
         if model is not None and (not isinstance(model, str) or not model):
             raise ValueError(f"Use a model filename for {model_key}.")
@@ -182,7 +183,7 @@ def prepare(source, destination):
                 if model is not None:
                     close_models[i], close_materials[i] = convert_close_model(inside(source.parent, model), output, work, i)
             palette["closeFbxMaterials"] = close_materials
-        for model_key, material_key, name in ground_models:
+        for model_key, material_key, name in alternatives:
             model = palette.get(model_key)
             if model is None:
                 continue

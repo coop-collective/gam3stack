@@ -31,7 +31,9 @@ struct Placement {
     float scale;
 };
 
-using Batches = std::array<std::vector<Placement>, palette_size>;
+// The eighth render batch is a species within canonical slot 2, outside the wire palette.
+constexpr std::size_t bank_shrub_batch = palette_size;
+using Batches = std::array<std::vector<Placement>, palette_size + 1>;
 
 inline std::uint16_t read_u16(const std::uint8_t *p) {
     return static_cast<std::uint16_t>(p[0] | (static_cast<std::uint16_t>(p[1]) << 8));
@@ -68,7 +70,7 @@ inline bool decode_heights(const std::uint8_t *bytes, std::size_t size, int reso
 }
 
 inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float cell_size, Batches &batches,
-                              std::vector<std::int8_t> *ground_pitch = nullptr) {
+                              std::vector<std::int8_t> *ground_pitch = nullptr, bool bank_shrubs = false) {
     if (size % record_size != 0) {
         return false;
     }
@@ -79,7 +81,8 @@ inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float
         const auto word = read_u32(record + 20);
         // Only slope-v2 medium ground accepts a pitch byte in bits 8..15.
         const bool pitched_ground = ground_pitch && (word & 0xffff00ffu) == 3u;
-        const auto id = pitched_ground ? 3u : word;
+        const bool bank_shrub = bank_shrubs && word == 0x00000102u;
+        const auto id = bank_shrub || pitched_ground ? record[20] : word;
         if (id >= palette_size || !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
             !std::isfinite(p.yaw) || !std::isfinite(p.scale) || p.scale <= 0 ||
             p.x < 0 || p.x > cell_size || p.z < 0 || p.z > cell_size) {
@@ -89,7 +92,7 @@ inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float
             const int byte = record[21];
             ground_pitch->push_back(static_cast<std::int8_t>(byte < 128 ? byte : byte - 256));
         }
-        batches[id].push_back(p);
+        batches[bank_shrub ? bank_shrub_batch : id].push_back(p);
     }
     return true;
 }

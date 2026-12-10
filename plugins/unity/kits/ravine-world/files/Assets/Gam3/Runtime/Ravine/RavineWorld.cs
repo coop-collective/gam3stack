@@ -13,6 +13,7 @@ namespace Gam3.Ravine
     {
         private static readonly int ProxyControlId = Shader.PropertyToID("_RavineControl");
         private const int InstanceBatchLimit = 511;
+        public const int ShrubSlot = RavineWire.ShrubSlot;
         public const int GroundCoverSlot = RavineWire.GroundCoverSlot;
 
         [Serializable]
@@ -33,6 +34,7 @@ namespace Gam3.Ravine
         public PaletteEntry[] Palette = new PaletteEntry[RavineWire.PaletteCount];
         public PaletteEntry MediumGround;
         public PaletteEntry SlopeGround;
+        public PaletteEntry BankShrub;
         [Min(0)] public int FineRadius = 2;
         [Min(0)] public int ProxyRadius = 8;
         [Min(1)] public int MaxReads = 4;
@@ -63,6 +65,7 @@ namespace Gam3.Ravine
         {
             public string format = null;
             public string mediumGround = null;
+            public string shrubVariants = null;
             public float cellSizeM = 0, terrainMinM = 0, terrainMaxM = 0, waterM = float.NaN;
             public int heightGridSize = 0;
             public Descriptor[] cells = null;
@@ -127,6 +130,7 @@ namespace Gam3.Ravine
         private Vector2 dampBand;
         private bool neighborsDirty, hasGraphics, useProxyControl;
         private bool UsesSlopedGround => manifest?.mediumGround == RavineWire.SlopeGroundFormat;
+        private bool UsesBankShrubs => manifest?.shrubVariants == RavineWire.BankShrubFormat;
 
         private void OnEnable()
         {
@@ -149,6 +153,7 @@ namespace Gam3.Ravine
                     manifest.cells == null || manifest.cells.Length == 0)
                     throw new InvalidDataException("Ravine manifest has an invalid format, grid or empty cell list.");
                 if (UsesSlopedGround) ValidateOptionalEntry(SlopeGround, "Ravine sloped ground cover");
+                if (UsesBankShrubs) ValidateOptionalEntry(BankShrub, "Ravine bank shrub");
 
                 dampBand = new Vector2(.14f, .36f);
                 if (RiverbedFollowsWater && RavineWire.Finite(manifest.waterM))
@@ -308,6 +313,7 @@ namespace Gam3.Ravine
             float localWater = waterLevel, waterHeight = localWater / range;
             bool clipFineWater = fine && streamWater;
             bool slopeGround = !fine && UsesSlopedGround;
+            bool bankShrubs = UsesBankShrubs;
             int limit = Mathf.Max(1, MaxInstancesPerCell);
             var token = cancellation.Token;
             var work = Task.Run(() =>
@@ -315,7 +321,8 @@ namespace Gam3.Ravine
                 try
                 {
                     float[,] heights = RavineWire.ReadHeights(descriptor.height, samples, token);
-                    var instances = RavineWire.ReadInstances(fine ? descriptor.objects : descriptor.proxy, size, limit, token, slopeGround);
+                    var instances = RavineWire.ReadInstances(fine ? descriptor.objects : descriptor.proxy,
+                        size, limit, token, slopeGround, bankShrubs);
                     return new Decoded
                     {
                         Heights = heights,
@@ -348,7 +355,7 @@ namespace Gam3.Ravine
                 {
                     Decoded data = read.Work.GetAwaiter().GetResult();
                     if (data.Error != null) throw data.Error;
-                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances, read.Fine);
+                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances, read.Fine, UsesBankShrubs);
                     if (read.Fine)
                     {
                         var packOrigin = new Vector2(cell.Key.x * manifest.cellSizeM, cell.Key.y * manifest.cellSizeM);
@@ -433,24 +440,28 @@ namespace Gam3.Ravine
             }
         }
 
-        private PaletteEntry EntryForTier(int slot, bool fine)
+        private PaletteEntry EntryForBatch(int slot, bool fine)
         {
+            if (slot == Palette.Length) return BankShrub?.Mesh != null ? BankShrub : Palette[ShrubSlot];
             if (fine || slot != GroundCoverSlot) return Palette[slot];
             if (UsesSlopedGround && SlopeGround?.Mesh != null) return SlopeGround;
             return MediumGround?.Mesh != null ? MediumGround : Palette[slot];
         }
 
-        private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances, bool fine = false)
+        private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances, bool fine = false,
+            bool bankShrubs = false)
         {
             bool keepClosePlacements = fine && closeSlots != null;
-            var groups = new List<Matrix4x4>[Palette.Length];
+            int bankBatch = Palette.Length;
+            int batchCount = bankBatch + (bankShrubs ? 1 : 0);
+            var groups = new List<Matrix4x4>[batchCount];
             var closeGroups = keepClosePlacements ? new List<ClosePlacement>[Palette.Length] : null;
-            var bounds = new Bounds[Palette.Length];
-            var radius = new float[Palette.Length];
-            var poses = new Matrix4x4[Palette.Length];
-            for (int i = 0; i < Palette.Length; i++)
+            var bounds = new Bounds[batchCount];
+            var radius = new float[batchCount];
+            var poses = new Matrix4x4[batchCount];
+            for (int i = 0; i < batchCount; i++)
             {
-                PaletteEntry entry = EntryForTier(i, fine);
+                PaletteEntry entry = EntryForBatch(i, fine);
                 Bounds meshBounds = entry.Mesh.bounds;
                 // Older serialized previews have no imported model pose.
                 Matrix4x4 pose = entry.MeshToPlacement.m33 == 0 ? Matrix4x4.identity : entry.MeshToPlacement;
@@ -466,20 +477,21 @@ namespace Gam3.Ravine
             {
                 var position = new Vector3(origin.x + item.X, worldOrigin.y + item.Y, origin.z + item.Z);
                 int slot = item.Palette;
-                float extent = item.Scale * radius[slot];
+                int batch = item.BankShrub ? bankBatch : slot;
+                float extent = item.Scale * radius[batch];
                 var envelope = new Bounds(position, Vector3.one * (2 * extent));
-                if (groups[slot] == null)
+                if (groups[batch] == null)
                 {
-                    groups[slot] = new List<Matrix4x4>();
-                    bounds[slot] = envelope;
+                    groups[batch] = new List<Matrix4x4>();
+                    bounds[batch] = envelope;
                 }
-                else bounds[slot].Encapsulate(envelope);
+                else bounds[batch].Encapsulate(envelope);
                 Quaternion rotation = Quaternion.Euler(0, item.YawRadians * Mathf.Rad2Deg, 0);
                 // Positive pack pitch raises local +Z, so rotate about local -X after yaw.
                 if (item.PitchRadians != 0) rotation *= Quaternion.Euler(-item.PitchRadians * Mathf.Rad2Deg, 0, 0);
                 Matrix4x4 placement = Matrix4x4.TRS(position, rotation, Vector3.one * item.Scale);
-                groups[slot].Add(placement * poses[slot]);
-                if (keepClosePlacements && closeSlots[slot] != null)
+                groups[batch].Add(placement * poses[batch]);
+                if (keepClosePlacements && !item.BankShrub && closeSlots[slot] != null)
                 {
                     if (closeGroups[slot] == null) closeGroups[slot] = new List<ClosePlacement>();
                     closeGroups[slot].Add(new ClosePlacement(position, item.YawRadians, item.Scale));
@@ -489,10 +501,12 @@ namespace Gam3.Ravine
             for (int i = 0; i < groups.Length; i++)
             {
                 if (groups[i] == null) continue;
-                PaletteEntry entry = EntryForTier(i, fine);
+                int slot = i == bankBatch ? ShrubSlot : i;
+                PaletteEntry entry = EntryForBatch(i, fine);
                 Matrix4x4[] matrices = groups[i].ToArray();
-                batches.Add(new DrawBatch { Entry = entry, Matrices = matrices, Bounds = bounds[i], Slot = i,
-                    ClosePlacements = closeGroups?[i]?.ToArray(), SubmissionBounds = fine && hasGraphics && i == GroundCoverSlot
+                batches.Add(new DrawBatch { Entry = entry, Matrices = matrices, Bounds = bounds[i], Slot = slot,
+                    ClosePlacements = i < bankBatch ? closeGroups?[i]?.ToArray() : null,
+                    SubmissionBounds = fine && hasGraphics && slot == GroundCoverSlot
                         ? BuildSubmissionBounds(entry.Mesh.bounds, matrices) : null });
             }
             return batches.ToArray();

@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from '../skills/vast-world-generation/adapters/threejs/adaptive-terrain.mjs';
-import { readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { readFinePlacements, readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
 import { keepCardMatrices, pickCloseTrees } from '../skills/vast-world-generation/adapters/threejs/close-foliage.mjs';
 import { updateHorizonMask } from '../skills/vast-world-generation/adapters/threejs/horizon-visibility.mjs';
 import { horizonWaterVertices, waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
@@ -311,6 +311,67 @@ test('slope ground fits more of the ravine with bounded, signed pitch records', 
   assert.throws(() => readMediumPlacements(record, { ...manifest, mediumGround:'clumps-v1' }), /Unknown ravine palette/);
   data.setUint8(22, 1);
   assert.throws(() => readMediumPlacements(record, manifest), /Unknown ravine palette/);
+});
+
+test('bank shrub variants preserve canonical counts and extend the rooted shoreline into medium', (t) => {
+  const result = buildPack(t, 512, '--bank-thickets');
+  if (!result) return;
+  const { directory, manifest } = result;
+  assert.equal(manifest.shrubVariants, 'bank-v1');
+  assert.equal(manifest.mediumGround, 'slope-v2');
+  const bytes = file => exactBuffer(fs.readFileSync(path.join(directory, file)));
+  let taggedFine = 0, taggedMedium = 0, ordinaryMedium = 0;
+  for (const cell of manifest.cells) {
+    const height = readHeight(bytes(cell.height), manifest);
+    const { groups: fine } = readFinePlacements(bytes(cell.objects), manifest);
+    const { groups: medium, groundPitch } = readMediumPlacements(bytes(cell.proxy), manifest);
+    assert.equal(cell.counts[2], (fine[2].length + fine[7].length) / 5);
+    assert.equal(groundPitch.length * 5, medium[3].length);
+    const original = new Map();
+    for (let i = 0; i < fine[7].length; i += 5) {
+      const [x, y, z, yaw, scale] = fine[7].subarray(i, i + 5);
+      assert.ok(Math.abs(y + .025 - surfaceHeight(height, manifest, x, z)) < .001);
+      assert.ok(y > manifest.waterM + .21 && y < manifest.waterM + 8.5);
+      original.set(`${x},${z}`, { y, yaw, scale });
+    }
+    const pockets = new Map();
+    for (let i = 0; i < medium[7].length; i += 5) {
+      const [x, y, z, yaw, scale] = medium[7].subarray(i, i + 5);
+      const source = original.get(`${x},${z}`);
+      assert.ok(source, `seed 42: cell ${cell.x},${cell.z} missing source shrub at ${x},${z}`);
+      assert.equal(yaw, source.yaw);
+      assert.equal(scale, source.scale);
+      assert.ok(Math.abs(y - source.y) < .426 && y > manifest.waterM + .20);
+      const pocket = `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
+      const count = (pockets.get(pocket) ?? 0) + 1;
+      assert.ok(count <= 2, `seed 42: cell ${cell.x},${cell.z} exceeded shrub budget in ${pocket}`);
+      pockets.set(pocket, count);
+    }
+    taggedFine += fine[7].length / 5;
+    taggedMedium += medium[7].length / 5;
+    ordinaryMedium += medium[2].length / 5;
+  }
+  assert.ok(taggedFine > 1000 && taggedMedium > 350, `seed 42: found ${taggedFine} fine and ${taggedMedium} medium bank shrubs`);
+  const measure = fileURLToPath(new URL('../skills/vast-world-generation/scripts/measure-ravine.mjs', import.meta.url));
+  const { reports: [density] } = JSON.parse(execFileSync(process.execPath, [measure, directory], { encoding: 'utf8' }));
+  assert.equal(density.regions.all.mediumUnderstory.shrub.placements, taggedMedium + ordinaryMedium);
+
+  const record = new ArrayBuffer(24);
+  const data = new DataView(record);
+  data.setFloat32(16, 1, true);
+  data.setUint32(20, 0x0102, true);
+  assert.equal(readFinePlacements(record, manifest).groups[7].length, 5);
+  assert.equal(readMediumPlacements(record, manifest).groups[7].length, 5);
+  for (const marker of [undefined, true, 'Bank-v1']) {
+    const unsupported = { ...manifest, shrubVariants: marker };
+    assert.throws(() => readFinePlacements(record, unsupported), /Unknown ravine palette/);
+    assert.throws(() => readMediumPlacements(record, unsupported), /Unknown ravine palette/);
+  }
+  for (const word of [7, 0x0202, 0x010102, 0x0101]) {
+    data.setUint32(20, word, true);
+    assert.throws(() => readFinePlacements(record, manifest), /Unknown ravine palette/);
+    assert.throws(() => readMediumPlacements(record, manifest), /Unknown ravine palette/);
+  }
 });
 
 // Measured rim points on the six-metre Rock Face 01 stock asset.

@@ -22,8 +22,12 @@ public:
     UPROPERTY(EditAnywhere, Category="Ravine")
     TObjectPtr<UStaticMesh> SlopeGroundMesh;
 
-    UStaticMesh* MeshForBand(int32 Slot, bool Medium, bool SlopeGround=false) const
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TObjectPtr<UStaticMesh> BankShrubMesh;
+
+    UStaticMesh* MeshForBand(int32 Slot, bool Medium, bool SlopeGround=false, bool BankShrub=false) const
     {
+        if (Slot==2 && BankShrub && BankShrubMesh) return BankShrubMesh.Get();
         if (Medium && Slot == 3)
         {
             if (SlopeGround && SlopeGroundMesh) return SlopeGroundMesh.Get();

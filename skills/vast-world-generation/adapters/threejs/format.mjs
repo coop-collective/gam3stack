@@ -74,21 +74,29 @@ export function readPlacements(buffer, cellSizeM) {
 }
 
 export function readMediumPlacements(buffer, world) {
-  return decodePlacements(buffer, world.cellSizeM, world.mediumGround === 'slope-v2');
+  return decodePlacements(buffer, world.cellSizeM, world.mediumGround === 'slope-v2', world.shrubVariants === 'bank-v1');
 }
 
-function decodePlacements(buffer, cellSizeM, sloped) {
+export function readFinePlacements(buffer, world) {
+  return decodePlacements(buffer, world.cellSizeM, false, world.shrubVariants === 'bank-v1');
+}
+
+function decodePlacements(buffer, cellSizeM, sloped, bankThickets) {
   const stride = 24;
   if (buffer.byteLength % stride !== 0) throw new Error('Truncated ravine placement file');
   const data = new DataView(buffer);
   const counts = paletteHeights.map(() => 0);
+  const bankBatch = counts.length;
+  if (bankThickets) counts.push(0);
   const slot = offset => {
     const word = data.getUint32(offset + 20, true);
-    return sloped && (word & 0xffff00ff) === 3 ? 3 : word;
+    if (bankThickets && word === 0x0102) return bankBatch;
+    if (sloped && (word & 0xffff00ff) === 3) return 3;
+    if (word >= bankBatch) throw new Error(`Unknown ravine palette ${word}`);
+    return word;
   };
   for (let offset = 0; offset < data.byteLength; offset += stride) {
     const palette = slot(offset);
-    if (palette >= counts.length) throw new Error(`Unknown ravine palette ${palette}`);
     counts[palette]++;
   }
   const groups = counts.map(count => new Float32Array(count * 5));

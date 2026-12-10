@@ -190,24 +190,28 @@ def write_glb(path, mesh, height, slot, cutoff, source_name, *, normals=None, do
     print(f"{path.name}: {len(indices) // 3} triangles, {atlas.shape[1]}×{atlas.shape[0]} px atlas, {path.stat().st_size:,} bytes")
 
 
-def bake_ground_clump(source, destination, *, slope=False):
-    """Stagger stock grass silhouettes in a short, contour-aligned strip."""
+def cutout_atlas(source, material_name):
     glb = source.read_bytes()
     magic, version, total, json_size, tag = struct.unpack_from("<4sIII4s", glb)
     if (magic, version, total, tag) != (b"glTF", 2, len(glb), b"JSON"):
-        raise ValueError("Expected a binary glTF 2.0 ground palette file.")
+        raise ValueError("Expected a binary glTF 2.0 palette file.")
     gltf = json.loads(glb[20:20 + json_size])
-    stock = next((material for material in gltf.get("materials", []) if material.get("name") == "grass_medium_01"), None)
+    stock = next((material for material in gltf.get("materials", []) if material.get("name") == material_name), None)
     if not stock:
-        return False
+        return None
     texture_id = stock["pbrMetallicRoughness"]["baseColorTexture"]["index"]
     image_id = gltf["textures"][texture_id]["source"]
     view = gltf["bufferViews"][gltf["images"][image_id]["bufferView"]]
     start = 28 + json_size + view.get("byteOffset", 0)
     with Image.open(io.BytesIO(glb[start:start + view["byteLength"]])) as stock_image:
-        if stock_image.size != (1024, 1024) or "A" not in stock_image.getbands():
-            return False
-        source_rgba = stock_image.convert("RGBA")
+        return stock_image.convert("RGBA") if "A" in stock_image.getbands() else None
+
+
+def bake_ground_clump(source, destination, *, slope=False):
+    """Stagger stock grass silhouettes in a short, contour-aligned strip."""
+    source_rgba = cutout_atlas(source, "grass_medium_01")
+    if source_rgba is None or source_rgba.size != (1024, 1024):
+        return False
 
     atlas = Image.new("RGBA", (512, 128))
     samples = []
@@ -251,6 +255,69 @@ def bake_ground_clump(source, destination, *, slope=False):
         normals.extend(((.28 * math.sin(angle), .96, .28 * math.cos(angle)),) * 4)
     mesh = (np.asarray(positions, "<f4"), np.asarray(uvs, "<f4"), np.asarray(indices, "<u2"), np.asarray(atlas))
     write_glb(destination, mesh, .35, 3, .34, "grass_medium_01",
+              normals=np.asarray(normals, "<f4"), double_sided=False)
+    return True
+
+
+def bake_bank_shrub(source, destination):
+    """Build an upright shrub from six stems with photographed leaves."""
+    scan = cutout_atlas(source, "periwinkle_plant")
+    if scan is None:
+        return False
+    atlas = np.array(scan.resize((512, 512), Image.Resampling.LANCZOS))
+    atlas[:16, :16] = (83, 70, 46, 255)
+    # Petiole, tip and half-width of registered leaves in the scan.
+    samples = (((103, 76), (191, 88), 24), ((298, 44), (386, 63), 21),
+               ((389, 148), (290, 167), 26), ((279, 366), (383, 357), 27))
+    positions, uvs, indices, normals = [], [], [], []
+
+    def strip(rows, pixels, normal):
+        first = len(positions)
+        for points, texels in zip(rows, pixels):
+            positions.extend(points)
+            uvs.extend(p / 512 for p in texels)
+            normals.extend([normal] * len(points))
+        columns = len(rows[0])
+        for row in range(len(rows) - 1):
+            for column in range(columns - 1):
+                base = first + row * columns + column
+                indices.extend((base, base + columns, base + 1,
+                                base + 1, base + columns, base + columns + 1))
+
+    up = np.asarray((0., 1., 0.))
+    for branch, (reach, rise) in enumerate(((.53, .81), (.67, .79), (.65, .92), (.58, .72), (.68, .85), (.48, 1.02))):
+        angle = branch * math.tau / 6
+        outward = np.asarray((math.cos(angle), 0., math.sin(angle)))
+        across = np.cross(outward, up)
+
+        def stem(t):
+            return outward * (reach * t**1.25) + up * (rise * t)
+
+        times = (0., .45, 1.)
+        for facing in (across, outward):
+            strip([[stem(t) + side * facing * (.018 - .013 * t) for side in (-1, 1)] for t in times],
+                  [[np.asarray((8, 8))] * 2 for t in times], up)
+        for leaf, t in enumerate((.40, .59, .73, .82, .93, 1.)):
+            turn = (-1.22, 1.09, -.71, .74, -1.5, .17)[leaf] * (-1 if branch % 2 else 1)
+            direction = math.cos(turn) * outward + math.sin(turn) * across
+            lateral = np.cross(direction, up)
+            length = (.38, .47, .46, .38, .37, .31)[leaf] * (1 - .035 * (branch % 3))
+            lift = (-.39, -.24, .49, -.43, .20, .61)[(leaf + branch) % 6]
+            roll = .45 if (leaf + branch) % 2 else -.48
+            normal = up - lift * direction - roll * lateral
+            normal /= np.linalg.norm(normal)
+            start, tip, width = samples[(branch + leaf) % len(samples)]
+            start, tip = np.asarray(start), np.asarray(tip)
+            uv_axis = tip - start
+            uv_across = np.asarray((-uv_axis[1], uv_axis[0])) * (width / np.linalg.norm(uv_axis))
+            strip([[stem(t) + u * length * direction + side * .35 * length * lateral
+                    + (u * lift * length + .35 * length * (roll * side - .22 * abs(side))) * up
+                    for side in (-1, 0, 1)] for u in (0., 1.)],
+                  [[start + u * uv_axis + side * uv_across for side in (-1, 0, 1)] for u in (0., 1.)],
+                  normal)
+
+    mesh = (np.asarray(positions, "<f4"), np.asarray(uvs, "<f4"), np.asarray(indices, "<u2"), atlas)
+    write_glb(destination, mesh, 1.2, 2, .35, "periwinkle_plant",
               normals=np.asarray(normals, "<f4"), double_sided=False)
     return True
 
@@ -326,6 +393,8 @@ def main():
             palette["mediumGroundModel"] = "ground-medium.glb"
             if bake_ground_clump(staging / models[3], staging / "ground-slope.glb", slope=True):
                 palette["slopeGroundModel"] = "ground-slope.glb"
+        if models[5] and bake_bank_shrub(staging / models[5], staging / "shrub-bank.glb"):
+            palette["bankShrubModel"] = "shrub-bank.glb"
         if (surfaces := copy_surfaces(args.sources, staging)) is not None:
             palette["surfaces"] = surfaces
         (staging / "palette.json").write_text(json.dumps(palette, indent=2) + "\n")

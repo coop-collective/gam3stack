@@ -9,15 +9,19 @@ namespace Gam3.Ravine
         internal const string Format = "gam3-ravine-v1";
         internal const int RecordBytes = 24;
         internal const int PaletteCount = 7;
+        internal const int ShrubSlot = 2;
         internal const int GroundCoverSlot = 3;
+        internal const string BankShrubFormat = "bank-v1";
         internal const string SlopeGroundFormat = "slope-v2";
+        private const uint BankShrubTag = 0x00000102u;
 
         internal readonly struct Instance
         {
             public readonly float X, Y, Z, YawRadians, PitchRadians, Scale;
             public readonly int Palette;
+            public readonly bool BankShrub;
 
-            public Instance(float x, float y, float z, float yawRadians, float pitchRadians, float scale, int palette)
+            public Instance(float x, float y, float z, float yawRadians, float pitchRadians, float scale, int palette, bool bankShrub)
             {
                 X = x;
                 Y = y;
@@ -26,6 +30,7 @@ namespace Gam3.Ravine
                 PitchRadians = pitchRadians;
                 Scale = scale;
                 Palette = palette;
+                BankShrub = bankShrub;
             }
         }
 
@@ -46,22 +51,22 @@ namespace Gam3.Ravine
         }
 
         internal static Instance[] ReadInstances(string path, float size, int limit, CancellationToken cancellation,
-            bool slopeGround = false)
+            bool slopeGround = false, bool bankShrubs = false)
         {
             using var file = File.OpenRead(path);
             if (file.Length % RecordBytes != 0 || file.Length / RecordBytes > limit)
                 throw new InvalidDataException($"Invalid or over-budget placement count in {path}");
 
             using var reader = new BinaryReader(file);
-            return ReadInstances(reader, (int)(file.Length / RecordBytes), size, path, cancellation, -1, slopeGround);
+            return ReadInstances(reader, (int)(file.Length / RecordBytes), size, path, cancellation, -1, slopeGround, bankShrubs);
         }
 
         internal static Instance[] ReadInstances(BinaryReader reader, int count, float size, string path,
             CancellationToken cancellation, int requiredPalette = -1) =>
-            ReadInstances(reader, count, size, path, cancellation, requiredPalette, false);
+            ReadInstances(reader, count, size, path, cancellation, requiredPalette, false, false);
 
         private static Instance[] ReadInstances(BinaryReader reader, int count, float size, string path,
-            CancellationToken cancellation, int requiredPalette, bool slopeGround)
+            CancellationToken cancellation, int requiredPalette, bool slopeGround, bool bankShrubs)
         {
             var instances = new Instance[count];
             for (int i = 0; i < instances.Length; i++)
@@ -73,8 +78,10 @@ namespace Gam3.Ravine
                 float yaw = reader.ReadSingle();
                 float scale = reader.ReadSingle();
                 uint palette = reader.ReadUInt32();
+                bool bankShrub = bankShrubs && palette == BankShrubTag;
                 float pitch = 0;
-                if (slopeGround && (palette & 0xffff00ffu) == GroundCoverSlot)
+                if (bankShrub) palette = ShrubSlot;
+                else if (slopeGround && (palette & 0xffff00ffu) == GroundCoverSlot)
                 {
                     pitch = unchecked((sbyte)(palette >> 8)) / 128f;
                     palette = GroundCoverSlot;
@@ -83,7 +90,7 @@ namespace Gam3.Ravine
                     x < 0 || x >= size || z < 0 || z >= size || scale <= 0 || palette >= PaletteCount ||
                     (requiredPalette >= 0 && palette != (uint)requiredPalette))
                     throw new InvalidDataException($"Invalid placement {i} in {path}");
-                instances[i] = new Instance(x, y, z, yaw, pitch, scale, (int)palette);
+                instances[i] = new Instance(x, y, z, yaw, pitch, scale, (int)palette, bankShrub);
             }
             return instances;
         }

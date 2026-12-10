@@ -8,7 +8,7 @@ exporter. All Unreal placement, geometry, streaming and presentation code is C++
 ## Open the pilot
 
 1. From the installed project root, generate a new pack with
-   `node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512 --slope-ground`.
+   `node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512 --bank-thickets`.
    This requires a C++17 compiler and a new output directory. Alternatively, copy a complete pack from
    the other engine integrations. The actor expects `Content/RavineWorld/world.json` and the relative
    files under `cells`. The World Directory property can select a different folder under Content.
@@ -119,6 +119,11 @@ ground mesh available as a fallback. The clump instances do not cast shadows.
 `--slope-ground` fits wider clumps to the medium terrain and carries pitch through the runtime
 instance batches and the native PCG medium point output. Import `slopeGroundModel` to use the
 authoring palette's wider mesh. The optional mesh reference does not require a separate actor.
+
+`--bank-thickets` adds a per-cell bank shrub batch in fine and medium. The importer stores the
+optional `bankShrubModel` on the cooked palette. Assign **Bank Shrub Mesh** when authoring a custom
+palette. C++ PCG points carry `ShrubVariant=1` and `PaletteIndex=2` for broadleaf shrubs, and use the
+ordinary shrub as a fallback when the optional mesh is absent.
 
 `--ground-cover` adds an R8 texture derived from the fine placements. Keep `ground-cover.r8` beside
 `world.json` and stage it with the other pack data. Import the current ravine palette to generate the

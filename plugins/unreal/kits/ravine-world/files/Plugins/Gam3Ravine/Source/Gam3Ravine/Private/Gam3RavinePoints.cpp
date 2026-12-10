@@ -79,21 +79,21 @@ protected:
         }
         const FCellFiles* Files = Index->Cells.Find(Key);
         if (!Files) return true;
-        TArray<FTransform> Groups[7];
+        TArray<FTransform> Groups[PlacementGroups];
         const bool Fine = !Settings->bCanopyProxy && !Settings->bAllMediumPlacements;
-        if (!ReadGroups(Fine ? Files->Objects : Files->Proxy,Fine,Index->CellM,150000,0,Groups,Index->SlopeGround))
+        if (!ReadGroups(Fine ? Files->Objects : Files->Proxy,Fine,Index->CellM,150000,0,Groups,Index->SlopeGround,Index->BankShrubs))
         {
             PCGE_LOG(Error,GraphAndLog,NSLOCTEXT("Gam3Ravine","BadCell","Invalid ravine instance payload or cell exceeds 150,000 records."));
             return true;
         }
 
         const FVector Origin(Key.X*Width,Key.Y*Width,0);
-        const int32 FirstSlot = Settings->bCanopyProxy ? 6 : 0;
-        const int32 EndSlot = Fine ? 6 : 7;
+        const int32 FirstGroup = Settings->bCanopyProxy ? 6 : 0;
+        const int32 EndGroup = Settings->bCanopyProxy ? 7 : PlacementGroups;
         int32 Count = 0;
-        for (int32 Slot=FirstSlot; Slot<EndSlot; ++Slot)
+        for (int32 GroupIndex=FirstGroup; GroupIndex<EndGroup; ++GroupIndex)
         {
-            auto& Group = Groups[Slot];
+            auto& Group = Groups[GroupIndex];
             if (Clip.IsValid)
             {
                 Group.RemoveAll([&](const FTransform& T)
@@ -111,28 +111,32 @@ protected:
         auto Seeds = Points->GetSeedValueRange(false);
         auto Entries = Points->GetMetadataEntryValueRange(false);
         auto* Layer = Points->Metadata->CreateAttribute<int32>(FName(TEXT("PaletteIndex")),0,false,false);
+        auto* Species = Points->Metadata->CreateAttribute<int32>(FName(TEXT("ShrubVariant")),0,false,false);
         auto* Mesh = Points->Metadata->CreateAttribute<FSoftObjectPath>(FName(TEXT("Mesh")),FSoftObjectPath(),false,false);
         int32 I = 0;
-        for (int32 Slot=FirstSlot; Slot<EndSlot; ++Slot)
+        for (int32 GroupIndex=FirstGroup; GroupIndex<EndGroup; ++GroupIndex)
         {
+            if (Groups[GroupIndex].IsEmpty()) continue;
+            const int32 Slot=SlotForGroup(GroupIndex);
             FSoftObjectPath Asset = Settings->MeshPalette.IsValidIndex(Slot)
                 ? Settings->MeshPalette[Slot].ToSoftObjectPath() : FSoftObjectPath();
             if (const auto* Palette = Settings->AuthoredPalette.Get())
             {
                 if (Asset.IsNull() || Asset == FSoftObjectPath(Palette->MeshForBand(Slot,false)))
-                    Asset = FSoftObjectPath(Palette->MeshForBand(Slot,!Fine,Index->SlopeGround));
+                    Asset = FSoftObjectPath(Palette->MeshForBand(Slot,!Fine,Index->SlopeGround,GroupIndex==BankShrubGroup));
             }
-            if (!Groups[Slot].IsEmpty() && Asset.IsNull())
+            if (Asset.IsNull())
             {
                 PCGE_LOG(Warning,GraphAndLog,FText::Format(NSLOCTEXT("Gam3Ravine","EmptySlot","Ravine palette slot {0} has points and no mesh."),FText::AsNumber(Slot)));
             }
-            for (const auto& Local : Groups[Slot])
+            for (const auto& Local : Groups[GroupIndex])
             {
                 Transforms[I] = Local;
                 Transforms[I].AddToTranslation(Origin);
                 Seeds[I] = int32(HashCombineFast(GetTypeHash(Key),HashCombineFast(GetTypeHash(Local.GetLocation()),uint32(Slot))));
                 Entries[I] = Points->Metadata->AddEntry();
                 Layer->SetValue(Entries[I],Slot);
+                if (GroupIndex==BankShrubGroup) Species->SetValue(Entries[I],1);
                 Mesh->SetValue(Entries[I],Asset);
                 ++I;
             }

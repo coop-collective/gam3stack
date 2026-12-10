@@ -39,6 +39,8 @@ public:
     godot::NodePath get_observer_path() const { return observer_path_; }
     void set_mesh_palette(const godot::Array &palette) { mesh_palette_ = palette; }
     godot::Array get_mesh_palette() const { return mesh_palette_; }
+    void set_bank_shrub_mesh(const godot::Ref<godot::Mesh> &mesh) { bank_shrub_mesh_ = mesh; }
+    godot::Ref<godot::Mesh> get_bank_shrub_mesh() const { return bank_shrub_mesh_; }
     void set_slope_ground_mesh(const godot::Ref<godot::Mesh> &mesh) { slope_ground_mesh_ = mesh; }
     godot::Ref<godot::Mesh> get_slope_ground_mesh() const { return slope_ground_mesh_; }
     void set_medium_ground_mesh(const godot::Ref<godot::Mesh> &mesh) { medium_ground_mesh_ = mesh; }
@@ -140,7 +142,7 @@ private:
 
     static bool parse_horizon(const godot::Variant &value, const godot::String &directory, float cell_size,
                               const std::map<Key, Source> &sources, HorizonLayout &layout);
-    void read_cell(godot::String height, godot::String objects, bool slope_ground);
+    void read_cell(godot::String height, godot::String objects, bool slope_ground, bool bank_shrubs);
     void schedule(Key key, bool fine);
     void read_horizon(godot::String path, godot::Vector2i coordinate);
     void schedule_horizon(Key key);
@@ -174,6 +176,7 @@ private:
     godot::Array close_mesh_palette_;
     godot::Ref<godot::Mesh> medium_ground_mesh_;
     godot::Ref<godot::Mesh> slope_ground_mesh_;
+    godot::Ref<godot::Mesh> bank_shrub_mesh_;
     godot::Array views_;
     godot::Dictionary ground_cover_;
     godot::Ref<godot::Material> ground_material_;
@@ -187,6 +190,7 @@ private:
     bool ground_collision_ = true;
     bool adaptive_medium_ = false;
     bool slope_ground_ = false;
+    bool bank_shrubs_ = false;
     bool settled_ = false;
     bool close_foliage_enabled_ = true;
     bool close_dirty_ = false;

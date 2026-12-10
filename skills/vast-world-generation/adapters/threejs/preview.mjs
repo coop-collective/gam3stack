@@ -56,7 +56,7 @@ async function loadArt(url, multisampled) {
   const source = new URL(url, location.href);
   const reply = await fetch(source);
   if (!reply.ok) throw new Error(`Palette load failed (${reply.status})`);
-  const { models, closeModels, mediumGroundModel, slopeGroundModel, surfaces, attribution } = await reply.json();
+  const { models, closeModels, mediumGroundModel, slopeGroundModel, bankShrubModel, surfaces, attribution } = await reply.json();
   if (!Array.isArray(models) || models.length !== paletteHeights.length) throw new Error('Palette needs seven model entries');
   const loader = new GLTFLoader();
   async function loadModel(entry, index) {
@@ -85,10 +85,11 @@ async function loadArt(url, multisampled) {
   for (const [index, entry] of models.entries()) {
     if (entry) palette[index] = await loadModel(entry, index);
   }
-  const [mediumGroundParts, slopeGroundParts] = await Promise.all([mediumGroundModel, slopeGroundModel].map(entry => {
+  const [mediumGroundParts, slopeGroundParts, bankShrubParts] =
+    await Promise.all([[mediumGroundModel, 3], [slopeGroundModel, 3], [bankShrubModel, 2]].map(([entry, slot]) => {
     if (entry == null) return undefined;
-    if (typeof entry !== 'string' || !entry.trim()) throw new Error('Ground cover overrides must be model paths');
-    return loadModel(entry, 3);
+    if (typeof entry !== 'string' || !entry.trim()) throw new Error('Palette overrides must be model paths');
+    return loadModel(entry, slot);
   }));
   let closePalette = null;
   if (closeModels != null && params.get('close') !== 'off') {
@@ -101,7 +102,7 @@ async function loadArt(url, multisampled) {
     }
   }
   if (attribution === 'Poly Haven') document.getElementById('credits').hidden = false;
-  return { palette, closePalette, mediumGroundParts, slopeGroundParts, surfaces: await loadSurfaces(surfaces, source) };
+  return { palette, closePalette, mediumGroundParts, slopeGroundParts, bankShrubParts, surfaces: await loadSurfaces(surfaces, source) };
 }
 
 try {
@@ -141,7 +142,7 @@ try {
     sun.shadow.bias = -.0002;
   }
   const camera = new THREE.PerspectiveCamera(55, canvas.width / canvas.height, 0.12, 900);
-  const { palette, closePalette, mediumGroundParts, slopeGroundParts, surfaces } =
+  const { palette, closePalette, mediumGroundParts, slopeGroundParts, bankShrubParts, surfaces } =
     await loadArt(params.get('art'), renderer?.getContext().getContextAttributes()?.antialias);
   const horizonAtlas = params.has('horizonAtlas') ? await loadHorizonAtlas(params.get('horizonAtlas'), {
     renderer, samples: Number(params.get('horizonSamples') ?? 3),
@@ -156,7 +157,7 @@ try {
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel, groundCover), waterMaterial,
     horizonMaterial: makeTerrainMaterial(null, waterLevel, groundCover), horizonCrownParts: horizonAtlas?.parts,
-    mediumGroundParts, slopeGroundParts,
+    mediumGroundParts, slopeGroundParts, bankShrubParts,
     nearRadius, manifestSha256: route?.manifestSha256,
   });
   if (stream.groundCoverTexture) {

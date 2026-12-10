@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements, readPlacements } from '../adapters/threejs/format.mjs';
+import { paletteHeights, readFinePlacements, readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements } from '../adapters/threejs/format.mjs';
 
 const binM = 4, patchM = 32;
 const layers = ['canopy', 'subcanopy', 'shrub', 'ground', 'rock', 'vine'];
@@ -102,14 +102,18 @@ async function analyse(directory, bounds, groundRadiusM) {
         if (hasWater && height[i]<=waterM) paint(ox+x,oz+z,16,nearWater);
       }
     }
-    const fine = readPlacements(await bytes(cell.objects), cellM);
+    const { groups: fine } = readFinePlacements(await bytes(cell.objects), world);
     const { groups: mid } = readMediumPlacements(await bytes(cell.proxy), world);
+    const bankBatch = paletteHeights.length;
     if (fine[6].length || mid[0].length) throw new Error('Unexpected placement tier');
-    if (cell.counts && (cell.counts.length!==7 || cell.counts.some((v,p)=>v!==(p===6 ? mid[6] : fine[p]).length/5)))
+    const actualCounts = fine.slice(0, bankBatch).map((poses, slot) => (slot === 6 ? mid[6] : poses).length / 5);
+    actualCounts[2] += (fine[bankBatch]?.length ?? 0) / 5;
+    if (cell.counts && (cell.counts.length!==bankBatch || cell.counts.some((v,p)=>v!==actualCounts[p])))
       throw new Error(`Placement counts differ from manifest for cell ${cell.x},${cell.z}`);
-    for (const slot of [1, 2, 3]) {
-      const group = mid[slot];
-      if (!group.length) continue;
+    for (const batch of [1, 2, 3, bankBatch]) {
+      const group = mid[batch];
+      if (!group?.length) continue;
+      const slot = batch === bankBatch ? 2 : batch;
       mediumCounts ??= [];
       const bins = mediumCounts[slot-1] ??= new Uint32Array(n);
       for (let j=0; j<group.length; j+=5) {
@@ -123,8 +127,9 @@ async function analyse(directory, bounds, groundRadiusM) {
         if (!outside(ox + group[j], oz + group[j+2])) mediumCliff[layers[slot]]++;
       }
     }
-    for (let p=0; p<7; p++) {
-      const group = p===6 ? mid[6] : fine[p];
+    for (const [batch, poses] of fine.entries()) {
+      const p = batch === bankBatch ? 2 : batch;
+      const group = p===6 ? mid[6] : poses;
       for (let j=0; j<group.length; j+=5) {
         const x=ox+group[j], z=oz+group[j+2];
         if (outside(x,z)) continue;
