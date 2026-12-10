@@ -72,18 +72,53 @@ struct Buttress {
 };
 
 struct Crag {
+  // Intersect two sets of tilted joints and clip their outer corners. A shared
+  // joint plane runs through both beds, leaving a shelf where the upper one retreats.
+  struct Stack {
+    double across, along, halfWidth, halfLength, height, shear, foundation;
+
+    double surface(double u, double v, double ground) const {
+      const double dz = v - along;
+      const double dx = u - across - shear * dz;
+      const auto edge = [&](double x, double z, double width, double length) {
+        const double a = std::abs(x) - width;
+        const double b = std::abs(z) - length;
+        return std::max({a, b, (a + b + std::min(width, length) * 0.42) * 0.7071});
+      };
+      const double base = edge(dx, dz, halfWidth, halfLength);
+      if (base >= 1.8) return ground;
+      const double setback = halfWidth * 0.20;
+      const double cap = edge(dx - setback, dz + shear * setback,
+                              halfWidth * 0.66, halfLength * 0.74);
+      const double bedding = foundation + 0.13 * (u - across) + 0.32 * shear * dz;
+      const double ledge = between(std::max(ground, bedding + 0.46 * height), ground, band(-1.6, 1.8, base));
+      return between(std::max(ledge, bedding + height), ledge, band(-1.3, 1.1, cap));
+    }
+  };
+
   double x, z;
   int side;
   double length, width, height, skew;
+  std::array<Stack, 3> stacks;
 
   struct Influence {
     double rise, blend, planting;
   };
 
+  double offset(double along) const { return skew * along + 9.0 * along * along; }
+
+  double stackSurface(double atX, double atZ, double ground) const {
+    const double along = atZ - z;
+    const double inward = (atX - x) * side - offset(along / length);
+    double result = ground;
+    for (const auto& stack : stacks) result = std::max(result, stack.surface(inward, along, ground));
+    return result;
+  }
+
   Influence at(std::uint32_t seed, double atX, double atZ) const {
     const double along = (atZ - z) / length;
     if (std::abs(along) >= 1.0) return {};
-    const double inward = (atX - x) * side - skew * along - 9.0 * along * along;
+    const double inward = (atX - x) * side - offset(along);
     if (inward <= -20.0 || inward >= width + 22.0) return {};
 
     // The face follows the creek, then turns and softens at either end of the ridge.
@@ -166,7 +201,27 @@ struct Ravine {
         const double width = between(22.0, 36.0, unit(seed, key, 94));
         const double height = between(39.0, 63.0, unit(seed, key, 95));
         const double skew = between(-10.0, 10.0, unit(seed, key, 96));
-        result.push_back({x, z, side, length, width, height, skew});
+        Crag crag{x, z, side, length, width, height, skew, {}};
+        // The main stack stands behind the planted lip. Two narrower outcrops
+        // flank it at different depths, breaking the skyline and exposing their sides.
+        for (int i = 0; i < 3; ++i) {
+          const Coord joint{side * (i + 1), section};
+          const bool centre = i == 1;
+          const double across = centre ? width * 0.95 : between(5.0, width * 0.59, unit(seed, joint, 99));
+          const double along = (i - 1) * length * between(0.54, 0.64, unit(seed, joint, 100));
+          const double halfWidth = centre ? width * 0.36 : between(6.0, 11.0, unit(seed, joint, 101));
+          const double halfLength = length * (centre ? 0.32 : between(0.17, 0.25, unit(seed, joint, 102)));
+          const double rise = height * (centre ? between(0.45, 0.68, unit(seed, joint, 103))
+                                               : between(0.30, 0.65, unit(seed, joint, 103)));
+          // Anchor beds in world elevation so a level shelf can cut across the sloping bank.
+          const double anchorX = x + side * (across + crag.offset(along / length));
+          const double anchorZ = z + along;
+          const auto towers = buttresses(anchorX - 3.0, anchorZ - 3.0, anchorX + 3.0, anchorZ + 3.0);
+          const double foundation = relief(anchorX, anchorZ, towers, {crag}, false).height;
+          crag.stacks[i] = {across, along, halfWidth, halfLength, rise,
+                            between(-0.40, 0.40, unit(seed, joint, 104)), foundation};
+        }
+        result.push_back(crag);
       }
     }
     return result;
@@ -176,7 +231,8 @@ struct Ravine {
     double height, planting;
   };
 
-  Relief relief(double x, double z, const std::vector<Buttress>& towers, const std::vector<Crag>& cragChain) const {
+  Relief relief(double x, double z, const std::vector<Buttress>& towers, const std::vector<Crag>& cragChain,
+                bool includeStacks = true) const {
     const double across = x - channel(z);
     const double distance = std::abs(across);
     const double bank = across < 0.0 ? -49.0 : 49.0;
@@ -196,9 +252,13 @@ struct Ravine {
     double rock = 0;
     for (const auto& tower : towers) rock = std::max(rock, tower.rise(x + dx, z + dz));
     Crag::Influence crag{};
+    const Crag* exposed = nullptr;
     for (const auto& formation : cragChain) {
       const auto at = formation.at(seed, x + dx * 0.65, z + dz * 0.65);
-      if (at.rise > crag.rise) crag = at;
+      if (at.rise > crag.rise) {
+        crag = at;
+        exposed = &formation;
+      }
     }
     rock = std::max(crag.rise, rock * (1.0 - 0.76 * crag.blend));
     // Alternate undercut banks with shallow gravel bars while keeping a connected low channel.
@@ -208,8 +268,11 @@ struct Ravine {
                             band(1.4, 4.9, distance) * (1.0 - band(5.4, 10.0, distance));
     const double bed = between(-3.6, 3.6, band(toe, bar, distance)) + pointBar +
                        (noise(seed, x, z, 9.0, 39) - 0.5) * 1.3 * band(0.0, 6.0, distance);
-    return {std::clamp(bed + bluff + wall + upland + reliefBand * rock + debris - 24.0 * gully,
-                       kTerrainMin, kTerrainMax), crag.planting * reliefBand};
+    double ground = bed + bluff + wall + upland + reliefBand * rock + debris - 24.0 * gully;
+    if (exposed && includeStacks) {
+      ground = between(ground, exposed->stackSurface(x + dx * 0.65, z + dz * 0.65, ground), reliefBand);
+    }
+    return {std::clamp(ground, kTerrainMin, kTerrainMax), crag.planting * reliefBand};
   }
 
   double cover(double x, double z) const {
