@@ -1,0 +1,102 @@
+import { readRouteResult, routeResultFormat } from './route-format.mjs';
+
+function nextFrame() {
+  return new Promise((resolve, reject) => {
+    const deadline = setTimeout(() => {
+      cancelAnimationFrame(frame);
+      reject(new Error('The browser stopped scheduling route frames'));
+    }, 45_000);
+    const frame = requestAnimationFrame(time => {
+      clearTimeout(deadline);
+      resolve(time);
+    });
+  });
+}
+
+export async function runRoute(route, { renderer, scene, camera, stream, placeCamera, status, settings }) {
+  const gl = renderer?.getContext();
+  const debug = gl?.getExtension('WEBGL_debug_renderer_info');
+  const device = gl ? gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) || 'WebGL 2' : 'headless';
+  const software = /swiftshader|llvmpipe|lavapipe|softpipe|software rasterizer/i.test(device);
+  const timer = software ? null : gl?.getExtension('EXT_disjoint_timer_query_webgl2');
+  const queries = [];
+  const stops = [];
+  const render = () => renderer?.render(scene, camera);
+  function update() {
+    if (gl?.isContextLost()) throw new Error('The WebGL context was lost during the route');
+    const state = stream.update(camera.position);
+    if (state.problems.length) throw new Error(state.problems.join(' | '));
+    return state;
+  }
+
+  try {
+    for (const stop of route.stops) {
+      placeCamera(stop);
+      status.textContent = `Route · ${stop.id}`;
+      const started = performance.now();
+      let state, time;
+      for (;;) {
+        time = await nextFrame();
+        state = update();
+        const outsideReady = stop.id !== 'outside' ||
+          state.fine + state.coarse + (state.horizonPages ?? 0) + (state.closeFoliage ?? 0) === 0;
+        if (!state.pending && !state.prepared && outsideReady) break;
+        if (performance.now() - started >= 90_000) throw new Error(`Ravine route did not settle at ${stop.id}`);
+        if (settings.drawWhileLoading) render();
+      }
+      const settleMs = performance.now() - started;
+      render();
+      const frameMs = [];
+      const updateMs = [];
+      let previous = time;
+      for (let index = 0; index < route.sampleFrames; index++) {
+        time = await nextFrame();
+        const updateStarted = performance.now();
+        state = update();
+        updateMs.push(performance.now() - updateStarted);
+        if (state.pending || state.prepared) throw new Error(`Ravine streaming resumed at settled stop ${stop.id}`);
+        frameMs.push(time - previous);
+        previous = time;
+        const query = timer && gl.createQuery();
+        if (query) {
+          queries.push({ query, stop: stops.length });
+          gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
+        }
+        try { render(); }
+        finally { if (query) gl.endQuery(timer.TIME_ELAPSED_EXT); }
+      }
+      stops.push({
+        id: stop.id, fine: state.fine, medium: state.coarse, horizon: state.horizonCells ?? 0,
+        close: state.closeFoliage ?? 0, settleMs, frameMs, updateMs, gpuMs: null,
+        horizonPages: state.horizonPages ?? 0,
+        horizonInstances: state.horizonCrowns ?? 0,
+        drawCalls: renderer?.info.render.calls ?? null, triangles: renderer?.info.render.triangles ?? null,
+      });
+    }
+
+    if (timer && queries.length === stops.length * route.sampleFrames) {
+      const deadline = performance.now() + 2000;
+      while (!gl.getParameter(timer.GPU_DISJOINT_EXT)) {
+        if (queries.every(({ query }) => gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE))) {
+          for (const stop of stops) stop.gpuMs = [];
+          for (const { query, stop } of queries) {
+            stops[stop].gpuMs.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6);
+          }
+          break;
+        }
+        if (performance.now() > deadline) break;
+        await nextFrame();
+      }
+    }
+  } finally {
+    for (const { query } of queries) gl.deleteQuery(query);
+  }
+
+  return readRouteResult({
+    format: routeResultFormat, engine: 'threejs', renderer: device, rendered: Boolean(renderer),
+    packSha256: route.packSha256,
+    viewport: gl ? [gl.drawingBufferWidth, gl.drawingBufferHeight] : null,
+    settings: { ...settings, software, antialias: Boolean(gl?.getContextAttributes()?.antialias) },
+    stops,
+  }, route);
+}

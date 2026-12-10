@@ -9,6 +9,8 @@ class UMaterialInterface;
 class UStaticMesh;
 class UGam3RavinePalette;
 struct FGam3RavineStream;
+struct FRavineRouteStatus;
+class FRavineRoute;
 
 UCLASS()
 class GAM3RAVINE_API AGam3RavineWorld : public AActor
@@ -21,6 +23,9 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+    // Set during game-world initialization by the opt-in native route launcher.
+    void ConfigureAcceptanceRoute(const FString& Path);
 
     // Use before releasing a local pawn after spawn or teleport.
     bool IsFineTerrainReady(const FVector& WorldPosition) const;
@@ -73,6 +78,10 @@ public:
     int32 MaxRecordsPerCell = 150000;
 
 private:
+    friend class FRavineRoute;
+    FRavineRouteStatus GetRouteStatus(const FVector& Eye) const;
+    FString RoutePath;
+
     UPROPERTY()
     TArray<TObjectPtr<UStaticMesh>> PreviewMeshes;
 

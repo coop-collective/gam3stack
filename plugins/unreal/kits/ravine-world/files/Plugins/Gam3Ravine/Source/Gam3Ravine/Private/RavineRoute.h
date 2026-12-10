@@ -1,0 +1,43 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class AGam3RavineWorld;
+class ACameraActor;
+class APlayerController;
+class UGameViewportClient;
+class FJsonValue;
+
+struct FRavineRouteStatus
+{
+    int32 Fine = 0, Medium = 0, Horizon = 0, Close = 0, Pages = 0;
+    bool Settled = false, Failed = false;
+};
+
+// One transient view target drives the same PlayerCameraManager used by normal play.
+class FRavineRoute
+{
+public:
+    void Start(const FString& Path, const FString& Manifest);
+    void Tick(AGam3RavineWorld& Owner, APlayerController* PC);
+    void Stop();
+    static void ReportError(const FString& Reason);
+private:
+    struct FStop { FString Id; FVector Eye, Target; };
+    void Fail(const FString& Reason);
+    bool Load(const FString& Path, const FString& Manifest);
+    void Finish(const AGam3RavineWorld& Owner);
+
+    TArray<FStop> Stops;
+    TArray<TSharedPtr<FJsonValue>> Results, Frames;
+    FString PackHash, ManifestHash, ManifestPath;
+    TWeakObjectPtr<ACameraActor> Camera;
+    TWeakObjectPtr<AActor> OriginalTarget;
+    TWeakObjectPtr<APlayerController> Controller;
+    TWeakObjectPtr<UGameViewportClient> Viewport;
+    FDelegateHandle DrawDelegate;
+    int32 Index = 0, SampleFrames = 8;
+    uint64 Draws = 0, PreviousDraws = 0;
+    double Timeout = 300., MoveTime = 0., PreviousTime = 0., SettleMs = 0.;
+    bool Active = false, Moved = false, Sampling = false, Rendered = true, AutoCamera = false;
+};

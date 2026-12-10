@@ -3,6 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { openRavine } from './ravine.mjs';
 import { paletteHeights } from './format.mjs';
 import { loadSurfaces, makeTerrainMaterial, makeWaterMaterial } from './materials.mjs';
+import { readRoute } from './route-format.mjs';
+import { runRoute } from './run-route.mjs';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('scene');
@@ -95,13 +97,23 @@ async function loadArt(url, multisampled) {
 }
 
 try {
+  const routeUrl = params.get('route');
+  let route;
+  if (routeUrl) {
+    const response = await fetch(routeUrl);
+    if (!response.ok) throw new Error(`Route load failed (${response.status})`);
+    route = readRoute(await response.json());
+  }
   const still = params.has('still');
-  const flow = !still && params.has('flow');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: still });
-  renderer.setSize(canvas.width, canvas.height, false);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  const flow = !route && !still && params.has('flow');
+  const headlessRoute = route && params.get('routeMode') === 'headless';
+  const renderer = headlessRoute ? null : new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: still });
+  if (renderer) {
+    renderer.setSize(canvas.width, canvas.height, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+  }
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xb6ccd1);
   scene.fog = new THREE.FogExp2(0xa4b7b5, 0.0020);
@@ -110,7 +122,7 @@ try {
   const sunOffset = new THREE.Vector3(-75, 94, -55);
   sun.position.copy(sunOffset);
   scene.add(sun, sun.target);
-  if (params.has('shadows')) {
+  if (renderer && params.has('shadows')) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     sun.castShadow = true;
@@ -121,13 +133,14 @@ try {
     sun.shadow.bias = -.0002;
   }
   const camera = new THREE.PerspectiveCamera(55, canvas.width / canvas.height, 0.12, 900);
-  const { palette, closePalette, surfaces } = await loadArt(params.get('art'), renderer.getContext().getContextAttributes()?.antialias);
+  const { palette, closePalette, surfaces } = await loadArt(params.get('art'), renderer?.getContext().getContextAttributes()?.antialias);
   const waterLevel = { value: -.8 };
   const waterMaterial = makeWaterMaterial(surfaces);
+  const nearRadius = Math.min(3, Math.max(0, Number(params.get('near') ?? 1)));
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel), waterMaterial,
     horizonMaterial: makeTerrainMaterial(null, waterLevel),
-    nearRadius: Math.min(3, Math.max(0, Number(params.get('near') ?? 1))),
+    nearRadius, manifestSha256: route?.manifestSha256,
   });
   if (Number.isFinite(stream.world.waterM)) waterLevel.value = stream.world.waterM;
   if (stream.world.horizon) {
@@ -136,22 +149,20 @@ try {
   }
   const views = stream.world.views ?? [{ name: 'Origin', eye: [0, 70, -90], target: [0, 18, 0] }];
   for (const [i, shot] of views.entries()) selector.add(new Option(shot.name, String(i)));
-  selector.disabled = false;
-  const at = () => {
-    const shot = views[Number(selector.value)];
+  selector.disabled = Boolean(route);
+  const at = shot => {
     camera.position.fromArray(shot.eye);
     camera.lookAt(...shot.target);
-    scene.fog.density = String(shot.name).startsWith('Horizon ') ? 0.00058 : 0.0020;
+    scene.fog.density = shot.id === 'ridge' || String(shot.name).startsWith('Horizon ') ? 0.00058 : 0.0020;
     sun.target.position.fromArray(shot.target).sub(camera.position).clampLength(0, 33).add(camera.position);
     sun.position.copy(sun.target.position).add(sunOffset);
   };
   selector.value = views[Number(params.get('view'))] ? params.get('view') ?? '0' : '0';
   selector.addEventListener('change', () => {
     document.body.dataset.ready = 'pending';
-    at();
+    at(views[Number(selector.value)]);
     schedule();
   });
-  at();
 
   let frame = 0;
   function schedule() { if (!frame) frame = requestAnimationFrame(draw); }
@@ -170,7 +181,23 @@ try {
     document.body.dataset.ready = loading ? 'pending' : String(state.problems.length === 0);
     if (loading || flow) schedule();
   }
-  draw();
+  if (route) {
+    document.body.dataset.ready = 'pending';
+    const result = await runRoute(route, {
+      renderer, scene, camera, stream, placeCamera: at, status,
+      settings: {
+        nearRadius, shadows: Boolean(renderer?.shadowMap.enabled), closeModels: Boolean(closePalette),
+        drawWhileLoading: Boolean(renderer && !still),
+      },
+    });
+    globalThis.gam3RavineRouteResult = result;
+    console.log(`GAM3_RAVINE_ROUTE ${JSON.stringify(result)}`);
+    status.textContent = 'Route complete';
+    document.body.dataset.ready = 'true';
+  } else {
+    at(views[Number(selector.value)]);
+    draw();
+  }
 } catch (error) {
   document.body.dataset.ready = 'false';
   status.textContent = error.message;

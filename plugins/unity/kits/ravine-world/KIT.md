@@ -15,6 +15,20 @@ node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile bli
 
 The builder saves `Assets/Gam3RavinePreview/Ravine.unity`. Open the scene and enter Play mode to stream the initial camera view. `-gam3View` selects a zero-based view from the pack. `-gam3Pack` selects another folder relative to `StreamingAssets`. `-gam3Scene` lets you save another view as a new scene. The builder protects existing scene files and writes assets beside the new scene.
 
+## Replay a shared acceptance route
+
+Build a preview scene for the route's pack as above. Then run the same scene through its normal Play mode camera and streamer with an external `gam3-ravine-route-v1` JSON file. The default scene is `Assets/Gam3RavinePreview/Ravine.unity`.
+
+```sh
+node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.RunRoute \
+  --profile blind --stay --timeout 900 -- \
+  -gam3Scene Assets/Gam3RavinePreview/Ravine.unity -gam3Route /absolute/path/to/route.json
+```
+
+The route carries an offline `packSha256` digest and an optional `manifestSha256` checked against the preview's `world.json`. Each stop has a unique `id` and `eye` and `target` coordinates in pack metres. `sampleFrames` defaults to 8 and accepts 1–120. Use `outside` for a stop beyond the streaming windows that must evict the entire world. Other stops run at the scene's authored loading radii.
+
+The run waits for selected cells and pages to load and for the counts to stay stable across three frames. It exits with one `GAM3_RAVINE_ROUTE` JSON line recording the digest, renderer, visible fine, medium and horizon cell counts, close tree count, settle time and frame intervals at each stop. Each stop has up to 120 seconds to settle and sample. `--profile blind` records headless Unity loop intervals. Use `--profile human` to time intervals between completed camera render callbacks on a graphical host. Those intervals measure wall-clock frame cadence.
+
 ## Use project foliage and terrain art
 
 The shared `models` array accepts seven slots in canopy, understory, shrub, ground cover, rock, vine, and distant canopy order. A `null` slot uses the kit's diagnostic shape. The preview builder preserves the imported mesh pose and enables material instancing.
@@ -111,6 +125,8 @@ The preview extends the far clip and adjusts haze for the horizon ridge camera. 
 
 ## Verification
 
+The installed route passed in Unity 6000.6.5f1 headless Play mode using the final 4,096 m pack and stock FBX art. Creek, overlook, ridge, opposite corner and return each covered all 1,024 terrain cells across the three tiers. The outside stop evicted every cell and page, and the return restored the creek's 25 fine cells, 264 medium cells, 735 horizon cells and 24 close trees. Each stop emitted eight Unity loop intervals with the `Null` renderer.
+
 The shared close-tree palette converted through Blender and Unity's stock FBX importer. Both canopy levels retained their wood and leaf submeshes, planted pivots and 12 m and 4 m heights. With this palette, the final 512 m pack's creek, ledge and overlook poses selected 24, 13 and 0 close trees, each replacing exactly that many fine cards in headless Play mode.
 
 The close probe passed ten headless runs checking the cap, vertical-distance scoring, enter and exit thresholds, and eviction. To repeat it, copy `tests/RavineCloseProbe.cs` into an isolated preview project's `Assets/Editor` folder and build the close canopy preview as `Assets/Gam3RavinePreview/CloseFoliage.unity`. The probe generates a temporary two-cell fixture.
@@ -125,7 +141,7 @@ The 4,096 m pack built and passed ten no-graphics Unity runs with 64 horizon pag
 node Tools/gam3/unity_run.mjs exec Gam3.Tests.RavineHorizonProbe.Run --profile blind --stay --timeout 120
 ```
 
-Unity 6000.6.5f1 batch mode built the natural 512 m preview with seven shared model assets converted to FBX and nine terrain textures. No-graphics Play mode used all three pack camera poses. The creek and ledge cameras loaded nine fine and seven proxy tiles. The overlook loaded six fine and ten proxy tiles. The same run checked native layer texture bindings, instance materials, and imported model scale. Graphics and frame timings remain unverified.
+Unity 6000.6.5f1 batch mode built the natural 512 m preview with seven shared model assets converted to FBX and nine terrain textures. No-graphics Play mode used all three pack camera poses. The creek and ledge cameras loaded nine fine and seven proxy tiles. The overlook loaded six fine and ten proxy tiles. The same run checked native layer texture bindings, instance materials, and imported model scale.
 
 The original preview completed ten no-graphics runs of a three-position camera route. Terrain collider counts matched fine tile counts. All 65 samples along the checked terrain borders matched within 5 mm. The original pack's wire checks also passed ten times under Unity's bundled Mono.
 

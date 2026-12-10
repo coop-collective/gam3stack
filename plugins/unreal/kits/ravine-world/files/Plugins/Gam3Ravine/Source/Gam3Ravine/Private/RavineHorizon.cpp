@@ -309,6 +309,20 @@ bool FHorizonStream::WaitingForReplacement(FIntPoint Child) const
     return State->Demand.Contains(Page) && !State->Failed.Contains(Page) && !State->Resident.Contains(Page);
 }
 
+bool FHorizonStream::GetRouteStatus(int32& VisibleChildren, int32& ResidentPages, bool& Failed) const
+{
+    VisibleChildren = 0;
+    ResidentPages = State->Resident.Num();
+    bool Settled = !State->Read.IsValid() && ResidentPages == State->Demand.Num();
+    for (const auto& Page : State->Resident)
+    {
+        VisibleChildren += FMath::CountBits(static_cast<uint32>(Page.Value.Visible));
+        Settled &= State->Demand.Contains(Page.Key);
+    }
+    for (FIntPoint Key : State->Demand) Failed |= State->Failed.Contains(Key);
+    return Settled;
+}
+
 void FHorizonStream::Clear()
 {
     if (State->Read.IsValid()) State->Read.Wait();

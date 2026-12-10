@@ -6,6 +6,7 @@ public class Gam3Ravine : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "PCG" });
-        PrivateDependencyModuleNames.AddRange(new[] { "Json", "ProceduralMeshComponent" });
+        PrivateDependencyModuleNames.AddRange(new[] { "Json", "ProceduralMeshComponent", "RHI" });
+        AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenSSL");
     }
 }

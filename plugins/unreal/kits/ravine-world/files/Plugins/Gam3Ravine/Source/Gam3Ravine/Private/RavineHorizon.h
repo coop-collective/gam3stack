@@ -20,6 +20,7 @@ public:
         UStaticMesh* Crowns,UMaterialInterface* CrownMaterial,UMaterialInterface* Terrain,UMaterialInterface* Water,uint8 PreviewMask);
     void SetCovered(FIntPoint Child,bool Covered);
     bool WaitingForReplacement(FIntPoint Child) const;
+    bool GetRouteStatus(int32& VisibleChildren, int32& ResidentPages, bool& Failed) const;
     void Clear();
 private:
     TPimplPtr<FHorizonState> State;

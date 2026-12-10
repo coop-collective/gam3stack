@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { readRoute, readRouteResult } from '../skills/vast-world-generation/adapters/threejs/route-format.mjs';
+
+const routeCommand = fileURLToPath(new URL('../skills/vast-world-generation/scripts/ravine-route.mjs', import.meta.url));
+const checkCommand = fileURLToPath(new URL('../skills/vast-world-generation/scripts/check-ravine-route.mjs', import.meta.url));
+
+test('shared route identifies binary changes even when the manifest is identical', t => {
+  const folder = mkdtempSync(join(tmpdir(), 'gam3-ravine-route-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  writeFileSync(join(folder, 'world.json'), JSON.stringify({
+    format: 'gam3-ravine-v1', cellSizeM: 128, heightGridSize: 2, terrainMinM: -20, terrainMaxM: 200,
+    cells: [{ x: -1, z: 0, height: 'height.r16', objects: 'fine.instances', proxy: 'medium.proxy' }],
+    views: [{ name: 'Creek and understory', eye: [-64, 2, 64], target: [-63, 2, 90] }],
+  }));
+  writeFileSync(join(folder, 'height.r16'), Buffer.alloc(8));
+  writeFileSync(join(folder, 'fine.instances'), Buffer.alloc(0));
+  writeFileSync(join(folder, 'medium.proxy'), Buffer.alloc(0));
+  const generate = () => readRoute(JSON.parse(execFileSync(process.execPath, [
+    routeCommand, folder, '--samples=2',
+  ], { encoding: 'utf8' })));
+  const first = generate();
+  assert.equal(first.sampleFrames, 2);
+  assert.deepEqual(first.stops.map(({ id }) => id), ['creek', 'overlook', 'opposite', 'outside', 'return']);
+  assert.deepEqual(first.stops.at(-1).eye, first.stops[0].eye);
+  assert.deepEqual(generate(), first);
+
+  const routeFile = join(folder, 'route.json');
+  const reportFile = join(folder, 'run.log');
+  writeFileSync(routeFile, JSON.stringify(first));
+  const report = {
+    format: 'gam3-ravine-route-result-v1', engine: 'fixture', renderer: 'headless', rendered: false,
+    packSha256: first.packSha256,
+    stops: first.stops.map(({ id }) => ({
+      id, fine: id === 'outside' ? 0 : 1, medium: 0, horizon: 0, close: 0, settleMs: 3, frameMs: [1, 2],
+    })),
+  };
+  const event = `[route] GAM3_RAVINE_ROUTE ${JSON.stringify(report)}\n`;
+  writeFileSync(reportFile, event);
+  const runCheck = () => spawnSync(process.execPath, [checkCommand, routeFile, reportFile], { encoding: 'utf8' });
+  const checked = runCheck();
+  assert.equal(checked.status, 0, checked.stderr);
+  assert.deepEqual(JSON.parse(checked.stdout).results[0].stops[0].frame,
+    { samples: 2, medianMs: 1.5, p95Ms: 2, maxMs: 2 });
+  assert.equal(JSON.parse(checked.stdout).results[0].stops[0].gpu, null);
+  writeFileSync(reportFile, event + event);
+  assert.match(runCheck().stderr, /Expected one completed run/);
+
+  writeFileSync(join(folder, 'medium.proxy'), Buffer.alloc(24, 1));
+  const next = generate();
+  assert.equal(next.manifestSha256, first.manifestSha256);
+  assert.notEqual(next.packSha256, first.packSha256);
+  assert.throws(() => readRouteResult(report, next), /supplied ravine route/);
+  report.stops.find(({ id }) => id === 'outside').horizon = 1;
+  assert.throws(() => readRouteResult(report, first), /evict/);
+});
+
+test('route validation rejects a repeated view, invalid samples, and bogus GPU data', () => {
+  const packSha256 = '01'.repeat(32);
+  const route = readRoute({
+    format: 'gam3-ravine-route-v1', packSha256, sampleFrames: 1,
+    stops: [{ id: 'creek', eye: [0, 1, 0], target: [0, 1, 1] }],
+  });
+  assert.throws(() => readRoute({ ...route, sampleFrames: 0 }), /Invalid ravine route/);
+  assert.throws(() => readRoute({ ...route, stops: [...route.stops, route.stops[0]] }), /Invalid ravine route stop/);
+  assert.throws(() => readRouteResult({
+    format: 'gam3-ravine-route-result-v1', engine: 'fixture', renderer: 'headless', rendered: false, packSha256,
+    stops: [{ id: 'creek', fine: 1, medium: 0, horizon: 0, close: 0, settleMs: 1, frameMs: [2], gpuMs: [0] }],
+  }, route), /Invalid ravine route result/);
+});

@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { readManifest } from '../adapters/threejs/format.mjs';
+import { readRoute, routeFormat } from '../adapters/threejs/route-format.mjs';
+
+const [directory, option, ...rest] = process.argv.slice(2);
+if (!directory || rest.length || (option && !/^--samples=\d+$/.test(option))) {
+  console.error('usage: node scripts/ravine-route.mjs PACK_DIRECTORY [--samples=8]');
+  process.exit(1);
+}
+const sampleFrames = option ? Number(option.slice('--samples='.length)) : 8;
+if (!Number.isInteger(sampleFrames) || sampleFrames < 1 || sampleFrames > 120) {
+  throw new Error('Route samples must be between 1 and 120');
+}
+
+const manifest = await readFile(path.join(directory, 'world.json'));
+const world = readManifest(JSON.parse(manifest));
+const { cellSizeM, terrainMaxM, cells } = world;
+const files = new Set(['world.json']);
+let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+for (const { x, z, height, objects, proxy } of cells) {
+  minX = Math.min(minX, x * cellSizeM);
+  minZ = Math.min(minZ, z * cellSizeM);
+  maxX = Math.max(maxX, (x + 1) * cellSizeM);
+  maxZ = Math.max(maxZ, (z + 1) * cellSizeM);
+  for (const file of [height, objects, proxy]) files.add(file);
+}
+for (const page of world.horizon?.pages ?? []) files.add(page.data);
+
+// Hash the complete pack outside the timed engine run. Binary data can change with the same manifest.
+const digest = createHash('sha256');
+for (const file of [...files].sort()) {
+  const bytes = file === 'world.json' ? manifest : await readFile(path.join(directory, file));
+  digest.update(`${file}\0${bytes.length}\0`).update(bytes);
+}
+
+const views = world.views ?? [];
+const centre = [(minX + maxX) / 2, terrainMaxM / 4, (minZ + maxZ) / 2];
+const camera = (id, name, fallback) => {
+  const { eye, target } = views.find(view => view.name === name) ?? fallback;
+  return { id, eye, target };
+};
+const creek = camera('creek', 'Creek and understory', {
+  eye: [centre[0], terrainMaxM + 20, centre[2] - cellSizeM / 4], target: centre,
+});
+const opposite = {
+  id: 'opposite',
+  eye: [maxX - cellSizeM / 2, terrainMaxM + 30, maxZ - cellSizeM / 2], target: centre,
+};
+const stops = [creek, camera('overlook', 'Ravine overlook', opposite)];
+if (world.horizon) stops.push(camera('ridge', 'Horizon ridge', opposite));
+stops.push(opposite, {
+  id: 'outside', eye: [maxX + 8192, terrainMaxM + 30, maxZ + 8192], target: centre,
+}, { ...creek, id: 'return' });
+
+console.log(JSON.stringify(readRoute({
+  format: routeFormat,
+  packSha256: digest.digest('hex'),
+  manifestSha256: createHash('sha256').update(manifest).digest('hex'),
+  sampleFrames,
+  stops,
+}), null, 2));

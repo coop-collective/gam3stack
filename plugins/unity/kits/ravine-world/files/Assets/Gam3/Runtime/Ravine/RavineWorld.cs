@@ -37,11 +37,14 @@ namespace Gam3.Ravine
         [Min(1)] public int MaxInstancesPerCell = 262144;
 
         public bool CenterReady => center.HasValue && live.TryGetValue(center.Value, out var cell) && cell.Fine != null;
-        public bool WindowReady
+        public bool WindowReady => CenterReady && CellsReady;
+        internal bool RouteSelectionReady => center.HasValue && CellsReady && HorizonReady &&
+            PendingReadCount == 0 && HorizonPendingReadCount == 0;
+
+        private bool CellsReady
         {
             get
             {
-                if (!CenterReady) return false;
                 foreach (Cell cell in nearest)
                     if (cell.ProxySurface == null || (cell.WantsFine && cell.Fine == null)) return false;
                 return true;

@@ -19,6 +19,22 @@ godot --path /tmp/gam3-ravine-godot -- --manifest /absolute/path/world.json --pa
 
 The demo opens the first view in the manifest. Keys 1 to 9 select the listed views. Pass `--view 2 --capture /tmp/overlook.png` after `--` to capture the third view after streams settle. A graphics backend is required for frame capture. For headless import and count checks, pass `--headless` before `--path` and `--quit-ready` after `--`. The `GAM3_GODOT_RAVINE` line reports settled cell and instance counts.
 
+## Run a shared acceptance route
+
+Generate the route once for the pack, then give the same JSON file to each engine. From this adapter directory, run the following commands.
+
+```sh
+node ../../scripts/ravine-route.mjs /absolute/path/to/pack > /tmp/ravine-route.json
+godot --headless --path /tmp/gam3-ravine-godot -- \
+  --manifest /absolute/path/to/pack/world.json --palette /absolute/path/to/palette.json \
+  --route /tmp/ravine-route.json > /tmp/godot-route.log
+node ../../scripts/check-ravine-route.mjs /tmp/ravine-route.json /tmp/godot-route.log
+```
+
+Omit `--headless` to exercise the renderer. Run `--capture` separately. Each ordered stop moves the preview camera and waits for the native streamer to finish. `outside` verifies full eviction. The route checks the manifest checksum when supplied and uses the declared full-pack checksum as the run identity. `sampleFrames` accepts 1–120 and defaults to eight.
+
+The preview exits after printing one `GAM3_RAVINE_ROUTE` success line. It exits with an error on invalid input, a streaming failure, or a stop that exceeds two minutes. `fine`, `medium`, and `horizon` count visible terrain ownership before frustum culling. `close` counts selected full tree models. The `*Instances` fields give the placement counts by tier. `settleMs` is elapsed time after moving the camera. `frameMs` measures intervals in the normal application loop after settlement and includes engine pacing and rendering overhead when applicable. The log identifies the backend and graphics device. GPU timestamp measurements are unavailable in this route.
+
 ## Stream the horizon tier
 
 The adapter automatically streams the optional `horizon` section. The generator writes it for worlds wider than 512 m. Each 512 m page batches active child terrain into one mesh and distant canopy into one `MultiMesh`. All edges retain 2 m samples. The page omits a child's terrain, water, and crowns after its medium cell is ready, and restores them before that cell leaves the scene. Collision stays in the fine tier.
@@ -79,6 +95,14 @@ The close foliage smoke checks the instance limit, stable ties, range hysteresis
 cp tests/close_foliage.gd /tmp/gam3-ravine-godot/
 fixture_dir=$(mktemp -d)
 godot --headless --path /tmp/gam3-ravine-godot --script res://close_foliage.gd -- "$fixture_dir"
+```
+
+The route smoke runs the preview against a small isolated pack and checks same-cell camera changes, outside eviction, return residency, sample counts, and error exits.
+
+```sh
+cp tests/route_smoke.gd /tmp/gam3-ravine-godot/
+fixture_dir=$(mktemp -d)
+godot --headless --path /tmp/gam3-ravine-godot --script res://route_smoke.gd -- "$fixture_dir"
 ```
 
 The native smoke passed on macOS and Linux ARM64 with Godot 4.5.1. The 512 m pilot settled with 16 terrain cells, 98,716 fine instances and 416 visible coarse proxies at the default creek viewpoint. The same headless route passed on the 4,096 m pack, which has 1,024 tiles. The default creek view kept 49 terrain tiles resident, including 9 fine tiles.

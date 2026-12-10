@@ -3,17 +3,30 @@ extends Node3D
 const TERRAIN_SHADER := preload("res://terrain.gdshader")
 const CREEK_SHADER := preload("res://creek.gdshader")
 const FOLIAGE_MIPMAPS := preload("res://foliage_mipmaps.gd")
+const RAVINE_ROUTE := preload("res://ravine_route.gd")
 
 @onready var world = $World
 @onready var camera: Camera3D = $Camera3D
 
 var views: Array
+var _route_active := false
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var manifest := _argument(args, "--manifest", "res://ravine/world.json")
 	var palette := _argument(args, "--palette", "")
 	var capture := _argument(args, "--capture", "")
+	var route: Dictionary
+	_route_active = args.has("--route")
+	if _route_active:
+		if args.has("--capture"):
+			push_error("--route and --capture require separate preview runs")
+			get_tree().quit(1)
+			return
+		route = RAVINE_ROUTE.load_file(_argument(args, "--route", ""), manifest)
+		if route.is_empty():
+			get_tree().quit(1)
+			return
 	var foliage_aa := _argument(args, "--foliage-aa", "mipmaps")
 	var close_foliage := _argument(args, "--close-foliage", "on")
 	if foliage_aa not in ["mipmaps", "coverage", "off"]:
@@ -42,6 +55,12 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	_configure_surfaces(manifest, palette, capture.is_empty())
+	if _route_active:
+		var result := await RAVINE_ROUTE.run(world, camera, route, foliage_aa)
+		if not result.is_empty():
+			print("GAM3_RAVINE_ROUTE ", JSON.stringify(result))
+		get_tree().quit(1 if result.is_empty() else 0)
+		return
 	views = world.get_views()
 	if views.is_empty():
 		camera.look_at_from_position(Vector3(64, 65, -32), Vector3(0, 20, 65))
@@ -140,5 +159,5 @@ func _select_view(index: int) -> void:
 	camera.look_at_from_position(Vector3(eye[0], eye[1], eye[2]), Vector3(target[0], target[1], target[2]))
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
+	if not _route_active and event is InputEventKey and event.pressed and not event.echo:
 		_select_view(int(event.keycode) - KEY_1)

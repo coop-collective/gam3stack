@@ -172,6 +172,27 @@ Use the density evaluator when reviewing plant cover across revisions. Run
 wider starter grass. It reports the sampled bank and ridge area, occupancy by layer, and estimated
 footprints. Measure on the same world bounds and review the captured views alongside those estimates.
 
+## Replay the same streaming checkpoints
+
+Generate the route from the pack under test. The file holds the camera poses, a manifest hash and a
+digest of the referenced pack payloads. Reuse it when testing that pack in several engines.
+
+```sh
+node scripts/ravine-route.mjs /path/to/pack > /tmp/ravine-route.json
+node scripts/check-ravine-route.mjs /tmp/ravine-route.json /path/to/route.log
+```
+
+Use each engine's entry point from the table above. The route visits the creek, overlook, ridge when
+present, and opposite corner. It then moves well outside the pack to clear residency before returning
+to the creek. Each checkpoint settles the streaming window before taking frame samples. Set
+`--samples=32` when generating a longer timing run. Check the outside stop and return before
+interpreting the timing summary.
+
+Choose the target renderer, resolution, lighting, foliage palette and streaming radii for the budget
+under review. The reports expose actual tier residency so you can verify that the scenes carry
+comparable work. Use frame intervals to compare matched runs in the same renderer and record engine
+GPU timings where exposed. Keep a continuous camera fly-by for movement hitch measurements.
+
 ## Wire format
 
 `world.json` uses `gam3-ravine-v1`. `cells` contains integer `x` and `z` indexed from the world origin and

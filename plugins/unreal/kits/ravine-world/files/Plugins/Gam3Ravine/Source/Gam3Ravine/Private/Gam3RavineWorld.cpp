@@ -1,6 +1,7 @@
 #include "Gam3RavineWorld.h"
 #include "Gam3RavinePalette.h"
 #include "RavineField.h"
+#include "RavineRoute.h"
 #include "RavineClosePolicy.h"
 #include "RavineHorizon.h"
 #include "RavineWire.h"
@@ -133,6 +134,7 @@ template<class T> T* CellComponent(AGam3RavineWorld& Owner, const FVector& Origi
 struct FGam3RavineStream
 {
     FRavineField Field;
+    TUniquePtr<FRavineRoute> Route;
     FHorizonStream Horizon;
     TMap<FIntPoint, FRepresentation> Resident;
     TArray<FDesired> Desired;
@@ -238,6 +240,11 @@ AGam3RavineWorld::AGam3RavineWorld()
 }
 AGam3RavineWorld::~AGam3RavineWorld() = default;
 
+void AGam3RavineWorld::ConfigureAcceptanceRoute(const FString& Path)
+{
+    RoutePath = Path;
+}
+
 void AGam3RavineWorld::BeginPlay()
 {
     Super::BeginPlay();
@@ -245,6 +252,7 @@ void AGam3RavineWorld::BeginPlay()
     if (!RelativePath(WorldDirectory) || !LoadField(FPaths::ProjectContentDir()/WorldDirectory, Stream->Field,true))
     {
         UE_LOG(LogTemp, Error, TEXT("Gam3Ravine: invalid or missing manifest in Content/%s"), *WorldDirectory);
+        if (!RoutePath.IsEmpty()) FRavineRoute::ReportError(TEXT("Invalid or missing ravine manifest"));
         SetActorTickEnabled(false);
         return;
     }
@@ -267,6 +275,7 @@ void AGam3RavineWorld::BeginPlay()
             if (!PreviewMeshes[I])
             {
                 UE_LOG(LogTemp, Error, TEXT("Gam3Ravine: missing preview and project mesh for slot %d"), I);
+                if (!RoutePath.IsEmpty()) FRavineRoute::ReportError(TEXT("Missing ravine palette mesh"));
                 SetActorTickEnabled(false);
                 return;
             }
@@ -280,12 +289,18 @@ void AGam3RavineWorld::BeginPlay()
         PreviewMaterials.Add(Mat);
     }
     UE_LOG(LogTemp, Display, TEXT("Gam3Ravine: indexed %d cells"), Stream->Field.Cells.Num());
+    if (!RoutePath.IsEmpty())
+    {
+        Stream->Route = MakeUnique<FRavineRoute>();
+        Stream->Route->Start(RoutePath, FPaths::ProjectContentDir()/WorldDirectory/TEXT("world.json"));
+    }
 }
 
 void AGam3RavineWorld::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     APlayerController* PC = GetWorld()->GetFirstPlayerController();
+    if (Stream && Stream->Route) Stream->Route->Tick(*this, PC);
     if (!PC || !PC->PlayerCameraManager || !Stream) return;
     auto& S = *Stream;
     const FVector Local = GetActorTransform().InverseTransformPosition(PC->PlayerCameraManager->GetCameraLocation())/100.;
@@ -468,10 +483,32 @@ bool AGam3RavineWorld::IsFineTerrainReady(const FVector& WorldPosition) const
     return Cell && Cell->Fine;
 }
 
+FRavineRouteStatus AGam3RavineWorld::GetRouteStatus(const FVector& Eye) const
+{
+    FRavineRouteStatus Out;
+    if (!Stream) return Out;
+    const auto& S = *Stream;
+    const FVector Local = GetActorTransform().InverseTransformPosition(Eye);
+    const FVector2D View(Local.X / 100., Local.Y / 100.);
+    Out.Settled = FVector2D::DistSquared(View,S.LastView) < 1. && !S.Request && S.Resident.Num() == S.Demand.Num();
+    if (S.HasCloseTrees) Out.Settled &= !S.CloseDirty && S.LastCloseView.Equals(Local,1.);
+    for (const auto& Cell : S.Resident)
+    {
+        const bool* Wanted = S.Demand.Find(Cell.Key);
+        Out.Settled &= Wanted && *Wanted == Cell.Value.Fine;
+        if (Cell.Value.Fine) ++Out.Fine; else ++Out.Medium;
+        for (const auto& Tree : Cell.Value.Trees) Out.Close += Tree.CloseIds.Num();
+    }
+    for (const auto& D : S.Demand) Out.Failed |= (D.Value ? S.FailedFine : S.FailedProxy).Contains(D.Key);
+    Out.Settled &= S.Horizon.GetRouteStatus(Out.Horizon, Out.Pages, Out.Failed);
+    return Out;
+}
+
 void AGam3RavineWorld::EndPlay(const EEndPlayReason::Type Reason)
 {
     if (Stream)
     {
+        if (Stream->Route) Stream->Route->Stop();
         if (Stream->Request)
         {
             Stream->Request->Stage.Destroy();

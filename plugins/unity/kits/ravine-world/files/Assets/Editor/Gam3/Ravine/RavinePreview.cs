@@ -159,6 +159,18 @@ namespace Gam3.Ravine
             }
         }
 
+        public static void RunRoute()
+        {
+            string route = Arg("-gam3Route");
+            if (string.IsNullOrEmpty(route) || !File.Exists(route))
+                throw new FileNotFoundException("Pass an existing route JSON file with -gam3Route.", route);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-quit") >= 0)
+                throw new InvalidOperationException("RunRoute must stay in Play mode. Pass --stay to unity_run.mjs.");
+            string scene = Arg("-gam3Scene") ?? "Assets/Gam3RavinePreview/Ravine.unity";
+            EditorSceneManager.OpenScene(scene);
+            EditorApplication.EnterPlaymode();
+        }
+
         static void PlaceCamera(Transform camera, Meta meta, int index)
         {
             if (meta.views != null && index >= 0 && index < meta.views.Length)

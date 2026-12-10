@@ -174,6 +174,20 @@ isolated signed-cell fixture. It checks fine and proxy counts, centimetre/axis c
 palette and spawner mesh metadata. Run it in Session Frontend → Automation or through the project's
 Unreal automation runner.
 
+## Run the shared acceptance route
+
+Use a Development game or the Editor's standalone game mode with a local player. Copy the same pack into your configured Content folder and pass an absolute path to the external route JSON generated for that pack. For example, the following command runs the common route using the project's authored ravine world and writes a result to the game log.
+
+```sh
+UnrealEditor-Cmd MyGame.uproject /Game/Maps/Ravine -game -unattended -stdout -FullStdOutLogOutput -Gam3RavineRoute=/absolute/path/route.json -Gam3RavineRouteExit
+```
+
+The route takes ownership of one transient camera through the normal local PlayerController. It converts pack metres through the world actor's transform and uses a 55° vertical, 16:9 view. If the map contains no ravine actor, the opt-in launcher creates one native driver at the origin with the kit's blockout palette. Use `/Engine/Maps/Entry` for a loose-file streaming check. Use one authored actor, its palette and the project's lighting for render comparisons. `-Gam3RavineRoutePack=Ravine4096` selects a different relative Content folder when needed. To run the same stream without graphics, append `-nullrhi`. For a packaged game, stage the raw pack as UFS data and cook the chosen map.
+
+At every stop the runner checks the actual camera position and direction, the exact requested fine and medium cell tiers, completion of staged reads, page publication, completed evictions and the close-tree selection. The `outside` stop requires zero resident cells and pages. A failed stream request or per-stop timeout logs `GAM3_RAVINE_ROUTE_ERROR`. The default timeout is 300 seconds per stop. Override it with `-Gam3RavineRouteTimeout=SECONDS`. The camera restores its previous view target after completion. `-Gam3RavineRouteExit` also exits the process with success or failure status.
+
+A completed run logs one `GAM3_RAVINE_ROUTE` JSON record. Fine, medium and horizon count published terrain cells. Close counts promoted trees. `settleMs` measures elapsed wall time from teleport until publication is observed. `frameMs` contains consecutive game-tick wall intervals after settling. `rendered` requires a non-null RHI and a game viewport draw observed in every sampled interval. The manifest SHA-256 is computed from the loaded bytes and checked against the route when supplied. The whole-pack SHA-256 is carried from the offline route. The result includes renderer, viewport when present, manifest path and streaming settings. Run the shared `scripts/check-ravine-route.mjs ROUTE.json GAME.log` from the vast-world-generation skill to check it.
+
 ## Verify a target build
 
 - Compare camera views with the other engines, inspecting stem density, ground cover, terrain seams, water

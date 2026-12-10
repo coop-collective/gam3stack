@@ -1,7 +1,7 @@
 {
   "name": "ravine-world",
   "engine": "unity",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "summary": "Stream dense ravines in Unity 6 with native Terrain, instanced vegetation, and separately budgeted medium cells and horizon pages.",
   "requires": ["unity-driver"],
   "params": {},
@@ -17,12 +17,13 @@
     "node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512",
     "node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind",
     "Open Assets/Gam3RavinePreview/Ravine.unity, enter Play mode, then move the camera across a cell boundary and review RavineWorld readiness and cell counters.",
-    "Generate a 4096 m pack and build its view 3 into Horizon.unity. In an isolated project, run the packaged RavineHorizonProbe from Assets/Editor."
+    "Generate a 4096 m pack and build its view 3 into Horizon.unity. In an isolated project, run the packaged RavineHorizonProbe from Assets/Editor.",
+    "Run Gam3.Ravine.RavinePreview.RunRoute with --stay and -gam3Route to check actual Play mode residency and frame intervals at shared camera poses."
   ],
   "verified": {
     "engine": "Unity 6000.6.5f1",
     "os": "macOS 26 (Apple silicon)",
     "date": "2026-12-10",
-    "how": "Unity batch mode built the final 512 m preview using the shared close trees converted through Blender and stock FBX. Headless playback selected 24, 13, and 0 close meshes at the three authored poses, suppressing the same number of fine cards. Ten close probe runs checked the cap, vertical distance, hysteresis and fine-cell eviction. The legacy preview passed without close art. Ten earlier no-graphics runs covered all 1024 terrain cells in the 4096 m horizon pack. Instanced foliage forward and shadow variants compiled to Metal bytecode. GPU rendering and frame timings remain unverified."
+    "how": "The installed acceptance route passed six stops in headless Play mode on the final 4096 m pack with stock FBX art. The three tiers covered all 1024 terrain cells at the five in-bounds stops, evicted everything outside, and restored the creek coverage and all 24 close trees on return. Each stop emitted eight Null-renderer loop interval samples. Earlier native probes checked the terrain, horizon handoff and close tree cap, scoring, hysteresis and eviction. Instanced foliage forward and shadow variants compiled to Metal bytecode."
   }
 }

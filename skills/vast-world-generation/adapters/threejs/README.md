@@ -44,3 +44,24 @@ animate the creek. Use `view=3` for the ridge or `view=4` to look along the cree
 for a fixed water phase and a render after the cell queues settle. For **Creek trunk and crown**, use
 `view=3` in the 512 m pack and `view=5` in packs with horizon pages. With a palette containing
 `closeModels`, add `close=off` to compare the same view with cards alone.
+
+## Run the shared route
+
+Generate a route from the pack and serve the JSON with it:
+
+```sh
+node scripts/ravine-route.mjs /path/to/pack > /path/to/pack/route.json
+```
+
+Add `route=/pack/route.json` to the preview query string. The preview replays each fixed camera stop,
+waits for the active streaming jobs and records frame intervals, cells, draw calls and triangles.
+It emits one `GAM3_RAVINE_ROUTE` line in the console. Save that line, or save the JSON in
+`globalThis.gam3RavineRouteResult`, and pass it to `scripts/check-ravine-route.mjs` with the route file.
+Use `routeMode=headless` to run the same streamer, build the instance batches and sample
+its synchronous update time without creating a WebGL context.
+
+Set resolution with `size`, and use the same authored palette and shadow options when comparing runs.
+Use `still` to skip draws while a stop is loading. The report records that setting. The browser's
+frame intervals include display pacing. GPU timings appear when WebGL timer queries complete without
+a disjoint event and the renderer exposes a supported device. Known software renderers report frame
+intervals and leave the GPU field empty. [WebGL timer queries](https://registry.khronos.org/webgl/extensions/EXT_disjoint_timer_query_webgl2/)
