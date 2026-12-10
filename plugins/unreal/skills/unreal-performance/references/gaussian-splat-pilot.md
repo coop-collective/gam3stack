@@ -1,5 +1,8 @@
 # Pilot a Gaussian splat for a distant landmark in Unreal
 
+For a movable prop, a deforming creature or close-up splat effects, use the
+[Unreal Gaussian splats skill](../../unreal-gaussian-splats/SKILL.md).
+
 Use the [tree impostor pilot](foliage-impostors.md) to optimize repeated foliage. A shared octahedral atlas
 can serve all instances of a species at far distance. Use this pilot for a unique patch of scenery, such as a
 rock formation or a ruin beyond the playable area. A 3D Gaussian splat represents the patch with many

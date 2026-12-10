@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unreal Gaussian Splats"
+  short_description: "Build and profile moving or close-up Unreal splats"
+  default_prompt: "Use $unreal-gaussian-splats to prototype a moving prop and check it from the closest playable camera."

@@ -179,10 +179,13 @@ Skills load when the task calls for them. They tell the agent how to work in the
 
 - **Unreal:** `unreal-editor-loop`, `unreal-readiness`, `unreal-game-tests`, `unreal-movement-qa`,
   `unreal-performance`, `unreal-worlds`, `unreal-code-first`, `unreal-online-play`, `unreal-parallel`,
-  `unreal-deterministic-tests`,
+  `unreal-deterministic-tests`, [Unreal Gaussian splats](plugins/unreal/skills/unreal-gaussian-splats/SKILL.md),
   `gam3stack-unreal-kits`
 - **Unity:** `unity-batch-loop`, `unity-readiness`, `unity-performance`, `unity-worlds`, `unity-parallel`,
-  `unity-deterministic-tests`, `gam3stack-unity-kits`
+  `unity-deterministic-tests`, [Unity Gaussian splats](plugins/unity/skills/unity-gaussian-splats/SKILL.md),
+  `gam3stack-unity-kits`
+- **Three.js:** Copy the [standalone Gaussian splats skill](skills/threejs-gaussian-splats/SKILL.md) folder
+  into your web project's `.agents/skills/` for Codex or `.claude/skills/` for Claude Code.
 
 Recipes cover [Unreal jump timing](plugins/unreal/skills/unreal-game-tests/references/jump-timing.md),
 [Unity jump timing](plugins/unity/skills/unity-deterministic-tests/references/jump-timing.md),
@@ -191,6 +194,8 @@ and particle overdraw in [Unreal](plugins/unreal/skills/unreal-performance/refer
 and [Unity](plugins/unity/skills/unity-performance/references/particle-overdraw.md). The
 [Unreal tree-impostor pilot](plugins/unreal/skills/unreal-performance/references/foliage-impostors.md)
 describes an A/B on the same forest and camera route. The
+[native foliage benchmark](docs/foliage-benchmark.md) covers Unreal Impostor Baker, Nanite Foliage and Unity
+SpeedTree baselines. The
 [Gaussian splat pilot](plugins/unreal/skills/unreal-performance/references/gaussian-splat-pilot.md)
 uses repeated fly-bys to evaluate a distant landmark against its mesh HLOD proxy.
 

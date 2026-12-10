@@ -85,12 +85,15 @@ Both halves below are requirements, whether or not anyone asked for them.
 
 Use a supplied forest to measure its existing mesh-to-billboard transition first. For SpeedTree assets, check
 the `LODGroup` and its [SpeedTree fade mode](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LODFadeMode.SpeedTree.html).
+Set the SpeedTree transition in `LODGroup`. Unity 6.6 Terrain's distance-based billboard settings apply
+to other tree types as supported by their prototype. [Terrain settings](https://docs.unity3d.com/6000.6/Documentation/Manual/terrain-OtherSettings.html)
 Run the same `perf-pass` fly-by with `--player` on the same target, speed, quality and resolution before and
 after changing the LOD. Use named legs that approach the stand and retreat past the same swap. Compare p99
 frame time and GPU time when the player reports it. Check shader overdraw as well as triangle count. Capture
 the canopy and shadows across the transition. Record atlas memory at the target texture format and mip settings.
 
 For overlapping translucent effects, use the [particle overdraw comparison](references/particle-overdraw.md).
+For close-up or animated splats, use the [Unity Gaussian splats skill](../unity-gaussian-splats/SKILL.md).
 
 ## What this does not replace
 
