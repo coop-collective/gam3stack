@@ -18,6 +18,10 @@ rock. The generator checks the terrain under the tip and lower foliage for long 
 plants can trail back into the slope. The 4,096 m seed-42 pack placed 282 supported vines on 95 of its
 108 projecting ledges. This fit uses the starter vine and rock mesh dimensions. Preserve their local
 orientation and attachment points when replacing either asset.
+
+When a short vine's root falls inside a boulder, the generator tries open positions on the rock rim.
+Each accepted move keeps the root and tip in the owning cell. In a stock-art geometry audit of the
+4,096 m pack, this reduced fully hidden short plants from 10,601 to 6,235 at the same placement count.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
@@ -213,6 +217,10 @@ smaller horizon radius, Three.js kept 49 medium and fine cells, plus another 351
 the creek. The Three.js check verified exclusive terrain ownership on every update, moved between
 opposite corners, released pages outside the map, and restored the creek view. Check materials, crown
 coverage and frame times on the target renderer before signing off this size.
+
+The [offscreen Metal check](../../../evals/render-workloads/README.md#ravine-horizon-on-metal) measures
+the exact horizon terrain and canopy proxy at the two authored distant views. The Three.js route summary
+also includes the settled frame's submitted triangle count when a renderer reports it.
 
 Use the density evaluator when reviewing plant cover across revisions. Run
 `node scripts/measure-ravine.mjs --ground-radius-m=0.2025 PATH_TO_PACK` from the skill directory for the

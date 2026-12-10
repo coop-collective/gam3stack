@@ -84,6 +84,26 @@ function surfaceHeight(tile, manifest, x, z) {
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 
+// Measured rim points on the six-metre Rock Face 01 stock asset.
+const rockRim = [[-2.45, 1.40, 2.83], [-1.75, 1.22, 2.65], [-1.11, 1.07, 2.76], [-.52, .99, 2.67],
+  [.12, .76, 2.77], [.78, .95, 2.73], [1.42, .99, 2.82]];
+
+function rootOnRock(rocks, rootX, rootY, rootZ, vineScale) {
+  for (let i = 0; i < rocks.length; i += 5) {
+    const [x, y, z, yaw, scale] = rocks.subarray(i, i + 5);
+    if (Math.hypot(rootX - x, rootZ - z) > 4 * scale) continue;
+    const east = Math.sin(yaw), north = Math.cos(yaw);
+    for (const [across, up, along] of rockRim) {
+      const socketX = x + scale * (across * north + along * east);
+      const socketY = y + scale * up;
+      const socketZ = z + scale * (along * north - across * east);
+      // The root is seated 0.028 m per unit scale below each socket.
+      if (Math.hypot(rootX - socketX, rootY + .028 * vineScale - socketY, rootZ - socketZ) < .003) return true;
+    }
+  }
+  return false;
+}
+
 test('portable ravine produces seam-safe terrain and the shared vegetation and proxy layers', (t) => {
   const result = buildPack(t, 512);
   if (!result) return;
@@ -99,8 +119,8 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   let cragGrass;
   let shiftedMediumCrowns = 0;
   let largeLedges = 0;
-  let terrainRootedVines = 0;
   let hangingVines = 0;
+  let shortRockVines = 0;
   let low = Infinity;
   let high = -Infinity;
   for (const cell of manifest.cells) {
@@ -181,10 +201,13 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
       const rootX = x + scale * (.015 * north - .744 * east);
       const rootZ = z - scale * (.015 * east + .744 * north);
       const rootY = y + 1.782 * scale;
-      if (Math.min(rootX, rootZ) < 0 || Math.max(rootX, rootZ) > manifest.cellSizeM) continue;
-      if (Math.abs(rootY - surfaceHeight(tile, manifest, rootX, rootZ)) > .06 * scale) continue;
-      terrainRootedVines++;
-      if (scale >= 2.25 && y - surfaceHeight(tile, manifest, x, z) >= .19 * scale) hangingVines++;
+      assert.ok(Math.min(rootX, rootZ) >= 0 && Math.max(rootX, rootZ) <= manifest.cellSizeM,
+        `seed 42 at ${cell.x},${cell.z}: vine root must stay in its owning cell`);
+      const rock = rootOnRock(rocks, rootX, rootY, rootZ, scale);
+      assert.ok(rock || Math.abs(rootY - surfaceHeight(tile, manifest, rootX, rootZ)) <= .06 * scale,
+        `seed 42 at ${cell.x},${cell.z}: vine root must sit on terrain or a rock rim`);
+      if (rock && scale <= 2) shortRockVines++;
+      if (!rock && scale >= 2.25 && y - surfaceHeight(tile, manifest, x, z) >= .19 * scale) hangingVines++;
     }
     const layers = fine.map((group, i) => (group.length + coarse[i].length) / 5);
     assert.deepEqual(layers, cell.counts);
@@ -223,9 +246,8 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   assert.ok(counts[6] < counts[0]);
   assert.ok(shiftedMediumCrowns > 0, 'seed 42: the pilot should exercise medium canopy fitting');
   assert.ok(largeLedges > 0, 'seed 42: the pilot should have projecting cliff rocks');
-  assert.ok(terrainRootedVines >= counts[5] * .9,
-    `seed 42: most vine roots should sit on terrain, got ${terrainRootedVines} of ${counts[5]}`);
   assert.ok(hangingVines > 0, 'seed 42: long terrain vines should have clearance below their tips');
+  assert.ok(shortRockVines > 0, 'seed 42: roots buried by boulders should use available rock rim sockets');
   assert.ok(shorelinePlants[0] >= 250 && shorelinePlants[1] >= 2000,
     `seed 42: preserve a mix of low shrubs and ground cover along the creek, got ${shorelinePlants}`);
 
