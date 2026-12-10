@@ -243,6 +243,84 @@ test('escarpments at seed 42 add broad relief while preserving creek and terrain
   assert.ok(canopyRatio >= .9 && canopyRatio <= 1.2, `seed 42 canopy ratio ${canopyRatio}`);
 });
 
+test('karst outcrops keep dry summits in a stitched far skyline', (t) => {
+  const flags = ['--skyline', '--ridge-vegetation', '--canopy-strata', '--woodland-succession'];
+  const control = buildPack(t, 768, ...flags);
+  if (!control) return;
+  const candidate = buildPack(t, 768, ...flags, '--karst-outcrops');
+  const { manifest } = candidate;
+  assert.equal(manifest.karstProfile, 'outcrops-v1');
+  const { cellSizeM, heightGridSize: grid, horizon } = manifest;
+  const readTiles = ({ directory, manifest }) => new Map(manifest.cells.map(({ x, z, height }) => [
+    `${x},${z}`, readHeight(exactBuffer(fs.readFileSync(path.join(directory, height))), manifest),
+  ]));
+  const before = readTiles(control), after = readTiles(candidate);
+  let raised = 0, wet = 0;
+  for (const { x, z } of manifest.cells) {
+    const key = `${x},${z}`;
+    const old = before.get(key), next = after.get(key);
+    const east = after.get(`${x + 1},${z}`), north = after.get(`${x},${z + 1}`);
+    for (let i = 0; i < grid; i++) {
+      if (east) assert.equal(next[i * grid + grid - 1], east[i * grid], `${key} east edge`);
+      if (north) assert.equal(next[(grid - 1) * grid + i], north[i], `${key} north edge`);
+    }
+    for (let i = 0; i < next.length; i++) {
+      assert.ok(next[i] < manifest.terrainMaxM, `${key} exceeds the height encoding`);
+      if (old[i] <= manifest.waterM || next[i] <= manifest.waterM) {
+        assert.equal(next[i], old[i], `${key} wet sample ${i}`);
+        wet++;
+      }
+      if (next[i] - old[i] >= 40) raised++;
+    }
+  }
+  assert.ok(raised >= 200 && wet > 0, `seed 42: ${raised} prominent raised samples and ${wet} wet samples`);
+
+  const readPages = ({ directory, manifest }) => readSkyline(exactBuffer(fs.readFileSync(
+    path.join(directory, manifest.skyline.data))), manifest);
+  const oldFaces = readPages(control).reduce((total, page) => total + page.indices.length / 3, 0);
+  let faces = 0, raisedInteriorVertices = 0;
+  const pageM = cellSizeM * horizon.pageCells;
+  for (const { x, z, positions, indices } of readPages(candidate)) {
+    const vertices = Array.from({ length: positions.length / 3 }, (_, i) => positions.subarray(i * 3, i * 3 + 3));
+    const minX = Math.min(...vertices.map(([vx]) => vx)), maxX = Math.max(...vertices.map(([vx]) => vx));
+    const minZ = Math.min(...vertices.map(([, , vz]) => vz)), maxZ = Math.max(...vertices.map(([, , vz]) => vz));
+    for (const [vx, y, vz] of vertices) {
+      const wx = x * pageM + vx, wz = z * pageM + vz;
+      const cx = Math.min(2, Math.floor(wx / cellSizeM)), cz = Math.min(2, Math.floor(wz / cellSizeM));
+      const key = `${cx},${cz}`, sample = (wz - cz * cellSizeM) / 2 * grid + (wx - cx * cellSizeM) / 2;
+      assert.equal(y, after.get(key)[sample], `skyline vertex ${wx},${wz}`);
+      if (vx > minX && vx < maxX && vz > minZ && vz < maxZ && (vx % 64 || vz % 64) && y - before.get(key)[sample] > 40)
+        raisedInteriorVertices++;
+    }
+    let twiceArea = 0, borderEdges = 0;
+    const edges = new Map();
+    for (let i = 0; i < indices.length; i += 3) {
+      const triangle = indices.subarray(i, i + 3);
+      const [a, b, c] = Array.from(triangle, index => vertices[index]);
+      twiceArea += (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+      for (let j = 0; j < 3; j++) {
+        const p = triangle[j], q = triangle[(j + 1) % 3];
+        const low = Math.min(p, q), high = Math.max(p, q);
+        const key = low * vertices.length + high;
+        edges.set(key, (edges.get(key) ?? 0) + 1);
+      }
+    }
+    for (const [key, uses] of edges) {
+      const [ax, , az] = vertices[Math.floor(key / vertices.length)], [bx, , bz] = vertices[key % vertices.length];
+      const border = (ax === bx && (ax === minX || ax === maxX)) || (az === bz && (az === minZ || az === maxZ));
+      assert.equal(uses, border ? 1 : 2, `skyline edge ${x},${z} ${ax},${az} to ${bx},${bz}`);
+      if (border) {
+        assert.equal(Math.abs(ax - bx) + Math.abs(az - bz), 2);
+        borderEdges++;
+      }
+    }
+    assert.equal(twiceArea, 2 * (maxX - minX) * (maxZ - minZ));
+    assert.equal(borderEdges, maxX - minX + maxZ - minZ);
+    faces += indices.length / 3;
+  }
+  assert.ok(faces > oldFaces && raisedInteriorVertices >= 8, `seed 42: ${faces} skyline faces and ${raisedInteriorVertices} retained raised vertices`);
+});
+
 test('canopy strata retain rooted tops through both proxy tiers at seed 42', (t) => {
   const base = buildPack(t, 768, '--skyline', '--escarpments');
   if (!base) return;

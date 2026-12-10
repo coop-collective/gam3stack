@@ -61,6 +61,10 @@ const opposite = {
 };
 const stops = [creek, camera('overlook', 'Ravine overlook', opposite)];
 if (world.horizon) stops.push(camera('ridge', 'Horizon ridge', opposite));
+const karst = views.find(view => view.name === 'Karst pillars and planted shelves');
+if (world.karstProfile === 'outcrops-v1' && karst) {
+  stops.push({ id: 'karst', eye: karst.eye, target: karst.target });
+}
 stops.push(opposite);
 if (values.flight) {
   const margin = cellSizeM / 4;

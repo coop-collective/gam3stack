@@ -36,6 +36,7 @@ constexpr double kCragSpacing = 224.0;
 constexpr double kCragReach = 64.0;
 constexpr double kRidgeSpacing = 416.0;
 constexpr double kRidgeReach = 300.0;
+constexpr double kOutcropReach = 88.0;
 using LayerCounts = std::array<std::uint64_t, 7>;
 
 double unit(std::uint32_t seed, Coord coord, std::uint32_t channel) {
@@ -181,11 +182,55 @@ struct Ridge {
   }
 };
 
+struct Outcrop {
+  double x, z, length, width, bedding, height, cs, sn, shear, setback;
+
+  struct Sample { double ground, planting; };
+
+  Sample at(double wx, double wz, double dx, double dz, double ground) const {
+    const double ox = wx - x, oz = wz - z;
+    if (std::abs(ox) > kOutcropReach || std::abs(oz) > kOutcropReach) return {ground, 0.0};
+    // Bent and offset joint planes break the outline while retaining long, recognizable faces.
+    const double v = -sn * ox + cs * oz + .52 * dz;
+    const double u = cs * ox + sn * oz + shear * v + .68 * dx;
+    const auto joint = [](double a, double b, double l, double w) {
+      return std::max({std::abs(a) - l, std::abs(b) - w,
+                       .72 * a + .69 * b - .73 * l - .36 * w,
+                       -.57 * a - .82 * b - .48 * l - .59 * w});
+    };
+    const double talus = joint(u, v, length + 7.0, width + 6.0);
+    if (talus >= 16.0) return {ground, 0.0};
+    const double body = joint(u, v, length, width);
+    const double cap = joint(u - .17 * length, v - setback * width, length * .76, width * .76);
+    // On a single fractured side the top recedes again, leaving a separate planted shoulder.
+    const double split = std::max(cap, -.84 * u + .25 * v - .22 * length);
+    const double foot = 1.0 - band(-2.0, 16.0, talus);
+    const double wall = 1.0 - band(-2.0, 3.5, body);
+    const double upper = 1.0 - band(-1.9, 2.5, cap);
+    const double summit = 1.0 - band(-2.0, 2.3, split);
+    const double bed = bedding + .075 * u - .12 * v;
+    const auto raise = [](double lower, double level, double weight) {
+      return lower + weight * std::max(0.0, level - lower);
+    };
+    double y = raise(ground, bed + .18 * height, foot);
+    y = raise(y, bed + .61 * height, wall);
+    y = raise(y, bed + .82 * height, upper);
+    y = raise(y, bed + height, summit);
+    // The lips carry soil. The adjacent exposed faces collect streaks of moss.
+    const auto lip = [](double edge) { return band(-9.0, -6.0, edge) * (1.0 - band(-3.6, -1.8, edge)); };
+    const auto face = [](double edge) { return band(-2.9, -.9, edge) * (1.0 - band(1.9, 4.2, edge)); };
+    const double shelf = std::max({lip(body) * (1.0 - upper), lip(cap) * (1.0 - summit), lip(split)});
+    const double bare = std::max({face(body) * (1.0 - upper), face(cap) * (1.0 - summit), face(split)});
+    return {y, .71 * shelf - .94 * bare};
+  }
+};
+
 struct Ravine {
   std::uint32_t seed;
   bool escarpments = false;
   bool canopyStrata = false;
   bool ridgeVegetation = false;
+  bool karstOutcrops = false;
 
   struct Relief {
     double height, planting;
@@ -374,13 +419,15 @@ struct Ravine {
   }
 
   Relief relief(double x, double z, const std::vector<Buttress>& towers, const std::vector<Crag>& cragChain,
-                const std::vector<Ridge>& terraces, bool includeStacks = true) const {
+                const std::vector<Ridge>& terraces, bool includeStacks = true,
+                const std::vector<Outcrop>& spires = {}) const {
     const double across = x - channel(z);
     const double distance = std::abs(across);
     const double bank = across < 0.0 ? -49.0 : 49.0;
     const double bend = noise(seed, bank, z, 82.0, 32);
     const double ledge = distance + (noise(seed, x, z, 59.0, 21) - 0.5) * 26.0;
-    const double ravines = band(0.64, 0.92, noise(seed, x * .64 + bank, z, 57.0, 81));
+    const double drainageNoise = noise(seed, x * .64 + bank, z, 57.0, 81);
+    const double ravines = band(0.64, 0.92, drainageNoise);
     const double gully = ravines * band(19.0, 48.0, distance) * (1.0 - band(88.0, 175.0, distance));
     const double bluffStart = between(20.0, 42.0, bend);
     const double bluff = band(bluffStart, bluffStart + 32.0, ledge) * (15.0 + noise(seed, x, z, 108.0, 24) * 25.0);
@@ -417,7 +464,69 @@ struct Ravine {
     if (exposed && includeStacks) {
       ground = between(ground, exposed->stackSurface(x + dx * 0.65, z + dz * 0.65, ground), reliefBand);
     }
+    if (!spires.empty() && distance > 135.0 && gully == 0.0 && ground > kWaterM + 5.0) {
+      // Fade outside the complete active gully before raising any rock near the valley.
+      const double drainage = (1.0 - band(175.0, 198.0, distance)) * band(.54, .64, drainageNoise);
+      const double upland = band(135.0, 180.0, distance) * (1.0 - drainage) *
+                            band(kWaterM + 5.0, kWaterM + 20.0, ground);
+      Outcrop::Sample highest{ground, 0.0};
+      for (const auto& spire : spires) {
+        const auto sample = spire.at(x, z, dx, dz, ground);
+        if (sample.ground > highest.ground) highest = sample;
+      }
+      if (highest.ground > ground) {
+        const double contact = band(0.0, 3.0, highest.ground - ground) * upland;
+        ground = between(ground, highest.ground, upland);
+        const double runoff = .34 + .66 * noise(seed, x + .08 * ground, z * .72, 33.0, 381);
+        planting = between(planting, highest.planting * runoff, contact);
+      }
+    }
     return {std::clamp(ground, kTerrainMin, kTerrainMax), planting};
+  }
+
+  double existingGround(double x, double z) const {
+    const auto towers = buttresses(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
+    const auto chain = crags(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
+    const auto terraces = ridges(x - 7.0, z - 7.0, x + 7.0, z + 7.0);
+    return relief(x, z, towers, chain, terraces).height;
+  }
+
+  std::vector<Outcrop> outcrops(double minX, double minZ, double maxX, double maxZ) const {
+    std::vector<Outcrop> result;
+    if (!karstOutcrops) return result;
+    constexpr double spacing = 464.0, reach = 242.0;
+    const auto index = [](double metres) { return static_cast<int>(std::floor(metres / spacing)); };
+    for (int gz = index(minZ - reach); gz <= index(maxZ + reach); ++gz) {
+      for (int gx = index(minX - reach); gx <= index(maxX + reach); ++gx) {
+        const Coord key{gx, gz};
+        if (unit(seed, key, 320) > .64) continue;
+        const double cx = (gx + between(.30, .70, unit(seed, key, 321))) * spacing;
+        const double cz = (gz + between(.27, .73, unit(seed, key, 322))) * spacing;
+        const double heading = between(-.89, 1.42, unit(seed, key, 323));
+        const double cs = std::cos(heading), sn = std::sin(heading);
+        const int count = 3 + static_cast<int>(3.0 * unit(seed, key, 324));
+        const double separation = between(46.0, 61.0, unit(seed, key, 325));
+        const double strength = between(.90, 1.09, unit(seed, key, 326));
+        for (int i = 0; i < count; ++i) {
+          const auto draw = [&](int channel) { return unit(seed, key, 328 + i * 10 + channel); };
+          const double along = (i - .5 * (count - 1)) * separation + between(-8.0, 8.0, draw(0));
+          const double across = between(-18.0, 18.0, draw(1));
+          const double x = cx + cs * along - sn * across, z = cz + sn * along + cs * across;
+          if (x < minX - kOutcropReach || x > maxX + kOutcropReach ||
+              z < minZ - kOutcropReach || z > maxZ + kOutcropReach ||
+              std::abs(x - channel(z)) < 135.0) continue;
+          const double foundation = existingGround(x, z);
+          const double rise = (i == count / 2 ? between(95.0, 134.0, draw(2)) : between(52.0, 110.0, draw(2))) * strength;
+          const double height = std::min(rise, kTerrainMax - 9.0 - foundation);
+          if (height < 35.0) continue;
+          const double direction = heading + between(-.81, .81, draw(3));
+          result.push_back({x, z, between(17.0, 33.0, draw(4)), between(13.0, 23.5, draw(5)),
+                            foundation, height, std::cos(direction), std::sin(direction),
+                            between(-.31, .31, draw(6)), between(-.32, .32, draw(7))});
+        }
+      }
+    }
+    return result;
   }
 
   double cover(double x, double z) const {
@@ -443,10 +552,11 @@ struct Surface {
                                      originX + kFineCellM + 3.0, originZ + kFineCellM + 3.0);
     const auto ridges = profile.ridges(originX - 7.0, originZ - 7.0,
                                       originX + kFineCellM + 7.0, originZ + kFineCellM + 7.0);
+    const auto spires = profile.outcrops(originX, originZ, originX + kFineCellM, originZ + kFineCellM);
     hasCliffPlanting = !crags.empty();
     for (int z = 0; z < kGrid; ++z) {
       for (int x = 0; x < kGrid; ++x) {
-        const auto point = profile.relief(originX + x * kStep, originZ + z * kStep, towers, crags, ridges);
+        const auto point = profile.relief(originX + x * kStep, originZ + z * kStep, towers, crags, ridges, true, spires);
         const int i = z * kGrid + x;
         height[i] = static_cast<std::uint16_t>(std::lround((point.height - kTerrainMin) * 65535.0 / (kTerrainMax - kTerrainMin)));
         planting[i] = static_cast<float>(point.planting);
@@ -1842,10 +1952,10 @@ void writeCounts(std::ostream& output, const LayerCounts& counts) {
   output << ']';
 }
 
-void writeSkyline(const fs::path& directory, int radius) {
+void writeSkyline(const fs::path& directory, int radius, bool preservePeaks = false) {
   constexpr int pageCells = kFinePerStand;
   constexpr int pageM = pageCells * kFineCellM;
-  constexpr int coarseStep = 64;
+  constexpr int coarseStep = 64, mediumStep = 16, detailedStep = 8;
   constexpr int edgeStep = kFineCellM / (kGrid - 1);
   const int first = floorDivide(-radius, pageCells), last = floorDivide(radius - 1, pageCells);
   auto output = openOutput(directory / "skyline.bin");
@@ -1879,6 +1989,58 @@ void writeSkyline(const fs::path& directory, int radius) {
         return std::uint32_t(tile[offset]) | (std::uint32_t(tile[offset + 1]) << 8);
       };
 
+      constexpr int blockColumns = pageM / coarseStep;
+      std::array<int, blockColumns * blockColumns> spacing;
+      spacing.fill(coarseStep);
+      const auto blockIndex = [](int x, int z) { return z / coarseStep * blockColumns + x / coarseStep; };
+      if (preservePeaks) {
+        const double heightStep = (kTerrainMax - kTerrainMin) / 65535.0;
+        const auto upwardError = [&](int x, int z, int span) {
+          const double a = heightAt({x, z}), b = heightAt({x + span, z});
+          const double c = heightAt({x, z + span}), d = heightAt({x + span, z + span});
+          double error = 0;
+          for (int dz = 0; dz <= span; dz += edgeStep) {
+            for (int dx = 0; dx <= span; dx += edgeStep) {
+              const double u = double(dx) / span, v = double(dz) / span;
+              const double plane = dx + dz <= span ? a + (b - a) * u + (c - a) * v
+                                                     : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+              error = std::max(error, heightAt({x + dx, z + dz}) - plane);
+            }
+          }
+          return error * heightStep;
+        };
+        struct CrestBlock { int x, z; double error; };
+        std::vector<CrestBlock> crests;
+        for (int z = top; z < bottom; z += coarseStep) {
+          for (int x = left; x < right; x += coarseStep) {
+            const double error = upwardError(x, z, coarseStep);
+            if (error >= 20.0) crests.push_back({x, z, error});
+          }
+        }
+        std::stable_sort(crests.begin(), crests.end(), [](const auto& a, const auto& b) { return a.error > b.error; });
+        // A full coarse page has at most 1,184 triangles with its fine boundary.
+        // Charge each refinement for its extra faces and up to four stitched
+        // neighbors. This stays inside the existing G3S1 page limits.
+        constexpr auto extraFaces = [](int span) {
+          const int intervals = coarseStep / span;
+          return 2 * intervals * intervals - 2 + 4 * (intervals + 1);
+        };
+        int budget = 1500;
+        for (const auto& crest : crests) {
+          if (budget < extraFaces(mediumStep)) break;
+          int step = mediumStep;
+          if (budget >= extraFaces(detailedStep)) {
+            double error = 0;
+            for (int z = crest.z; z < crest.z + coarseStep; z += mediumStep)
+              for (int x = crest.x; x < crest.x + coarseStep; x += mediumStep)
+                error = std::max(error, upwardError(x, z, mediumStep));
+            if (error >= 13.0) step = detailedStep;
+          }
+          spacing[blockIndex(crest.x, crest.z)] = step;
+          budget -= extraFaces(step);
+        }
+      }
+
       constexpr int rowSize = pageM / edgeStep + 1;
       std::vector<int> lookup(rowSize * rowSize, -1);
       std::vector<Coord> vertices;
@@ -1897,12 +2059,22 @@ void writeSkyline(const fs::path& directory, int radius) {
         for (int i = 0; i < 3; ++i) {
           const auto p = corners[i], q = corners[(i + 1) % 3];
           boundary.push_back(p);
-          if ((p.x == q.x && (p.x == left || p.x == right)) ||
-              (p.z == q.z && (p.z == top || p.z == bottom))) {
-            const int steps = (std::abs(q.x - p.x) + std::abs(q.z - p.z)) / edgeStep;
-            for (int j = 1; j < steps; ++j) {
-              boundary.push_back({p.x + (q.x - p.x) * j / steps, p.z + (q.z - p.z) * j / steps});
-            }
+          const int length = std::abs(q.x - p.x) + std::abs(q.z - p.z);
+          int edge = length;
+          if (p.x == q.x) {
+            const int z = std::min(p.z, q.z);
+            if (p.x == left || p.x == right) edge = edgeStep;
+            else if (p.x % coarseStep == 0)
+              edge = std::min(spacing[blockIndex(p.x - 1, z)], spacing[blockIndex(p.x, z)]);
+          } else if (p.z == q.z) {
+            const int x = std::min(p.x, q.x);
+            if (p.z == top || p.z == bottom) edge = edgeStep;
+            else if (p.z % coarseStep == 0)
+              edge = std::min(spacing[blockIndex(x, p.z - 1)], spacing[blockIndex(x, p.z)]);
+          }
+          const int steps = length / edge;
+          for (int j = 1; j < steps; ++j) {
+            boundary.push_back({p.x + (q.x - p.x) * j / steps, p.z + (q.z - p.z) * j / steps});
           }
         }
         if (boundary.size() == 3) {
@@ -1911,19 +2083,28 @@ void writeSkyline(const fs::path& directory, int radius) {
         }
         // Fan an edge triangle from an interior height sample, keeping each
         // 2 m border segment shared by the neighboring streamed terrain.
-        const auto center = vertex({(a.x + b.x + c.x) / (3 * edgeStep) * edgeStep,
-                                    (a.z + b.z + c.z) / (3 * edgeStep) * edgeStep});
+        const int width = std::max({a.x, b.x, c.x}) - std::min({a.x, b.x, c.x});
+        // At an 8 m step, rounding both coordinates down can land on the diagonal.
+        const int round = width == detailedStep ? (3 * edgeStep) / 2 : 0;
+        const auto center = vertex({(a.x + b.x + c.x + round) / (3 * edgeStep) * edgeStep,
+                                    (a.z + b.z + c.z + round) / (3 * edgeStep) * edgeStep});
         for (std::size_t i = 0; i < boundary.size(); ++i) {
           indices.insert(indices.end(), {center, vertex(boundary[i]), vertex(boundary[(i + 1) % boundary.size()])});
         }
       };
       for (int z = top; z < bottom; z += coarseStep) {
         for (int x = left; x < right; x += coarseStep) {
-          const Coord a{x, z}, b{x + coarseStep, z}, c{x, z + coarseStep}, d{x + coarseStep, z + coarseStep};
-          triangle(a, c, b);
-          triangle(c, d, b);
+          const int step = spacing[blockIndex(x, z)];
+          for (int dz = z; dz < z + coarseStep; dz += step) {
+            for (int dx = x; dx < x + coarseStep; dx += step) {
+              const Coord a{dx, dz}, b{dx + step, dz}, c{dx, dz + step}, d{dx + step, dz + step};
+              triangle(a, c, b);
+              triangle(c, d, b);
+            }
+          }
         }
       }
+      if (vertices.size() > 2048 || indices.size() > 8192) throw std::runtime_error("skyline page exceeds G3S1 limits");
       writeUnsigned(output, static_cast<std::uint32_t>(px), 4);
       writeUnsigned(output, static_cast<std::uint32_t>(pz), 4);
       writeUnsigned(output, static_cast<std::uint32_t>(vertices.size()), 2);
@@ -2201,10 +2382,10 @@ struct MossCoverAtlas : TerrainAtlasGrid {
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
-              bool skyline, bool escarpments, bool canopyStrata, bool ridgeVegetation, bool woodlandSuccession) {
+              bool skyline, bool escarpments, bool canopyStrata, bool ridgeVegetation, bool woodlandSuccession, bool karstOutcrops) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
-  const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation};
+  const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops};
   const int radius = sizeM / (2 * kFineCellM);
   const HabitatField habitat(seed, (radius + kFinePerStand - 1) / kFinePerStand);
   std::optional<CliffRockLookup> cliffRocks;
@@ -2309,7 +2490,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   }
   if (cover) cover->write(output);
   if (moss) moss->write(output);
-  if (skyline && useHorizon) writeSkyline(output, radius);
+  if (skyline && useHorizon) writeSkyline(output, radius, karstOutcrops);
   auto manifest = openOutput(output / "world.json");
   manifest << "{\n  \"format\":\"gam3-ravine-v1\",\n  \"seed\":" << seed << ",\n  \"sizeM\":" << sizeM
            << ",\n  \"cellSizeM\":" << kFineCellM << ",\n  \"heightGridSize\":" << kGrid
@@ -2323,6 +2504,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
   if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v2\"";
   if (canopyStrata) manifest << ",\n  \"canopyProfile\":\"strata-v1\"";
+  if (karstOutcrops) manifest << ",\n  \"karstProfile\":\"outcrops-v1\"";
   if (ridgeVegetation) manifest << ",\n  \"ridgeVegetation\":\"strata-v1\"";
   if (woodlandSuccession) manifest << ",\n  \"woodlandSuccession\":\"woodland-v1\"";
   if (cover) cover->describe(manifest, "groundCover", "ground-cover.r8");
@@ -2333,7 +2515,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
     const auto towers = profile.buttresses(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
     const auto crags = profile.crags(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
     const auto ridges = profile.ridges(x - 7.0, z - 7.0, x + 7.0, z + 7.0);
-    return profile.relief(x, z, towers, crags, ridges).height;
+    const auto spires = profile.outcrops(x, z, x, z);
+    return profile.relief(x, z, towers, crags, ridges, true, spires).height;
   };
   const auto view = [&](std::string_view name, double x, double z, double eyeOffset, double tx, double tz, double ty) {
     manifest << "{\"name\":\"" << name << "\",\"eye\":[" << x << ',' << std::max(kWaterM, cameraGround(x, z)) + eyeOffset << ',' << z
@@ -2363,6 +2546,52 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
     manifest << ',';
     view("Cliff face and shelves", profile.channel(eyeZ) + 17.0, eyeZ, 34.0,
          cliff->x - 4.0, cliff->z, -10.0);
+  }
+  if (karstOutcrops) {
+    const double edge = sizeM * .5 - 16.0;
+    const double search = std::min(960.0, edge);
+    const auto landmarks = profile.outcrops(-search, -search, search, search);
+    const Outcrop* hero = nullptr;
+    double best = -std::numeric_limits<double>::infinity();
+    for (const auto& peak : landmarks) {
+      if (std::max(std::abs(peak.x), std::abs(peak.z)) > search ||
+          std::abs(peak.x - profile.channel(peak.z)) < 168.0) continue;
+      const double rise = cameraGround(peak.x, peak.z) - peak.bedding;
+      if (rise < 35.0) continue;
+      const auto companions = std::count_if(landmarks.begin(), landmarks.end(), [&](const Outcrop& other) {
+        return &other != &peak && std::hypot(peak.x - other.x, peak.z - other.z) < 90.0;
+      });
+      const double score = 72.0 * std::min<std::ptrdiff_t>(2, companions) + .38 * rise -
+                           std::hypot(peak.x, peak.z);
+      if (score > best) { hero = &peak; best = score; }
+    }
+    if (hero) {
+      double eyeX = 0.0, eyeZ = 0.0;
+      best = -std::numeric_limits<double>::infinity();
+      const double summit = cameraGround(hero->x, hero->z);
+      const double targetY = summit - .27 * hero->height;
+      constexpr double eyeHeight = 18.0;
+      for (int i = 0; i < 16; ++i) {
+        const double angle = i * kTau / 16.0;
+        const double dx = std::cos(angle), dz = std::sin(angle);
+        const double x = hero->x + 118.0 * dx, z = hero->z + 118.0 * dz;
+        if (std::max(std::abs(x), std::abs(z)) > edge) continue;
+        const double y = cameraGround(x, z) + eyeHeight;
+        double clearance = 24.0;
+        for (int j = 1; j <= 4; ++j) {
+          const double t = j / 5.0;
+          clearance = std::min(clearance, between(y, targetY, t) -
+              cameraGround(between(x, hero->x, t), between(z, hero->z, t)));
+        }
+        const double side = std::abs(dx * hero->sn - dz * hero->cs);
+        const double score = clearance + 16.0 * side - .35 * std::abs(targetY - y - 38.0) - 8.0 * profile.cover(x, z);
+        if (score > best) { best = score; eyeX = x; eyeZ = z; }
+      }
+      if (std::isfinite(best)) {
+        manifest << ',';
+        view("Karst pillars and planted shelves", eyeX, eyeZ, eyeHeight, hero->x, hero->z, targetY - summit);
+      }
+    }
   }
   manifest << "],\n  \"cells\":[\n";
   for (std::size_t index = 0; index < manifestCells.size(); ++index) {
@@ -2408,13 +2637,13 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
     bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false, canopyStrata = false;
-    bool ridgeVegetation = false, woodlandSuccession = false;
+    bool ridgeVegetation = false, woodlandSuccession = false, karstOutcrops = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -2461,6 +2690,10 @@ int main(int argc, char** argv) {
         canopyStrata = true;
         continue;
       }
+      if (flag == "--karst-outcrops") {
+        karstOutcrops = true;
+        continue;
+      }
       if (flag == "--ridge-vegetation") {
         ridgeVegetation = true;
         continue;
@@ -2477,6 +2710,7 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
+    ridgeVegetation |= karstOutcrops;
     escarpments |= ridgeVegetation;
     mossCliffs |= skyline || ridgeVegetation;
     wallIvy |= mossCliffs;
@@ -2487,7 +2721,7 @@ int main(int argc, char** argv) {
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround || woodlandSuccession;
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
-             wallIvy, mossCliffs, skyline, escarpments, canopyStrata, ridgeVegetation, woodlandSuccession);
+             wallIvy, mossCliffs, skyline, escarpments, canopyStrata, ridgeVegetation, woodlandSuccession, karstOutcrops);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

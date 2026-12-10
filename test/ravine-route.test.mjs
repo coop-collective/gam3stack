@@ -10,6 +10,27 @@ import { readRoute, readRouteResult } from '../skills/vast-world-generation/adap
 const routeCommand = fileURLToPath(new URL('../skills/vast-world-generation/scripts/ravine-route.mjs', import.meta.url));
 const checkCommand = fileURLToPath(new URL('../skills/vast-world-generation/scripts/check-ravine-route.mjs', import.meta.url));
 
+test('shared route includes the measured karst viewpoint when the pack provides it', t => {
+  const folder = mkdtempSync(join(tmpdir(), 'gam3-ravine-karst-route-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const manifest = { format: 'gam3-ravine-v1', cellSizeM: 128, heightGridSize: 2, terrainMinM: -20, terrainMaxM: 320,
+    cells: [{ x: -1, z: 0, height: 'height.r16', objects: 'fine.instances', proxy: 'medium.proxy' }],
+    karstProfile: 'outcrops-v1', views: [] };
+  writeFileSync(join(folder, 'height.r16'), Buffer.alloc(8));
+  writeFileSync(join(folder, 'fine.instances'), Buffer.alloc(0));
+  writeFileSync(join(folder, 'medium.proxy'), Buffer.alloc(0));
+  const route = () => {
+    writeFileSync(join(folder, 'world.json'), JSON.stringify(manifest));
+    return readRoute(JSON.parse(execFileSync(process.execPath, [routeCommand, folder], { encoding: 'utf8' })));
+  };
+  assert.ok(!route().stops.some(stop => stop.id === 'karst'));
+  const eye = [-64, 20, 24], target = [-91, 84, 67];
+  manifest.views.push({ name: 'Karst pillars and planted shelves', eye, target });
+  assert.deepEqual(route().stops.find(stop => stop.id === 'karst'), { id: 'karst', eye, target });
+  delete manifest.karstProfile;
+  assert.ok(!route().stops.some(stop => stop.id === 'karst'));
+});
+
 test('shared route identifies binary changes even when the manifest is identical', t => {
   const folder = mkdtempSync(join(tmpdir(), 'gam3-ravine-route-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));

@@ -261,6 +261,35 @@ from 8.83%, with gains both near the camera and 8–20 m away. Submitted triangl
 960 × 540 increased visible grass pixels by 45%, with a median GPU time of 0.82 ms before
 and 0.81 ms after using the same 32 m batching.
 
+## Add planted karst outcrops
+
+Use `--karst-outcrops` to generate seeded groups of broken pillars with separated summits and
+stepped shoulders. The option includes `--ridge-vegetation`, so the existing shelf shrubs, ivy,
+and moss rules can use the new surfaces. The exporter preserves the creek corridor, active gully
+samples, and submerged terrain. Every engine uses the same R16 tiles and placement records.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-karst --seed 42 --size-m 8192 \
+  --skyline --canopy-strata --woodland-succession --karst-outcrops
+```
+
+The manifest records `karstProfile: "outcrops-v1"`. When there is a suitable formation and
+viewing position, it also records **Karst pillars and planted shelves**. The shared route generator
+adds that view as the `karst` checkpoint. In the seed-42 8 km pack, 993 of 4,096 cells gained newly
+raised terrain. About 1.12 km² rose at least 50 m. The western group in the authored view rises
+roughly 103–114 m above its original ground.
+
+With `--skyline`, the exporter ranks 64 m blocks by how much their coarse faces lose their peaks.
+It selectively samples stronger peaks at 16 or 8 m, stitching the new vertices into neighboring
+blocks and keeping the original 2 m page borders. On the same seed-42 terrain, the p95 peak loss
+in blocks with at least 40 m of new relief fell from 75.5 to 9.6 m. Across all 256 pages, the
+far terrain used 646,382 triangles instead of 302,080. The G3S1 format and page limits stay the same.
+
+The medium tier currently uses the existing adaptive mesh. At fine samples with more than 15 m
+of new relief, measured medium surface displacement was 12.7 m at p95. A close approach can reveal
+that change at the fine boundary. Use the authored checkpoint and a fixed camera crossing the tier
+boundary when evaluating this profile.
+
 ## Check the reference shots in a running scene
 
 Capture the creek, the ledge and the overlook using the pack's first three camera positions. Compare the creek
