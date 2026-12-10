@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { openRavine } from './ravine.mjs';
 import { paletteHeights } from './format.mjs';
 import { loadSurfaces, makeTerrainMaterial, makeWaterMaterial } from './materials.mjs';
+import { loadHorizonAtlas } from './octahedral.mjs';
 import { readRoute } from './route-format.mjs';
 import { runRoute } from './run-route.mjs';
 
@@ -136,12 +137,15 @@ try {
   }
   const camera = new THREE.PerspectiveCamera(55, canvas.width / canvas.height, 0.12, 900);
   const { palette, closePalette, surfaces } = await loadArt(params.get('art'), renderer?.getContext().getContextAttributes()?.antialias);
+  const horizonAtlas = params.has('horizonAtlas') ? await loadHorizonAtlas(params.get('horizonAtlas'), {
+    renderer, samples: Number(params.get('horizonSamples') ?? 3),
+  }) : null;
   const waterLevel = { value: -.8 };
   const waterMaterial = makeWaterMaterial(surfaces);
   const nearRadius = Math.min(3, Math.max(0, Number(params.get('near') ?? 1)));
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel), waterMaterial,
-    horizonMaterial: makeTerrainMaterial(null, waterLevel),
+    horizonMaterial: makeTerrainMaterial(null, waterLevel), horizonCrownParts: horizonAtlas?.parts,
     nearRadius, manifestSha256: route?.manifestSha256,
   });
   const cullHorizon = Boolean(stream.world.horizon) &&
@@ -203,6 +207,7 @@ try {
       settings: {
         nearRadius, shadows: Boolean(renderer?.shadowMap.enabled), closeModels: Boolean(closePalette),
         drawWhileLoading: Boolean(renderer && !still), cullHorizon,
+        horizonCrowns: horizonAtlas?.settings ?? 'palette',
       },
     });
     globalThis.gam3RavineRouteResult = result;

@@ -11,6 +11,8 @@ struct Camera {
     float frameWidthM;
     float4 eye;
     float4 center;
+    uint hemispheres;
+    uint textureRepeat;
 };
 struct FragmentIn { float4 position [[position]]; float2 uv; };
 
@@ -39,7 +41,9 @@ fragment float4 crownFragment(FragmentIn in [[stage_in]], texture2d<float> atlas
                               constant Camera &camera [[buffer(0)]]) {
     constexpr sampler sampleAtlas(coord::normalized, address::clamp_to_edge,
                                   filter::linear, mip_filter::linear);
-    const float4 texel = atlas.sample(sampleAtlas, in.uv);
+    constexpr sampler repeatBark(coord::normalized, address::repeat,
+                                 filter::linear, mip_filter::linear);
+    const float4 texel = camera.textureRepeat ? atlas.sample(repeatBark, in.uv) : atlas.sample(sampleAtlas, in.uv);
     if (texel.a < camera.cutoff) discard_fragment();
     return float4(texel.rgb, 1);
 }
@@ -57,15 +61,15 @@ float3 horizontalRight(float3 toEye) {
     return squaredLength > 1e-10 ? right * rsqrt(squaredLength) : float3(1, 0, 0);
 }
 
-float3 frameDirection(uint2 frame, float last) {
+float3 frameDirection(uint2 frame, float last, float hemisphereSign) {
     const float2 oct = float2(frame) * (2 / last) - 1;
     const float x = (oct.x - oct.y) * 0.5;
     const float z = (oct.x + oct.y) * 0.5;
-    return normalize(float3(x, max(0.0f, 1 - abs(x) - abs(z)), z));
+    return normalize(float3(x, hemisphereSign * max(0.0f, 1 - abs(x) - abs(z)), z));
 }
 
-float2 frameUV(float3 offset, uint2 frame, float last) {
-    const float3 eye = frameDirection(frame, last);
+float2 frameUV(float3 offset, uint2 frame, float last, float hemisphereSign) {
+    const float3 eye = frameDirection(frame, last, hemisphereSign);
     const float3 right = horizontalRight(eye);
     return float2(dot(offset, right), -dot(offset, cross(eye, right))) + 0.5;
 }
@@ -79,8 +83,11 @@ vertex ImpostorIn impostorVertex(uint index [[vertex_id]], uint id [[instance_id
     const float3 pivot = float3(instance.x + c * center.x + s * center.z, instance.y + center.y,
                                instance.z - s * center.x + c * center.z);
     const float3 delta = camera.eye.xyz - pivot;
-    // Upper hemisphere captures have no view below the crown center. Use the equator there.
-    const float3 local = float3(c * delta.x - s * delta.z, max(0.0f, delta.y), s * delta.x + c * delta.z);
+    const bool lower = delta.y < 0 && camera.hemispheres == 2;
+    const float hemisphereSign = lower ? -1 : 1;
+    const uint frameOffset = lower ? camera.frames * camera.frames : 0;
+    const float elevation = lower ? delta.y : max(0.0f, delta.y);
+    const float3 local = float3(c * delta.x - s * delta.z, elevation, s * delta.x + c * delta.z);
     const float3 eye = dot(local, local) > 1e-10 ? normalize(local) : float3(0, 0, 1);
     const float3 right = horizontalRight(eye);
     const float2 corner = float2(float(index & 1), float(index >> 1)) - 0.5;
@@ -93,8 +100,8 @@ vertex ImpostorIn impostorVertex(uint index [[vertex_id]], uint id [[instance_id
     const float4 position = camera.viewProjection * float4(world, 1);
     if (camera.samples == 1) {
         const uint2 frame = uint2(round(grid));
-        return {position, frameUV(inPlane, frame, last), float2(0), float2(0),
-                uint3(frame.y * camera.frames + frame.x, 0, 0), float3(1, 0, 0)};
+        return {position, frameUV(inPlane, frame, last, hemisphereSign), float2(0), float2(0),
+                uint3(frameOffset + frame.y * camera.frames + frame.x, 0, 0), float3(1, 0, 0)};
     }
     // Interpolate across one grid triangle. Each texture slice is projected into its own view basis.
     const uint2 base = min(uint2(grid), uint2(camera.frames - 2));
@@ -104,8 +111,10 @@ vertex ImpostorIn impostorVertex(uint index [[vertex_id]], uint id [[instance_id
     const uint2 b = base + uint2(1, 0), d = base + uint2(0, 1);
     const float3 weight = upper ? float3(part.x + part.y - 1, 1 - part.y, 1 - part.x) :
                                   float3(1 - part.x - part.y, part.x, part.y);
-    return {position, frameUV(inPlane, a, last), frameUV(inPlane, b, last), frameUV(inPlane, d, last),
-            uint3(a.y * camera.frames + a.x, b.y * camera.frames + b.x, d.y * camera.frames + d.x), weight};
+    return {position, frameUV(inPlane, a, last, hemisphereSign), frameUV(inPlane, b, last, hemisphereSign),
+            frameUV(inPlane, d, last, hemisphereSign),
+            frameOffset + uint3(a.y * camera.frames + a.x, b.y * camera.frames + b.x, d.y * camera.frames + d.x),
+            weight};
 }
 
 fragment float4 impostorFragment(ImpostorIn in [[stage_in]], texture2d_array<float> frames [[texture(0)]],

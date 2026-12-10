@@ -1,4 +1,4 @@
-"""Bake the generated ravine close canopy into an upper-hemisphere albedo/coverage atlas.
+"""Bake the generated ravine close canopy into an octahedral albedo/coverage atlas.
 
 Requires Python 3.10+, numpy, Pillow and a C++17 compiler. The input is the 12 m,
 ground-pivot canopy-close.glb from the ravine art workflow. Output is a new directory.
@@ -121,13 +121,14 @@ def write_geometry(model, blob, path):
     return count
 
 
-def views():
+def views(hemispheres=1):
     result = []
-    for row in range(FRAMES):
+    for row in range(FRAMES * hemispheres):
         for column in range(FRAMES):
-            u, v = (2 * k / (FRAMES - 1) - 1 for k in (column, row))
+            u, v = (2 * k / (FRAMES - 1) - 1 for k in (column, row % FRAMES))
             x, z = (u - v) / 2, (u + v) / 2
-            eye = np.array([x, 1 - abs(x) - abs(z), z])
+            y = 1 - abs(x) - abs(z)
+            eye = np.array([x, y if row < FRAMES else -y, z])
             eye /= np.linalg.norm(eye)
             right = np.cross([0., 1., 0.], eye) if x or z else np.array([1., 0., 0.])
             right /= np.linalg.norm(right)
@@ -155,18 +156,21 @@ def dilate_rgb(tile):
     return result
 
 
-def bake(input_path, output_path, width):
+def bake(input_path, output_path, width, full_sphere=False, alpha_cutoff=0.35):
     if os.path.lexists(output_path):
         raise ValueError(f"Output already exists: {output_path}")
     if not math.isfinite(width) or width < 1:
         raise ValueError("Frame width must be finite and at least one metre")
+    if not 0 < alpha_cutoff < 1:
+        raise ValueError("Display alpha cutoff must be between zero and one, exclusive")
     model, blob, digest = read_canopy(input_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output_path.parent, prefix=".octahedral-") as temporary:
         scratch = Path(temporary)
         geometry, axes, rgba = (scratch / name for name in ("geometry.bin", "views.bin", "frames.rgba"))
         count = write_geometry(model, blob, geometry)
-        layers = views()
+        hemispheres = 2 if full_sphere else 1
+        layers = views(hemispheres)
         with axes.open("wb") as file:
             file.write(struct.pack("<IIf", FRAME_PIXELS, len(layers), width))
             file.write(np.array([[v["viewToEye"], v["viewRight"], v["viewUp"]] for v in layers], dtype="<f4").tobytes())
@@ -178,21 +182,25 @@ def bake(input_path, output_path, width):
         ready = scratch / "ready"
         individual = ready / "views"
         individual.mkdir(parents=True)
-        size = FRAMES * FRAME_PIXELS
-        atlas = Image.new("RGBA", (size, size))
+        pixels_across = FRAMES * FRAME_PIXELS
+        atlas = Image.new("RGBA", (pixels_across, pixels_across * hemispheres))
         for layer, tile in zip(layers, tiles):
             image = Image.fromarray(dilate_rgb(tile))
             image.save(individual / f"view-{layer['index']:02}.png")
             atlas.paste(image, (layer["column"] * FRAME_PIXELS, layer["row"] * FRAME_PIXELS))
         atlas.save(ready / "canopy-octa-rgba.png")
         meta = dict(format="gam3-octahedral-atlas-v1", image="canopy-octa-rgba.png", frames=FRAMES,
-                    columns=FRAMES, rows=FRAMES, framePixels=FRAME_PIXELS, size=[size, size],
-                    frameWidthM=width, frameHeightM=width, center=CENTER, treeHeightM=10, alphaCutoff=.35,
+                    columns=FRAMES, rows=FRAMES * hemispheres, framePixels=FRAME_PIXELS, size=list(atlas.size),
+                    frameWidthM=width, frameHeightM=width, center=CENTER, treeHeightM=10, alphaCutoff=alpha_cutoff,
                     source=input_path.name, sourceSha256=digest, sourceScale=SCALE, inputTriangles=count,
                     colorSpace="sRGB albedo", alpha="straight coverage, 4x4 samples per texel",
                     textureOrientation="row zero at top, positive viewUp toward top, positive viewRight toward right",
                     directionMapping="u=(x+z)/L1, v=(z-x)/L1, y>=0; u=v=-1 is the upper-left tile",
                     views=layers)
+        if full_sphere:
+            meta.update(format="gam3-octahedral-atlas-v2", hemispheres=2,
+                        directionMapping="u=(x+z)/L1, v=(z-x)/L1; upper grid for y>=0, lower grid for y<0; "
+                                         "u=v=-1 is the upper-left tile of each grid")
         (ready / "canopy-octa.json").write_text(json.dumps(meta, indent=2) + "\n")
         if os.path.lexists(output_path):
             raise ValueError(f"Output already exists: {output_path}")
@@ -204,8 +212,10 @@ if __name__ == "__main__":
     parser.add_argument("input", type=Path, help="Generated canopy-close.glb")
     parser.add_argument("output", type=Path, help="New atlas directory")
     parser.add_argument("--width", type=float, default=12., help="Orthographic frame size in metres (default 12)")
+    parser.add_argument("--full-sphere", action="store_true", help="Bake a second grid for views below the tree center")
+    parser.add_argument("--alpha-cutoff", type=float, default=0.35, help="Display coverage cutoff in the manifest")
     args = parser.parse_args()
     try:
-        bake(args.input, args.output, args.width)
+        bake(args.input, args.output, args.width, args.full_sphere, args.alpha_cutoff)
     except (OSError, ValueError, KeyError, IndexError, TypeError, struct.error, subprocess.CalledProcessError) as error:
         sys.exit(f"Cannot bake close-canopy atlas: {error}")

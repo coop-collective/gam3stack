@@ -149,9 +149,56 @@ the creek. A 17.1 m bake at the same 96 pixels per view increased the covered ar
 more GPU time. Pass `--width 17.1` to reproduce that test. The per-run 95th percentiles varied and
 reached 5.56 ms for the paired cards and 3.75 ms for the 12 m three-view plane.
 
-The atlas bakes albedo and coverage. The benchmark tests a flat plane, with no depth parallax or
-lighting, and clamps viewing angles below the crown center to the equator. It draws the horizon
+The atlas bakes albedo and coverage. The benchmark tests an unlit flat plane and clamps upper-only
+viewing angles below the crown center to the equator. It draws the horizon
 in isolation, including crowns that near or medium tiers can replace during an engine replay.
 Use the creek view to review the lower-angle silhouette and the ridge to review top-canopy coverage.
 Keep the paired canopy in a shipping palette until view transitions, shadows and lit silhouettes
 pass in the target engine. [Native foliage comparison](../../docs/foliage-benchmark.md)
+
+### Views from below the canopy
+
+Add `--full-sphere` to bake a second 8 × 8 grid beneath the upper grid. It preserves the upper
+views and adds 36 interior lower views plus 28 matching frames along the equator. Use separate
+directories for the two bakes. Metal and Three.js both accept the original one-grid format.
+
+```sh
+python3 evals/render-workloads/octahedral/bake.py /path/to/art/canopy-close.glb \
+  /path/to/new-full-atlas --full-sphere
+GAM3_METAL_REFERENCE=/path/to/art/canopy-close.glb \
+GAM3_METAL_VIEW='Creek and understory' \
+  sh evals/render-workloads/run-metal-ravine.sh /path/to/pack \
+  /path/to/art/canopy-proxy.glb /path/to/new-full-atlas/canopy-octa.json > below-canopy.json
+```
+
+`GAM3_METAL_REFERENCE` draws the 4,714-triangle source as an untimed reference at the same 10 m
+height, positions, terrain and camera. `sourceCoverageIoU` compares the visible masks after terrain
+occlusion. With `GAM3_METAL_CAPTURES` also set, the source is saved as `view-N-source.png`.
+Omit `GAM3_METAL_VIEW` to run both authored horizon poses. Use the [Three.js preview](../../skills/vast-world-generation/adapters/threejs/README.md)
+to review both atlases with actual terrain streaming and foliage handoff.
+
+| Seed-42 view | Paired cards vs. source | Upper three-view vs. source | Full three-view vs. source |
+| --- | ---: | ---: | ---: |
+| Horizon ridge | 0.790 | 0.805 | 0.805 |
+| Horizon along the creek | 0.805 | 0.829 | 0.828 |
+| Creek and understory | 0.903 | 0.873 | 0.899 |
+| Cliff face and shelves | 0.748 | 0.777 | 0.772 |
+
+Across ten held-out tree azimuths at −18° elevation, the three-view silhouette overlap improved
+from 0.687 to 0.780 at 96 pixels per 12 m. At 24 pixels per 12 m it improved from 0.745 to 0.858.
+At −6° it improved from 0.801 to 0.806 at the higher resolution. The full atlas makes the strongest
+case for views from well below the canopy. At the two horizon stops, the extra slices roughly
+double atlas memory with similar GPU time and coverage. Use the single hemisphere for a low-memory
+trial focused on those stops.
+
+The Three.js full-atlas replay kept all 1,024 terrain cells covered at the in-pack flight checkpoints
+and released the scene outside the map. In a rendered SwiftShader ridge check at 240 × 135, both
+variants retained 15,066 horizon crowns and issued 164 scene draws. The atlas's larger conservative
+bounds submitted 9,139 crowns, versus 9,011 for paired cards. Both variants released every crown at
+the outside stop. Use device-backed WebGL GPU timings for speed comparisons.
+
+The coverage cutoff in the manifest applies to the resampled silhouette. The source leaf material's
+cutoff is fixed during the bake. In the same 4 km Metal comparison, `--alpha-cutoff 0.50` improved
+full-atlas overlap from 0.805 to 0.823 at the ridge and from 0.828 to 0.834 at the creek horizon.
+Compare cutoffs along the full route before selecting one. High cutoffs can remove distant foliage
+as the renderer samples smaller mips.

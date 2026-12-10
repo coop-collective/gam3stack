@@ -75,7 +75,7 @@ const get = async (url, signal) => {
 
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
-  horizonRadius = 6, horizonMaterial = terrainMaterial,
+  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts,
   closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23,
   manifestSha256,
 } = {}) {
@@ -106,6 +106,10 @@ export async function openRavine(scene, manifestUrl, {
     document = await response.json();
   }
   const world = readManifest(document);
+  if (horizonCrownParts && (!world.horizon || !Array.isArray(horizonCrownParts) || !horizonCrownParts.length)) {
+    throw new Error('Horizon crown parts require a ravine pack with horizon pages');
+  }
+  const crownPalette = horizonCrownParts ? palette.map((parts, slot) => slot === 6 ? horizonCrownParts : parts) : palette;
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
   const active = new Set();
   const sceneRoot = new THREE.Group();
@@ -121,7 +125,7 @@ export async function openRavine(scene, manifestUrl, {
     buildCrowns(poses) {
       const groups = palette.map(() => []);
       groups[6] = poses;
-      return batches(groups, palette);
+      return batches(groups, crownPalette);
     },
   });
   scene.add(sceneRoot);

@@ -208,8 +208,8 @@ int main(int argc, char** argv) {
     read(cameras, &pixels);
     read(cameras, &count);
     read(cameras, &width);
-    if (pixels != 96 || count != 64 || !std::isfinite(width) || width < 1) {
-      throw std::runtime_error("Invalid upper-hemisphere camera header");
+    if (pixels != 96 || (count != 64 && count != 128) || !std::isfinite(width) || width < 1) {
+      throw std::runtime_error("Invalid octahedral camera header");
     }
     std::ofstream output(argv[3], std::ios::binary);
     output.exceptions(std::ios::failbit | std::ios::badbit);

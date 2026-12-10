@@ -58,3 +58,24 @@ The walking-height creek sectors each sample 624 m². The v2 pilot has 293 groun
 In both large packs the horizon crowns cover more ground at their outer radius and substantially less at 60% radius. The coarse clumps' spacing and opacity are therefore worth checking in a rendered camera traverse. The v3 central 512 m window matches v2's terrain and near-layer placement metrics under the same bounds. The final v4 central window likewise matches its 512 m export for those metrics.
 
 The v2 ledge capture showed continuous shelves and repeated tree profiles. The v3 horizon capture showed broad rounded hills with similarly sized crowns. The reference frames provide a visual target for broken rock silhouettes, mixed-height foliage and irregular bank edges. Their underlying scene densities are unknown.
+
+## Current seed-42 pack
+
+Generate fresh 512 m and 4,096 m packs with the [shared ravine generator](../../skills/vast-world-generation/references/dense-ravine.md).
+Run the same evaluator with `--ground-radius-m=0.2025` for the starter art. The 4,096 m layout below
+is the common input for the [horizon render comparison](../render-workloads/README.md#views-from-below-the-canopy).
+
+| Measure | 512 m | 4,096 m |
+| --- | ---: | ---: |
+| Canopy and subcanopy placements | 11,857 | 868,643 |
+| Shrubs | 11,796 | 694,346 |
+| Fine ground-cover patches | 129,388 | 8,723,309 |
+| Creek-bank 4 m bins with ground-cover centres | 93.23% | 92.00% |
+| Creek-bank summed ground-cover footprint / area | 16.59% | 15.60% |
+| Outer crown footprint, fine / medium | 94.28% / 94.87% | 95.70% / 96.03% |
+| Inner crown footprint, fine / medium | 76.91% / 74.57% | 83.55% / 80.91% |
+
+The large pack's horizon footprints are 98.03% with the outer radius and 74.63% with the inner radius.
+Use the footprint at both radii when assessing whether distant clusters are retaining the forest's
+distribution. The dense creek scene also needs a ground-level render to judge the visible gaps between
+the grass, shrub and small-tree layers.

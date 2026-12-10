@@ -29,9 +29,13 @@ for (const file of atlases) {
   meshBounds.maximumY = Math.max(meshBounds.maximumY, center[1] + half + .001);
 }
 const width = 960, height = 540, fovY = 55, near = 0.12, far = 4300;
-const shots = world.views?.filter(({ name }) => ground ?
+const selectedView = process.env.GAM3_METAL_VIEW;
+const shots = world.views?.filter(({ name }) => selectedView ? name === selectedView : ground ?
   name === 'Creek and understory' || name === 'Ravine overlook' : name.startsWith('Horizon '));
-if (shots?.length !== 2) throw new Error('Expected the two authored views for the selected workload');
+if (shots?.length !== (selectedView ? 1 : 2)) {
+  throw new Error(selectedView ? `Expected one authored view named "${selectedView}"` :
+    'Expected the two authored views for the selected workload');
+}
 const dot = (a, b) => a.reduce((sum, component, i) => sum + component * b[i], 0);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const normalize = v => v.map(value => value / Math.hypot(...v));

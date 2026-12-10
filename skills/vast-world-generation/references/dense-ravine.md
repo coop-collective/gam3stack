@@ -227,6 +227,9 @@ coverage and frame times on the target renderer before signing off this size.
 The [offscreen Metal check](../../../evals/render-workloads/README.md#ravine-horizon-on-metal) measures
 the exact horizon terrain and canopy proxy at the two authored distant views. The Three.js route summary
 also includes the settled frame's submitted triangle count when a renderer reports it.
+The [Three.js preview](../adapters/threejs/README.md) accepts an octahedral atlas for horizon-only
+comparisons on the same streamed cells. Check the source silhouettes from both ridge and creek height
+before choosing an atlas size.
 
 Use the density evaluator when reviewing plant cover across revisions. Run
 `node scripts/measure-ravine.mjs --ground-radius-m=0.2025 PATH_TO_PACK` from the skill directory for the

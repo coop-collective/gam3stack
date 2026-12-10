@@ -54,6 +54,17 @@ for a fixed water phase and a render after the cell queues settle. For **Creek t
 The rendered preview passes the active camera frustum by default. Add `horizonCull=off` to compare
 page-level culling at the same camera, resolution and art settings.
 
+For an octahedral horizon comparison, add `horizonAtlas=/art/atlas/canopy-octa.json`.
+The preview accepts the 8×8 upper-hemisphere and two-hemisphere atlas formats. Use
+`horizonSamples=1` for the nearest view or `horizonSamples=3` for reprojected blending.
+Each capture must be square and at most 32 m wide. WebGL2 samples separate
+texture-array layers with independent mip chains. The
+impostor uses unlit albedo with the preview's fog and tone mapping. Horizon crowns
+use shadow-free rendering in both modes. The atlas follows the same page streaming
+and handoff rules, with conservative bounds that enclose the camera-facing quad.
+Use `horizonCull=off` in both runs to compare the same crown inputs. The route
+report records the horizon representation and atlas settings.
+
 ## Run the shared route
 
 Generate a route from the pack and serve the JSON with it:
