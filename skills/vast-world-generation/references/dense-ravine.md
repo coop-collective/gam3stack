@@ -335,6 +335,33 @@ groups. Those moves improved upper canopy exposure and preserved the recorded cr
 height, scale, and yaw. Seven of 261,471 pivots still fell below the fine or horizon
 surface. The unfractured pack had six.
 
+Use `--inset-shelves` to give shrubs, ground cover, and ivy more room below the tops of the
+inland pillars. The exporter flattens part of the middle face into short shelves on one
+flank. Cross-joints separate the shelves. The existing drainage mask protects the creek,
+and the stock planting rules fit roots to the resulting terrain. The option includes
+`--fractured-outcrops` and records `karstShelves` as `inset-v1`.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-shelves --seed 42 --size-m 8192 \
+  --skyline-canopy --canopy-strata --woodland-succession --inset-shelves
+```
+
+Use the same crest and woodland-floor cameras to check which parts of the existing rock
+face gain visible vegetation. The stock palette and terrain and placement formats support
+the new shelves in all four engines.
+
+In the seed-42 8 km comparison at 768 × 432, plants appeared in 3,021 previously bare
+pixels at the crest and 958 on the woodland approach. The largest connected bare patch
+on the original cliff footprint shrank by 33% and 7%, respectively. Visible wall ivy on
+the approach fell from 185 pixels to 3. All 65,361 distant crown tops cleared the terrain
+at their pivots. A crown displaced by the terraces recovered using a nearby stem on the
+same slope. That move preserved its height, scale, and yaw.
+
+At 16 km, six of 261,489 crown tops fell below at least one terrain tier. Both groups
+with new fine or medium pivot intersections exposed at least as much stock horizon-card
+area as the control. All 32,512 shared medium borders stitched exactly, and water geometry
+matched the control in all 223 wet cells.
+
 ## Check the reference shots in a running scene
 
 Capture the creek, the ledge and the overlook using the pack's first three camera positions. Compare the creek

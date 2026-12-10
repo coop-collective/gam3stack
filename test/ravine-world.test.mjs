@@ -417,6 +417,52 @@ test('karst outcrops keep dry summits in a stitched far skyline', (t) => {
   assert.ok(faces > oldFaces && raisedInteriorVertices >= 8, `seed 42: ${faces} skyline faces and ${raisedInteriorVertices} retained raised vertices`);
 });
 
+test('inset shelves shape dry cliff faces and retain the existing summits', (t) => {
+  const flags = ['--skyline-canopy', '--canopy-strata', '--woodland-succession'];
+  const control = buildPack(t, 768, ...flags, '--fractured-outcrops');
+  if (!control) return;
+  const candidate = buildPack(t, 768, ...flags, '--inset-shelves');
+  assert.equal(candidate.manifest.karstFractures, control.manifest.karstFractures);
+  assert.equal(candidate.manifest.karstShelves, 'inset-v1');
+  assert.equal(control.manifest.karstShelves, undefined);
+
+  const { cellSizeM, heightGridSize: grid, waterM } = candidate.manifest;
+  const spacing = cellSizeM / (grid - 1);
+  let wet = 0, changed = 0, greatestChange = 0;
+  let oldSummit = -Infinity, newSummit = -Infinity;
+  for (const { x, z, height } of candidate.manifest.cells) {
+    const before = readHeight(exactBuffer(fs.readFileSync(path.join(control.directory, height))), control.manifest);
+    const after = readHeight(exactBuffer(fs.readFileSync(path.join(candidate.directory, height))), candidate.manifest);
+    for (let i = 0; i < after.length; i++) {
+      if (Math.min(before[i], after[i]) <= waterM) {
+        assert.equal(after[i], before[i], `seed 42: wet terrain changed in cell ${x},${z} at sample ${i}`);
+        wet++;
+      }
+      const wx = x * cellSizeM + (i % grid) * spacing;
+      const wz = z * cellSizeM + Math.floor(i / grid) * spacing;
+      if (wx < -334 || wx > -125 || wz < -240 || wz > -92) continue;
+      oldSummit = Math.max(oldSummit, before[i]);
+      newSummit = Math.max(newSummit, after[i]);
+      greatestChange = Math.max(greatestChange, Math.abs(after[i] - before[i]));
+      if (after[i] !== before[i]) changed++;
+    }
+  }
+  assert.ok(wet > 0, 'seed 42: the fixture must exercise the creek');
+  assert.ok(changed > 100 && greatestChange <= 13, `seed 42: ${changed} western changes up to ${greatestChange} m`);
+  assert.equal(newSummit, oldSummit, 'seed 42: western summit altitude changed');
+});
+
+test('inset shelves keep a supported crest crown visible on both terrain tiers', (t) => {
+  const compiler = ravineCompiler(t);
+  if (!compiler) return;
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-inset-crown-'));
+  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  const probe = fileURLToPath(new URL('../evals/ravine-density/inset-crown-probe.cpp', import.meta.url));
+  const binary = path.join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe');
+  execFileSync(compiler, ['-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror', '-pedantic', probe, '-o', binary], { cwd: scratch });
+  execFileSync(binary, [], { cwd: scratch, stdio: 'pipe' });
+});
+
 function visitKarstCrowns({ directory, manifest }, visit) {
   const { vertices, indices, pages } = manifest.horizon;
   const tileHeights = new Map(manifest.cells.map(({ x, z, height }) => [
