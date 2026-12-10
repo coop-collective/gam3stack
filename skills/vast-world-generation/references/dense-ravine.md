@@ -711,6 +711,14 @@ node scripts/ravine-route.mjs /path/to/pack > /tmp/ravine-route.json
 node scripts/check-ravine-route.mjs /tmp/ravine-route.json /path/to/route.log
 ```
 
+For a candidate of the same district and extent, replay the baseline route verbatim. The command
+copies the camera stops, travel frames, and sampling count and recomputes both hashes from the
+candidate. Review the saved poses against the candidate terrain before the run.
+
+```sh
+node scripts/ravine-route.mjs /path/to/candidate --replay-from /tmp/ravine-route.json > /tmp/candidate-route.json
+```
+
 Use each engine's entry point from the table above. The route visits the creek, overlook, ridge when
 present, and opposite corner. It then moves well outside the pack to clear residency before returning
 to the creek. Each checkpoint settles the streaming window before taking frame samples. Set

@@ -119,6 +119,49 @@ test('shared route identifies binary changes even when the manifest is identical
   assert.throws(() => readRouteResult(report, first), /evict/);
 });
 
+test('replay keeps camera and timing settings while identifying a new pack', t => {
+  const folder = mkdtempSync(join(tmpdir(), 'gam3-ravine-replay-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const world = {
+    format: 'gam3-ravine-v1', cellSizeM: 128, heightGridSize: 2, terrainMinM: -20, terrainMaxM: 320,
+    cells: [{ x: -1, z: 0, height: 'height.r16', objects: 'fine.instances', proxy: 'medium.proxy' }],
+    views: [{ name: 'Creek and understory', eye: [-64, 2, 24], target: [-71, 12, 64] }],
+  };
+  const manifest = join(folder, 'world.json');
+  const baselineFile = join(folder, 'baseline.json');
+  const height = join(folder, 'height.r16');
+  writeFileSync(height, Buffer.alloc(8));
+  writeFileSync(join(folder, 'fine.instances'), Buffer.alloc(0));
+  writeFileSync(join(folder, 'medium.proxy'), Buffer.alloc(0));
+  const generate = (...options) => readRoute(JSON.parse(execFileSync(process.execPath,
+    [routeCommand, folder, ...options], { encoding: 'utf8' })));
+
+  writeFileSync(manifest, JSON.stringify(world));
+  const baseline = generate('--flight', '--samples=3');
+  writeFileSync(baselineFile, JSON.stringify(baseline));
+  writeFileSync(height, Buffer.alloc(8, 1));
+  world.terrainMaxM = 540;
+  world.views[0].eye[1] = 8;
+  writeFileSync(manifest, JSON.stringify(world));
+
+  const candidate = generate('--flight', '--samples=3');
+  const matched = generate('--replay-from', baselineFile);
+  assert.notDeepEqual(candidate.stops, baseline.stops);
+  assert.deepEqual(matched, {
+    ...candidate,
+    stops: baseline.stops,
+    sampleFrames: baseline.sampleFrames,
+  });
+  assert.notEqual(matched.packSha256, baseline.packSha256);
+  assert.notEqual(matched.manifestSha256, baseline.manifestSha256);
+  for (const option of ['--flight', '--samples=2']) {
+    const conflicting = spawnSync(process.execPath,
+      [routeCommand, folder, '--replay-from', baselineFile, option], { encoding: 'utf8' });
+    assert.notEqual(conflicting.status, 0);
+    assert.match(conflicting.stderr, /uses the original sample count and flight settings/);
+  }
+});
+
 test('continuous travel requires one ready start and complete metrics for each moving frame', () => {
   const format = 'gam3-ravine-route-v1';
   const packSha256 = '02'.repeat(32);
