@@ -52,6 +52,7 @@ namespace Gam3.Ravine
             public double settleMs;
             public double[] frameMs;
             public ObserverTerrain observerTerrain;
+            [NonSerialized] public int? skylinePages;
             [NonSerialized] public TravelResult travel;
         }
 
@@ -300,7 +301,7 @@ namespace Gam3.Ravine
             var current = (world.FineCellCount, world.ProxyCellCount, world.HorizonCellCount, world.CloseFoliageCount);
             Stop stop = route.stops[stopIndex];
             if (stop.id == "outside" && (current != (0, 0, 0, 0) ||
-                world.ResidentCellCount != 0 || world.HorizonResidentPageCount != 0))
+                world.ResidentCellCount != 0 || world.HorizonResidentPageCount != 0 || world.SkylinePageCount != 0))
             {
                 Fail(new InvalidDataException("The outside stop still selects terrain or foliage. Place its eye beyond the streaming windows."));
                 return;
@@ -328,7 +329,8 @@ namespace Gam3.Ravine
             observer.Sample(world);
             result.stops[stopIndex++] = new StopResult { id = stop.id, fine = counts.fine, medium = counts.medium,
                 horizon = counts.horizon, close = counts.close, settleMs = settleMs, frameMs = samples.ToArray(),
-                observerTerrain = observer, travel = travel };
+                observerTerrain = observer, skylinePages = world.HasSkyline ? world.SkylinePageCount : (int?)null,
+                travel = travel };
             if (stopIndex < route.stops.Length)
             {
                 BeginStop(now);
@@ -341,17 +343,18 @@ namespace Gam3.Ravine
 
         private string ResultJson()
         {
-            // Serialize the optional travel object only for stops reached by flight.
             var json = new StringBuilder(JsonUtility.ToJson(result));
             json.Length--;
             json.Append(",\"stops\":[");
             foreach (StopResult stop in result.stops)
             {
                 string serialized = JsonUtility.ToJson(stop);
-                if (stop.travel == null) json.Append(serialized);
-                else json.Append(serialized, 0, serialized.Length - 1).Append(",\"travel\":")
-                    .Append(JsonUtility.ToJson(stop.travel)).Append('}');
-                json.Append(',');
+                json.Append(serialized, 0, serialized.Length - 1);
+                if (stop.skylinePages.HasValue)
+                    json.Append(",\"skylinePages\":").Append(stop.skylinePages.Value.ToString(CultureInfo.InvariantCulture));
+                if (stop.travel != null)
+                    json.Append(",\"travel\":").Append(JsonUtility.ToJson(stop.travel));
+                json.Append("},");
             }
             json.Length--;
             return json.Append("]}").ToString();

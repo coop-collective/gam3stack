@@ -209,6 +209,7 @@ namespace Gam3.Ravine
                 ConfigureWater();
                 if (json.IndexOf("\"horizon\"", StringComparison.Ordinal) >= 0)
                     ConfigureHorizon(json, directory);
+                ConfigureSkyline(json, directory);
                 cancellation = new CancellationTokenSource();
             }
             catch (Exception error)
@@ -280,6 +281,7 @@ namespace Gam3.Ravine
             Submit();
             SubmitCloseFoliage();
             SubmitHorizon();
+            SubmitSkyline();
         }
 
         private void SelectCells(Vector2Int coordinate, int fineRadius, int proxyRadius)
@@ -711,6 +713,7 @@ namespace Gam3.Ravine
             nearest.Clear();
             index.Clear();
             DisableCloseFoliage();
+            DisableSkyline();
             DisableHorizon();
             DisableTerrainCover();
             center = null;

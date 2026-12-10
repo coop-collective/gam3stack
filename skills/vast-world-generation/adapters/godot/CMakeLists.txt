@@ -12,6 +12,7 @@ add_subdirectory("${GODOT_CPP_DIR}" godot-cpp)
 add_library(gam3_ravine SHARED
     src/ravine_close.cpp
     src/ravine_horizon.cpp
+    src/ravine_skyline.cpp
     src/register_types.cpp
     src/ravine_world.cpp
 )

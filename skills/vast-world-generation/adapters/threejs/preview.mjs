@@ -195,6 +195,18 @@ try {
   if (Number.isFinite(stream.world.waterM)) waterLevel.value = stream.world.waterM;
   if (stream.world.horizon) {
     camera.far = 4300;
+    if (stream.world.skyline) {
+      const { cells, cellSizeM, terrainMinM, terrainMaxM } = stream.world;
+      let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+      for (const { x, z } of cells) {
+        minX = Math.min(minX, x);
+        minZ = Math.min(minZ, z);
+        maxX = Math.max(maxX, x);
+        maxZ = Math.max(maxZ, z);
+      }
+      camera.far = Math.max(camera.far, Math.hypot(maxX - minX + 1, maxZ - minZ + 1) * cellSizeM +
+        terrainMaxM - terrainMinM);
+    }
     camera.updateProjectionMatrix();
   }
   const views = stream.world.views ?? [{ name: 'Origin', eye: [0, 70, -90], target: [0, 18, 0] }];
@@ -203,8 +215,10 @@ try {
   const at = shot => {
     camera.position.fromArray(shot.eye);
     camera.lookAt(...shot.target);
-    scene.fog.density = shot.id === 'ridge' || shot.id?.startsWith('flight-') ||
-      String(shot.name).startsWith('Horizon ') ? 0.00058 : 0.0020;
+    const distant = shot.id === 'ridge' || shot.id === 'opposite' || shot.id?.startsWith('flight-') ||
+      String(shot.name).startsWith('Horizon ');
+    if (stream.world.skyline && distant) scene.fog.density = 0.00015;
+    else scene.fog.density = distant && shot.id !== 'opposite' ? 0.00058 : 0.0020;
     sun.target.position.fromArray(shot.target).sub(camera.position).clampLength(0, 33).add(camera.position);
     sun.position.copy(sun.target.position).add(sunOffset);
   };

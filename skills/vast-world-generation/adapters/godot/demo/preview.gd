@@ -92,6 +92,20 @@ func _configure_surfaces(manifest: String, palette: String, animated: bool) -> v
 	var world_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest))
 	if world_data.get("horizon") is Dictionary:
 		camera.far = 4300.0
+	if world_data.has("skyline"):
+		var layout: Dictionary = world_data["horizon"]
+		var pages: Array = layout["pages"]
+		var first := Vector2i(pages[0]["x"], pages[0]["z"])
+		var lower := first
+		var upper := first
+		for page in pages:
+			var key := Vector2i(page["x"], page["z"])
+			lower = lower.min(key)
+			upper = upper.max(key)
+		var page_size := float(layout["pageCells"]) * float(world_data["cellSizeM"])
+		var span := Vector2(upper) - Vector2(lower) + Vector2.ONE
+		camera.far = maxf(camera.far, (span.length() + 1.0) * page_size)
+		$Environment.environment.fog_density = 0.00015
 	var water_height: Variant = world_data.get("waterM")
 	if (water_height is float or water_height is int) and is_finite(float(water_height)):
 		terrain.set_shader_parameter("has_water", true)

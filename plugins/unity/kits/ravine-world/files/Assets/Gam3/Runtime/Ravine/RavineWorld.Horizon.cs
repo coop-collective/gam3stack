@@ -311,7 +311,7 @@ namespace Gam3.Ravine
                 if (hasGraphics)
                 {
                     int terrainGroup = page.SubMeshRanges[begin, end] - 1;
-                    DrawHorizonTerrain(page, terrainGroup, origin);
+                    DrawDistantTerrain(page.Surface, terrainGroup, page.Ranges[terrainGroup], origin);
                     int waterGroup = page.WaterGroups?[terrainGroup] ?? 0;
                     if (waterGroup > 0) DrawWater(page.Water, origin, waterGroup - 1, page.WaterRanges[waterGroup - 1]);
                 }
@@ -321,14 +321,13 @@ namespace Gam3.Ravine
                 DrawInstanceRange(crown, page.CrownMatrices, page.CrownBounds, start, count, false, false);
         }
 
-        private void DrawHorizonTerrain(HorizonPage page, int range, Vector3 origin)
+        private void DrawDistantTerrain(Mesh mesh, int range, Bounds bounds, Vector3 origin)
         {
-            Bounds bounds = page.Ranges[range];
             bounds.center += origin;
             var material = new RenderParams(horizonMaterial) { layer = gameObject.layer, worldBounds = bounds,
                 matProps = horizonCoverProperties,
                 receiveShadows = false, shadowCastingMode = ShadowCastingMode.Off };
-            Graphics.RenderMesh(material, page.Surface, range, Matrix4x4.Translate(origin));
+            Graphics.RenderMesh(material, mesh, range, Matrix4x4.Translate(origin));
         }
 
         private void DisableHorizon()

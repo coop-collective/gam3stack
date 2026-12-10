@@ -11,11 +11,9 @@
 #include <algorithm>
 
 using namespace godot;
-namespace {
-
 using gam3::ravine::horizon_page_cells;
 
-MeshInstance3D *page_surface(const Array &arrays, const char *name, const Ref<Material> &material) {
+MeshInstance3D *Gam3RavineWorld::page_surface(const Array &arrays, const char *name, const Ref<Material> &material) {
     Ref<ArrayMesh> mesh;
     mesh.instantiate();
     mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, arrays);
@@ -27,7 +25,6 @@ MeshInstance3D *page_surface(const Array &arrays, const char *name, const Ref<Ma
     return surface;
 }
 
-} // namespace
 
 void Gam3RavineWorld::read_horizon(String path, Vector2i coordinate) {
     Decoded decoded;
@@ -82,6 +79,7 @@ void Gam3RavineWorld::activate_horizon(Key key, std::vector<HorizonCell> &&child
 }
 
 void Gam3RavineWorld::rebuild_horizon_page(Key key) {
+    update_skyline_page(key);
     const auto found = horizon_resident_.find(key);
     if (found == horizon_resident_.end()) {
         return;

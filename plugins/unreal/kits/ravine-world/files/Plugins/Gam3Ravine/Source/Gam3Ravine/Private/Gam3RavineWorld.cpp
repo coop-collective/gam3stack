@@ -5,6 +5,8 @@
 #include "RavineRoute.h"
 #include "RavineClosePolicy.h"
 #include "RavineHorizon.h"
+#include "RavineHorizonWire.h"
+#include "RavineSkyline.h"
 #include "RavineCell.h"
 
 #include "Async/Async.h"
@@ -96,6 +98,24 @@ struct FGam3RavineStream
     FRavineField Field;
     TUniquePtr<FRavineRoute> Route;
     FHorizonStream Horizon;
+    FSkylineStream Skyline;
+    bool HasSkyline=false;
+    TMap<FIntPoint,int32> NearPageCounts;
+    uint64 NearPageRevision=0;
+
+    static FIntPoint PageOf(FIntPoint Cell)
+    {
+        return {Gam3RavineWire::PageCoordinate(Cell.X),Gam3RavineWire::PageCoordinate(Cell.Y)};
+    }
+    void ChangeNearOwner(FIntPoint Cell,int32 Delta)
+    {
+        if (!HasSkyline) return;
+        const auto Page=PageOf(Cell);
+        int32& Count=NearPageCounts.FindOrAdd(Page);
+        Count+=Delta;
+        if (Count==0) { NearPageCounts.Remove(Page); ++NearPageRevision; }
+        else if (Count==1 && Delta>0) ++NearPageRevision;
+    }
     TMap<FIntPoint, FRepresentation> Resident;
     TArray<FDesired> Desired;
     TMap<FIntPoint, bool> Demand;
@@ -347,6 +367,8 @@ void AGam3RavineWorld::BeginPlay()
         SetActorTickEnabled(false);
         return;
     }
+    Stream->HasSkyline=Stream->Field.Skyline.IsValid();
+    Stream->Skyline.Start(Stream->Field);
     UE_LOG(LogTemp, Display, TEXT("Gam3Ravine: indexed %d cells"), Stream->Field.Cells.Num());
     if (!RoutePath.IsEmpty())
     {
@@ -402,6 +424,13 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
     }
     UMaterialInterface* GroundMaterial=S.CoverMaterial.IsValid() ? S.CoverMaterial.Get() :
         (TerrainMaterial ? TerrainMaterial.Get() : PreviewMaterials[7].Get());
+    // Reconcile after all near/horizon publications and before the route samples this tick.
+    ON_SCOPE_EXIT
+    {
+        if (S.HasSkyline) S.Skyline.Tick(*this,GroundMaterial,S.PageOf(ViewerCell),S.Field.Cells.Contains(ViewerCell),
+            S.NearPageRevision+S.Horizon.PageRevision(),[&](FIntPoint Page)
+            { return S.NearPageCounts.Contains(Page) || S.Horizon.HasPublishedPage(Page); });
+    };
     const bool PreviewCrown=(S.PreviewMask & (1u<<6))!=0;
     S.Horizon.Tick(*this,S.Field,[&](FIntPoint Key){return S.Resident.Contains(Key);},
         bRenderPackedVegetation ? (PreviewCrown ? PreviewMeshes[6].Get() : Palette[6].Get()) : nullptr,
@@ -411,6 +440,7 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
     for (auto It=S.Resident.CreateIterator(); It; ++It)
     {
         if (S.Demand.Contains(It.Key()) || S.Horizon.WaitingForReplacement(It.Key())) continue;
+        S.ChangeNearOwner(It.Key(),-1);
         S.Horizon.SetCovered(It.Key(),false);
         It.Value().Destroy();
         It.RemoveCurrent();
@@ -519,6 +549,7 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         CastChecked<UProceduralMeshComponent>(R.Stage.Components[0])->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     }
     if (auto* Old = S.Resident.Find(R.Key)) Old->Destroy();
+    else S.ChangeNearOwner(R.Key,1);
     S.Resident.Add(R.Key,MoveTemp(R.Stage));
     S.CloseDirty=true;
     S.Horizon.SetCovered(R.Key,true);
@@ -569,6 +600,8 @@ FRavineRouteStatus AGam3RavineWorld::GetRouteStatus(const FVector& Eye) const
         for (const auto& Tree : Cell.Value.Trees) Out.Close += Tree.CloseIds.Num();
     }
     for (const auto& D : S.Demand) Out.Failed |= (D.Value ? S.FailedFine : S.FailedProxy).Contains(D.Key);
+    Out.SkylinePages=S.Skyline.VisiblePages();
+    if (S.Field.Cells.Contains(Center)) Out.Settled &= S.Skyline.Ready();
     Out.Settled &= S.Horizon.GetRouteStatus(Out.Horizon, Out.Pages, Out.Failed);
     return Out;
 }
@@ -583,6 +616,7 @@ void AGam3RavineWorld::EndPlay(const EEndPlayReason::Type Reason)
             Stream->Request->Stage.Destroy();
             if (Stream->Request->Future.IsValid()) Stream->Request->Future.Wait();
         }
+        Stream->Skyline.Clear();
         Stream->Horizon.Clear();
         for (auto& Entry : Stream->Resident) Entry.Value.Destroy();
         Stream.Reset();

@@ -263,6 +263,7 @@ void FRavineRoute::Tick(AGam3RavineWorld& Owner, APlayerController* PC)
     Result->SetNumberField(TEXT("medium"),S.Medium);
     Result->SetNumberField(TEXT("horizon"),S.Horizon);
     Result->SetNumberField(TEXT("close"),S.Close);
+    Result->SetNumberField(TEXT("skylinePages"),S.SkylinePages);
     Result->SetNumberField(TEXT("settleMs"),SettleMs);
     Result->SetArrayField(TEXT("frameMs"),MoveTemp(Frames));
     if (Shot.TravelFrames > 0)

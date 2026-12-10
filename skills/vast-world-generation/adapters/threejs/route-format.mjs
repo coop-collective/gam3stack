@@ -35,17 +35,18 @@ export function readRouteResult(result, route) {
   }
   for (const [index, stop] of stops.entries()) {
     const { id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, triangles, travel,
-      observerTerrain, viewerCellCollision } = stop ?? {};
+      observerTerrain, viewerCellCollision, skylinePages } = stop ?? {};
     if (id !== route.stops[index].id || ![fine, medium, horizon, close].every(count) ||
         !milliseconds(settleMs) || !Array.isArray(frameMs) || frameMs.length !== route.sampleFrames ||
         !frameMs.every(milliseconds) || !validObserverTerrain(observerTerrain, 9) ||
+        (skylinePages !== undefined && !count(skylinePages)) ||
         (viewerCellCollision !== undefined && typeof viewerCellCollision !== 'boolean') ||
         (triangles != null && (!rendered || !count(triangles))) ||
         (updateMs != null && (!Array.isArray(updateMs) || updateMs.length !== frameMs.length ||
           !updateMs.every(milliseconds))) ||
         (gpuMs != null && (!rendered || !Array.isArray(gpuMs) || gpuMs.length !== frameMs.length ||
           !gpuMs.every(milliseconds)))) throw new Error(`Invalid ravine route result at stop ${index + 1}`);
-    if (id === 'outside' && fine + medium + horizon + close !== 0) {
+    if (id === 'outside' && fine + medium + horizon + close + (skylinePages ?? 0) !== 0) {
       throw new Error('Ravine route did not evict the entire world outside the pack');
     }
     const frames = route.stops[index].travelFrames ?? 0;

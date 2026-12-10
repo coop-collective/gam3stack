@@ -1629,6 +1629,103 @@ void writeCounts(std::ostream& output, const LayerCounts& counts) {
   output << ']';
 }
 
+void writeSkyline(const fs::path& directory, int radius) {
+  constexpr int pageCells = kFinePerStand;
+  constexpr int pageM = pageCells * kFineCellM;
+  constexpr int coarseStep = 64;
+  constexpr int edgeStep = kFineCellM / (kGrid - 1);
+  const int first = floorDivide(-radius, pageCells), last = floorDivide(radius - 1, pageCells);
+  auto output = openOutput(directory / "skyline.bin");
+  output.write("G3S1", 4);
+  writeUnsigned(output, static_cast<std::uint32_t>(last - first + 1) * (last - first + 1), 4);
+
+  for (int pz = first; pz <= last; ++pz) {
+    for (int px = first; px <= last; ++px) {
+      const int startX = px * pageCells, startZ = pz * pageCells;
+      const int minX = std::max(0, -radius - startX), maxX = std::min(pageCells, radius - startX);
+      const int minZ = std::max(0, -radius - startZ), maxZ = std::min(pageCells, radius - startZ);
+      const int left = minX * kFineCellM, right = maxX * kFineCellM;
+      const int top = minZ * kFineCellM, bottom = maxZ * kFineCellM;
+      std::array<std::array<unsigned char, kGrid * kGrid * 2>, pageCells * pageCells> heightTiles;
+      for (int z = minZ; z < maxZ; ++z) {
+        for (int x = minX; x < maxX; ++x) {
+          const auto name = std::to_string(startX + x) + "_" + std::to_string(startZ + z) + ".r16";
+          std::ifstream input(directory / "cells" / name, std::ios::binary);
+          auto& tile = heightTiles[z * pageCells + x];
+          if (!input.read(reinterpret_cast<char*>(tile.data()), tile.size())) {
+            throw std::runtime_error("cannot sample skyline height tile " + name);
+          }
+        }
+      }
+      const auto heightAt = [&](Coord p) {
+        const int cellX = std::min(p.x / kFineCellM, maxX - 1);
+        const int cellZ = std::min(p.z / kFineCellM, maxZ - 1);
+        const auto& tile = heightTiles[cellZ * pageCells + cellX];
+        const int col = (p.x - cellX * kFineCellM) / edgeStep, row = (p.z - cellZ * kFineCellM) / edgeStep;
+        const int offset = (row * kGrid + col) * 2;
+        return std::uint32_t(tile[offset]) | (std::uint32_t(tile[offset + 1]) << 8);
+      };
+
+      constexpr int rowSize = pageM / edgeStep + 1;
+      std::vector<int> lookup(rowSize * rowSize, -1);
+      std::vector<Coord> vertices;
+      std::vector<std::uint16_t> indices;
+      const auto vertex = [&](Coord p) {
+        auto& index = lookup[(p.z / edgeStep) * rowSize + p.x / edgeStep];
+        if (index < 0) {
+          index = static_cast<int>(vertices.size());
+          vertices.push_back(p);
+        }
+        return static_cast<std::uint16_t>(index);
+      };
+      const auto triangle = [&](Coord a, Coord b, Coord c) {
+        const std::array<Coord, 3> corners{a, b, c};
+        std::vector<Coord> boundary;
+        for (int i = 0; i < 3; ++i) {
+          const auto p = corners[i], q = corners[(i + 1) % 3];
+          boundary.push_back(p);
+          if ((p.x == q.x && (p.x == left || p.x == right)) ||
+              (p.z == q.z && (p.z == top || p.z == bottom))) {
+            const int steps = (std::abs(q.x - p.x) + std::abs(q.z - p.z)) / edgeStep;
+            for (int j = 1; j < steps; ++j) {
+              boundary.push_back({p.x + (q.x - p.x) * j / steps, p.z + (q.z - p.z) * j / steps});
+            }
+          }
+        }
+        if (boundary.size() == 3) {
+          indices.insert(indices.end(), {vertex(a), vertex(b), vertex(c)});
+          return;
+        }
+        // Fan an edge triangle from an interior height sample, keeping each
+        // 2 m border segment shared by the neighboring streamed terrain.
+        const auto center = vertex({(a.x + b.x + c.x) / (3 * edgeStep) * edgeStep,
+                                    (a.z + b.z + c.z) / (3 * edgeStep) * edgeStep});
+        for (std::size_t i = 0; i < boundary.size(); ++i) {
+          indices.insert(indices.end(), {center, vertex(boundary[i]), vertex(boundary[(i + 1) % boundary.size()])});
+        }
+      };
+      for (int z = top; z < bottom; z += coarseStep) {
+        for (int x = left; x < right; x += coarseStep) {
+          const Coord a{x, z}, b{x + coarseStep, z}, c{x, z + coarseStep}, d{x + coarseStep, z + coarseStep};
+          triangle(a, c, b);
+          triangle(c, d, b);
+        }
+      }
+      writeUnsigned(output, static_cast<std::uint32_t>(px), 4);
+      writeUnsigned(output, static_cast<std::uint32_t>(pz), 4);
+      writeUnsigned(output, static_cast<std::uint32_t>(vertices.size()), 2);
+      writeUnsigned(output, static_cast<std::uint32_t>(indices.size()), 2);
+      for (const auto p : vertices) {
+        writeUnsigned(output, p.x, 2);
+        writeUnsigned(output, p.z, 2);
+        writeUnsigned(output, heightAt(p), 2);
+      }
+      for (const auto index : indices) writeUnsigned(output, index, 2);
+    }
+  }
+  output.close();
+}
+
 struct HorizonTopology {
   std::vector<Coord> vertices;
   std::vector<std::uint16_t> indices;
@@ -1873,7 +1970,8 @@ struct MossCoverAtlas : TerrainAtlasGrid {
 };
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
-              bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs) {
+              bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
+              bool skyline) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed};
@@ -1968,6 +2066,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   }
   if (cover) cover->write(output);
   if (moss) moss->write(output);
+  if (skyline && useHorizon) writeSkyline(output, radius);
   auto manifest = openOutput(output / "world.json");
   manifest << "{\n  \"format\":\"gam3-ravine-v1\",\n  \"seed\":" << seed << ",\n  \"sizeM\":" << sizeM
            << ",\n  \"cellSizeM\":" << kFineCellM << ",\n  \"heightGridSize\":" << kGrid
@@ -1981,6 +2080,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
   if (cover) cover->describe(manifest, "groundCover", "ground-cover.r8");
   if (moss) moss->describe(manifest, "mossCover", "moss-cover.r8");
+  if (skyline && useHorizon) manifest << ",\n  \"skyline\":{\"data\":\"skyline.bin\"}";
   manifest << ",\n  \"views\":[";
   const auto cameraGround = [&](double x, double z) {
     const auto towers = profile.buttresses(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
@@ -2060,12 +2160,12 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
-    bool cliffThickets = false, wallIvy = false, mossCliffs = false;
+    bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -2100,6 +2200,10 @@ int main(int argc, char** argv) {
         mossCliffs = true;
         continue;
       }
+      if (flag == "--skyline") {
+        skyline = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -2108,6 +2212,7 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
+    mossCliffs |= skyline;
     wallIvy |= mossCliffs;
     cliffThickets |= wallIvy;
     bankThickets |= cliffThickets;
@@ -2115,7 +2220,8 @@ int main(int argc, char** argv) {
     groundCover |= slopeGround;
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround;
-    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets, wallIvy, mossCliffs);
+    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
+             wallIvy, mossCliffs, skyline);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

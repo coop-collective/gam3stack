@@ -392,10 +392,22 @@ horizon pages contain 65,422 crowns. On the 1,437-frame diagonal flight, both Go
 reported all 12,768 sampled camera-neighborhood cells with a published terrain owner. The loaded
 total varies because the far page window moves across the world.
 
-At elevated viewpoints, the camera projection and the loaded page radius both limit the available
-skyline. An 8 km ridge audit found potential terrain crests beyond the 4,300 m clip. The creek
-camera kept its terrain skyline within the current window. Vary the far radius and compare the
-same elevated shot when choosing a page budget.
+Add `--skyline` to that command to retain distant terrain crests in elevated views. The option includes
+the moss cliff profile and adds a terrain mesh for each horizon page in worlds wider than 512 m. It uses
+64 m interior triangles with 2 m samples along the page edges. All heights come from the fine terrain
+tiles. Packs without this option keep their original streaming behavior.
+
+The skyline can draw whenever the camera is inside a declared cell and the page is at least two
+512 m rings away. A published horizon page or any fine or medium terrain in the page takes precedence.
+The skyline carries no foliage, water, collision or shadows. The route reports `skylinePages` separately
+from local terrain ownership. Preview cameras can extend to the world diagonal for skyline packs.
+
+At 8,192 m, the skyline adds 3.3 MiB across 256 pages. With the same far clip and fog in both runs,
+Godot reduced mean silhouette error relative to the original 2 m terrain from 0.563° to 0.124° at the
+ridge and from 1.494° to 0.072° at the opposite corner. The analysis sampled 161 bearings per view
+using the actual terrain triangles. The creek silhouette was unchanged.
+In a matched 640 × 400 Three.js ridge capture, the skyline added one draw call and about 149,000
+submitted triangles. The ground mask covered 1,146 pixels of the previous sky.
 
 ## Replay the same streaming checkpoints
 
@@ -490,3 +502,10 @@ uint32 child count, and one record for each present child. A child begins with t
 a uint32 crown count, followed by one little-endian uint16 height sample per shared vertex. It ends with
 that child's regular 24-byte placement records, all in slot 6. Its heights use the same terrain range as
 the medium and fine tiles. Partial pages contain only their in-bounds children.
+
+The optional `skyline.data` names a single G3S1 sidecar included in the route digest. Its binary data
+starts with ASCII `G3S1` and a little-endian uint32 page count matching the horizon index. Each page
+starts with int32 page X and Z, uint16 vertex count and uint16 index count. Vertices are three uint16
+values in local X metres, local Z metres, and R16 height order. Positions use the 2 m sample grid.
+Unsigned 16-bit indices refer to vertices within the page and form upward-facing triangles.
+Partial page vertices stay within the rectangle of the in-bounds children.

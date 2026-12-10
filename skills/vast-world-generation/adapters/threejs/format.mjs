@@ -16,6 +16,9 @@ export function readManifest(manifest) {
     keys.add(key);
   }
   if (manifest.horizon != null) checkHorizon(manifest.horizon, cellSizeM, heightGridSize);
+  if (Object.hasOwn(manifest, 'skyline') && (!manifest.horizon || !safePath(manifest.skyline?.data))) {
+    throw new Error('Invalid ravine skyline descriptor');
+  }
   if (Object.hasOwn(manifest, 'groundCover')) checkTerrainCover(manifest.groundCover, 'ground-cover');
   if (Object.hasOwn(manifest, 'mossCover')) checkTerrainCover(manifest.mossCover, 'moss-cover');
   return manifest;
@@ -179,4 +182,72 @@ export function readHorizonPage(buffer, world, page) {
   }
   if (at !== buffer.byteLength) throw new Error('Trailing bytes in horizon page');
   return children;
+}
+
+export function readSkyline(buffer, { cells, cellSizeM, horizon, terrainMinM, terrainMaxM }) {
+  const data = new DataView(buffer);
+  if (data.byteLength < 8 || data.getUint32(0, true) !== 0x31533347) throw new Error('Invalid G3S1 header');
+  const count = data.getUint32(4, true);
+  if (!horizon || count !== horizon.pages.length) throw new Error('Invalid skyline page count');
+
+  const pageSize = horizon.pageCells * cellSizeM;
+  const expected = new Map(horizon.pages.map(({ x, z }) => [
+    `${x},${z}`, { minX: pageSize, minZ: pageSize, maxX: 0, maxZ: 0 },
+  ]));
+  for (const { x, z } of cells) {
+    const px = Math.floor(x / horizon.pageCells), pz = Math.floor(z / horizon.pageCells);
+    const bounds = expected.get(`${px},${pz}`);
+    if (!bounds) throw new Error(`Missing skyline page for ${x},${z}`);
+    const localX = x * cellSizeM - px * pageSize, localZ = z * cellSizeM - pz * pageSize;
+    bounds.minX = Math.min(bounds.minX, localX);
+    bounds.minZ = Math.min(bounds.minZ, localZ);
+    bounds.maxX = Math.max(bounds.maxX, localX + cellSizeM);
+    bounds.maxZ = Math.max(bounds.maxZ, localZ + cellSizeM);
+  }
+
+  const pages = [];
+  const heightStep = (terrainMaxM - terrainMinM) / 65535;
+  let offset = 8;
+  for (let page = 0; page < count; page++) {
+    if (offset + 12 > data.byteLength) throw new Error('Truncated skyline page header');
+    const x = data.getInt32(offset, true), z = data.getInt32(offset + 4, true);
+    const vertexCount = data.getUint16(offset + 8, true);
+    const indexCount = data.getUint16(offset + 10, true);
+    offset += 12;
+    const key = `${x},${z}`;
+    const bounds = expected.get(key);
+    if (!bounds || bounds.maxX <= bounds.minX || bounds.maxZ <= bounds.minZ ||
+        vertexCount < 3 || vertexCount > 2048 || !indexCount || indexCount > 8192 ||
+        indexCount % 3 || offset + vertexCount * 6 + indexCount * 2 > data.byteLength) {
+      throw new Error(`Invalid skyline page ${key}`);
+    }
+    expected.delete(key);
+    const positions = new Float32Array(vertexCount * 3);
+    const seen = new Set();
+    for (let i = 0; i < vertexCount; i++, offset += 6) {
+      const lx = data.getUint16(offset, true), lz = data.getUint16(offset + 2, true);
+      const point = lz * (pageSize + 1) + lx;
+      if (lx % 2 || lz % 2 || lx < bounds.minX || lx > bounds.maxX ||
+          lz < bounds.minZ || lz > bounds.maxZ || seen.has(point)) throw new Error(`Invalid skyline vertex in ${key}`);
+      seen.add(point);
+      positions[i * 3] = lx;
+      positions[i * 3 + 1] = terrainMinM + data.getUint16(offset + 4, true) * heightStep;
+      positions[i * 3 + 2] = lz;
+    }
+    const indices = new Uint16Array(indexCount);
+    for (let i = 0; i < indexCount; i++, offset += 2) {
+      const index = data.getUint16(offset, true);
+      if (index >= vertexCount) throw new Error(`Invalid skyline index in ${key}`);
+      indices[i] = index;
+    }
+    for (let i = 0; i < indexCount; i += 3) {
+      const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3;
+      const abX = positions[b] - positions[a], abZ = positions[b + 2] - positions[a + 2];
+      const acX = positions[c] - positions[a], acZ = positions[c + 2] - positions[a + 2];
+      if (abZ * acX - abX * acZ <= 0) throw new Error(`Invalid skyline face in ${key}`);
+    }
+    pages.push({ x, z, positions, indices });
+  }
+  if (offset !== data.byteLength) throw new Error('Trailing bytes in skyline data');
+  return pages;
 }

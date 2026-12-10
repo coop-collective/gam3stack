@@ -43,6 +43,8 @@ The adapter automatically streams the optional `horizon` section. The generator 
 
 `horizon_radius` sets the loading range in square page rings. It defaults to six, accepts zero through eight, and retains an extra page ring during eviction. Horizon and nearby cells share the same bounded worker queue. The demo extends its camera range to 4,300 m for packs with horizon data. Use `--view 3` to open the generator's authored horizon ridge.
 
+A horizon pack can also declare `skyline.data`, a relative path to its G3S1 sparse terrain mesh. The extension validates the entire file before replacing a live pack. With the observer inside a declared cell, a sparse page appears at least two page rings from the observer and hands off to any published horizon or nearby terrain in that page. These mesh instances share the terrain material and have shadows disabled. The route reports their visible page count separately as `skylinePages`. For these packs the preview extends the camera far plane to at least the world diagonal plus 512 m and sets fog density to 0.00015.
+
 The settled report includes `horizon_pages`, `horizon_resident_cells`, `horizon_visible_cells`, and `horizon_instances`. The visible counters describe ownership by the horizon tier before camera frustum culling. Existing packs retain their medium and fine tiers.
 
 ## Bind a project's vegetation
@@ -101,6 +103,8 @@ Run the portable byte decoder check with a C++17 compiler.
 c++ -std=c++17 -Wall -Wextra -Werror tests/pack_test.cpp -o /tmp/gam3-ravine-pack-test
 /tmp/gam3-ravine-pack-test
 ```
+
+The native `tests/skyline.gd` fixture takes a private output directory. It exercises sparse page handoffs, meshes, malformed files, outside eviction and legacy replacement.
 
 The native smoke test reads a real pack and checks exact packed instance counts, terrain vertices and collision, coarse-to-fine visibility, and eviction between opposite cells. For a horizon pack, it also checks that an evicted child's horizon mesh returns without restoring terrain collision. Use the standard pilot or a generated horizon pack at least 768 m wide.
 

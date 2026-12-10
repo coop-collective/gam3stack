@@ -4,6 +4,7 @@
 
 #include <godot_cpp/classes/material.hpp>
 #include <godot_cpp/classes/mesh.hpp>
+#include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -57,7 +58,7 @@ public:
     bool get_close_foliage_enabled() const { return close_foliage_enabled_; }
     void set_close_foliage_limit(int limit);
     int get_close_foliage_limit() const { return close_foliage_limit_; }
-    void set_ground_material(const godot::Ref<godot::Material> &material) { ground_material_ = material; }
+    void set_ground_material(const godot::Ref<godot::Material> &material);
     godot::Ref<godot::Material> get_ground_material() const { return ground_material_; }
     void set_water_material(const godot::Ref<godot::Material> &material) { water_material_ = material; }
     godot::Ref<godot::Material> get_water_material() const { return water_material_; }
@@ -132,6 +133,8 @@ private:
     struct HorizonSource {
         godot::String path;
         std::size_t children = 0;
+        godot::Vector2i lower{gam3::ravine::horizon_page_cells, gam3::ravine::horizon_page_cells};
+        godot::Vector2i upper{0, 0}; // Exclusive child-cell bounds in page-local coordinates.
     };
     struct HorizonLayout {
         std::vector<godot::Vector2> vertices;
@@ -146,6 +149,11 @@ private:
         int64_t visible_crowns = 0;
     };
 
+    static godot::MeshInstance3D *page_surface(const godot::Array &arrays, const char *name, const godot::Ref<godot::Material> &material);
+    static bool read_skyline(const godot::String &path, const HorizonLayout &horizon, float cell_size,
+                             float minimum, float maximum, std::map<Key, godot::Array> &arrays);
+    void install_skyline(const std::map<Key, godot::Array> &arrays);
+    void update_skyline_page(Key key);
     static bool parse_horizon(const godot::Variant &value, const godot::String &directory, float cell_size,
                               const std::map<Key, Source> &sources, HorizonLayout &layout);
     void read_cell(godot::String height, godot::String objects, bool slope_ground, bool bank_shrubs, double bank_shrub_split, bool ivy_vines);
@@ -216,6 +224,8 @@ private:
     std::map<Key, Source> sources_;
     std::map<Key, Resident> resident_;
     HorizonLayout horizon_;
+    std::map<Key, godot::MeshInstance3D *> skyline_;
+    int64_t visible_skyline_pages_ = 0;
     std::map<Key, HorizonPage> horizon_resident_;
     std::set<Key> failed_cover_;
     std::set<Key> failed_fine_;

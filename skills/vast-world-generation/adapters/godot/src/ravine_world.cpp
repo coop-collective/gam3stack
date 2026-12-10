@@ -459,6 +459,10 @@ bool Gam3RavineWorld::parse_horizon(const Variant &value, const String &director
     for (const auto &[key, source] : sources) {
         const auto page = layout.pages.find(gam3::ravine::horizon_key(key));
         if (page != layout.pages.end()) {
+            constexpr int side = gam3::ravine::horizon_page_cells;
+            const Vector2i local(key.x - page->first.x * side, key.z - page->first.z * side);
+            page->second.lower = page->second.lower.min(local);
+            page->second.upper = page->second.upper.max(local + Vector2i(1, 1));
             ++page->second.children;
         }
     }
@@ -545,6 +549,18 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
         return false;
     }
 
+    std::map<Key, Array> skyline_arrays;
+    if (data.has("skyline")) {
+        const Variant descriptor = data["skyline"];
+        String skyline_path;
+        if (descriptor.get_type() != Variant::DICTIONARY || horizon.pages.empty() ||
+            !pack_path(Dictionary(descriptor).get("data", Variant()), skyline_path, directory) ||
+            !read_skyline(skyline_path, horizon, cell_size, terrain_minimum, terrain_maximum, skyline_arrays)) {
+            UtilityFunctions::push_error("Ravine manifest has invalid skyline data: ", path);
+            return false;
+        }
+    }
+
     focus_.reset();
     finish_pending(true);
     for (const auto &[key, chunk] : resident_) {
@@ -572,6 +588,7 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     sources_ = std::move(sources);
     manifest_path_ = path;
     cell_size_ = cell_size;
+    install_skyline(skyline_arrays);
     resolution_ = resolution;
     ivy_vines_ = data.get("vineVariants", Variant()) == String("ivy-v1");
     bank_shrubs_ = data.get("shrubVariants", Variant()) == String("bank-v1");
@@ -712,10 +729,39 @@ void Gam3RavineWorld::_process(double) {
 }
 
 void Gam3RavineWorld::rebuild_wanted(Key focus) {
+    const bool refresh_skyline = !skyline_.empty() && (!focus_ ||
+        distance(gam3::ravine::horizon_key(*focus_), gam3::ravine::horizon_key(focus)) != 0 ||
+        sources_.count(*focus_) != sources_.count(focus));
     focus_ = focus;
+    if (refresh_skyline) {
+        for (const auto &[key, node] : skyline_) {
+            update_skyline_page(key);
+        }
+    }
     settled_ = false;
     select_keys(sources_, focus, view_radius_, wanted_);
     select_keys(horizon_.pages, gam3::ravine::horizon_key(focus), horizon_radius_, wanted_horizon_);
+}
+
+void Gam3RavineWorld::update_skyline_page(Key key) {
+    const auto item = skyline_.find(key);
+    if (item == skyline_.end()) {
+        return;
+    }
+    bool show = focus_ && sources_.count(*focus_) && !horizon_resident_.count(key) &&
+                distance(key, gam3::ravine::horizon_key(*focus_)) >= 2;
+    // A stale near owner may outlive the horizon page during a long camera move.
+    // Even one such child owns the page in preference to the sparse surface.
+    constexpr int side = gam3::ravine::horizon_page_cells;
+    for (int z = 0; show && z < side; ++z) {
+        for (int x = 0; show && x < side; ++x) {
+            show = !resident_.count({key.x * side + x, key.z * side + z});
+        }
+    }
+    if (show != item->second->is_visible()) {
+        item->second->set_visible(show);
+        visible_skyline_pages_ += show ? 1 : -1;
+    }
 }
 
 bool Gam3RavineWorld::evict_one(Key focus) {
@@ -758,7 +804,9 @@ bool Gam3RavineWorld::evict_horizon(Key center) {
         if (distance(it->first, page_focus) > static_cast<int64_t>(horizon_radius_) + 1) {
             remove_child(it->second.root);
             it->second.root->queue_free();
+            const Key page = it->first;
             horizon_resident_.erase(it);
+            update_skyline_page(page);
             return true;
         }
     }
@@ -1014,6 +1062,7 @@ Dictionary Gam3RavineWorld::get_stats() const {
         horizon_crowns += page.visible_crowns;
         horizon_resident_cells += static_cast<int64_t>(page.children.size());
     }
+    result["skyline_pages"] = visible_skyline_pages_;
     result["horizon_pages"] = static_cast<int64_t>(horizon_resident_.size());
     result["horizon_resident_cells"] = horizon_resident_cells;
     result["horizon_visible_cells"] = horizon_cells;

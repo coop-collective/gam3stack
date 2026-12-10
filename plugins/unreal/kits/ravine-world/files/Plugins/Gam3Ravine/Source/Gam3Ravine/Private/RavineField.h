@@ -44,6 +44,7 @@ struct FCoverAtlas
     FVector2D OriginM=FVector2D::ZeroVector;
     double TexelM=0;
 };
+struct FSkylineData;
 struct FRavineField
 {
     double CellM = 0, MinM = 0, MaxM = 0;
@@ -54,6 +55,7 @@ struct FRavineField
     TMap<FIntPoint, FCellFiles> Cells;
     TSharedPtr<const FHorizonLayout> HorizonLayout;
     TMap<FIntPoint,FHorizonPageFile> HorizonPages;
+    TSharedPtr<const FSkylineData> Skyline;
 };
 
 bool RelativePath(const FString& Path);

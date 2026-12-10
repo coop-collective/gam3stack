@@ -178,6 +178,7 @@ struct FHorizonState
     TArray<FPageDemand> Desired;
     TSet<FIntPoint> Demand,Failed;
     TMap<FIntPoint,FResidentPage> Resident;
+    uint64 Revision=0;
     FIntPoint Pending;
     TFuture<FPageGeometry> Read;
 };
@@ -223,6 +224,7 @@ void FHorizonStream::Tick(AGam3RavineWorld& Owner,const FRavineField& Field,TFun
         if (S.Demand.Contains(It.Key())) continue;
         It.Value().Destroy();
         It.RemoveCurrent();
+        ++S.Revision;
         break;
     }
     if (!S.Read.IsValid())
@@ -250,6 +252,7 @@ void FHorizonStream::Tick(AGam3RavineWorld& Owner,const FRavineField& Field,TFun
     const double Width=4.*Field.CellM;
     const FVector Origin(S.Pending.X*Width*100.,S.Pending.Y*Width*100.,0);
     FResidentPage& P=S.Resident.Add(S.Pending);
+    ++S.Revision;
     P.Terrain=PageComponent<UProceduralMeshComponent>(Owner,Origin);
     P.Terrain->SetCustomPrimitiveDataFloat(0,S.Pending.X*Width);
     P.Terrain->SetCustomPrimitiveDataFloat(1,S.Pending.Y*Width);
@@ -295,6 +298,9 @@ void FHorizonStream::SetCovered(FIntPoint Key,bool Covered)
     P->UpdateSurface();
     if (!P->Crowns[Slot].IsEmpty()) P->UpdateCrowns();
 }
+
+bool FHorizonStream::HasPublishedPage(FIntPoint Key) const { return State->Resident.Contains(Key); }
+uint64 FHorizonStream::PageRevision() const { return State->Revision; }
 
 bool FHorizonStream::HasVisibleChild(FIntPoint Child) const
 {

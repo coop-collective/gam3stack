@@ -61,6 +61,11 @@ frustum when sharing a streamer across views.
 `horizonDrawCells` and `horizonDrawCrowns` count children and crowns selected before renderer culling.
 Use `stream.observerTerrain(position)` to check logical terrain coverage in the camera's 3×3 neighborhood.
 
+Packs exported with `--skyline` can draw the terrain ridgeline beyond the streamed horizon window.
+The adapter validates the skyline sidecar at open and batches eligible pages in one mesh using
+`horizonMaterial`. A page yields to live terrain at higher detail. The optional `skylinePages`
+counter reports selected pages, and the preview extends its far clip for these packs.
+
 The browser preview accepts `?horizonRadius=9` to extend the loaded page window. It reports the chosen
 radius and the camera's far clip in route settings. A wider window keeps more pages resident and
 the far clip still applies.

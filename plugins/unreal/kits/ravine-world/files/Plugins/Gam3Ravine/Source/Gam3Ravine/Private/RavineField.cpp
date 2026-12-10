@@ -1,5 +1,6 @@
 #include "RavineField.h"
 #include "RavineHorizonWire.h"
+#include "RavineSkyline.h"
 #include "RavineMediumTerrain.h"
 #include "Dom/JsonObject.h"
 #include "HAL/FileManager.h"
@@ -156,11 +157,24 @@ bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
         Files.Proxy = Folder / Files.Proxy;
         Field.Cells.Add(Key, MoveTemp(Files));
     }
-    if (IncludeHorizon && Root->HasField(TEXT("horizon")))
+    const bool HasSkyline=Root->HasField(TEXT("skyline"));
+    if ((IncludeHorizon || HasSkyline) && Root->HasField(TEXT("horizon")))
     {
         const TSharedPtr<FJsonObject>* Horizon;
         if (!Root->TryGetObjectField(TEXT("horizon"),Horizon) || !LoadHorizon(Folder,**Horizon,Field))
             UE_LOG(LogTemp,Warning,TEXT("Gam3Ravine: invalid horizon index. Fine and proxy cells remain available."));
+    }
+    if (HasSkyline)
+    {
+        const TSharedPtr<FJsonObject>* Object=nullptr;
+        FString Path;
+        if (!Root->TryGetObjectField(TEXT("skyline"),Object) || !Object->IsValid() ||
+            !(*Object)->HasTypedField<EJson::String>(TEXT("data")) || !(*Object)->TryGetStringField(TEXT("data"),Path) ||
+            !RelativePath(Path) || !ReadSkyline(Folder/Path,Field,IncludeHorizon))
+        {
+            UE_LOG(LogTemp,Error,TEXT("Gam3Ravine: invalid skyline descriptor or payload in %s"),*Folder);
+            return false;
+        }
     }
     return true;
 }

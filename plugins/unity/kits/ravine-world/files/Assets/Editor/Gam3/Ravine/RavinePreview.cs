@@ -23,12 +23,14 @@ namespace Gam3.Ravine
             public Cell[] cells = null;
             public Shot[] views = null;
             public HorizonInfo horizon = null;
+            public SkylineInfo skyline = null;
             public CoverInfo groundCover = null, mossCover = null;
         }
 
         [Serializable] private sealed class Cell { public int x = 0, z = 0; }
         [Serializable] private sealed class Shot { public float[] eye = null, target = null; }
         [Serializable] private sealed class HorizonInfo { public int pageCells = 0; }
+        [Serializable] private sealed class SkylineInfo { public string data = null; }
         [Serializable] private sealed class CoverInfo { public string file = null; }
 
         [Serializable] private sealed class Art
@@ -242,12 +244,24 @@ namespace Gam3.Ravine
         static float HorizonFarClip(Meta meta, Vector3 eye)
         {
             float farthest = 0;
+            float minX = float.PositiveInfinity, minZ = minX, maxX = float.NegativeInfinity, maxZ = maxX;
+            bool entirePack = !string.IsNullOrEmpty(meta.skyline?.data);
             foreach (Cell cell in meta.cells)
             {
                 float left = cell.x * meta.cellSizeM - eye.x, bottom = cell.z * meta.cellSizeM - eye.z;
                 float dx = Mathf.Max(Mathf.Abs(left), Mathf.Abs(left + meta.cellSizeM));
                 float dz = Mathf.Max(Mathf.Abs(bottom), Mathf.Abs(bottom + meta.cellSizeM));
                 farthest = Mathf.Max(farthest, dx * dx + dz * dz);
+                if (!entirePack) continue;
+                minX = Mathf.Min(minX, left);
+                minZ = Mathf.Min(minZ, bottom);
+                maxX = Mathf.Max(maxX, left + meta.cellSizeM);
+                maxZ = Mathf.Max(maxZ, bottom + meta.cellSizeM);
+            }
+            if (entirePack)
+            {
+                float width = maxX - minX, depth = maxZ - minZ;
+                farthest = Mathf.Max(farthest, width * width + depth * depth);
             }
             return Mathf.Max(2400, Mathf.Sqrt(farthest) + 512);
         }

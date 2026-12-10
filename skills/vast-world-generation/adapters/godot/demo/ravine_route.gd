@@ -166,6 +166,7 @@ static func _run_stop(world: Node3D, camera: Camera3D, stop: Dictionary, sample_
 		"mediumInstances": stats["visible_proxy_instances"],
 		"horizonInstances": stats["horizon_instances"],
 		"horizonPages": stats["horizon_pages"],
+		"skylinePages": stats["skyline_pages"],
 		"observerTerrain": world.get_observer_terrain(camera.global_position),
 		"settleMs": settle_usec / 1000.0,
 		"frameMs": frame_ms,

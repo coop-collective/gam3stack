@@ -174,6 +174,7 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
   const dirty = new Set();
   const prepared = [];
   let pending = 0;
+  let ownershipVersion = 0;
   let needed = [];
   let focus;
   let hadFrustum = false;
@@ -182,6 +183,7 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
   function evict(page) {
     page.job?.abort();
     page.job = undefined;
+    if (page.render && !page.coveredChildren) ownershipVersion++;
     page.render?.dispose();
     page.render = page.error = undefined;
     active.delete(page);
@@ -207,6 +209,11 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
   }
 
   return {
+    get ownershipVersion() { return ownershipVersion; },
+    pageHasTerrain(x, z) {
+      const page = pages.get(keyOf(x, z));
+      return Boolean(page?.render || page?.coveredChildren);
+    },
     owns(x, z) {
       const key = keyOf(x, z);
       const page = pages.get(keyOf(Math.floor(x / pageCells), Math.floor(z / pageCells)));
@@ -218,6 +225,11 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
       if (value) covered.add(key);
       else covered.delete(key);
       const page = pages.get(keyOf(Math.floor(x / pageCells), Math.floor(z / pageCells)));
+      if (page) {
+        const previous = page.coveredChildren ?? 0;
+        page.coveredChildren = previous + (value ? 1 : -1);
+        if (!page.render && Boolean(previous) !== Boolean(page.coveredChildren)) ownershipVersion++;
+      }
       if (page?.render) dirty.add(page);
     },
     update(x, z, frustum) {
@@ -243,6 +255,7 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
         const { page, job, children } = prepared.shift();
         if (page.job !== job) continue;
         page.render = renderPage(world, page, children, material, waterMaterial, buildCrowns);
+        if (!page.coveredChildren) ownershipVersion++;
         root.add(page.render.root);
         dirty.add(page);
         page.job = undefined;

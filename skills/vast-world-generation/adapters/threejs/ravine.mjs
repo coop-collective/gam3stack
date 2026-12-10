@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { paletteHeights, readFinePlacements, readGroundCover, readHeight, readManifest, readMediumPlacements, splitBankShrubs } from './format.mjs';
+import { paletteHeights, readFinePlacements, readGroundCover, readHeight, readManifest, readMediumPlacements, readSkyline, splitBankShrubs } from './format.mjs';
 import { indexedWaterVertices, waterVertices } from './water.mjs';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from './adaptive-terrain.mjs';
 import { createHorizon } from './horizon.mjs';
 import { createCloseFoliage } from './close-foliage.mjs';
+import { createSkyline } from './skyline.mjs';
 
 function terrainMesh({ positions, uvs, normals, faces }, material) {
   const geometry = new THREE.BufferGeometry();
@@ -144,12 +145,15 @@ export async function openRavine(scene, manifestUrl, {
   if (horizonCrownParts && (!world.horizon || !Array.isArray(horizonCrownParts) || !horizonCrownParts.length)) {
     throw new Error('Horizon crown parts require a ravine pack with horizon pages');
   }
-  const covers = await Promise.all([world.groundCover, world.mossCover].map(async cover => {
-    if (!cover) return null;
-    const bytes = await (await get(new URL(cover.file, file))).arrayBuffer();
-    return { data: readGroundCover(bytes, cover), size: cover.size };
-  }));
-  const [groundCoverTexture, mossCoverTexture] = covers.map(cover => {
+  const [groundCover, mossCover, skylinePages] = await Promise.all([
+    ...[world.groundCover, world.mossCover].map(async cover => {
+      if (!cover) return null;
+      const bytes = await (await get(new URL(cover.file, file))).arrayBuffer();
+      return { data: readGroundCover(bytes, cover), size: cover.size };
+    }),
+    world.skyline && get(new URL(world.skyline.data, file)).then(res => res.arrayBuffer()).then(bytes => readSkyline(bytes, world)),
+  ]);
+  const [groundCoverTexture, mossCoverTexture] = [groundCover, mossCover].map(cover => {
     if (!cover) return undefined;
     const texture = new THREE.DataTexture(cover.data, cover.size, cover.size, THREE.RedFormat);
     texture.magFilter = THREE.LinearFilter;
@@ -188,6 +192,7 @@ export async function openRavine(scene, manifestUrl, {
       return batches(groups, crownPalette);
     },
   });
+  const skyline = skylinePages && createSkyline(sceneRoot, world, skylinePages, horizonMaterial ?? terrainMaterial, horizon);
   scene.add(sceneRoot);
   const prepared = [];
   let pending = 0;
@@ -361,12 +366,14 @@ export async function openRavine(scene, manifestUrl, {
         ...far, fine, coarse, pending: pending + far.pending, prepared: prepared.length + far.prepared,
         problems: [...problems, ...far.problems],
       } : { fine, coarse, pending, prepared: prepared.length, problems };
+      if (skyline) state.skylinePages = skyline.update(x, z, tiles.has(`${x},${z}`));
       if (close) state.closeFoliage = close.update(position);
       return state;
     },
     dispose() {
       for (const tile of active) evict(tile);
       horizon?.dispose();
+      skyline?.dispose();
       groundCoverTexture?.dispose();
       mossCoverTexture?.dispose();
       sceneRoot.removeFromParent();

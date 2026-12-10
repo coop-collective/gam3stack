@@ -186,6 +186,14 @@ fixtures, decodes every signed page and verifies each coarse sample against its 
 Use a traverse over the 4,096 m pack for performance measurements. Include a teleport, a mid-tier
 eviction, water edges and a turn across the 2 km skyline.
 
+Export with `--skyline` to stage `skyline.bin` with its horizon pack. The actor prepares the
+far terrain once on a worker and registers up to four 512 m page sections per tick on one native
+component. The skyline shares the terrain material, including its cover atlases. When the observer
+is inside the pack, pages at Chebyshev distance two or greater can draw. Any published horizon
+page or fine/medium cell in that page hides its skyline section until eviction. The skyline
+has no collision, shadows or vegetation. Settled route output reports displayed pages in
+`skylinePages`; `observerTerrain` continues to measure local tier ownership.
+
 ## Generate through a native PCG graph
 
 The kit also supplies **Ravine Cell Points** (`UGam3RavinePointsSettings` and `IPCGElement`).

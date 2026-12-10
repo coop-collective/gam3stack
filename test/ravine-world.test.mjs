@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { adaptiveTerrain, supportsAdaptiveTerrain } from '../skills/vast-world-generation/adapters/threejs/adaptive-terrain.mjs';
-import { readFinePlacements, readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements, readPlacements, splitBankShrubs } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { readFinePlacements, readGroundCover, readHeight, readHorizonPage, readManifest, readMediumPlacements, readPlacements, readSkyline, splitBankShrubs } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
 import { keepCardMatrices, pickCloseTrees } from '../skills/vast-world-generation/adapters/threejs/close-foliage.mjs';
 import { updateHorizonMask } from '../skills/vast-world-generation/adapters/threejs/horizon-visibility.mjs';
 import { horizonWaterVertices, waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
@@ -112,6 +112,58 @@ function buildPack(t, sizeM, ...features) {
   });
   return { directory, manifest: readManifest(JSON.parse(fs.readFileSync(path.join(directory, 'world.json'), 'utf8'))) };
 }
+
+test('skyline pack seed 42 preserves fine heights and stitches partial page boundaries', (t) => {
+  const pack = buildPack(t, 768, '--skyline');
+  if (!pack) return;
+  const { directory, manifest } = pack;
+  const bytes = exactBuffer(fs.readFileSync(path.join(directory, manifest.skyline.data)));
+  const pages = readSkyline(bytes, manifest);
+  const { cellSizeM, heightGridSize, horizon } = manifest;
+  const pageSize = cellSizeM * horizon.pageCells;
+  const vertices = new Map();
+  const fine = new Map(manifest.cells.map(({ x, z, height }) => [
+    `${x},${z}`, readHeight(exactBuffer(fs.readFileSync(path.join(directory, height))), manifest),
+  ]));
+  assert.equal(pages.length, 4);
+  for (const { x, z, positions, indices } of pages) {
+    const xs = [], zs = [], pageVertices = new Set();
+    for (let i = 0; i < positions.length; i += 3) {
+      const [lx, h, lz] = positions.subarray(i, i + 3);
+      const fineX = lx + x * pageSize, fineZ = lz + z * pageSize;
+      const cellX = Math.min(Math.floor(fineX / cellSizeM), 2);
+      const cellZ = Math.min(Math.floor(fineZ / cellSizeM), 2);
+      const col = (fineX - cellX * cellSizeM) / 2, row = (fineZ - cellZ * cellSizeM) / 2;
+      assert.equal(h, fine.get(`${cellX},${cellZ}`)[row * heightGridSize + col]);
+      const key = `${fineX},${fineZ}`;
+      if (vertices.has(key)) assert.equal(h, vertices.get(key));
+      vertices.set(key, h);
+      pageVertices.add(`${lx},${lz}`);
+      xs.push(lx);
+      zs.push(lz);
+    }
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+    assert.deepEqual([maxX - minX, maxZ - minZ], [384, 384]);
+    for (let lx = minX; lx <= maxX; lx += 2) {
+      for (const lz of [minZ, maxZ]) assert.ok(pageVertices.has(`${lx},${lz}`));
+    }
+    for (let lz = minZ; lz <= maxZ; lz += 2) {
+      for (const lx of [minX, maxX]) assert.ok(pageVertices.has(`${lx},${lz}`));
+    }
+    let twiceArea = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = indices.subarray(i, i + 3);
+      twiceArea += (zs[b] - zs[a]) * (xs[c] - xs[a]) - (xs[b] - xs[a]) * (zs[c] - zs[a]);
+    }
+    assert.equal(twiceArea, 2 * 384 ** 2);
+  }
+  assert.throws(() => readSkyline(bytes.slice(0, -1), manifest), /Invalid skyline page/);
+  const corrupt = bytes.slice();
+  const wire = new DataView(corrupt);
+  const firstIndex = 20 + 6 * wire.getUint16(16, true);
+  wire.setUint16(firstIndex, 0xffff, true);
+  assert.throws(() => readSkyline(corrupt, manifest), /Invalid skyline index/);
+});
 
 test('medium foliage retains planted lower layers, cliff colonies and bounded canopy height', (t) => {
   const result = buildPack(t, 512, '--medium-foliage');
