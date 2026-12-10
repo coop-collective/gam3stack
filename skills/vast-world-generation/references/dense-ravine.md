@@ -79,6 +79,16 @@ Y+ and ORM as linear occlusion, roughness, and metallic in R, G, and B. The star
 3 m for forest floor and cliffs, and 2 m for the riverbed. [Forest Leaves 02](https://polyhaven.com/a/forest_leaves_02) ·
 [Lichen Rock](https://polyhaven.com/a/lichen_rock) · [River Small Rocks](https://polyhaven.com/a/river_small_rocks)
 
+For large exposed faces, bake a longer cliff tile into a new copy of a prepared palette. The command
+uses the same Python environment as the card bake. It blends translated copies of the existing scan
+and quadruples its repeat length. The default 3 m texture becomes a 12 m tile. All four adapters read
+the resulting palette through their usual surface-map import. Budget for three additional 2,048 px
+source maps in the generated art directory and larger in-engine cliff textures.
+
+```sh
+/tmp/gam3-card-tools/bin/python scripts/bake-ravine-cliff.py /tmp/gam3-ravine-cards /tmp/gam3-ravine-cliff-art
+```
+
 A 24-view CPU comparison of the 48-triangle meshes against the original geometry at 144 px measured mean
 occupied-pixel ratios of 1.00 for the canopy and 0.98 for the subcanopy. The corresponding silhouette
 intersection-over-union values were 0.61 and 0.60. Those measurements used the base mip with a hard mask.
