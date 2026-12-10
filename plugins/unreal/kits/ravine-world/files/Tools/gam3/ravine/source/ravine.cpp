@@ -80,7 +80,7 @@ struct Crag {
     double rise, blend, planting;
   };
 
-  Influence at(double atX, double atZ) const {
+  Influence at(std::uint32_t seed, double atX, double atZ) const {
     const double along = (atZ - z) / length;
     if (std::abs(along) >= 1.0) return {};
     const double inward = (atX - x) * side - skew * along - 9.0 * along * along;
@@ -90,14 +90,28 @@ struct Crag {
     const double ends = 1.0 - band(0.43, 1.0, std::abs(along));
     const double rear = 1.0 - band(width * 0.72, width + 22.0, inward);
     const double toe = band(-20.0, -11.0, inward);
-    const double wall = band(-4.0, 5.0, inward);
+    double wall = band(-4.0, 5.0, inward);
+    double face = band(-6.0, -3.0, inward) * (1.0 - band(4.0, 8.0, inward));
+    const double weathering = 1.0 - band(0.18, 0.29, std::abs(along));
+    if (weathering > 0.0 && inward > -12.0 && inward < 15.0) {
+      // Separate the narrow beds near the centre and fade them into the surrounding face.
+      const double front = band(-12.0, -5.0, inward) * (1.0 - band(6.0, 15.0, inward));
+      const double joints = noise(seed, x, atZ, 10.5, 97);
+      const double fineJoints = noise(seed, atX, atZ, 5.5, 98);
+      const double broken = inward + front * ((joints - 0.5) * 7.0 + (fineJoints - 0.5) * 2.4);
+      const double lowerBed = band(-5.2, -1.7, broken);
+      const double upperBed = band(1.3, 6.2, broken);
+      const double lowerWeight = between(0.37, 0.51, joints);
+      wall = between(wall, between(upperBed, lowerBed, lowerWeight), weathering);
+      const double bedFace = band(-7.2, -4.0, broken) * (1.0 - band(5.0, 8.8, broken));
+      face = between(face, bedFace, weathering);
+    }
     const double shoulder = band(12.0, 19.0, inward);
     const double rise = height * ends * rear * (0.15 * toe + 0.65 * wall + 0.20 * shoulder);
 
     // Plant the apron and the lip above the face, with open rock between them.
     const double apron = toe * (1.0 - band(-9.0, -3.0, inward));
     const double lip = band(3.0, 8.0, inward) * (1.0 - band(15.0, 23.0, inward));
-    const double face = band(-6.0, -3.0, inward) * (1.0 - band(4.0, 8.0, inward));
     return {rise, toe * rear * ends, ends * (std::max(apron, lip) - face)};
   }
 };
@@ -183,7 +197,7 @@ struct Ravine {
     for (const auto& tower : towers) rock = std::max(rock, tower.rise(x + dx, z + dz));
     Crag::Influence crag{};
     for (const auto& formation : cragChain) {
-      const auto at = formation.at(x + dx * 0.65, z + dz * 0.65);
+      const auto at = formation.at(seed, x + dx * 0.65, z + dz * 0.65);
       if (at.rise > crag.rise) crag = at;
     }
     rock = std::max(crag.rise, rock * (1.0 - 0.76 * crag.blend));

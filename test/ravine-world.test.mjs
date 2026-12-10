@@ -153,6 +153,11 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
     const rise = surfaceHeight(crag, manifest, 128 - 44, z) - surfaceHeight(crag, manifest, 128 - 32, z);
     assert.ok(rise > 35, `seed 42: expected at least 35 m of face rise at z=${z}, got ${rise}`);
   }
+  for (let z = 74; z <= 82; z += 2) {
+    const shelf = surfaceHeight(crag, manifest, 128 - 38, z) - surfaceHeight(crag, manifest, 128 - 36, z);
+    const bed = surfaceHeight(crag, manifest, 128 - 42, z) - surfaceHeight(crag, manifest, 128 - 40, z);
+    assert.ok(Math.abs(shelf) < 3 && bed > 8, `seed 42: expected a shelf below the steep west rock bed at z=${z}`);
+  }
   const groundCover = (minX, maxX) => {
     let total = 0;
     for (let i = 0; i < cragGrass.length; i += 5) {

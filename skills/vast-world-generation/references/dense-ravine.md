@@ -4,7 +4,8 @@ Use the same generated pack and authored camera views in each engine. The 512 m 
 a wet channel, rocky slopes, mixed-height canopy, subcanopy, shrubs, ground cover, and hanging plants. It
 places detailed cover and separate coarse crown clusters. Seeded rock buttresses break up the broad
 slopes. Larger formations follow alternating creek banks and grow steep faces with planted aprons and
-shelves. The exporter uses the same formation field for terrain and planting, so the cliff stays visible
+shelves. Narrow rock beds break up the centre of each face. The exporter uses the same formation field
+for terrain and planting, so the cliff stays visible
 between the ground cover at its foot and on its shelf. Shallow bars change the creek width. The scatter
 uses the exported terrain triangles for plant height and slope and turns cliff rocks toward the downhill side.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
