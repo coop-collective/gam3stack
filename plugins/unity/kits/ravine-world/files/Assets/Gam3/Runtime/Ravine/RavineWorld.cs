@@ -38,6 +38,7 @@ namespace Gam3.Ravine
         public PaletteEntry BankShrub;
         public PaletteEntry MediumBankShrub;
         public PaletteEntry Ivy;
+        public bool SpatialFineGrass;
         [Min(0)] public int FineRadius = 2;
         [Min(0)] public int ProxyRadius = 8;
         [Min(1)] public int MaxReads = 4;
@@ -351,6 +352,7 @@ namespace Gam3.Ravine
             bool slopeGround = !fine && UsesSlopedGround;
             bool bankShrubs = UsesBankShrubs;
             bool ivyVines = UsesIvy;
+            bool orderGrass = fine && hasGraphics && SpatialFineGrass && closeSlots?[GroundCoverSlot] == null;
             int limit = Mathf.Max(1, MaxInstancesPerCell);
             var token = cancellation.Token;
             var work = Task.Run(() =>
@@ -360,6 +362,7 @@ namespace Gam3.Ravine
                     float[,] heights = RavineWire.ReadHeights(descriptor.height, samples, token);
                     var instances = RavineWire.ReadInstances(fine ? descriptor.objects : descriptor.proxy,
                         size, limit, token, slopeGround, bankShrubs, ivyVines);
+                    if (orderGrass) RavineGrassOrder.Apply(instances, size, InstanceBatchLimit, token);
                     return new Decoded
                     {
                         Heights = heights,

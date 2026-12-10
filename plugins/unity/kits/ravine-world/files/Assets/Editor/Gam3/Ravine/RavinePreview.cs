@@ -99,6 +99,7 @@ namespace Gam3.Ravine
                 var root = new GameObject("Ravine world");
                 var world = root.AddComponent<RavineWorld>();
                 world.PackDirectory = pack;
+                world.SpatialFineGrass = Array.IndexOf(Environment.GetCommandLineArgs(), "-gam3SpatialFineGrass") >= 0;
                 var pipeline = GraphicsSettings.defaultRenderPipeline;
                 bool requestCoverage = Array.IndexOf(Environment.GetCommandLineArgs(), "-gam3FoliageCoverage") >= 0;
                 bool msaaCoverage = requestCoverage && pipeline == null && GraphicsSettings.currentRenderPipeline == null &&
