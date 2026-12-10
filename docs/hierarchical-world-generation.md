@@ -62,3 +62,19 @@ fly past the ridge, and return after unloading. Include a delayed-load or telepo
 quality in each packaged engine and record whether the canopy disappears, spikes appear, old cells persist,
 or buffers accumulate. Require repeatable IDs and stable source coverage separately from measured
 foliage and shadow GPU time, frame-time tails and peak resident plus in-flight memory.
+
+## Match the scale and the scene detail
+
+Epic's UE 5.2 PCG short is a reference for visual coverage. In the Electric Dreams sample, the procedural
+level covers 4 × 4 km with World Partition streaming disabled. The breakdown includes a layered cliff
+assembly, a dense forest, and ground rules that place plants on rocky surfaces. We can use native C++
+PCG to drive original equivalents of those assemblies and site rules. Add terrain relief, rock and vegetation
+assemblies, closed canopy over substantial stands, understory, ground cover and habitat variation before
+judging the ridge and the forest floor. [Epic's PCG short](https://www.youtube.com/shorts/kjD5qJTLTFQ) ·
+[Electric Dreams levels](https://dev.epicgames.com/documentation/unreal-engine/electric-dreams-environment-in-unreal-engine) ·
+[Electric Dreams PCG breakdown](https://dev.epicgames.com/documentation/en-us/unreal-engine/procedural-content-generation-in-electric-dreams)
+
+Carry the two results into separate tests. The C++ probe can generate 1.45 million source trees across the
+8.192 km world and step simulated fine-cell ownership. The native scene must show detailed stands and cliffs,
+prove distant coverage from a ridge, and hold the budget while streaming between detailed destinations.
+Report source counts, camera-visible detail, resident resources, and GPU measurements separately.

@@ -23,6 +23,7 @@ test('C++ hierarchy keeps placement IDs, density and stand coverage through cell
   const report = JSON.parse(run('--seed', '42'));
   assert.deepEqual(JSON.parse(run('--seed', '42', '--reverse')), report, 'seed 42');
   assert.notEqual(JSON.parse(run('--seed', '43')).placementDigest, report.placementDigest);
+  assert.equal(report.sizeM, 1024);
   assert.equal(report.fineCells, 64);
   assert.equal(report.proxyPages, 4);
   assert.equal(report.placements, Object.values(report.habitats).reduce((sum, { trees }) => sum + trees, 0));
@@ -49,4 +50,16 @@ test('C++ hierarchy keeps placement IDs, density and stand coverage through cell
     ids.add(`${anchorX},${anchorZ}`);
   }
   assert.equal(ids.size, report.placements);
+
+  const large = JSON.parse(run('--seed', '42', '--size-m', '8192'));
+  assert.deepEqual(JSON.parse(run('--seed', '42', '--size-m', '8192', '--reverse')), large);
+  assert.equal(large.sizeM, 8192);
+  assert.equal(large.fineCells, 4096);
+  assert.equal(large.proxyPages, 256);
+  assert.ok(large.placements > 1_000_000 && large.route.maxResidentFineCells <= 25);
+  assert.equal(large.route.maxBuildsPerTick, 2);
+  assert.ok(large.route.maxResidentFineTrees < large.placements);
+  const incompatible = spawnSync(binary, ['--size-m', '8191'], { cwd: directory, encoding: 'utf8' });
+  assert.equal(incompatible.status, 1);
+  assert.match(incompatible.stderr, /positive multiple of 1024/);
 });

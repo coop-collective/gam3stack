@@ -22,8 +22,6 @@ constexpr int kStandCellM = kFineCellM * kFinePerStand;
 constexpr int kSlotCm = 400;
 constexpr int kSlotsPerCell = kFineCellM * 100 / kSlotCm;
 constexpr int kSpacingCm = 300;
-constexpr int kMinFine = -kFinePerStand;
-constexpr int kMaxFine = kFinePerStand - 1;
 
 inline int floorDivide(int value, int divisor) {
   const int quotient = value / divisor;
@@ -49,10 +47,10 @@ enum class Habitat : int { Open, Edge, Forest };
 
 class HabitatField {
  public:
-  explicit HabitatField(std::uint32_t seed) {
-    // Adjacent stands read the same corner controls. The pilot includes one coarse cell of halo.
-    for (int z = -2; z <= 2; ++z) {
-      for (int x = -2; x <= 2; ++x) {
+  HabitatField(std::uint32_t seed, int standRadius) {
+    // Adjacent stands read the same corner controls. Include one coarse cell of halo.
+    for (int z = -standRadius - 1; z <= standRadius + 1; ++z) {
+      for (int x = -standRadius - 1; x <= standRadius + 1; ++x) {
         controls_.emplace(Coord{x, z}, static_cast<int>(hash(seed, {x, z}, 11) % 1024U));
       }
     }
