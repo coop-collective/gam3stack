@@ -553,29 +553,40 @@ bool addVine(PackCell& data, const std::optional<Instance>& vine) {
   return true;
 }
 
+struct VineRoot { double x, y, z; };
+
+VineRoot plantedRoot(const Instance& vine) {
+  const double fx = std::sin(vine.yaw), fz = std::cos(vine.yaw);
+  return {vine.x + vine.scale * (kVineRootAcross * fz - kVineRootBack * fx),
+          vine.y + 1.782 * vine.scale,
+          vine.z - vine.scale * (kVineRootAcross * fx + kVineRootBack * fz)};
+}
+
 // Standard Rock Face 01 rim landmarks, in metres from its planted pivot.
-struct RimRoot { double x, y, z; };
-constexpr std::array<RimRoot, 7> kRockRim{{
+constexpr std::array<VineRoot, 7> kRockRim{{
   {-2.45, 1.40, 2.83}, {-1.75, 1.22, 2.65}, {-1.11, 1.07, 2.76}, {-0.52, 0.99, 2.67},
   {0.12, 0.76, 2.77}, {0.78, 0.95, 2.73}, {1.42, 0.99, 2.82}
 }};
 
-std::optional<Instance> fitRockVine(const Surface& surface, const Instance& rock, int socket,
-                                    double heading, double scale) {
+VineRoot rockRimRoot(const Instance& rock, int socket) {
   const auto root = kRockRim[socket];
   const double fx = std::sin(rock.yaw), fz = std::cos(rock.yaw);
-  const double x = rock.x + rock.scale * (root.x * fz + root.z * fx);
-  const double z = rock.z + rock.scale * (root.z * fz - root.x * fx);
-  if (x < 0 || x >= kFineCellM || z < 0 || z >= kFineCellM) return {};
-  const double y = rock.y + root.y * rock.scale;
-  if (surface.at(x, z).y > y) return {};
+  return {rock.x + rock.scale * (root.x * fz + root.z * fx),
+          rock.y + root.y * rock.scale,
+          rock.z + rock.scale * (root.z * fz - root.x * fx)};
+}
+
+std::optional<Instance> fitRockVine(const Surface& surface, const Instance& rock, int socket,
+                                    double heading, double scale) {
+  const auto [x, y, z] = rockRimRoot(rock, socket);
+  if (x < 0 || x >= kFineCellM || z < 0 || z >= kFineCellM || surface.at(x, z).y > y) return {};
   return fitVine(surface, x, y, z, heading, scale, true);
 }
 
 // A convex interior of the closed, six-metre Rock Face. The sloping roof and
 // floor avoid its thin nose and open space beneath an overhanging heel.
 struct Boulder {
-  const Instance& rock;
+  Instance rock;
   double fx, fz;
   unsigned occupied = 0;
 
@@ -605,34 +616,50 @@ struct Boulder {
   }
 };
 
-void uncoverBoulderVines(PackCell& data, const Surface& surface, std::uint32_t seed, Coord cell) {
+struct BoulderField {
   std::vector<Boulder> rocks;
-  rocks.reserve(data.counts[4]);
   std::array<std::vector<std::size_t>, kMediumGroupsPerSide * kMediumGroupsPerSide> nearby;
-  const auto bin = [](double p) {
+
+  static int bin(double p) {
     return std::clamp(static_cast<int>(p / kMediumGroupM), 0, kMediumGroupsPerSide - 1);
-  };
-  for (const Instance& rock : data.detail) {
-    if (rock.palette != 4) continue;
-    const auto index = rocks.size();
-    rocks.push_back({rock, std::sin(rock.yaw), std::cos(rock.yaw)});
-    // The containing prism reaches at most hypot(2.6, 2.45) metres from the pivot.
-    const double reach = 3.6 * rock.scale;
-    for (int z = bin(rock.z - reach); z <= bin(rock.z + reach); ++z) {
-      for (int x = bin(rock.x - reach); x <= bin(rock.x + reach); ++x) {
-        nearby[z * kMediumGroupsPerSide + x].push_back(index);
+  }
+
+  explicit BoulderField(const PackCell& data) {
+    rocks.reserve(data.counts[4]);
+    for (const Instance& rock : data.detail) {
+      if (rock.palette != 4) continue;
+      const auto index = rocks.size();
+      rocks.push_back({rock, std::sin(rock.yaw), std::cos(rock.yaw)});
+      // The containing prism reaches at most hypot(2.6, 2.45) metres from the pivot.
+      const double reach = 3.6 * rock.scale;
+      for (int z = bin(rock.z - reach); z <= bin(rock.z + reach); ++z) {
+        for (int x = bin(rock.x - reach); x <= bin(rock.x + reach); ++x) {
+          nearby[z * kMediumGroupsPerSide + x].push_back(index);
+        }
       }
     }
   }
+
+  const std::vector<std::size_t>& at(double x, double z) const {
+    return nearby[bin(z) * kMediumGroupsPerSide + bin(x)];
+  }
+
+  bool contains(double x, double y, double z) const {
+    for (const auto index : at(x, z)) {
+      if (rocks[index].contains(x, y, z)) return true;
+    }
+    return false;
+  }
+};
+
+void uncoverBoulderVines(PackCell& data, const Surface& surface, std::uint32_t seed, Coord cell) {
+  BoulderField field(data);
   for (Instance& vine : data.detail) {
     if (vine.palette != 5 || vine.scale > 2.0F) continue;
-    const double fx = std::sin(vine.yaw), fz = std::cos(vine.yaw);
-    const double x = vine.x + vine.scale * (kVineRootAcross * fz - kVineRootBack * fx);
-    const double z = vine.z - vine.scale * (kVineRootAcross * fx + kVineRootBack * fz);
-    const double y = vine.y + 1.782 * vine.scale;
+    const auto [x, y, z] = plantedRoot(vine);
     const Coord key{cell.x * kSlotsPerCell + static_cast<int>(x / 4), cell.z * kSlotsPerCell + static_cast<int>(z / 4)};
-    for (const auto index : nearby[bin(z) * kMediumGroupsPerSide + bin(x)]) {
-      auto& boulder = rocks[index];
+    for (const auto index : field.at(x, z)) {
+      auto& boulder = field.rocks[index];
       if (boulder.contains(x, y, z) && boulder.moveToRim(surface, key, seed, vine)) break;
     }
   }
@@ -671,6 +698,111 @@ void placeRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, Pac
       data.detail.push_back(best.rock);
       ++data.counts[4];
       growLedgeVines(surface, best.rock, data, seed, key);
+    }
+  }
+}
+
+void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell,
+                     std::size_t firstLedge) {
+  if (!surface.hasCragPlanting) return;
+
+  // Reserve the pockets that already have a runner growing from them.
+  constexpr int pocketM = 2;
+  constexpr int pockets = kFineCellM / pocketM;
+  std::array<bool, pockets * pockets> rooted{};
+  const BoulderField rocks(data);
+  const auto pocket = [](double x, double z) {
+    return std::clamp(static_cast<int>(x / pocketM), 0, pockets - 1) +
+      pockets * std::clamp(static_cast<int>(z / pocketM), 0, pockets - 1);
+  };
+  for (const Instance& vine : data.detail) {
+    if (vine.palette != 5 || vine.scale < 1.6F) continue;
+    const auto root = plantedRoot(vine);
+    rooted[pocket(root.x, root.z)] = true;
+  }
+
+  const auto place = [&](VineRoot root, double heading, double preferredScale, bool rockRim) {
+    const int bin = pocket(root.x, root.z);
+    if (rooted[bin] || root.y <= kWaterM + 4.5 || std::min(root.x, root.z) <= 0 ||
+        std::max(root.x, root.z) >= kFineCellM || rocks.contains(root.x, root.y, root.z)) return false;
+    for (double turn : {0.0, .38, -.38}) {
+      const double axis = heading + turn;
+      for (double scale : {preferredScale, preferredScale * .81, preferredScale * .65}) {
+        const auto vine = fitVine(surface, root.x, root.y, root.z, axis, scale, true);
+        if (!vine) continue;
+        const auto contact = plantedRoot(*vine);
+        const double clearance = (vine->y - surface.at(vine->x, vine->z).y) / scale;
+        // The prepared main runner passes just to the side of its lowest tip at mid-height.
+        const double middleX = vine->x - .05 * scale * std::cos(axis);
+        const double middleZ = vine->z + .05 * scale * std::sin(axis);
+        const double middleY = vine->y + .89 * scale;
+        if ((!rockRim && clearance > 2.2) || middleY < surface.at(middleX, middleZ).y ||
+            rocks.contains(contact.x, contact.y, contact.z) ||
+            rocks.contains(vine->x, vine->y, vine->z) || rocks.contains(middleX, middleY, middleZ)) continue;
+        addVine(data, vine);
+        rooted[bin] = true;
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // Extend the hanging growth where the stock colonies left room on the rim.
+  const auto endLedge = data.detail.size();
+  for (std::size_t index = firstLedge; index < endLedge; ++index) {
+    const Instance rock = data.detail[index];
+    if (rock.palette != 4) continue;
+    const Coord key{cell.x * kFineCellM + static_cast<int>(rock.x),
+                    cell.z * kFineCellM + static_cast<int>(rock.z)};
+    int growth = 0;
+    // A runner can hang high above the ground when a rock lip supports it.
+    for (int socket : {3, 4, 2, 5, 1, 6, 0}) {
+      const auto root = rockRimRoot(rock, socket);
+      const double heading = rock.yaw + between(-.16, .16, unit(seed, key, 157 + socket));
+      const double preferredScale = std::min(5.35, rock.scale * between(1.7, 2.4, unit(seed, key, 164 + socket)));
+      if (surface.at(root.x, root.z).y <= root.y && place(root, heading, preferredScale, true) && ++growth == 2) break;
+    }
+  }
+
+  const auto edge = [&](double x, double z, double nx, double nz) {
+    // The two samples lie on opposite sides of an edge in the exported triangulation.
+    constexpr double probe = 0.28;
+    const auto a = surface.at(x - probe * nx, z - probe * nz);
+    const auto b = surface.at(x + probe * nx, z + probe * nz);
+    const bool positive = a.slope() < b.slope();
+    const auto& shelf = positive ? a : b;
+    const auto& face = positive ? b : a;
+    if (shelf.slope() > 1.6 || face.slope() < 2.8 ||
+        (face.planting > -.10 && shelf.planting < .10)) return;
+    const double side = positive ? 1 : -1;
+    const double dx = -face.dx / face.slope(), dz = -face.dz / face.slope();
+    if (side * (dx * nx + dz * nz) < .4) return;
+
+    const Coord key{cell.x * kFineCellM + static_cast<int>(x),
+                    cell.z * kFineCellM + static_cast<int>(z)};
+    if (noise(seed, key.x, key.z, 8.0, 150) < .44 || unit(seed, key, 151) < .25) return;
+    const double colony = std::atan2(dx, dz);
+    for (int i = 0; i < 2; ++i) {
+      // Keep each soil contact just behind the break in slope. Root the long and
+      // shorter shoots at separate points while keeping their crowns together.
+      const double along = between(.22, .63, unit(seed, key, 152 + i)) * (i ? -1 : 1);
+      const double rootX = x - side * (probe * nx - along * nz);
+      const double rootZ = z - side * (probe * nz + along * nx);
+      const auto root = surface.at(rootX, rootZ);
+      if (root.slope() > 1.65) continue;
+      const double heading = colony + between(-.22, .22, unit(seed, key, 154 + i));
+      const double preferredScale = between(2.90, 4.65, unit(seed, key, 156)) * (i ? .68 : 1.0);
+      place({rootX, root.y, rootZ}, heading, preferredScale, false);
+    }
+  };
+
+  const double diagonal = std::sqrt(.5);
+  for (int row = 0; row < kGrid - 1; ++row) {
+    for (int col = 0; col < kGrid - 1; ++col) {
+      const double x = col * kStep, z = row * kStep;
+      if (row > 0) edge(x + kStep * .5, z, 0, 1);
+      if (col > 0) edge(x, z + kStep * .5, 1, 0);
+      edge(x + kStep * .5, z + kStep * .5, diagonal, diagonal);
     }
   }
 }
@@ -796,7 +928,9 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
     }
   }
 
+  const auto firstLedge = data.detail.size();
   placeRockLedges(profile.seed, cell, surface, data);
+  placeCliffVines(surface, data, profile.seed, cell, firstLedge);
 
   for (const auto& group : crownGroups) {
     if (group.empty()) continue;

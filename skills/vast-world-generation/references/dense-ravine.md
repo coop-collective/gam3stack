@@ -15,13 +15,20 @@ triangles for plant height and slope and turns cliff rocks toward the downhill s
 
 Hanging plants attach by their uphill roots on terrain shoulders or the exposed rim of a projecting
 rock. The generator checks the terrain under the tip and lower foliage for long runners. Short hillside
-plants can trail back into the slope. The 4,096 m seed-42 pack placed 282 supported vines on 95 of its
-108 projecting ledges. This fit uses the starter vine and rock mesh dimensions. Preserve their local
+plants can trail back into the slope. The original 4,096 m seed-42 rock colonies placed 282 supported
+vines on 95 of the 108 projecting ledges. This fit uses the starter vine and rock mesh dimensions. Preserve their local
 orientation and attachment points when replacing either asset.
 
 When a short vine's root falls inside a boulder, the generator tries open positions on the rock rim.
 Each accepted move keeps the root and tip in the owning cell. In a stock-art geometry audit of the
 4,096 m pack, this reduced fully hidden short plants from 10,601 to 6,235 at the same placement count.
+The generator also adds long runners where steep triangles meet a gentler shelf and at unused rock rim
+sockets. It checks the planted root, midpoint and tip against the terrain and nearby rocks. A runner on
+a projecting rock can hang well above the valley floor. Other terrain-rooted runners stay closer to
+the wall. Seeded patches and occupied root pockets leave exposed rock between colonies.
+At seed 42, the added pass places 82 runners in the 512 m pack and 859 in the 4,096 m pack. The large
+pack has 204 of these rooted on rock rims. The longest planted runner extends 9.53 m from root to tip.
+
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
@@ -87,6 +94,17 @@ Add `--compact-grass` to the palette build command to opt into the 54-triangle v
 Across the fixed 4 km creek and overlook views, compact grass covered approximately 85% of the stock
 grass pixels in the offscreen depth-and-cutout pass. The default palette uses the full mesh. If the
 prepared source topology changes, the build reports that it kept that source mesh.
+
+Add `--fine-vines` to bake finer leaves and longer trailing shoots in slot 5. The 426-triangle mesh
+uses the same planting root, tip, bounds and material textures as the 346-triangle stock vine. It
+can use the same pack in every engine. Use the authored cliff camera to review both options with
+matching light and scale, especially at the largest rim placements.
+
+At the 512 m **Cliff face and shelves** pose, an identical 540 × 960 Godot portrait counted visible
+slot-5 pixels using a material mask and scene depth. The projecting-shelf crop grew from 73 vine
+pixels in the prior pack to 3,089 in the new pack with stock art. The fine-vine palette raised it
+to 3,203. The crop farther below the shelf gained a single narrow strand. This camera exposes which
+ledge supports each colony and how much rock remains visible behind it.
 
 ### Rebuild individual art tiers
 

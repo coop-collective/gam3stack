@@ -76,7 +76,7 @@ def set_alpha_cutoff(meshes, cutoff):
             graph.links.new(clip.outputs[0], alpha)
 
 
-def prepare(source, output, name, identifier, height, budget, variant=None, cutoff=None):
+def prepare(source, output, name, identifier, height, budget, variant=None, cutoff=None, *, fine_vines=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(source / identifier / f"{identifier}.gltf"))
     bpy.context.view_layer.update()
@@ -100,7 +100,9 @@ def prepare(source, output, name, identifier, height, budget, variant=None, cuto
         graph.links.new(color.outputs["Alpha"], shader.inputs["Alpha"])
         cutoff = .35
     if name == "vine":
-        meshes = [build_vine(meshes[0].data.materials[0], height)]
+        meshes = [build_vine(meshes[0].data.materials[0], height, fine=fine_vines)]
+        if fine_vines:
+            budget = 426
         bpy.context.view_layer.update()
     bounds = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
     min_x, max_x = min(p.x for p in bounds), max(p.x for p in bounds)
@@ -153,10 +155,11 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--for-card-bake", action="store_true", help="Prepare only the four models carried into the card palette.")
+    parser.add_argument("--fine-vines", action="store_true", help="Bake finer-leaf trailing shoots in the planted vine slot.")
     options = parser.parse_args(args)
     source, output = options.source.resolve(), options.output.resolve()
     output.mkdir()
-    models = [None if options.for_card_bake and slot in (0, 1, 6) else prepare(source, output, *entry)
+    models = [None if options.for_card_bake and slot in (0, 1, 6) else prepare(source, output, *entry, fine_vines=options.fine_vines)
               for slot, entry in enumerate(PALETTE)]
     (output / "palette.json").write_text(json.dumps({"attribution": "Poly Haven", "models": models}, indent=2) + "\n")
 

@@ -4,6 +4,7 @@ import math
 import random
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 
@@ -16,7 +17,7 @@ LEAVES = (
 )
 
 
-def build_vine(material, height):
+def build_vine(material, height, fine=False):
     rng = random.Random(53)
     vertices, textures, faces = [], [], []
 
@@ -83,6 +84,9 @@ def build_vine(material, height):
                                 start.y * (1 - t) + depth * t - .14 * bend,
                                 start.z + (tip_height - start.z) * t)))
         stem(path, .015 if tip_height else .019)
+        if fine and tip_height == 0:
+            main = path
+            retained = len(vertices), len(faces)
         for i in range(count):
             # Leave bare stem below and gaps between the thinner bunches.
             t = .035 + .82 * (i / (count - 1)) ** 1.34 + rng.uniform(-.018, .018)
@@ -104,7 +108,11 @@ def build_vine(material, height):
 
     mesh = bpy.data.meshes.new("Cliff vine")
     scale = height / max(p.z for p in vertices)
-    mesh.from_pydata([p * scale for p in vertices], [], faces)
+    if fine:
+        positions, textures, faces = _fine_strands(vertices, textures, faces, crown, main, retained, height)
+    else:
+        positions = [p * scale for p in vertices]
+    mesh.from_pydata(positions, [], faces)
     mesh.update()
     uv = mesh.uv_layers.new(name="Scan atlas")
     for loop in mesh.loops:
@@ -113,3 +121,115 @@ def build_vine(material, height):
     obj = bpy.data.objects.new("Cliff vine", mesh)
     bpy.context.collection.objects.link(obj)
     return obj
+
+
+def _fine_strands(stock_vertices, stock_uvs, stock_faces, crown, main, retained, height):
+    """Grow finer cutout leaves around the original planted stem and central runner."""
+    # Lay out the runners in glTF metres: Y up, +Z out of the wall, tip at the origin.
+    scale = 2 / max(point.z for point in stock_vertices)
+
+    def to_gltf(point):
+        return np.array((point.x, point.z, -point.y)) * scale
+
+    stock = np.array([to_gltf(point) for point in stock_vertices])
+    keep_vertices, keep_faces = retained
+    positions = list(stock[:keep_vertices])
+    textures = list(stock_uvs[:keep_vertices])
+    faces = list(stock_faces[:keep_faces])
+    paths = {"main": np.array([to_gltf(point) for point in main])}
+    rng = np.random.default_rng(181)
+
+    def normalized(vector):
+        return vector / np.linalg.norm(vector)
+
+    def quad(points, pixels):
+        start = len(positions)
+        positions.extend(points)
+        textures.extend((u / 512, 1 - v / 512) for u, v in pixels)
+        faces.extend(((start, start + 1, start + 2), (start, start + 2, start + 3)))
+
+    def stem(name, points, radius):
+        path = paths[name] = np.array(points)
+        previous = None
+        for i, point in enumerate(path):
+            t = i / (len(path) - 1)
+            r = radius * (1 - .72 * t)
+            ring = [point + r * np.array((math.cos(angle), 0, math.sin(angle)))
+                    for angle in (0, math.tau / 3, 2 * math.tau / 3)]
+            y = 70 + 310 * t
+            if previous is not None:
+                for side in range(3):
+                    other = (side + 1) % 3
+                    x = 25 + 6 * side
+                    quad((previous[side], ring[side], ring[other], previous[other]),
+                         ((x, previous_y), (x, y), (x + 6, y), (x + 6, previous_y)))
+            previous, previous_y = ring, y
+
+    def at(name, t):
+        path = paths[name]
+        step = t * (len(path) - 1)
+        i = min(len(path) - 2, int(step))
+        return path[i] + (path[i + 1] - path[i]) * (step - i)
+
+    def leaf(name, t, side, size, lift=0):
+        base = at(name, t)
+        axis = normalized(np.array((side * rng.uniform(.54, 1), rng.uniform(-.87, -.16) + lift,
+                                    rng.uniform(-.26, .65))))
+        across = np.array((-axis[1], axis[0], rng.uniform(-.46, .46)))
+        across = normalized(across - axis * np.dot(axis, across))
+        width = size * rng.uniform(.245, .31)
+        root, tip, half_width = LEAVES[rng.integers(len(LEAVES))]
+        root, tip = np.array(root), np.array(tip)
+        along = normalized(tip - root)
+        uv_side = half_width * np.array((-along[1], along[0]))
+        points = [base - width * across, base + size * axis - width * across,
+                  base + size * axis + width * across, base + width * across]
+        pixels = [root - uv_side, tip - uv_side, tip + uv_side, root + uv_side]
+        if np.dot(np.cross(axis, across), (0, .45, 1)) < 0:
+            points.reverse()
+            pixels.reverse()
+        quad(points, pixels)
+
+    anchor, high, mid, _ = map(to_gltf, crown)
+    stem("left lip", (high, (-.25, 1.87, -.43), (-.39, 1.74, -.26), (-.435, 1.56, -.16)), .011)
+    stem("right lip", (anchor, (.22, 1.84, -.57), (.37, 1.74, -.41), (.445, 1.58, -.23)), .012)
+    stem("middle lip", (mid, (.075, 1.89, -.34), (.23, 1.72, -.21)), .010)
+    stem("high lip", (high, (.035, 1.94, -.53), (.15, 1.89, -.42)), .009)
+    stem("left long", (at("left lip", .74), (-.405, 1.44, -.12), (-.345, .99, .035),
+                       (-.405, .50, .11), (-.36, .19, .065)), .0125)
+    stem("right long", (at("right lip", .83), (.38, 1.31, -.105), (.31, .88, .025),
+                        (.35, .49, .06), (.32, .30, .075)), .0115)
+    stem("middle fall", (at("middle lip", .82), (.19, 1.46, -.11), (.155, 1.12, .018), (.21, .79, .08)), .0095)
+    stem("left fork", (at("left long", .30), (-.25, 1.29, -.04), (-.18, 1.03, .04), (-.20, .76, .087)), .008)
+
+    for name in ("left lip", "right lip", "middle lip", "high lip"):
+        for t in (.12, .26, .43, .60, .76, .92):
+            for side in (-1, 1):
+                leaf(name, t + rng.uniform(-.025, .025), side, rng.uniform(.110, .171), rng.uniform(.55, 1.05))
+    # Bare internodes near the free ends keep the tips distinct against rock.
+    for name, nodes in (
+            ("main", (.035, .064, .095, .14, .23, .28, .39, .43, .52, .66, .68, .81, .88)),
+            ("left long", (.03, .08, .12, .19, .25, .28, .35, .43, .51, .58, .68, .84)),
+            ("right long", (.025, .08, .14, .22, .27, .33, .42, .49, .54, .64, .80, .85)),
+            ("middle fall", (.06, .13, .22, .30, .38, .55, .64, .77, .83)),
+            ("left fork", (.04, .12, .25, .35, .46, .53, .69, .85))):
+        for i, t in enumerate(nodes):
+            size = rng.uniform(.107, .158) * (1 - .66 * t)
+            side = 1 if i % 2 == 0 else -1
+            leaf(name, t, side, size)
+            if i in (0, 2, 4, 6) and t < .5:
+                leaf(name, t + .018, -side, size * .85)
+
+    # Fit only the new growth to the stock envelope. The planted rim, the roll
+    # over the ledge, and the entire central stem retain their original geometry.
+    points = np.array(positions)
+    growth = points[keep_vertices:]
+    for axis, sign in ((0, -1), (0, 1), (2, 1)):
+        side = growth[:, axis] * sign > 0
+        growth[side, axis] *= max(stock[:, axis] * sign) / max(growth[side, axis] * sign)
+    above = growth[:, 1] > 1.87
+    growth[above, 1] = 1.87 + (growth[above, 1] - 1.87) * (.13 / (max(growth[:, 1]) - 1.87))
+    original_scale = height / max(point.z for point in stock_vertices)
+    original = [point * original_scale for point in stock_vertices[:keep_vertices]]
+    shoots = [Vector((x, -z, y)) * (height / 2) for x, y, z in growth]
+    return original + shoots, textures, faces

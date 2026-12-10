@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const usage = 'usage: node build-ravine-art.mjs SOURCE NEW_ART [--python PATH] [--blender PATH] [--cliff-scan DIRECTORY] [--compact-grass]';
+const usage = 'usage: node build-ravine-art.mjs SOURCE NEW_ART [--python PATH] [--blender PATH] [--cliff-scan DIRECTORY] [--compact-grass] [--fine-vines]';
 const script = name => fileURLToPath(new URL(name, import.meta.url));
 
 function run(executable, args) {
@@ -20,7 +20,7 @@ function requireNewDirectory(output) {
   }
 }
 
-function build(source, output, { python, blender, 'cliff-scan': cliffScan, 'compact-grass': compactGrass }) {
+function build(source, output, { python, blender, 'cliff-scan': cliffScan, 'compact-grass': compactGrass, 'fine-vines': fineVines }) {
   requireNewDirectory(output);
   if (!statSync(source, { throwIfNoEntry: false })?.isDirectory()) {
     throw new Error(`Source directory is missing: ${source}`);
@@ -39,7 +39,7 @@ function build(source, output, { python, blender, 'cliff-scan': cliffScan, 'comp
     const close = path.join(scratch, 'close');
     const ready = path.join(scratch, 'ready');
     run(blender, ['-b', '--factory-startup', '--python-exit-code', '1',
-      '--python', script('prepare-ravine-art.py'), '--', source, base, '--for-card-bake']);
+      '--python', script('prepare-ravine-art.py'), '--', source, base, '--for-card-bake', ...(fineVines ? ['--fine-vines'] : [])]);
     if (compactGrass) run(python, [script('ravine_grass.py'), path.join(base, 'ground.glb')]);
     run(python, [script('bake-ravine-cards.py'), source, cards, '--base-art', base]);
     run(python, [script('bake-ravine-close-trees.py'), source, cards, close, '--blender', blender]);
@@ -64,6 +64,7 @@ try {
       blender: { type: 'string', default: 'blender' },
       'cliff-scan': { type: 'string' },
       'compact-grass': { type: 'boolean' },
+      'fine-vines': { type: 'boolean' },
     },
   });
   if (values.help) console.log(usage);
