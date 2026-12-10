@@ -461,6 +461,52 @@ test('cliff moss atlas maps to high sloping terrain independently of the meadow 
   }
 });
 
+test('ridge vegetation reaches dry upland faces without changing terrain', (t) => {
+  const base = buildPack(t, 768, '--skyline', '--escarpments', '--canopy-strata');
+  if (!base) return;
+  const candidate = buildPack(t, 768, '--skyline', '--ridge-vegetation', '--canopy-strata');
+  const { directory, manifest } = candidate;
+  assert.equal(manifest.ridgeVegetation, 'strata-v1');
+  assert.deepEqual(manifest.mossCover, base.manifest.mossCover);
+  assert.deepEqual(manifest.horizon, base.manifest.horizon);
+  const file = (pack, name) => fs.readFileSync(path.join(pack.directory, name));
+  assert.ok(file(base, manifest.skyline.data).equals(file(candidate, manifest.skyline.data)));
+  const moss = manifest.mossCover;
+  const oldMask = file(base, moss.file), mask = file(candidate, moss.file);
+  const steps = manifest.heightGridSize - 1;
+  let newMoss = 0, newIvy = 0;
+  for (const cell of manifest.cells) {
+    const label = `seed 42 cell ${cell.x},${cell.z}`;
+    const heights = file(candidate, cell.height);
+    assert.ok(heights.equals(file(base, cell.height)), `${label}: terrain changed`);
+    const grid = readHeight(exactBuffer(heights), manifest);
+    const x0 = cell.x * manifest.cellSizeM, z0 = cell.z * manifest.cellSizeM;
+    const tileX = (x0 - moss.originM[0]) / moss.texelM, tileZ = (z0 - moss.originM[1]) / moss.texelM;
+    for (let z = 0; z < steps; z++) {
+      for (let x = 0; x < steps; x++) {
+        const i = (tileZ + z) * moss.size + tileX + x;
+        if (mask[i] <= oldMask[i]) continue;
+        const k = z * manifest.heightGridSize + x;
+        const slope = Math.hypot(grid[k + 1] - grid[k], grid[k + manifest.heightGridSize] - grid[k]) / 2;
+        assert.ok(slope >= .819 && surfaceHeight(grid, manifest, 2*x + 1, 2*z + 1) > manifest.waterM + 3.999, label);
+        if (Math.abs(x0 + 2*x + 1) >= 128) newMoss++;
+      }
+    }
+    const { ivy: original } = readFinePlacements(exactBuffer(file(base, cell.objects)), base.manifest);
+    const { ivy } = readFinePlacements(exactBuffer(file(candidate, cell.objects)), manifest);
+    const anchors = new Set();
+    for (let i = 0; i < original.length; i += 5) anchors.add(original.subarray(i, i + 5).join(','));
+    for (let i = 0; i < ivy.length; i += 5) {
+      const pose = ivy.subarray(i, i + 5);
+      const [x, y, z, , scale] = pose;
+      if (Math.abs(x0 + x) < 128 || anchors.has(pose.join(','))) continue;
+      assert.ok(y - surfaceHeight(grid, manifest, x, z) >= .199 * scale, `${label}: ivy toe intersects ground`);
+      newIvy++;
+    }
+  }
+  assert.ok(newMoss >= 200 && newIvy >= 20, `seed 42: ${newMoss} new upland moss texels and ${newIvy} rooted ivy shoots`);
+});
+
 test('medium ground clumps reuse dry fine anchors and enforce the per-patch budget', (t) => {
   const result = buildPack(t, 512, '--ground-cover');
   if (!result) return;

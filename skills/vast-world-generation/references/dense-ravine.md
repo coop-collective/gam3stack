@@ -361,6 +361,30 @@ matched Three.js cliff view used the same 50 draws in both runs. The raster and 
 are the only new pack data. Unity's Built-in fine terrain adds the painted layer only to cells
 that sample a nonzero mask.
 
+Use `--ridge-vegetation` to extend the planting rules to the outer escarpments. The flag includes
+`--moss-cliffs` and `--escarpments`. It uses the same terrain height samples and the existing moss,
+shelf-shrub and wall-ivy formats. The exposed beds get seeded moss patches, while the setbacks
+can carry soil and rooted plants. The exporter checks the terrain and nearby rock meshes before
+placing a new colony.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-planted-ridges --seed 42 --size-m 8192 \
+  --skyline --canopy-strata --ridge-vegetation
+```
+
+In the seed-42 comparison, moss reached 186,770 of the 4 m atlas texels at least 100 m across from
+the creek centreline. The same region gained 55,694 fine shelf shrubs and 34,269 fine wall ivy
+plants. The medium cells kept 30,492 of those shrubs and 14,517 ivy plants. Every added fine
+root matched the terrain or a rock socket to within 1 mm in the stock palette. Fine, horizon and
+skyline terrain heights matched the baseline. Placement data grew by 0.37% for fine cells and
+7.22% for medium cells.
+
+Three matched Three.js close views had moss blend weights of at least 0.10 across 25% to 83%
+of their exposed cliff pixels. The creek control matched pixel for pixel. The cliff views
+submitted another 0.27 to 0.37 million triangles in the color pass. In the Unreal preparation
+check, the sum of medium terrain triangles across all 4,096 cells rose from 3.46 to 4.89 million.
+Rock landmarks accounted for most of the extra terrain refinement.
+
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
 the fitted medium tier showed 3,550 subcanopy and 8,217 shrub pixels. The fine tier showed 11,767

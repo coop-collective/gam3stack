@@ -90,3 +90,29 @@ test('canopy height uses tree scales and counts complete neighboring stands acro
   assert.equal(crop.adjacentPairs,1);
   assert.equal(crop.adjacentMeanHeightCorrelation,null);
 });
+
+test('moss measures signed texel centers inside half-open bounds and hashes the full atlas', t => {
+  const path=mkdtempSync(join(tmpdir(),'ravine-moss-'));
+  t.after(()=>rmSync(path,{recursive:true,force:true}));
+  writeFileSync(join(path,'height'),Buffer.alloc(8));
+  writeFileSync(join(path,'empty'),Buffer.alloc(0));
+  writeFileSync(join(path,'world.json'),JSON.stringify({format:'gam3-ravine-v1',cellSizeM:32,
+    heightGridSize:2,terrainMinM:0,terrainMaxM:1,cells:[{x:-1,z:0,height:'height',objects:'empty',proxy:'empty'}],
+    mossCover:{file:'moss.r8',size:6,originM:[-34,-2],texelM:4}}));
+  const mask=Buffer.alloc(36,255);
+  // The crop includes columns 1 and 2, rows 1 and 2. All four bounds pass through texel centers.
+  mask[7]=0; mask[8]=64; mask[13]=128; mask[14]=0;
+  writeFileSync(join(path,'moss.r8'),mask);
+  const run=(bounds='-28,4,-20,12')=>JSON.parse(execFileSync(process.execPath,
+    [tool,`--bounds=${bounds}`,path],{encoding:'utf8'})).reports[0];
+  const first=run();
+  assert.deepEqual(first.mossCover,{texelM:4,sampledTexels:4,occupiedTexels:2,sampledAreaM2:64,
+    occupiedAreaM2:32,occupiedFraction:.5,meanMaskWeight:.1882});
+  mask[9]=0;
+  writeFileSync(join(path,'moss.r8'),mask);
+  const second=run();
+  assert.deepEqual(second.mossCover,first.mossCover);
+  assert.notEqual(second.sampledInputSha256,first.sampledInputSha256);
+  assert.deepEqual(run('-8,0,0,8').mossCover,{texelM:4,sampledTexels:0,occupiedTexels:0,
+    sampledAreaM2:0,occupiedAreaM2:0,occupiedFraction:null,meanMaskWeight:null});
+});

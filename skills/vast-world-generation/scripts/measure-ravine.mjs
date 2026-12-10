@@ -35,6 +35,26 @@ const quantiles = (values, ps = [0.1, 0.5, 0.9, 0.99]) => {
   values.sort((a, b) => a - b);
   return Object.fromEntries(ps.map(p => [`p${Math.round(100 * p)}`, values.length ? round(values[Math.round((values.length - 1) * p)]) : null]));
 };
+
+function measureMossCover(mask, { size, originM, texelM }, [minX, minZ, maxX, maxZ]) {
+  let sampledTexels = 0, occupiedTexels = 0, sum = 0;
+  for (let row = 0; row < size; row++) {
+    const z = originM[1] + (row + .5) * texelM;
+    if (z < minZ || z >= maxZ) continue;
+    for (let col = 0; col < size; col++) {
+      const x = originM[0] + (col + .5) * texelM;
+      if (x < minX || x >= maxX) continue;
+      const weight = mask[row * size + col];
+      sampledTexels++;
+      if (weight > 0) occupiedTexels++;
+      sum += weight;
+    }
+  }
+  return { texelM, sampledTexels, occupiedTexels, sampledAreaM2: sampledTexels * texelM ** 2,
+    occupiedAreaM2: occupiedTexels * texelM ** 2, occupiedFraction: ratio(occupiedTexels, sampledTexels),
+    meanMaskWeight: ratio(sum, 255 * sampledTexels) };
+}
+
 async function analyse(directory, bounds, groundRadiusM) {
   const herbRadiusM = { ...defaultHerbRadiusM, ground: groundRadiusM };
   const hash=createHash('sha256');
@@ -57,6 +77,8 @@ async function analyse(directory, bounds, groundRadiusM) {
   const [x0,z0,x1,z1] = bounds ?? extent;
   const w = (x1-x0)/binM, h = (z1-z0)/binM, n = w*h;
   if (n > 4_194_304) throw new Error('Use --bounds to select at most 4,194,304 bins per measurement');
+  const mossCover = world.mossCover && measureMossCover(
+    readGroundCover(await bytes(world.mossCover.file), world.mossCover), world.mossCover, bounds ?? extent);
   const intersects = (x,z,size) => x < x1 && x+size > x0 && z < z1 && z+size > z0;
   const outside = (x,z) => x < x0 || x >= x1 || z < z0 || z >= z1;
   const height = new Float32Array(n).fill(NaN), slope = new Float32Array(n);
@@ -332,6 +354,7 @@ async function analyse(directory, bounds, groundRadiusM) {
     return [name,{mean:patches ? round(mean) : null, coefficientOfVariation:ratio(sd,mean), ...quantiles(vals)}];
   }));
   return {pack:directory, sampledInputSha256:hash.digest('hex'), herbRadiusM, seed:world.seed??null, boundsM:[x0,z0,x1,z1], waterM:waterM??null,
+    ...(mossCover ? { mossCover } : {}),
     ...(mediumCliff.rock || mediumCliff.vine ? { mediumCliff } : {}),
     terrain:{ areaM2:all.bins*binM**2, elevationM:quantiles(elevations), slopeDegrees:quantiles(slopes),
       slope45OrMoreFraction:ratio(slope45,all.bins), slope65OrMoreFraction:ratio(slope65,all.bins),
