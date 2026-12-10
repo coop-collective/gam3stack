@@ -38,6 +38,44 @@ test('turning culls horizon submissions while preserving child ownership', () =>
   assert.deepEqual(counts, { visibleCells: 2, visibleCrowns: 8, drawnCells: 1 });
 });
 
+test('Metal grass workload keeps terrain fixed while selecting complete visible subcell batches', (t) => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-metal-grass-'));
+  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  const directory = path.join(scratch, 'pack');
+  const output = path.join(scratch, 'fixture');
+  fs.mkdirSync(directory);
+  fs.writeFileSync(path.join(directory, 'height.r16'), Buffer.alloc(8));
+  const placements = [
+    [4, 3, 3], [66, 16, 3], [4, 97, 3], [5, 16, 3], [70, 20, 0x0102], [71, 20, 0x0105],
+  ];
+  const bytes = Buffer.alloc(placements.length * 24);
+  for (const [i, [x, z, kind]] of placements.entries()) {
+    bytes.writeFloatLE(x, i * 24);
+    bytes.writeFloatLE(z, i * 24 + 8);
+    bytes.writeFloatLE(1, i * 24 + 16);
+    bytes.writeUInt32LE(kind, i * 24 + 20);
+  }
+  fs.writeFileSync(path.join(directory, 'fine.instances'), bytes);
+  const name = 'Creek and understory';
+  fs.writeFileSync(path.join(directory, 'world.json'), JSON.stringify({
+    format: 'gam3-ravine-v1', cellSizeM: 128, heightGridSize: 2, terrainMinM: 0, terrainMaxM: 100,
+    shrubVariants: 'bank-v1', vineVariants: 'ivy-v1',
+    cells: [{ x: 0, z: 0, height: 'height.r16', objects: 'fine.instances', proxy: 'unused.proxy' }],
+    views: [{ name, eye: [65, 1, -14], target: [65, 1, 30] }],
+  }));
+  const prepare = fileURLToPath(new URL('../evals/render-workloads/prepare-metal-ravine.mjs', import.meta.url));
+  execFileSync(process.execPath, [prepare, '--ground-subcells', directory, output], {
+    env: { ...process.env, GAM3_METAL_VIEW: name },
+  });
+  const { scenes: [{ all, culled, subcells }] } = JSON.parse(fs.readFileSync(path.join(output, 'workload.json')));
+  assert.equal(all.instanceCount, 4);
+  assert.deepEqual(culled.drawCounts, [4]);
+  assert.deepEqual(subcells.drawCounts, [1, 1]);
+  assert.equal(subcells.indices, culled.indices);
+  const instances = fs.readFileSync(path.join(output, subcells.instances));
+  assert.deepEqual([0, 20].map(i => `${instances.readFloatLE(i)},${instances.readFloatLE(i + 8)}`).sort(), ['4,97', '66,16']);
+});
+
 test('close foliage respects planted height, the retained range and a stable cap', () => {
   const layer = (trees, shown = []) => ({ poses: new Float32Array(trees.flat()), shown: new Set(shown) });
   const west = { x: -1, z: 0, layers: new Map([[0, layer([[127, 0, 0, 0, 1]])]]) };

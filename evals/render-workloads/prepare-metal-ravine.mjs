@@ -3,15 +3,19 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { readHeight, readHorizonPage, readManifest, readPlacements } from '../../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { readFinePlacements, readHeight, readHorizonPage, readManifest } from '../../skills/vast-world-generation/adapters/threejs/format.mjs';
 
-const { values: { ground }, positionals } = parseArgs({ allowPositionals: true, options: { ground: { type: 'boolean' } } });
+const { values, positionals } = parseArgs({ allowPositionals: true,
+  options: { ground: { type: 'boolean' }, 'ground-subcells': { type: 'boolean' } } });
+const subcells = values['ground-subcells'];
+const ground = values.ground || subcells;
 const [pack, output, ...models] = positionals;
-if (!pack || !output) throw new Error('Usage: node prepare-metal-ravine.mjs [--ground] PACK NEW_DIRECTORY [GLB_OR_ATLAS_JSON ...]');
+if (!pack || !output) throw new Error('Usage: node prepare-metal-ravine.mjs [--ground | --ground-subcells] PACK NEW_DIRECTORY [GLB_OR_ATLAS_JSON ...]');
 const manifestBytes = await readFile(path.join(pack, 'world.json'));
 const world = readManifest(JSON.parse(manifestBytes));
 const { horizon, cellSizeM } = world;
 if (!ground && !horizon) throw new Error('The horizon benchmark needs a pack with horizon pages');
+if (subcells && cellSizeM !== 128) throw new Error('The subcell comparison requires 128 m terrain cells');
 
 // Conservative art envelopes include yaw and leave room above and below the planted pivot.
 const meshBounds = ground ? { radiusM: .5, minimumY: -.05, maximumY: .5 } : { radiusM: 9, minimumY: -1, maximumY: 11 };
@@ -83,7 +87,7 @@ if (ground) {
   for (const cell of world.cells) {
     if (!focusCells.some(focus => insideFineWindow(focus, cell))) continue;
     const heights = readHeight(await payload(cell.height), world);
-    const instances = readPlacements(await payload(cell.objects), cellSizeM)[3];
+    const instances = readFinePlacements(await payload(cell.objects), world).groups[3];
     children.push({ ...cell, heights, instances });
   }
 } else {
@@ -94,28 +98,45 @@ if (ground) {
   }
 }
 
+const emptyBounds = () => ({ minimum: [Infinity, Infinity, Infinity], maximum: [-Infinity, -Infinity, -Infinity] });
+function growPlantBounds({ minimum, maximum }, x, y, z, scale) {
+  const radius = scale * meshBounds.radiusM;
+  minimum[0] = Math.min(minimum[0], x - radius);
+  minimum[1] = Math.min(minimum[1], y + meshBounds.minimumY * scale);
+  minimum[2] = Math.min(minimum[2], z - radius);
+  maximum[0] = Math.max(maximum[0], x + radius);
+  maximum[1] = Math.max(maximum[1], y + meshBounds.maximumY * scale);
+  maximum[2] = Math.max(maximum[2], z + radius);
+}
+
 const vertices = new Float32Array(children.length * topology.vertices.length * 3);
 for (const [index, child] of children.entries()) {
   const x = child.x * cellSizeM, z = child.z * cellSizeM;
-  const minimum = [x, Math.min(...child.heights), z];
-  const maximum = [x + cellSizeM, Math.max(...child.heights), z + cellSizeM];
+  child.bounds = {
+    minimum: [x, Math.min(...child.heights), z],
+    maximum: [x + cellSizeM, Math.max(...child.heights), z + cellSizeM],
+  };
+  if (subcells) {
+    child.grassBounds = emptyBounds();
+    child.grassSubcells = new Array(16);
+  }
   child.vertexBase = index * topology.vertices.length;
   for (const [i, [dx, dz]] of topology.vertices.entries()) {
     vertices.set([x + dx, child.heights[i], z + dz], (child.vertexBase + i) * 3);
   }
   for (let i = 0; i < child.instances.length; i += 5) {
+    const slot = subcells ? Math.floor(child.instances[i + 2] / 32) * 4 + Math.floor(child.instances[i] / 32) : null;
     child.instances[i] += x;
     child.instances[i + 2] += z;
-    const [px, py, pz, , scale] = child.instances.subarray(i, i + 5);
-    const radius = scale * meshBounds.radiusM;
-    minimum[0] = Math.min(minimum[0], px - radius);
-    minimum[1] = Math.min(minimum[1], py + meshBounds.minimumY * scale);
-    minimum[2] = Math.min(minimum[2], pz - radius);
-    maximum[0] = Math.max(maximum[0], px + radius);
-    maximum[1] = Math.max(maximum[1], py + meshBounds.maximumY * scale);
-    maximum[2] = Math.max(maximum[2], pz + radius);
+    const px = child.instances[i], py = child.instances[i + 1], pz = child.instances[i + 2], scale = child.instances[i + 4];
+    growPlantBounds(child.bounds, px, py, pz, scale);
+    if (subcells) {
+      const group = child.grassSubcells[slot] ??= { bounds: emptyBounds(), offsets: [] };
+      group.offsets.push(i);
+      growPlantBounds(child.grassBounds, px, py, pz, scale);
+      growPlantBounds(group.bounds, px, py, pz, scale);
+    }
   }
-  child.bounds = { minimum, maximum };
 }
 
 await mkdir(output);
@@ -124,19 +145,55 @@ async function save(name, array) {
   return name;
 }
 
-async function batches(name, visible) {
+async function terrainBatch(name, visible) {
   const indices = new Uint32Array(visible.length * topology.indices.length);
-  const instanceCount = visible.reduce((sum, child) => sum + child.instances.length / 5, 0);
-  const instances = new Float32Array(instanceCount * 5);
-  let instanceOffset = 0;
   for (const [index, child] of visible.entries()) {
     const start = index * topology.indices.length;
     for (const [local, value] of topology.indices.entries()) indices[start + local] = child.vertexBase + value;
+  }
+  return { children: visible.length, indices: await save(`${name}-indices.u32`, indices) };
+}
+
+async function batches(name, visible) {
+  const instanceCount = visible.reduce((sum, child) => sum + child.instances.length / 5, 0);
+  const instances = new Float32Array(instanceCount * 5);
+  let instanceOffset = 0;
+  for (const child of visible) {
     instances.set(child.instances, instanceOffset);
     instanceOffset += child.instances.length;
   }
-  return { children: visible.length, instanceCount,
-    indices: await save(`${name}-indices.u32`, indices), instances: await save(`${name}-instances.f32`, instances) };
+  const terrain = await terrainBatch(name, visible);
+  return { ...terrain, instanceCount, instances: await save(`${name}-instances.f32`, instances) };
+}
+
+async function grassBatches(name, visible, terrain, inside, split) {
+  const draws = [];
+  for (const child of visible) {
+    const data = child.instances;
+    if (split) {
+      for (const group of child.grassSubcells) {
+        if (group && inside(group.bounds)) draws.push({ data, offsets: group.offsets, count: group.offsets.length });
+      }
+    } else if (data.length && inside(child.grassBounds)) {
+      draws.push({ data, count: data.length / 5 });
+    }
+  }
+  const drawCounts = draws.map(({ count }) => count);
+  const instanceCount = drawCounts.reduce((sum, count) => sum + count, 0);
+  const instances = new Float32Array(instanceCount * 5);
+  let at = 0;
+  for (const { data, offsets } of draws) {
+    if (offsets) {
+      for (const offset of offsets) {
+        instances.set(data.subarray(offset, offset + 5), at);
+        at += 5;
+      }
+    } else {
+      instances.set(data, at);
+      at += data.length;
+    }
+  }
+  return { ...terrain, drawCounts, instanceCount, instances: await save(`${name}-instances.f32`, instances) };
 }
 
 const scenes = [];
@@ -146,7 +203,13 @@ for (const [i, shot] of shots.entries()) {
   const inside = frustum(shot);
   const all = horizonBatches ?? await batches(`view-${i}-all`, selected);
   const visible = selected.filter(child => inside(child.bounds));
-  scenes.push({ ...shot, all, culled: await batches(`view-${i}`, visible) });
+  if (subcells) {
+    const terrain = await terrainBatch(`view-${i}`, visible);
+    scenes.push({ ...shot, all, culled: await grassBatches(`view-${i}-cells`, visible, terrain, inside, false),
+      subcells: await grassBatches(`view-${i}-subcells`, visible, terrain, inside, true) });
+  } else {
+    scenes.push({ ...shot, all, culled: await batches(`view-${i}`, visible) });
+  }
 }
 const inputSha256 = digest.digest('hex');
 const workload = { width, height, fovY, near, far, meshBounds, inputSha256,

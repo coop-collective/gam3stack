@@ -271,6 +271,18 @@ pages are byte-identical to the `--medium-foliage` pack. The density evaluator r
 counts and 4 m bin occupancy by region. Use fixed cameras on a bank and from above the forest to check
 where the new blades are visible and count the additional draw work before increasing the budget.
 
+Profile fine grass from both a walking camera and an elevated camera. A single broad batch can
+submit thousands of tufts outside the view. Choose the grouping that fits the renderer's culling
+and draw budget. The offscreen Metal comparison keeps the terrain and visible pixels fixed
+while measuring separate 128 m or 32 m grass draws. [Fine grass workload](../../../evals/render-workloads/README.md#fine-grass-on-metal)
+
+| Engine | Fine grass grouping |
+| --- | --- |
+| Three.js | Pass the camera frustum to skip whole batches whose occupied subcell bounds all miss the view. [Three.js adapter](../adapters/threejs/README.md) |
+| Godot | Pass `--grass-batches microcell` to let the renderer cull up to sixteen native MultiMeshes per fine cell. [Godot adapter](../adapters/godot/README.md) |
+| Unity | Enable `SpatialFineGrass` or pass `-gam3SpatialFineGrass` to the preview builder. Nearby tufts share the existing 511-instance draw ranges and use the engine's camera and shadow culling. [Unity kit](../../../plugins/unity/kits/ravine-world/KIT.md) |
+| Unreal | Profile the native instanced mesh components on the target platform. Their bounds and per-view instance culling govern the cost of the larger existing groups. [Unreal kit](../../../plugins/unreal/kits/ravine-world/KIT.md) |
+
 Use `--ground-cover` to carry the vegetation pattern into the terrain material. The generator pools the
 fine grass and shrub placements across cell boundaries into one texture. It uses 4 m texels for the 4 km
 pack, with coarser texels for worlds that would exceed 2,048 texels per edge. Terrain shaders use this

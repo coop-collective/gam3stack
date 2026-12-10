@@ -2,12 +2,14 @@
 set -eu
 
 ground_mode=
-if [ "${1:-}" = '--ground' ]; then
-  ground_mode=--ground
-  shift
-fi
+case "${1:-}" in
+  --ground|--ground-subcells)
+    ground_mode=$1
+    shift
+    ;;
+esac
 if [ "$#" -lt 2 ]; then
-  >&2 printf '%s\n' 'Usage: sh run-metal-ravine.sh [--ground] PACK GLB [GLB_OR_ATLAS_JSON ...]'
+  >&2 printf '%s\n' 'Usage: sh run-metal-ravine.sh [--ground | --ground-subcells] PACK GLB [GLB_OR_ATLAS_JSON ...]'
   exit 1
 fi
 

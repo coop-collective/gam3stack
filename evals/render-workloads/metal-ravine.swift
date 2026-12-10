@@ -16,6 +16,7 @@ struct Fixture: Decodable {
         let instanceCount: Int
         let indices: String
         let instances: String
+        let drawCounts: [Int]?
     }
     struct Scene: Decodable {
         let name: String
@@ -23,6 +24,7 @@ struct Fixture: Decodable {
         let target: [Float]
         let all: Batches
         let culled: Batches
+        let subcells: Batches?
     }
     let width: Int
     let height: Int
@@ -324,16 +326,28 @@ func impostors(_ url: URL) throws -> [Geometry] {
 struct Batch {
     let metadata: Fixture.Batches
     let indices: MTLBuffer
-    let crowns: MTLBuffer
+    let crowns: MTLBuffer?
+    let draws: [Range<Int>]
 }
 
 func batch(_ metadata: Fixture.Batches) throws -> Batch {
     let indices = try buffer(Data(contentsOf: directory.appendingPathComponent(metadata.indices)))
-    let crowns = try buffer(Data(contentsOf: directory.appendingPathComponent(metadata.instances)))
-    guard indices.length % 12 == 0, crowns.length / 20 == metadata.instanceCount, crowns.length % 20 == 0 else {
+    let instances = try Data(contentsOf: directory.appendingPathComponent(metadata.instances))
+    guard indices.length % 12 == 0, instances.count / 20 == metadata.instanceCount, instances.count % 20 == 0 else {
         throw BenchError("Inconsistent fixture arrays")
     }
-    return Batch(metadata: metadata, indices: indices, crowns: crowns)
+    var start = 0
+    var draws: [Range<Int>] = []
+    let counts = metadata.drawCounts ?? (instances.isEmpty ? [] : [metadata.instanceCount])
+    for count in counts {
+        guard count > 0, count <= metadata.instanceCount - start else {
+            throw BenchError("Invalid instance draw range")
+        }
+        draws.append(start..<start + count)
+        start += count
+    }
+    guard start == metadata.instanceCount else { throw BenchError("Instance draw ranges do not account for every plant") }
+    return Batch(metadata: metadata, indices: indices, crowns: instances.isEmpty ? nil : try buffer(instances), draws: draws)
 }
 
 func projection(_ scene: Fixture.Scene) throws -> simd_float4x4 {
@@ -414,8 +428,11 @@ func draw(_ mesh: Geometry, _ batch: Batch, _ viewProjection: simd_float4x4, _ e
         encoder.setVertexBuffer(part.vertices, offset: 0, index: 0)
         encoder.setFragmentBytes(&camera, length: MemoryLayout<Camera>.stride, index: 0)
         encoder.setFragmentTexture(part.atlas, index: 0)
-        encoder.drawIndexedPrimitives(type: .triangle, indexCount: part.indices.length / 2, indexType: .uint16,
-            indexBuffer: part.indices, indexBufferOffset: 0, instanceCount: batch.metadata.instanceCount)
+        for draw in batch.draws {
+            encoder.drawIndexedPrimitives(type: .triangle, indexCount: part.indices.length / 2, indexType: .uint16,
+                indexBuffer: part.indices, indexBufferOffset: 0, instanceCount: draw.count,
+                baseVertex: 0, baseInstance: draw.lowerBound)
+        }
     }
     encoder.endEncoding()
     command.commit()
@@ -471,14 +488,16 @@ func overlap(_ a: [Bool], _ b: [Bool]) -> Double {
         if x && y { shared += 1 }
         if x || y { occupied += 1 }
     }
-    return Double(shared) / Double(occupied)
+    return occupied == 0 ? 1 : Double(shared) / Double(occupied)
 }
 
 let repeatCount = 36, warmup = 6
 var scenes: [[String: Any]] = []
 for (sceneIndex, scene) in fixture.scenes.enumerated() {
     let view = try projection(scene)
-    let batches = try [batch(scene.all), batch(scene.culled)]
+    var batches = try [batch(scene.all), batch(scene.culled)]
+    if let subcells = scene.subcells { batches.append(try batch(subcells)) }
+    let cullingModes = ["none", "cell", "subcell"]
     let cases = models.indices.flatMap { model in batches.indices.map { (model, $0) } }
     var observations = Array(repeating: [Double](), count: cases.count)
     for repetition in 0..<repeatCount {
@@ -506,33 +525,42 @@ for (sceneIndex, scene) in fixture.scenes.enumerated() {
     for model in models.indices {
         _ = try draw(models[model], batches[0], view, scene.eye)
         let all = pixels()
-        _ = try draw(models[model], batches[1], view, scene.eye)
-        let culled = pixels()
-        if let captures {
-            let file = captures.appendingPathComponent("view-\(sceneIndex)-model-\(model).png")
-            try capture(culled, file)
+        for index in batches.indices.dropFirst() {
+            _ = try draw(models[model], batches[index], view, scene.eye)
+            let culled = pixels()
+            let changed = zip(all, culled).filter { $0 != $1 }.count
+            guard changed == 0 else {
+                throw BenchError("\(changed) pixels changed with \(cullingModes[index]) culling in \(scene.name)")
+            }
+            if let captures, index == batches.count - 1 {
+                let file = captures.appendingPathComponent("view-\(sceneIndex)-model-\(model).png")
+                try capture(culled, file)
+            }
         }
-        let changed = zip(all, culled).filter { $0 != $1 }.count
         let mask = all.map { $0 >> 24 != 0 }
         let foliagePixels = mask.filter { $0 }.count
-        guard foliagePixels > 0, changed == 0 else {
-            throw BenchError("No foliage coverage or \(changed) pixels changed with culling in \(scene.name)")
+        guard foliagePixels > 0 || scene.subcells != nil else {
+            throw BenchError("No foliage coverage in \(scene.name)")
         }
         if model == 0 { referenceMask = mask }
         let coverage = overlap(referenceMask, mask)
         let sourceCoverage = sourceMask.map { overlap($0, mask) }
         for index in batches.indices {
             let batch = batches[index]
-            let samples = observations[model * 2 + index]
+            let samples = observations[model * batches.count + index]
             let times = samples.sorted()
             let median = (times[(times.count - 1) / 2] + times[times.count / 2]) / 2
             let p95 = times[Int(ceil(Double(times.count) * 0.95)) - 1]
             let triangles = models[model].triangles * batch.metadata.instanceCount
             var result: [String: Any] = ["proxy": inputs[model].1, "modelSha256": models[model].sha256,
-                "culled": index == 1, "foliagePixels": foliagePixels, "coverageIoU": coverage,
+                "culled": index != 0, "foliagePixels": foliagePixels, "coverageIoU": coverage,
                 "children": batch.metadata.children, "instances": batch.metadata.instanceCount,
                 "terrainTriangles": batch.indices.length / 12, "instanceTriangles": triangles,
                 "gpuMs": samples, "medianGpuMs": median, "p95GpuMs": p95]
+            if scene.subcells != nil {
+                result["culling"] = cullingModes[index]
+                result["foliageDraws"] = batch.draws.count * models[model].parts.count
+            }
             if let sourceCoverage { result["sourceCoverageIoU"] = sourceCoverage }
             if fixture.workload == "horizon" {
                 result["canopyPixels"] = foliagePixels

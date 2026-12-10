@@ -116,6 +116,29 @@ triangles at the same instance count. The compact mesh covered 85.2% of the stoc
 and 84.5% at the overlook, with intersection over union of 0.68 and 0.66. Pass `--compact-grass` to
 the shared palette builder to reproduce the candidate. [Palette build](../../skills/vast-world-generation/references/dense-ravine.md#use-a-layered-asset-palette)
 
+Use `--ground-subcells` to compare whole-cell and 32 m grass bounds on the same terrain. The
+command issues a separate instanced draw for each visible cell or subcell. Both modes use the
+same terrain indices and stock grass mesh. The check includes a single unculled control and
+compares the complete color and coverage buffers pixel for pixel.
+
+```sh
+sh evals/render-workloads/run-metal-ravine.sh --ground-subcells /path/to/pack /path/to/art/ground.glb > grass-subcells.json
+```
+
+The 8,192 m seed-42 escarpment pack with canopy strata gave these results at 960 × 540 on Apple
+M5 Max. Each value is the median of five runs of 30 GPU samples per case. All comparisons had
+zero changed pixels.
+
+| View | Grass instances, cell / subcell | Grass draws, cell / subcell | GPU time, cell / subcell |
+| --- | ---: | ---: | ---: |
+| Creek and understory | 70,590 / 40,498 | 10 / 97 | 1.00 / 0.65 ms |
+| Ravine overlook | 77,729 / 39,171 | 10 / 94 | 0.94 / 0.52 ms |
+
+The highest per-run 95th percentile at the creek was 2.87 ms for whole cells and 2.81 ms for
+subcells. At the overlook it was 2.05 ms and 1.97 ms. The pass uses preloaded fine terrain and
+grass. Measure CPU submission, resource publication, shadows, and whole-frame timing inside
+each engine when choosing the grouping.
+
 ### Octahedral canopy on Metal
 
 Bake the standard palette's `canopy-close.glb` into an 8 × 8 upper-hemisphere atlas. The baker uses
@@ -155,6 +178,14 @@ in isolation, including crowns that near or medium tiers can replace during an e
 Use the creek view to review the lower-angle silhouette and the ridge to review top-canopy coverage.
 Keep the paired canopy in a shipping palette until view transitions, shadows and lit silhouettes
 pass in the target engine. [Native foliage comparison](../../docs/foliage-benchmark.md)
+
+On the 8,192 m seed-42 pack with escarpments and canopy strata, five runs of the same isolated
+960 × 540 Metal pass compared paired cards with a 12 m full-sphere atlas. The three-sample
+atlas lowered median GPU time from 0.773 to 0.333 ms for 18,941 culled ridge crowns and from
+0.470 to 0.191 ms for 18,892 culled creek crowns. At the creek the atlas retained 84.5% of the
+visible source-mesh mask, compared with 93.9% for paired cards. The terrain and crown buffers are
+preloaded for this check. Use the streamed flight and matched engine views when evaluating a
+replacement on the target renderer.
 
 ### Views from below the canopy
 
