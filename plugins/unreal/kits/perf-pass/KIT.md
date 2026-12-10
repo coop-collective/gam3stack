@@ -61,6 +61,24 @@ them with `node Tools/gam3/compare_flybys.mjs BASELINE.json CANDIDATE.json`. Thi
 camera route before tabulating per-leg p99 frame time and mean GPU time. Use the same hardware, build mode and
 render settings for both runs. Save the `GAM3PERF` verdicts with the reports to catch incomplete or busy runs.
 
+Use `node Tools/gam3/compare_flybys.mjs --suite SUITE.json` for repeated trials or multiple candidates. The
+JSON manifest has a `baseline` and a `variants` array. Each group has a unique `name` and an ordered list of
+`reports`. Relative paths resolve from the manifest. Each variant must have the same number of trials as the baseline.
+The first baseline and candidate reports form a pair, followed by the second pair and so on.
+
+```json
+{
+  "baseline": { "name": "mesh", "reports": ["mesh-01.json", "mesh-02.json", "mesh-03.json"] },
+  "variants": [
+    { "name": "impostor", "reports": ["impostor-01.json", "impostor-02.json", "impostor-03.json"] }
+  ]
+}
+```
+
+Each row shows the median of the per-run p99 frame times and mean GPU times for that leg. The delta is the
+median of the paired differences, followed by the smallest and largest observed difference. The frame column
+shows the range of sample counts. If a trial pair lacks valid GPU timing, the row shows how many pairs have it.
+
 ## Play
 
 The probe measures for `--seconds` while the game plays itself: a demo mode of your own after `--`, or

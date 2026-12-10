@@ -96,7 +96,7 @@ the kits, `<engine>_kit` reads one, and `<engine>_install` plans or applies an i
 | `ue_movement.mjs`, `ue_jump.mjs` | Check mapped movement input, collision, movement feel, and jump timing |
 | `ue_streaming.mjs` | Check World Partition routes, cell churn, and ground collision |
 | `ue_perf.mjs`, `unity_perf.mjs` | Test rooms, fly-bys and labelled play runs against a budget and a baseline |
-| `compare_flybys.mjs` | Compare frame and GPU timings for matched Unreal fly-bys |
+| `compare_flybys.mjs` | Compare frame and GPU timings across matched Unreal fly-bys and repeated trials |
 | `ue_editor.mjs`, `ue_mcp.mjs` | Keep one editor open and call any of its tools from the shell |
 | `look.mjs` | `blink`, `shimmer` and `compare` over PNG frames from any source |
 | `env.mjs`, `ue_env.mjs`, `unity_env.mjs` | Copy-on-write project copies for parallel agents |
@@ -190,7 +190,9 @@ Recipes cover [Unreal jump timing](plugins/unreal/skills/unreal-game-tests/refer
 and particle overdraw in [Unreal](plugins/unreal/skills/unreal-performance/references/particle-overdraw.md)
 and [Unity](plugins/unity/skills/unity-performance/references/particle-overdraw.md). The
 [Unreal tree-impostor pilot](plugins/unreal/skills/unreal-performance/references/foliage-impostors.md)
-describes an A/B on the same forest and camera route.
+describes an A/B on the same forest and camera route. The
+[Gaussian splat pilot](plugins/unreal/skills/unreal-performance/references/gaussian-splat-pilot.md)
+uses repeated fly-bys to evaluate a distant landmark against its mesh HLOD proxy.
 
 ### Do the skills help? We measure it
 

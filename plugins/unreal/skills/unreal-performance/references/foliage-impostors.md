@@ -71,7 +71,9 @@ Keep each report with its `_data_<name>.json` and `GAM3PERF` verdict. An over-bu
 complete report. A crash, readiness timeout, missing GPU timing or a busy machine needs investigation before
 the corresponding numbers can support a decision. On a display-capped run, frame time below one refresh is
 hidden. Report per-leg p99 frame time, mean GPU time and the texture memory for the actual target format and
-mips. Repeat both variants under fresh run names to check whether the gain is larger than run-to-run noise.
+mips. Repeat both variants under fresh run names and use the [`perf-pass` suite](../../../kits/perf-pass/KIT.md#fly-by)
+to check whether the gain is larger than run-to-run noise. Use the [Gaussian splat pilot](gaussian-splat-pilot.md)
+to evaluate a unique distant landmark against a mesh proxy.
 
 ## Look at the same trees
 
