@@ -507,6 +507,56 @@ test('ridge vegetation reaches dry upland faces without changing terrain', (t) =
   assert.ok(newMoss >= 200 && newIvy >= 20, `seed 42: ${newMoss} new upland moss texels and ${newIvy} rooted ivy shoots`);
 });
 
+test('woodland succession redistributes upland understory and retains it in medium cells', (t) => {
+  const flags = ['--skyline', '--ridge-vegetation', '--canopy-strata'];
+  const base = buildPack(t, 768, ...flags);
+  if (!base) return;
+  const candidate = buildPack(t, 768, ...flags, '--woodland-succession');
+  const { manifest } = candidate;
+  assert.equal(manifest.woodlandSuccession, 'woodland-v1');
+  const bytes = (pack, name) => fs.readFileSync(path.join(pack.directory, name));
+  const compareBytes = name => assert.ok(bytes(base, name).equals(bytes(candidate, name)), `seed 42: ${name} changed`);
+  compareBytes(manifest.skyline.data);
+  compareBytes(manifest.mossCover.file);
+  for (const page of manifest.horizon.pages) compareBytes(page.data);
+  const patches = poses => new Set(Array.from({ length: poses.length / 5 }, (_, i) =>
+    Math.floor(poses[5 * i] / 32) + 4 * Math.floor(poses[5 * i + 2] / 32)));
+  let changedUplandGrass = 0, oldRepresentedShrubPatches = 0, representedShrubPatches = 0;
+  for (const cell of manifest.cells) {
+    compareBytes(cell.height);
+    if (cell.x === -1 || cell.x === 0) {
+      compareBytes(cell.objects);
+      compareBytes(cell.proxy);
+      continue;
+    }
+    const label = `seed 42 cell ${cell.x},${cell.z}`;
+    const read = (pack, file, decoder) => decoder(exactBuffer(bytes(pack, file)), pack.manifest);
+    const oldFine = read(base, cell.objects, readFinePlacements), fine = read(candidate, cell.objects, readFinePlacements);
+    const oldMid = read(base, cell.proxy, readMediumPlacements), mid = read(candidate, cell.proxy, readMediumPlacements);
+    for (const [oldTier, tier, canopy] of [[oldFine, fine, 0], [oldMid, mid, 6]]) {
+      for (const slot of [canopy, 4, 5, 7]) assert.deepEqual(tier.groups[slot], oldTier.groups[slot], `${label} slot ${slot}`);
+      assert.deepEqual(tier.ivy, oldTier.ivy, `${label} ivy`);
+    }
+    if (oldFine.groups[3].length !== fine.groups[3].length) changedUplandGrass++;
+    const oldShrubPatches = patches(oldFine.groups[2]), shrubPatches = patches(fine.groups[2]);
+    oldRepresentedShrubPatches += [...patches(oldMid.groups[2])].filter(patch => oldShrubPatches.has(patch)).length;
+    representedShrubPatches += [...patches(mid.groups[2])].filter(patch => shrubPatches.has(patch)).length;
+    const grid = readHeight(exactBuffer(bytes(candidate, cell.height)), manifest);
+    let ordinaryWoody = 0;
+    for (const slot of [1, 2]) {
+      const poses = mid.groups[slot];
+      for (let i = 0; i < poses.length; i += 5) {
+        const [x, y, z] = poses.subarray(i, i + 3);
+        if (y <= surfaceHeight(grid, manifest, x, z)) ordinaryWoody++;
+      }
+    }
+    assert.ok(ordinaryWoody <= 40, `${label}: ${ordinaryWoody} ordinary medium woody placements`);
+  }
+  assert.ok(changedUplandGrass >= 8, `seed 42: only ${changedUplandGrass} upland cells changed grass counts`);
+  assert.ok(representedShrubPatches > oldRepresentedShrubPatches,
+    `seed 42: ${oldRepresentedShrubPatches} baseline and ${representedShrubPatches} candidate shrub patches represented in medium`);
+});
+
 test('medium ground clumps reuse dry fine anchors and enforce the per-patch budget', (t) => {
   const result = buildPack(t, 512, '--ground-cover');
   if (!result) return;

@@ -578,6 +578,67 @@ double canopyScale(std::uint32_t seed, Coord cell, int ix, int iz, const RavineA
   return between(.70, 1.59, plant.b) * between(.83, 1.27, age);
 }
 
+double fineCanopyScale(const Ravine& profile, Coord cell, int ix, int iz, const RavineAnchor& plant, double cover) {
+  const double forestBias = plant.candidate.habitat == Habitat::Forest ? 1.0 : .80;
+  if (plant.dist <= 6.5 || plant.ground.y <= kWaterM + .45 || plant.ground.slope() >= 1.28 + .13 * cover ||
+      plant.a >= (.06 + .64 * cover) * forestBias) return 0;
+  return profile.canopyStrata ? canopyScale(profile.seed, cell, ix, iz, plant) : between(.63, 1.78, plant.b);
+}
+
+// A page and its one-cell halo contain every crown that can shade its undergrowth.
+// Sample the same accepted canopy stems and radii as the fine tier, including
+// the neighbors across page boundaries. Storage is independent of world size.
+struct Woodland {
+  static constexpr int step = 4;
+  int x0, z0, cols;
+  std::vector<float> shade;
+
+  Woodland(const Ravine& profile, const HabitatField& habitat, int radius, int minX, int minZ, int maxX, int maxZ)
+      : x0(minX * kFineCellM), z0(minZ * kFineCellM), cols((maxX-minX) * kFineCellM / step),
+        shade(cols * (maxZ-minZ) * kFineCellM / step) {
+    const int rows = (maxZ-minZ) * kFineCellM / step;
+    for (int cz = std::max(-radius,minZ-1); cz < std::min(radius,maxZ+1); ++cz) {
+      for (int cx = std::max(-radius,minX-1); cx < std::min(radius,maxX+1); ++cx) {
+        const Coord cell{cx,cz};
+        const Surface surface(profile,cell);
+        // The largest stock crown reaches less than 20 m.
+        const int beginX = cx < minX ? kSlotsPerCell-5 : 0, endX = cx >= maxX ? 5 : kSlotsPerCell;
+        const int beginZ = cz < minZ ? kSlotsPerCell-5 : 0, endZ = cz >= maxZ ? 5 : kSlotsPerCell;
+        for (int iz = beginZ; iz < endZ; ++iz) for (int ix = beginX; ix < endX; ++ix) {
+          const auto p = anchorOnSurface(profile,habitat,cell,surface,ix,iz);
+          const double cover = std::clamp(profile.cover(p.x,p.z) + .26 * p.ground.planting,0.0,1.0);
+          const double r = 7.3 * fineCanopyScale(profile,cell,ix,iz,p,cover);
+          if (r <= 0) continue;
+          const double x = p.x - x0, z = p.z - z0;
+          const int left = std::max(0,static_cast<int>(std::ceil((x-r)/step-.5)));
+          const int top = std::max(0,static_cast<int>(std::ceil((z-r)/step-.5)));
+          const int right = std::min(cols-1,static_cast<int>(std::floor((x+r)/step-.5)));
+          const int bottom = std::min(rows-1,static_cast<int>(std::floor((z+r)/step-.5)));
+          for (int row = top; row <= bottom; ++row) for (int col = left; col <= right; ++col) {
+            const double dx = (col+.5)*step-x, dz = (row+.5)*step-z;
+            shade[row*cols+col] += static_cast<float>(std::max(0.0,1.0-(dx*dx+dz*dz)/(r*r)));
+          }
+        }
+      }
+    }
+  }
+
+  struct Site { double influence, openness, moisture, regrowth; };
+  Site at(const Ravine& profile, double x, double z, const Surface::Sample& ground, double distance) const {
+    const double grade = ground.slope();
+    const double influence = band(128,170,std::abs(x)) * band(65,112,distance) * band(8,16,ground.y-kWaterM) *
+                             (1-band(.8,1.6,grade)) * (1-band(.04,.30,std::abs(ground.planting)));
+    const int index = static_cast<int>((z-z0)/step)*cols + static_cast<int>((x-x0)/step);
+    const double openness = 1-band(.45,3.8,shade[index]);
+    // A sheltered, gently draining site holds more water than a steep sunward face.
+    const double moisture = band(.28,.79,.53*noise(profile.seed,x,z,73.0,278) +
+      .30*(1-band(.12,1.25,grade)) + .17*(.5+.5*std::clamp(ground.dz,-1.0,1.0)));
+    // Openings at different stages of regrowth leave both clearings and dense thickets.
+    const double regrowth = band(.34,.67,noise(profile.seed,x,z,47.0,279));
+    return {influence,openness,moisture,regrowth};
+  }
+};
+
 struct CanopyBin {
   bool fineInner = false, fineOuter = false;
   int mediumInner = 0, mediumOuter = 0;
@@ -1232,7 +1293,7 @@ void placeWallIvy(const Surface& surface, PackCell& data, std::uint32_t seed, Co
 }
 
 PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell, const Surface& surface,
-                 bool bankThickets, CliffRockLookup* cliffRocks, bool wallIvy) {
+                 bool bankThickets, CliffRockLookup* cliffRocks, bool wallIvy, const Woodland* woodland = nullptr) {
   PackCell data;
   CanopyGroups crownGroups;
   const double originX = cell.x * kFineCellM;
@@ -1262,13 +1323,15 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
       const auto& [x, z, dist, ground, candidate, a, b, yaw, rockGroup, downhill] = anchor;
       const double grade = ground.slope();
       const double cover = std::clamp(profile.cover(x, z) + 0.26 * ground.planting, 0.0, 1.0);
-      const double forestBias = candidate.habitat == Habitat::Forest ? 1.0 : 0.80;
-      if (dist > 6.5 && ground.y > kWaterM + 0.45 &&
-          grade < 1.28 + 0.13 * cover && a < (0.06 + 0.64 * cover) * forestBias) {
-        const double scale = profile.canopyStrata ? canopyScale(profile.seed, cell, ix, iz, anchor) : between(0.63, 1.78, b);
-        add(0, x, ground.y - 0.15, z, scale, yaw);
+      const double treeScale = fineCanopyScale(profile,cell,ix,iz,anchor,cover);
+      if (treeScale > 0) add(0, x, ground.y - 0.15, z, treeScale, yaw);
+      double saplingChance = .19 + .49 * cover;
+      if (woodland) {
+        const auto site = woodland->at(profile,x,z,ground,dist);
+        const double saplings = .395 + (.055 + .27*site.regrowth)*site.openness + .10*site.moisture;
+        saplingChance = between(saplingChance,saplings,site.influence);
       }
-      if (dist > 5.0 && grade < 1.82 && (candidate.priority % 1024U) / 1024.0 < 0.19 + 0.49 * cover) {
+      if (dist > 5.0 && grade < 1.82 && (candidate.priority % 1024U) / 1024.0 < saplingChance) {
         const double sx = originX + ix * 4 + between(0.3, 3.7, unit(profile.seed, key, 47));
         const double sz = originZ + iz * 4 + between(0.3, 3.7, unit(profile.seed, key, 48));
         const auto ledge = surface.at(sx - originX, sz - originZ);
@@ -1329,10 +1392,21 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
       const double thicket = noise(profile.seed, x, z, 8.5, 62);
       const double rockyLedge = band(0.55, 1.44, grade) * (1.0 - band(1.7, 2.2, grade)) * thicket;
       const double yaw = unit(profile.seed, key, 61) * kTau;
-      if (grade < 1.56 + 0.32 * dampBank && a < bankGrowth * (0.12 + cover * 0.52 + thicket * 0.26 + dampBank * 0.32)) {
+      double grassChance = bankGrowth * (0.12 + cover * 0.52 + thicket * 0.26 + dampBank * 0.32);
+      double shrubThreshold = 0.96 - cover * 0.13 - thicket * 0.08 - dampBank * 0.27 - rockyLedge * 0.23;
+      if (woodland) {
+        const auto site = woodland->at(profile,x,z,ground,std::abs(x-profile.channel(z)));
+        const double grass = .515 + (-.175 + .42*site.regrowth)*site.openness + .11*site.moisture + .11*thicket;
+        // Fern colonies persist below moist crowns; open regrowth carries more saplings and grass.
+        const double shrubs = .065 + (.045 + .14*site.regrowth)*site.openness +
+                              .09*(1-site.openness)*site.moisture + .085*thicket;
+        grassChance = between(grassChance,grass,site.influence);
+        shrubThreshold = between(shrubThreshold,1-shrubs,site.influence);
+      }
+      if (grade < 1.56 + 0.32 * dampBank && a < grassChance) {
         add(3, x, ground.y - 0.035, z, between(0.54, 1.58 + 0.68 * dampBank, unit(profile.seed, key, 55)), yaw);
       }
-      if (grade < 1.70 + 0.29 * dampBank && a > 0.96 - cover * 0.13 - thicket * 0.08 - dampBank * 0.27 - rockyLedge * 0.23 &&
+      if (grade < 1.70 + 0.29 * dampBank && a > shrubThreshold &&
           ix % 2 == 0 && iz % 2 == 0) {
         add(2, x, ground.y - 0.05, z, between(0.54, 1.78 + 0.55 * dampBank, unit(profile.seed, key, 56)), yaw);
       }
@@ -1482,7 +1556,7 @@ void placeBankFerns(PackCell& cell, const MediumGround& ground, std::size_t firs
 }
 
 void addMediumUnderstory(const Surface& surface, const MediumGround& coarse, PackCell& data,
-                         std::uint32_t seed, Coord cell) {
+                         std::uint32_t seed, Coord cell, bool woodland = false) {
   constexpr int diskColumns = kFineCellM / 2;
   std::array<bool, diskColumns * diskColumns> denseCrown{};
   for (const auto& crown : data.proxy) {
@@ -1495,6 +1569,7 @@ void addMediumUnderstory(const Surface& surface, const MediumGround& coarse, Pac
     double score = -1.0;
   };
   std::array<std::array<Choice, 2>, kMediumGroupsPerSide * kMediumGroupsPerSide> choices{};
+  std::array<double, kMediumGroupsPerSide * kMediumGroupsPerSide> shrubFootprint{};
   std::vector<const Instance*> bankFerns;
   for (const auto& plant : data.detail) {
     if ((plant.palette != 1 && plant.palette != 2) || plant.shrubSite != ShrubSite::ordinary) continue;
@@ -1513,34 +1588,50 @@ void addMediumUnderstory(const Surface& surface, const MediumGround& coarse, Pac
     const double shoulder = band(0.52, 1.0, grade);
     const double score = plant.scale * (1.0 + 0.55 * lowBank + 0.23 * shoulder + (gap ? 0.38 : 0.0))
                        + unit(seed, key, 178 + plant.palette) * 0.08;
-    Choice& best = choices[(z / kMediumGroupM) * kMediumGroupsPerSide + (x / kMediumGroupM)][plant.palette - 1];
+    const int group = (z / kMediumGroupM) * kMediumGroupsPerSide + (x / kMediumGroupM);
+    if (woodland && plant.palette == 2) shrubFootprint[group] += plant.scale * plant.scale;
+    Choice& best = choices[group][plant.palette - 1];
     if (score > best.score) best = {&plant, score};
   }
 
-  // Preserve distinct 16 m pockets. Each 32 m patch can contribute two
-  // saplings, and each 64 m patch can contribute two shrubs.
+  // Preserve bank selection and the common ceiling of 40 ordinary understory records.
+  // Upland succession gives every 32 m thicket a shrub and a sapling, then keeps
+  // the strongest two additional saplings in each 64 m area.
+  woodland = woodland && bankFerns.empty();
+  const auto consider = [](std::array<Choice,2>& best, Choice choice) {
+    if (choice.score > best[0].score) {
+      best[1] = best[0]; best[0] = choice;
+    } else if (choice.score > best[1].score) best[1] = choice;
+  };
   const auto append = [&](int side, int slot) {
+    constexpr int regions = kFineCellM / 64;
+    std::array<std::array<Choice,2>,regions*regions> extra{};
     for (int z = 0; z < kMediumGroupsPerSide; z += side) {
       for (int x = 0; x < kMediumGroupsPerSide; x += side) {
         std::array<Choice, 2> best{};
         for (int dz = 0; dz < side; ++dz) {
           for (int dx = 0; dx < side; ++dx) {
-            const auto choice = choices[(z + dz) * kMediumGroupsPerSide + x + dx][slot - 1];
-            if (choice.score > best[0].score) {
-              best[1] = best[0];
-              best[0] = choice;
-            } else if (choice.score > best[1].score) {
-              best[1] = choice;
-            }
+            const int group = (z+dz)*kMediumGroupsPerSide + x+dx;
+            auto choice = choices[group][slot-1];
+            if (woodland && slot == 2) choice.score *= 1 + .55*band(2,24,shrubFootprint[group]);
+            consider(best,choice);
           }
         }
-        for (const auto choice : best) if (choice.plant) data.proxy.push_back(*choice.plant);
+        if (best[0].plant) data.proxy.push_back(*best[0].plant);
+        if (woodland && slot == 1) {
+          consider(extra[(z*kMediumGroupM/64)*regions + x*kMediumGroupM/64],best[1]);
+        } else if (!woodland && best[1].plant) data.proxy.push_back(*best[1].plant);
+      }
+    }
+    if (woodland && slot == 1) {
+      for (const auto& region : extra) for (const auto choice : region) {
+        if (choice.plant) data.proxy.push_back(*choice.plant);
       }
     }
   };
   append(2, 1);
   const auto firstFern = data.proxy.size();
-  append(4, 2);
+  append(woodland ? 2 : 4, 2);
   placeBankFerns(data, coarse, firstFern, bankFerns);
 }
 
@@ -2110,7 +2201,7 @@ struct MossCoverAtlas : TerrainAtlasGrid {
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
-              bool skyline, bool escarpments, bool canopyStrata, bool ridgeVegetation) {
+              bool skyline, bool escarpments, bool canopyStrata, bool ridgeVegetation, bool woodlandSuccession) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation};
@@ -2140,6 +2231,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
       const int minZ = std::max(-radius, pageZ * pageCells);
       const int maxX = std::min(radius, (pageX + 1) * pageCells);
       const int maxZ = std::min(radius, (pageZ + 1) * pageCells);
+      std::optional<Woodland> woodland;
+      if (woodlandSuccession) woodland.emplace(profile,habitat,radius,minX,minZ,maxX,maxZ);
       std::ofstream page;
       if (useHorizon) {
         const auto filename = "horizon/" + std::to_string(pageX) + "_" + std::to_string(pageZ) + ".bin";
@@ -2155,7 +2248,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
           const Coord cell{x, z};
           const Surface surface(profile, cell);
           if (moss) moss->add(seed, cell, surface);
-          PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, shelfRocks, wallIvy);
+          const auto* upland = woodland && (x < -1 || x > 0) ? &*woodland : nullptr;
+          PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, shelfRocks, wallIvy, upland);
           if (cover) cover->add(cell, objects.detail);
           std::vector<float> coverageScales;
           if (canopyStrata) {
@@ -2174,7 +2268,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
             ledgeTotal += objects.proxy.size() - objects.counts[6];
             const MediumGround ground(surface, objects.proxy);
             const auto count = objects.proxy.size();
-            addMediumUnderstory(surface, ground, objects, seed, cell);
+            addMediumUnderstory(surface, ground, objects, seed, cell, upland != nullptr);
             if (bankThickets) addMediumBankShrubs(ground, objects, cell, shelfRocks);
             understoryTotal += objects.proxy.size() - count;
             if (wallIvy) {
@@ -2230,6 +2324,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v2\"";
   if (canopyStrata) manifest << ",\n  \"canopyProfile\":\"strata-v1\"";
   if (ridgeVegetation) manifest << ",\n  \"ridgeVegetation\":\"strata-v1\"";
+  if (woodlandSuccession) manifest << ",\n  \"woodlandSuccession\":\"woodland-v1\"";
   if (cover) cover->describe(manifest, "groundCover", "ground-cover.r8");
   if (moss) moss->describe(manifest, "mossCover", "moss-cover.r8");
   if (skyline && useHorizon) manifest << ",\n  \"skyline\":{\"data\":\"skyline.bin\"}";
@@ -2313,13 +2408,13 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments] [--canopy-strata] [--ridge-vegetation]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
     bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false, canopyStrata = false;
-    bool ridgeVegetation = false;
+    bool ridgeVegetation = false, woodlandSuccession = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -2370,6 +2465,10 @@ int main(int argc, char** argv) {
         ridgeVegetation = true;
         continue;
       }
+      if (flag == "--woodland-succession") {
+        woodlandSuccession = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -2386,9 +2485,9 @@ int main(int argc, char** argv) {
     slopeGround |= bankThickets;
     groundCover |= slopeGround;
     mediumGround |= groundCover;
-    mediumFoliage |= mediumGround;
+    mediumFoliage |= mediumGround || woodlandSuccession;
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
-             wallIvy, mossCliffs, skyline, escarpments, canopyStrata, ridgeVegetation);
+             wallIvy, mossCliffs, skyline, escarpments, canopyStrata, ridgeVegetation, woodlandSuccession);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

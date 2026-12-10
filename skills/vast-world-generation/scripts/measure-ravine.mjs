@@ -1,4 +1,4 @@
-// Run with node measure-ravine.mjs [--bounds=minX,minZ,maxX,maxZ] [--ground-radius-m=0.135] PACK [PACK ...].
+// Run with node measure-ravine.mjs [--bounds=minX,minZ,maxX,maxZ] [--woodland] [--ground-radius-m=0.135] PACK [PACK ...].
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,6 +10,9 @@ const crownRadiusM = { fine: 7.3, mid: 6.1, horizon: 6.1 };
 const innerRadiusFraction = 0.6;
 const defaultHerbRadiusM = { shrub: 1.22, ground: 0.135 };
 const tallCanopyHeightM = 26, minCanopyStemsPerPatch = 3;
+const woodlandCover = { openMax: .42, closedMin: .70 };
+const woodlandGrade = Math.atan(.5) * 180 / Math.PI;
+const understoryLayers = ['subcanopy', 'ordinaryShrub', 'ground'];
 const round = x => Number(x.toFixed(4));
 const ratio = (n, d) => d ? round(n / d) : null;
 const offsets = [[0,-1], [1,-1], [1,0], [1,1], [0,1], [-1,1], [-1,0], [-1,-1]];
@@ -55,7 +58,30 @@ function measureMossCover(mask, { size, originM, texelM }, [minX, minZ, maxX, ma
     meanMaskWeight: ratio(sum, 255 * sampledTexels) };
 }
 
-async function analyse(directory, bounds, groundRadiusM) {
+function reportWoodland(patches) {
+  const groups = { open: [], partial: [], closed: [] };
+  for (const patch of patches) {
+    const band = patch.cover <= woodlandCover.openMax ? 'open' : patch.cover >= woodlandCover.closedMin ? 'closed' : 'partial';
+    groups[band].push(patch);
+  }
+  function describe(group) {
+    const layer = (name, slot) => {
+      const fine = group.map(patch => patch.fine[slot]);
+      const medium = group.map(patch => patch.medium[slot]);
+      const withFine = fine.filter(count => count > 0).length;
+      const represented = medium.filter((count, i) => count > 0 && fine[i] > 0).length;
+      return [name, { fineCountsPerPatch: quantiles(fine), mediumCountsPerPatch: quantiles(medium),
+        patchesWithFine: withFine, patchesRepresentedInMedium: represented, retainedFraction: ratio(represented, withFine) }];
+    };
+    return { patches: group.length, areaM2: group.length * patchM ** 2,
+      innerCanopyCover: quantiles(group.map(patch => patch.cover)),
+      understory: Object.fromEntries(understoryLayers.map(layer)) };
+  }
+  return { patchM, model: { cover: woodlandCover, maxGentleGrade: .5 }, all: describe(patches),
+    byCanopyCover: Object.fromEntries(Object.entries(groups).map(([name, group]) => [name, describe(group)])) };
+}
+
+async function analyse(directory, bounds, groundRadiusM, woodland) {
   const herbRadiusM = { ...defaultHerbRadiusM, ground: groundRadiusM };
   const hash=createHash('sha256');
   async function bytes(relative) {
@@ -86,6 +112,7 @@ async function analyse(directory, bounds, groundRadiusM) {
   const patchColumns = Math.ceil(x1/patchM)-firstPatchX, patchRows = Math.ceil(z1/patchM)-firstPatchZ;
   const patchIndex = (x,z) => Math.floor(x/patchM)-firstPatchX+(Math.floor(z/patchM)-firstPatchZ)*patchColumns;
   const canopyHeightSums = new Float64Array(patchColumns*patchRows);
+  const woodlandShrubs = woodland && [new Uint32Array(canopyHeightSums.length), new Uint32Array(canopyHeightSums.length)];
   let tallCanopyStems = 0;
   const counts = layers.map(() => new Uint32Array(n));
   let mediumCounts;
@@ -147,7 +174,9 @@ async function analyse(directory, bounds, groundRadiusM) {
       const bins = mediumCounts[slot-1] ??= new Uint32Array(n);
       for (let j=0; j<group.length; j+=5) {
         const x=ox+group[j], z=oz+group[j+2];
-        if (!outside(x,z)) bins[Math.floor((x-x0)/binM)+Math.floor((z-z0)/binM)*w]++;
+        if (outside(x,z)) continue;
+        bins[Math.floor((x-x0)/binM)+Math.floor((z-z0)/binM)*w]++;
+        if (woodlandShrubs && batch === 2) woodlandShrubs[1][patchIndex(x,z)]++;
       }
     }
     for (const [slot, group] of [[4, mid[4]], [5, mid[5]], [5, mediumIvy ?? []]]) {
@@ -163,6 +192,7 @@ async function analyse(directory, bounds, groundRadiusM) {
         if (outside(x,z)) continue;
         const i=Math.floor((x-x0)/binM)+Math.floor((z-z0)/binM)*w;
         if (p<6) counts[p][i]++;
+        if (woodlandShrubs && batch === 2) woodlandShrubs[0][patchIndex(x,z)]++;
         if (p===0) {
           const stemHeight = paletteHeights[0]*group[j+4];
           canopyHeightSums[patchIndex(x,z)] += stemHeight;
@@ -319,6 +349,7 @@ async function analyse(directory, bounds, groundRadiusM) {
   }
 
   const patchValues=layers.map(()=>[]), side=patchM/binM;
+  const woodlandPatches = [];
   const canopyMeans = new Float64Array(canopyHeightSums.length).fill(NaN);
   let eligiblePatches=0, adjacentPairs=0, meanX=0, meanY=0, sumXX=0, sumYY=0, sumXY=0;
   // Running centered sums avoid cancellation for nearly uniform stands.
@@ -332,15 +363,29 @@ async function analyse(directory, bounds, groundRadiusM) {
   for (let z=Math.ceil(z0/patchM)*patchM; z+patchM<=z1; z+=patchM) for (let x=Math.ceil(x0/patchM)*patchM; x+patchM<=x1; x+=patchM) {
     const totals=layers.map(()=>0);
     let complete=true;
+    let dry = true, gentleBins = 0, coveredBins = 0, mediumSubcanopy = 0, mediumGround = 0;
     for (let a=0; a<side; a++) for (let b=0; b<side; b++) {
       const i=(x-x0)/binM+b+((z-z0)/binM+a)*w;
       if (!Number.isFinite(height[i])) complete=false;
       for (let p=0; p<6; p++) totals[p]+=counts[p][i];
+      if (woodlandShrubs) {
+        if (hasWater && (height[i] <= waterM || nearWater[i])) dry = false;
+        if (slope[i] <= woodlandGrade) gentleBins++;
+        coveredBins += innerDisks[0][i];
+        mediumSubcanopy += mediumCounts?.[0]?.[i] ?? 0;
+        mediumGround += mediumCounts?.[2]?.[i] ?? 0;
+      }
     }
     if (!complete) continue;
+    const patch = patchIndex(x,z);
     for (let p=0; p<6; p++) patchValues[p].push(totals[p]);
+    if (woodlandShrubs && dry && gentleBins > side ** 2 / 2) {
+      woodlandPatches.push({ cover: coveredBins / side ** 2,
+        fine: [totals[1], woodlandShrubs[0][patch], totals[3]],
+        medium: [mediumSubcanopy, woodlandShrubs[1][patch], mediumGround] });
+    }
     if (totals[0]>=minCanopyStemsPerPatch) {
-      const i=patchIndex(x,z), mean=canopyHeightSums[i]/totals[0];
+      const i=patch, mean=canopyHeightSums[i]/totals[0];
       canopyMeans[i]=mean;
       eligiblePatches++;
       if (i%patchColumns>0) recordCanopyPair(canopyMeans[i-1],mean);
@@ -355,6 +400,7 @@ async function analyse(directory, bounds, groundRadiusM) {
   }));
   return {pack:directory, sampledInputSha256:hash.digest('hex'), herbRadiusM, seed:world.seed??null, boundsM:[x0,z0,x1,z1], waterM:waterM??null,
     ...(mossCover ? { mossCover } : {}),
+    ...(woodland ? { woodland: reportWoodland(woodlandPatches) } : {}),
     ...(mediumCliff.rock || mediumCliff.vine ? { mediumCliff } : {}),
     terrain:{ areaM2:all.bins*binM**2, elevationM:quantiles(elevations), slopeDegrees:quantiles(slopes),
       slope45OrMoreFraction:ratio(slope45,all.bins), slope65OrMoreFraction:ratio(slope65,all.bins),
@@ -367,19 +413,21 @@ async function analyse(directory, bounds, groundRadiusM) {
 }
 
 const args=process.argv.slice(2), paths=[];
-let bounds, groundRadiusM=defaultHerbRadiusM.ground;
+let bounds, woodland = false, groundRadiusM=defaultHerbRadiusM.ground;
 for (const arg of args) {
   if (arg.startsWith('--bounds=')) {
     bounds=arg.slice(9).split(',').map(Number);
     if (bounds.length!==4 || bounds.some(v=>!Number.isSafeInteger(v) || v%binM) ||
         bounds[0]>=bounds[2] || bounds[1]>=bounds[3]) throw new Error('Bounds must be ordered and aligned to the 4 m grid');
+  } else if (arg === '--woodland') {
+    woodland = true;
   } else if (arg.startsWith('--ground-radius-m=')) {
     groundRadiusM=Number(arg.slice('--ground-radius-m='.length));
     if (!(groundRadiusM>0) || !Number.isFinite(groundRadiusM)) throw new Error('Ground radius must be a positive finite number of metres');
   } else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
   else paths.push({directory:arg,groundRadiusM});
 }
-if (!paths.length) throw new Error('Run node measure-ravine.mjs [--bounds=minX,minZ,maxX,maxZ] [--ground-radius-m=0.135] PACK_DIR [PACK_DIR ...]');
+if (!paths.length) throw new Error('Run node measure-ravine.mjs [--bounds=minX,minZ,maxX,maxZ] [--woodland] [--ground-radius-m=0.135] PACK_DIR [PACK_DIR ...]');
 const reports=[];
-for (const pack of paths) reports.push(await analyse(pack.directory,bounds,pack.groundRadiusM));
+for (const pack of paths) reports.push(await analyse(pack.directory,bounds,pack.groundRadiusM,woodland));
 console.log(JSON.stringify({format:'gam3-ravine-density-v1', binM, crownRadiusM, innerRadiusFraction, defaultHerbRadiusM, reports},null,2));

@@ -217,6 +217,43 @@ to 13.83% at the ridge, from 18.86% to 18.83% at the overlook, and from 21.87% t
 at the cliff. Submitted triangles changed by less than 1.3% at all three poses with the
 same configured shadow pass.
 
+## Vary understory between stands
+
+Use `--woodland-succession` for upland grass, fern shrubs, and saplings that respond to openings
+in the generated canopy. Each generation page samples the accepted fine crowns in that page
+and a one-cell halo. Site grade, aspect, and seeded patches of moisture and regrowth give open
+areas a range from sparse clearings to dense thickets. Moist shade can support ferns beside the
+existing ground cover. Creek cells and the tagged cliff and bank colonies keep their existing plants.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-woodland --seed 42 --size-m 8192 \
+  --skyline --canopy-strata --ridge-vegetation --woodland-succession
+```
+
+The option includes `--medium-foliage`. In upland medium cells, the 40-place ordinary woody
+budget can retain one sapling and one shrub in each 32 m patch, plus two additional saplings
+per 64 m area. The exporter chooses eligible stems from the fine tier, checking the medium
+surface before selecting them. The same R16 heights, crown positions, palette slots and placement
+records work with the Unreal, Unity, Godot and Three.js adapters. The manifest records
+`woodlandSuccession` as `woodland-v1`.
+
+Use `measure-ravine.mjs --woodland` on matched exports to measure dry open and closed patches,
+including how many ordinary shrub patches persist in medium. Check fixed eye-level views in a
+gap, a shaded stand, and a damp hollow. Compare the number of visible plant pixels and the GPU cost
+with the same art and camera. [Woodland measurement definitions](../../../evals/ravine-density/README.md)
+
+In the seed-42 8 km pack, median counts in open 32 m patches went from 14 to 38 saplings, 24 to 54
+ordinary shrubs, and 281 to 641 grass tufts. Closed patches retained a median of 649 grass tufts,
+down from 729. Ordinary shrubs persisted into medium in 99.91% of eligible dry patches, up from
+41.97%. All 4,096 height tiles and 256 horizon pages matched the control. Fine placements used
+14.34 MB less storage and medium placements used 0.68 MB more.
+
+In a fixed Three.js clearing view, visible saplings and shrubs covered 25.88% of the frame, up
+from 8.83%, with gains both near the camera and 8–20 m away. Submitted triangles increased by
+17.52% across the color and shadow passes. A separate grass-only Metal check on an M5 Max at
+960 × 540 increased visible grass pixels by 45%, with a median GPU time of 0.82 ms before
+and 0.81 ms after using the same 32 m batching.
+
 ## Check the reference shots in a running scene
 
 Capture the creek, the ledge and the overlook using the pack's first three camera positions. Compare the creek

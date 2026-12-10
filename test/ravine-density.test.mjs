@@ -116,3 +116,43 @@ test('moss measures signed texel centers inside half-open bounds and hashes the 
   assert.deepEqual(run('-8,0,0,8').mossCover,{texelM:4,sampledTexels:0,occupiedTexels:0,
     sampledAreaM2:0,occupiedAreaM2:0,occupiedFraction:null,meanMaskWeight:null});
 });
+
+test('woodland measures dry open and closed patches and separates ordinary shrubs from bank shrubs', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'ravine-woodland-density-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(join(directory, 'dry'), Buffer.from([16, 0, 16, 0, 16, 0, 16, 0]));
+  writeFileSync(join(directory, 'wet'), Buffer.alloc(8));
+  const bankShrub = 0x0102;
+  const stem = (slot, x = 16, z = 16, scale = 1) => {
+    const data = Buffer.alloc(24);
+    [x, 16, z, 0, scale].forEach((value, i) => data.writeFloatLE(value, 4 * i));
+    data.writeUInt32LE(slot, 20);
+    return data;
+  };
+  const canopy = [6, 16, 26].flatMap(z => [6, 16, 26].map(x => stem(0, x, z, 2)));
+  const cells = [
+    [-2, 'dry', [stem(2), stem(bankShrub), stem(3)], [stem(bankShrub), stem(3)]],
+    [-1, 'dry', [...canopy, stem(1), stem(2), stem(2, 12)], [stem(1), stem(2)]],
+    [1, 'wet', [stem(2)], [stem(2)]],
+  ].map(([x, height, fine, mid]) => {
+    const objects = `fine-${x}`, proxy = `mid-${x}`;
+    writeFileSync(join(directory, objects), Buffer.concat(fine));
+    writeFileSync(join(directory, proxy), Buffer.concat(mid));
+    return { x, z: 0, height, objects, proxy };
+  });
+  writeFileSync(join(directory, 'world.json'), JSON.stringify({ format:'gam3-ravine-v1', cellSizeM:32,
+    heightGridSize:2, terrainMinM:0, terrainMaxM:65535, waterM:8, shrubVariants:'bank-v1', cells }));
+  const measure = (...args) => JSON.parse(execFileSync(process.execPath,
+    [tool, '--woodland', ...args, directory], { encoding:'utf8' })).reports[0].woodland;
+  const { all, byCanopyCover: { open, partial, closed } } = measure();
+  assert.equal(all.areaM2, 2048);
+  assert.equal(all.understory.ordinaryShrub.retainedFraction, .5);
+  assert.equal(open.understory.ordinaryShrub.fineCountsPerPatch.p50, 1);
+  assert.equal(open.understory.ordinaryShrub.mediumCountsPerPatch.p50, 0);
+  assert.equal(open.understory.ground.retainedFraction, 1);
+  assert.equal(partial.understory.ordinaryShrub.retainedFraction, null);
+  assert.equal(closed.understory.subcanopy.retainedFraction, 1);
+  assert.equal(closed.understory.ordinaryShrub.fineCountsPerPatch.p50, 2);
+  assert.equal(closed.understory.ordinaryShrub.retainedFraction, 1);
+  assert.equal(measure('--bounds=-60,0,0,32').all.patches, 1);
+});
