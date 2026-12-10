@@ -17,6 +17,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Select MinGW for Windows C++ checks
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compiler = (Get-Command g++.exe -CommandType Application -ErrorAction Stop).Source
+          & $compiler --version
+          "CXX=$compiler" >> $env:GITHUB_ENV
       - name: Shared core is copied into every plugin
         run: node scripts/sync.mjs --check
       - run: node scripts/validate.mjs
