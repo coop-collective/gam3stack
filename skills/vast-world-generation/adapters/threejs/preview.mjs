@@ -122,8 +122,12 @@ try {
   const still = params.has('still');
   const flow = !route && !still && params.has('flow');
   const headlessRoute = route && params.get('routeMode') === 'headless';
-  const renderer = headlessRoute ? null : new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: still });
-  if (renderer) {
+  let renderer = null;
+  if (!headlessRoute) {
+    // Keep the foliage coverage mask out of browser canvas compositing.
+    const context = canvas.getContext('webgl2', { alpha: false, antialias: true, preserveDrawingBuffer: still });
+    if (!context) throw new Error('The ravine preview requires WebGL 2');
+    renderer = new THREE.WebGLRenderer({ canvas, context });
     renderer.setSize(canvas.width, canvas.height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
