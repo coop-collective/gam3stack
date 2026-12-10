@@ -1,0 +1,24 @@
+{
+  "name": "ravine-world",
+  "engine": "unity",
+  "version": "0.1.0",
+  "summary": "Stream the shared dense ravine pack with native Terrain, bounded cell I/O, instanced vegetation and distant stand proxies in Unity 6.",
+  "requires": ["unity-driver"],
+  "params": {},
+  "adapt": [
+    "Copy the shared world pack and its cell files into Assets/StreamingAssets/Gam3Ravine.",
+    "Run the preview builder with -gam3Palette to assign normalized project meshes and materials to the seven strata and proxy slots.",
+    "Set RavineWorld.View to your own camera or player and tune near and far cell radii and loading budgets for the target hardware."
+  ],
+  "verify": [
+    "node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512",
+    "node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind",
+    "Open Assets/Gam3RavinePreview/Ravine.unity, enter Play mode, then move the camera across a cell boundary and review RavineWorld readiness and cell counters."
+  ],
+  "verified": {
+    "engine": "Unity 6000.6.5f1",
+    "os": "macOS 26 (Apple silicon)",
+    "date": "2026-12-10",
+    "how": "A clean CLI install generated the 16-cell pilot. Runtime and editor sources compiled against the installed Unity managed assemblies with warnings as errors. The wire checks passed ten times under the bundled Mono and decoded 181,064 detailed instances and 927 stand proxies. Unity batch mode built the preview and completed ten no-graphics Play mode runs across three camera windows, checking fine and proxy cell counts, TerrainCollider counts, and all 65 shared border samples. GPU rendering and performance remain unverified."
+  }
+}

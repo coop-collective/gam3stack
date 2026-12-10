@@ -1,0 +1,198 @@
+import * as THREE from 'three';
+import { paletteHeights, readHeight, readManifest, readPlacements } from './format.mjs';
+
+function terrainMesh(heights, world, material) {
+  const size = world.heightGridSize;
+  const step = world.cellSizeM / (size - 1);
+  const positions = new Float32Array(size * size * 3);
+  const uvs = new Float32Array(size * size * 2);
+  const faces = new Uint32Array((size - 1) ** 2 * 6);
+  let edge = 0;
+  for (let z = 0; z < size; z++) {
+    for (let x = 0; x < size; x++) {
+      const i = z * size + x;
+      positions.set([x * step, heights[i], z * step], i * 3);
+      uvs.set([x * step / 16, z * step / 16], i * 2);
+      if (z + 1 < size && x + 1 < size) {
+        faces.set([i, i + size, i + 1, i + size, i + size + 1, i + 1], edge);
+        edge += 6;
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setIndex(new THREE.BufferAttribute(faces, 1));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function batches(groups, palette) {
+  const result = new THREE.Group();
+  const transform = new THREE.Matrix4();
+  const leafTransform = new THREE.Matrix4();
+  const position = new THREE.Vector3();
+  const rotation = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const [paletteId, placements] of groups.entries()) {
+    if (!placements.length) continue;
+    for (const { geometry, material, basis, shadow } of palette[paletteId]) {
+      const instances = new THREE.InstancedMesh(geometry, material, placements.length / 5);
+      instances.castShadow = shadow === true;
+      instances.receiveShadow = true;
+      for (let i = 0; i < placements.length; i += 5) {
+        transform.compose(position.fromArray(placements, i), rotation.setFromAxisAngle(up, placements[i + 3]), scale.setScalar(placements[i + 4]));
+        instances.setMatrixAt(i / 5, basis ? leafTransform.multiplyMatrices(transform, basis) : transform);
+      }
+      instances.instanceMatrix.needsUpdate = true;
+      instances.computeBoundingSphere();
+      result.add(instances);
+    }
+  }
+  return result;
+}
+
+function dropBatches(batch) {
+  if (!batch) return;
+  batch.removeFromParent();
+  for (const mesh of batch.children) mesh.dispose();
+}
+
+const get = async (url, signal) => {
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`Could not load ${url.pathname} (${res.status})`);
+  return res;
+};
+
+export async function openRavine(scene, manifestUrl, {
+  palette, terrainMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
+} = {}) {
+  if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
+    throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
+  }
+  if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isInteger) ||
+      nearRadius < 0 || farRadius < nearRadius || maxLoads < 1 || commitsPerFrame < 1) throw new Error('Invalid ravine stream settings');
+  const file = new URL(manifestUrl, location.href);
+  const world = readManifest(await (await get(file)).json());
+  const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
+  const sceneRoot = new THREE.Group();
+  sceneRoot.name = 'gam3 ravine';
+  scene.add(sceneRoot);
+  const prepared = [];
+  let pending = 0;
+
+  function cancel(tile) {
+    if (!tile.job) return;
+    tile.job.abort.abort();
+    tile.job = undefined;
+  }
+
+  function dropFine(tile) {
+    if (!tile.fine) return;
+    tile.proxy.visible = true;
+    dropBatches(tile.fine);
+    tile.fine = undefined;
+  }
+
+  function evict(tile) {
+    cancel(tile);
+    dropFine(tile);
+    dropBatches(tile.proxy);
+    if (tile.root) {
+      tile.root.removeFromParent();
+      tile.terrain.geometry.dispose();
+    }
+    tile.root = tile.terrain = tile.proxy = undefined;
+  }
+
+  async function prepare(tile, mode) {
+    const job = { mode, abort: new AbortController() };
+    tile.job = job;
+    pending++;
+    try {
+      const read = async (name) => (await get(new URL(tile.cell[name], file), job.abort.signal)).arrayBuffer();
+      const [placements, heights] = await Promise.all([
+        read(mode === 'fine' ? 'objects' : 'proxy'), mode === 'proxy' ? read('height') : undefined,
+      ]);
+      if (tile.job === job) prepared.push({ tile, job, groups: readPlacements(placements, world.cellSizeM),
+        heights: heights && readHeight(heights, world) });
+    } catch (error) {
+      if (tile.job === job) {
+        tile.error = error.message;
+        tile.job = undefined;
+      }
+    } finally {
+      pending--;
+    }
+  }
+
+  function commit(item) {
+    const { tile, job, groups, heights } = item;
+    if (tile.job !== job) return false;
+    const group = batches(groups, palette);
+    if (job.mode === 'proxy') {
+      tile.terrain = terrainMesh(heights, world, terrainMaterial);
+      tile.root = new THREE.Group();
+      tile.root.position.set(tile.cell.x * world.cellSizeM, 0, tile.cell.z * world.cellSizeM);
+      tile.proxy = group;
+      tile.root.add(tile.terrain, tile.proxy);
+      sceneRoot.add(tile.root);
+    } else {
+      tile.fine = group;
+      tile.root.add(tile.fine);
+      tile.proxy.visible = false;
+    }
+    tile.job = undefined;
+    return true;
+  }
+
+  return {
+    world,
+    update(position) {
+      const x = Math.floor(position.x / world.cellSizeM);
+      const z = Math.floor(position.z / world.cellSizeM);
+      const needed = [];
+      for (const tile of tiles.values()) {
+        tile.distance = Math.max(Math.abs(tile.cell.x - x), Math.abs(tile.cell.z - z));
+        if (tile.distance > farRadius + 1) evict(tile);
+        else if (tile.distance > nearRadius + 1) {
+          if (tile.job?.mode === 'fine') cancel(tile);
+          dropFine(tile);
+        }
+        if (tile.distance <= farRadius) needed.push(tile);
+      }
+
+      for (let i = 0; prepared.length && i < commitsPerFrame;) {
+        if (commit(prepared.shift())) i++;
+      }
+      needed.sort((a, b) => a.distance - b.distance);
+      // Provision the coarse view before fine uploads can fill the queue.
+      for (const mode of ['proxy', 'fine']) {
+        for (const tile of needed) {
+          if (pending + prepared.length >= maxLoads) break;
+          if (tile.job || tile.error) continue;
+          if (mode === 'proxy' ? !tile.root : tile.proxy && !tile.fine && tile.distance <= nearRadius) void prepare(tile, mode);
+        }
+      }
+
+      let fine = 0;
+      let coarse = 0;
+      const problems = [];
+      for (const tile of tiles.values()) {
+        if (tile.fine) fine++;
+        else if (tile.proxy) coarse++;
+        if (tile.error) problems.push(`${tile.cell.x},${tile.cell.z}: ${tile.error}`);
+      }
+      return { fine, coarse, pending, prepared: prepared.length, problems };
+    },
+    dispose() {
+      for (const tile of tiles.values()) evict(tile);
+      sceneRoot.removeFromParent();
+      prepared.length = 0;
+    },
+  };
+}

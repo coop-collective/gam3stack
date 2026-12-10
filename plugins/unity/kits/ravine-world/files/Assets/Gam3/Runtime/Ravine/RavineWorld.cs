@@ -1,0 +1,470 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Gam3.Ravine
+{
+    [DisallowMultipleComponent]
+    public sealed class RavineWorld : MonoBehaviour
+    {
+        [Serializable]
+        public sealed class PaletteEntry
+        {
+            public Mesh Mesh;
+            public Material[] Materials;
+            public bool CastShadows = true;
+        }
+
+        public string PackDirectory = "Gam3Ravine";
+        public Transform View;
+        public Material CoarseTerrainMaterial;
+        public Material FineTerrainMaterial;
+        public TerrainLayer[] TerrainLayers = Array.Empty<TerrainLayer>();
+        public PaletteEntry[] Palette = new PaletteEntry[RavineWire.PaletteCount];
+        [Min(0)] public int FineRadius = 2;
+        [Min(0)] public int ProxyRadius = 8;
+        [Min(1)] public int MaxReads = 4;
+        [Min(1)] public int MaxCellChangesPerFrame = 2;
+        [Min(1)] public int MaxInstancesPerCell = 262144;
+
+        public bool CenterReady => center.HasValue && live.TryGetValue(center.Value, out var cell) && cell.Fine != null;
+        public bool WindowReady
+        {
+            get
+            {
+                if (!CenterReady) return false;
+                foreach (Cell cell in nearest)
+                    if (cell.ProxySurface == null || (cell.WantsFine && cell.Fine == null)) return false;
+                return true;
+            }
+        }
+        public int ResidentCellCount => live.Count;
+        public int PendingReadCount => reads.Count;
+        public int FineCellCount { get; private set; }
+        public int ProxyCellCount { get; private set; }
+        public int SubmittedInstanceCount { get; private set; }
+
+        [Serializable] private sealed class Manifest
+        {
+            public string format = null;
+            public float cellSizeM = 0, terrainMinM = 0, terrainMaxM = 0;
+            public int heightGridSize = 0;
+            public Descriptor[] cells = null;
+        }
+
+        [Serializable] private sealed class Descriptor
+        {
+            public int x = 0, z = 0;
+            public string height, objects, proxy;
+        }
+
+        private sealed class DrawBatch
+        {
+            public PaletteEntry Entry;
+            public Matrix4x4[] Matrices;
+            public Bounds Bounds;
+        }
+
+        private sealed class Cell
+        {
+            public Vector2Int Key;
+            public Descriptor Descriptor;
+            public bool WantsFine, Busy, ProxyFailed, FineFailed;
+            public Mesh ProxySurface;
+            public DrawBatch[] ProxyBatches, FineBatches;
+            public Terrain Fine;
+        }
+
+        private sealed class Decoded
+        {
+            public float[,] Heights;
+            public RavineWire.Instance[] Instances;
+            public Exception Error;
+        }
+
+        private sealed class Read
+        {
+            public Cell Cell;
+            public bool Fine;
+            public Task<Decoded> Work;
+        }
+
+        private readonly Dictionary<Vector2Int, Descriptor> index = new Dictionary<Vector2Int, Descriptor>();
+        private readonly Dictionary<Vector2Int, Cell> live = new Dictionary<Vector2Int, Cell>();
+        private readonly List<Cell> nearest = new List<Cell>();
+        private readonly List<Vector2Int> retired = new List<Vector2Int>();
+        private readonly List<Read> reads = new List<Read>();
+        private Vector2Int? center;
+        private Manifest manifest;
+        private CancellationTokenSource cancellation;
+        private Vector3 worldOrigin;
+        private bool neighborsDirty, hasGraphics;
+
+        private void OnEnable()
+        {
+            try
+            {
+                ValidatePalette();
+                hasGraphics = SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+                if (hasGraphics && !SystemInfo.supportsInstancing)
+                    throw new InvalidOperationException("This device does not support the GPU instancing used by ravine.");
+                if (View == null && Camera.main != null) View = Camera.main.transform;
+                if (View == null) throw new InvalidOperationException("Assign the ravine view transform or tag a MainCamera.");
+                string directory = RavineWire.Inside(Application.streamingAssetsPath, PackDirectory);
+                manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(Path.Combine(directory, "world.json")));
+                if (manifest == null || manifest.format != RavineWire.Format || !ValidGrid(manifest) ||
+                    manifest.cells == null || manifest.cells.Length == 0)
+                    throw new InvalidDataException("Ravine manifest has an invalid format, grid or empty cell list.");
+
+                foreach (Descriptor entry in manifest.cells)
+                {
+                    if (entry == null) throw new InvalidDataException("Ravine manifest has an empty cell entry.");
+                    entry.height = RavineWire.Inside(directory, entry.height);
+                    entry.objects = RavineWire.Inside(directory, entry.objects);
+                    entry.proxy = RavineWire.Inside(directory, entry.proxy);
+                    var coordinate = new Vector2Int(entry.x, entry.z);
+                    if (index.ContainsKey(coordinate)) throw new InvalidDataException($"Duplicate ravine cell {coordinate}.");
+                    index.Add(coordinate, entry);
+                }
+
+                worldOrigin = transform.position;
+                cancellation = new CancellationTokenSource();
+            }
+            catch (Exception error)
+            {
+                Debug.LogError($"GAM3RAVINE: {error.Message}", this);
+                enabled = false;
+            }
+        }
+
+        static bool ValidGrid(Manifest value)
+        {
+            int side = value.heightGridSize - 1;
+            return side >= 32 && side <= 4096 && (side & (side - 1)) == 0 &&
+                RavineWire.Finite(value.cellSizeM) && value.cellSizeM > 0 && RavineWire.Finite(value.terrainMinM) &&
+                RavineWire.Finite(value.terrainMaxM - value.terrainMinM) && value.terrainMaxM > value.terrainMinM;
+        }
+
+        private void ValidatePalette()
+        {
+            if (Palette == null || Palette.Length != RavineWire.PaletteCount || CoarseTerrainMaterial == null)
+                throw new InvalidOperationException("Configure seven ravine palette entries and a coarse terrain material.");
+            for (int i = 0; i < Palette.Length; i++)
+            {
+                PaletteEntry entry = Palette[i];
+                if (entry == null || entry.Mesh == null || entry.Materials == null ||
+                    entry.Materials.Length != entry.Mesh.subMeshCount || entry.Materials.Length == 0)
+                    throw new InvalidOperationException($"Ravine palette entry {i} needs a mesh and one material per submesh.");
+                foreach (Material material in entry.Materials)
+                {
+                    if (material == null || !material.enableInstancing)
+                        throw new InvalidOperationException($"Ravine palette entry {i} needs instancing enabled on each material.");
+                }
+            }
+            if (TerrainLayers == null || TerrainLayers.Length > 3)
+                throw new InvalidOperationException("Ravine terrain uses up to three layers: ground, rock and damp cover.");
+            foreach (TerrainLayer layer in TerrainLayers)
+                if (layer == null) throw new InvalidOperationException("Ravine terrain layers cannot be empty entries.");
+        }
+
+        private void Update()
+        {
+            if (manifest == null || View == null) return;
+            Vector3 position = View.position - worldOrigin;
+            var coordinate = new Vector2Int(Mathf.FloorToInt(position.x / manifest.cellSizeM),
+                Mathf.FloorToInt(position.z / manifest.cellSizeM));
+            if (!center.HasValue || coordinate != center.Value)
+            {
+                center = coordinate;
+                SelectCells(coordinate);
+            }
+
+            ApplyCompleted();
+            FillReads();
+            if (neighborsDirty) RefreshNeighbors();
+            Submit();
+        }
+
+        private void SelectCells(Vector2Int coordinate)
+        {
+            int fineRadius = Mathf.Max(0, FineRadius), proxyRadius = Mathf.Max(fineRadius, ProxyRadius);
+            retired.Clear();
+            foreach (var pair in live)
+            {
+                if (Distance(coordinate, pair.Key) > proxyRadius)
+                {
+                    retired.Add(pair.Key);
+                    DropFine(pair.Value);
+                    if (pair.Value.ProxySurface != null) Destroy(pair.Value.ProxySurface);
+                }
+            }
+            foreach (var key in retired) live.Remove(key);
+            nearest.Clear();
+            for (int z = -proxyRadius; z <= proxyRadius; z++)
+            {
+                for (int x = -proxyRadius; x <= proxyRadius; x++)
+                {
+                    var key = new Vector2Int(coordinate.x + x, coordinate.y + z);
+                    if (!index.TryGetValue(key, out Descriptor descriptor)) continue;
+                    if (!live.TryGetValue(key, out Cell cell))
+                    {
+                        cell = new Cell { Key = key, Descriptor = descriptor };
+                        live.Add(key, cell);
+                    }
+                    cell.WantsFine = Distance(coordinate, key) <= fineRadius;
+                    if (!cell.WantsFine) DropFine(cell);
+                    nearest.Add(cell);
+                }
+            }
+            nearest.Sort((a, b) =>
+            {
+                int rank = Distance(coordinate, a.Key).CompareTo(Distance(coordinate, b.Key));
+                if (rank != 0) return rank;
+                int x = a.Key.x.CompareTo(b.Key.x);
+                return x != 0 ? x : a.Key.y.CompareTo(b.Key.y);
+            });
+        }
+
+        static long Distance(Vector2Int a, Vector2Int b) => Math.Max(Math.Abs((long)a.x - b.x), Math.Abs((long)a.y - b.y));
+
+        private void FillReads()
+        {
+            int limit = Mathf.Max(1, MaxReads);
+            foreach (Cell cell in nearest)
+            {
+                if (reads.Count >= limit) break;
+                if (cell.Busy) continue;
+                if (cell.ProxySurface == null)
+                {
+                    if (!cell.ProxyFailed) Queue(cell, false);
+                }
+                else if (cell.WantsFine && cell.Fine == null && !cell.FineFailed) Queue(cell, true);
+            }
+        }
+
+        private void Queue(Cell cell, bool fine)
+        {
+            var descriptor = cell.Descriptor;
+            int samples = manifest.heightGridSize;
+            float size = manifest.cellSizeM;
+            int limit = Mathf.Max(1, MaxInstancesPerCell);
+            var token = cancellation.Token;
+            var work = Task.Run(() =>
+            {
+                try
+                {
+                    return new Decoded
+                    {
+                        Heights = RavineWire.ReadHeights(descriptor.height, samples, token),
+                        Instances = RavineWire.ReadInstances(fine ? descriptor.objects : descriptor.proxy, size, limit, token)
+                    };
+                }
+                catch (Exception error) { return new Decoded { Error = error }; }
+            });
+            cell.Busy = true;
+            reads.Add(new Read { Cell = cell, Fine = fine, Work = work });
+        }
+
+        private void ApplyCompleted()
+        {
+            int changes = 0, limit = Mathf.Max(1, MaxCellChangesPerFrame);
+            for (int i = 0; i < reads.Count;)
+            {
+                Read read = reads[i];
+                Cell cell = read.Cell;
+                bool wanted = live.TryGetValue(cell.Key, out Cell current) && current == cell && (!read.Fine || cell.WantsFine);
+                if (!read.Work.IsCompleted || (wanted && changes >= limit)) { i++; continue; }
+                reads.RemoveAt(i);
+                cell.Busy = false;
+                if (!wanted) continue;
+                changes++;
+                try
+                {
+                    Decoded data = read.Work.GetAwaiter().GetResult();
+                    if (data.Error != null) throw data.Error;
+                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances);
+                    if (read.Fine)
+                    {
+                        TerrainData terrain = RavineSurface.BuildFine(data.Heights, manifest.cellSizeM,
+                            manifest.terrainMaxM - manifest.terrainMinM, TerrainLayers);
+                        GameObject tile = null;
+                        try
+                        {
+                            tile = Terrain.CreateTerrainGameObject(terrain);
+                            tile.name = $"Ravine {cell.Key.x},{cell.Key.y}";
+                            tile.layer = gameObject.layer;
+                            tile.transform.SetParent(transform, true);
+                            tile.transform.position = TileOrigin(cell.Key);
+                            cell.Fine = tile.GetComponent<Terrain>();
+                            cell.Fine.allowAutoConnect = false;
+                            cell.Fine.drawInstanced = true;
+                            if (FineTerrainMaterial != null) cell.Fine.materialTemplate = FineTerrainMaterial;
+                            cell.FineBatches = batches;
+                            neighborsDirty = true;
+                        }
+                        catch
+                        {
+                            if (cell.Fine != null) DropFine(cell);
+                            else
+                            {
+                                if (tile != null) Destroy(tile);
+                                Destroy(terrain);
+                            }
+                            throw;
+                        }
+                    }
+                    else
+                    {
+                        cell.ProxySurface = RavineSurface.BuildProxy(data.Heights, manifest.cellSizeM,
+                            manifest.terrainMaxM - manifest.terrainMinM);
+                        cell.ProxyBatches = batches;
+                    }
+                }
+                catch (Exception error)
+                {
+                    if (read.Fine) cell.FineFailed = true;
+                    else cell.ProxyFailed = true;
+                    Debug.LogError($"GAM3RAVINE: cell {cell.Key} {(read.Fine ? "fine" : "proxy")} failed: {error.Message}", this);
+                }
+            }
+        }
+
+        private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances)
+        {
+            var groups = new List<Matrix4x4>[Palette.Length];
+            var bounds = new Bounds[Palette.Length];
+            var radius = new float[Palette.Length];
+            for (int i = 0; i < Palette.Length; i++)
+            {
+                Bounds meshBounds = Palette[i].Mesh.bounds;
+                radius[i] = meshBounds.center.magnitude + meshBounds.extents.magnitude;
+            }
+            Vector3 origin = TileOrigin(coordinate);
+            foreach (var item in instances)
+            {
+                var position = new Vector3(origin.x + item.X, worldOrigin.y + item.Y, origin.z + item.Z);
+                int slot = item.Palette;
+                float extent = item.Scale * radius[slot];
+                var envelope = new Bounds(position, Vector3.one * (2 * extent));
+                if (groups[slot] == null)
+                {
+                    groups[slot] = new List<Matrix4x4>();
+                    bounds[slot] = envelope;
+                }
+                else bounds[slot].Encapsulate(envelope);
+                groups[slot].Add(Matrix4x4.TRS(position, Quaternion.Euler(0, item.YawRadians * Mathf.Rad2Deg, 0),
+                    Vector3.one * item.Scale));
+            }
+            var batches = new List<DrawBatch>();
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if (groups[i] != null)
+                    batches.Add(new DrawBatch { Entry = Palette[i], Matrices = groups[i].ToArray(), Bounds = bounds[i] });
+            }
+            return batches.ToArray();
+        }
+
+        private Vector3 TileOrigin(Vector2Int key) => worldOrigin + new Vector3(key.x * manifest.cellSizeM,
+            manifest.terrainMinM, key.y * manifest.cellSizeM);
+
+        private void Submit()
+        {
+            FineCellCount = ProxyCellCount = SubmittedInstanceCount = 0;
+            foreach (Cell cell in nearest)
+            {
+                if (cell.Fine != null)
+                {
+                    FineCellCount++;
+                    if (hasGraphics) DrawInstances(cell.FineBatches);
+                }
+                else if (cell.ProxySurface != null)
+                {
+                    ProxyCellCount++;
+                    if (!hasGraphics) continue;
+                    DrawInstances(cell.ProxyBatches);
+                    Vector3 origin = TileOrigin(cell.Key);
+                    Bounds bounds = cell.ProxySurface.bounds;
+                    bounds.center += origin;
+                    var material = new RenderParams(CoarseTerrainMaterial)
+                    {
+                        layer = gameObject.layer,
+                        worldBounds = bounds,
+                        receiveShadows = true,
+                        shadowCastingMode = ShadowCastingMode.Off
+                    };
+                    Graphics.RenderMesh(material, cell.ProxySurface, 0, Matrix4x4.Translate(origin));
+                }
+            }
+        }
+
+        private void DrawInstances(DrawBatch[] batches)
+        {
+            const int batchLimit = 511;
+            foreach (DrawBatch batch in batches)
+            {
+                SubmittedInstanceCount += batch.Matrices.Length;
+                PaletteEntry entry = batch.Entry;
+                for (int sub = 0; sub < entry.Materials.Length; sub++)
+                {
+                    var material = new RenderParams(entry.Materials[sub])
+                    {
+                        layer = gameObject.layer,
+                        worldBounds = batch.Bounds,
+                        receiveShadows = true,
+                        shadowCastingMode = entry.CastShadows ? ShadowCastingMode.On : ShadowCastingMode.Off
+                    };
+                    for (int start = 0; start < batch.Matrices.Length; start += batchLimit)
+                        Graphics.RenderMeshInstanced(material, entry.Mesh, sub, batch.Matrices,
+                            Mathf.Min(batchLimit, batch.Matrices.Length - start), start);
+                }
+            }
+        }
+
+        private void RefreshNeighbors()
+        {
+            Terrain At(Vector2Int key) => live.TryGetValue(key, out Cell cell) ? cell.Fine : null;
+            foreach (Cell cell in nearest)
+            {
+                if (cell.Fine == null) continue;
+                Vector2Int key = cell.Key;
+                cell.Fine.SetNeighbors(At(key + Vector2Int.left), At(key + Vector2Int.up),
+                    At(key + Vector2Int.right), At(key + Vector2Int.down));
+            }
+            neighborsDirty = false;
+        }
+
+        private void DropFine(Cell cell)
+        {
+            if (cell.Fine == null) return;
+            cell.Fine.gameObject.SetActive(false);
+            Destroy(cell.Fine.terrainData);
+            Destroy(cell.Fine.gameObject);
+            cell.Fine = null;
+            cell.FineBatches = null;
+            neighborsDirty = true;
+        }
+
+        private void OnDisable()
+        {
+            cancellation?.Cancel();
+            cancellation?.Dispose();
+            cancellation = null;
+            // Jobs already running hold their private input and participate in MaxReads until they finish.
+            foreach (Cell cell in live.Values)
+            {
+                DropFine(cell);
+                if (cell.ProxySurface != null) Destroy(cell.ProxySurface);
+            }
+            live.Clear();
+            nearest.Clear();
+            index.Clear();
+            center = null;
+            manifest = null;
+            FineCellCount = ProxyCellCount = SubmittedInstanceCount = 0;
+        }
+    }
+}

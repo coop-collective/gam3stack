@@ -1,0 +1,48 @@
+# Godot ravine adapter
+
+`Gam3RavineWorld` is a Godot 4.5 C++ GDExtension. It reads the shared `gam3-ravine-v1` pack, streams actual terrain with coarse and fine vegetation, and batches each cell and palette entry into a `MultiMeshInstance3D`. A native worker decodes a cell before the scene thread installs the mesh and instance buffers. Ground collision is created in fine cells. The coarse canopy remains loaded and hidden beneath its fine replacement so it can return when the fine cell leaves range. Both ranges have a one-cell eviction margin.
+
+Use the pack and art commands in the [vast world generation skill](../../SKILL.md). This adapter builds with the matching `godot-4.5-stable` [godot-cpp checkout](https://github.com/godotengine/godot-cpp/tree/godot-4.5-stable), a C++17 compiler, and CMake. The demo uses the Compatibility renderer and accepts a pack outside the project folder.
+
+## Build and open the demo
+
+Run these commands from a checkout of this directory.
+
+```sh
+cmake -S . -B build -DGODOT_CPP_DIR=/path/to/godot-cpp -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+cp -R demo /tmp/gam3-ravine-godot
+cmake --install build --config Release --prefix /tmp/gam3-ravine-godot
+godot --headless --path /tmp/gam3-ravine-godot --editor --import
+godot --path /tmp/gam3-ravine-godot -- --manifest /absolute/path/world.json --palette /absolute/path/palette.json
+```
+
+The demo opens the first view in the manifest. Keys 1 to 9 select the listed views. Pass `--view 2 --capture /tmp/overlook.png` after `--` to capture the third view after streams settle. A graphics backend is required for frame capture. For headless import and count checks, pass `--headless` before `--path` and `--quit-ready` after `--`. The `GAM3_GODOT_RAVINE` line reports settled cell and instance counts.
+
+## Bind a project's vegetation
+
+Install the extension into the project's root with CMake, then add a `Gam3RavineWorld` node. Set its `manifest_path` and, optionally, a relative `observer_path` pointing to a `Node3D` or player. The viewport camera is the default stream source. Use an unscaled world node so pack metres match project metres. Tune `fine_radius`, `view_radius`, and `ground_collision` for the project. Radii are square rings in cell units.
+
+Set the terrain material and `mesh_palette` before streaming. Mesh slots in order are canopy tree, subcanopy tree, shrub, ground cover, rock, vine, and far canopy proxy. Use meshes centered horizontally with their attachment point at the local origin. Preview assets are provided for any unassigned slots. An external `palette.json` with a `models` array of seven entries also works through `load_palette(path)` before streaming. Each entry is a relative static GLB path or `null` for the preview mesh. The adapter merges each GLB's static parts into one mesh with the authored materials preserved.
+
+Use model families and silhouette variation appropriate to a dense ravine. The generated placements control distribution, while tree and cliff materials, textures, canopy structure, and lighting establish the final visual quality. Check both a creek-level and an overlook view before comparing the pack with a visual reference. In packaged games, keep the manifest and raw payloads in a readable external folder or include their file types in the project export filters.
+
+## Verify
+
+Run the portable byte decoder check with a C++17 compiler.
+
+```sh
+c++ -std=c++17 -Wall -Wextra -Werror tests/pack_test.cpp -o /tmp/gam3-ravine-pack-test
+/tmp/gam3-ravine-pack-test
+```
+
+The native smoke test reads a real pack and checks exact packed instance counts, terrain vertices and collision, coarse-to-fine visibility, and eviction between opposite cells. Use a pack whose first and last cells are more than one ring apart, such as the standard pilot.
+
+```sh
+cp tests/smoke.gd /tmp/gam3-ravine-godot/
+godot --headless --path /tmp/gam3-ravine-godot --script res://smoke.gd -- /absolute/path/world.json
+```
+
+The native smoke passed on macOS and Linux ARM64 with Godot 4.5.1. The 512 m pilot settled with 16 terrain cells, 98,716 fine instances and 416 visible coarse proxies at the default creek viewpoint. The same headless route passed on the 4,096 m pack, which has 1,024 tiles. The default creek view kept 49 terrain tiles resident, including 9 fine tiles. A Linux Mesa software capture used authored canopy, shrub, rock and vine models plus the built-in preview meshes for subcanopy, ground and far canopy. The fully authored palette passed headless import and exhausted the software rasterizer capture window. Profile frame pacing and per-cell shadow, collision, and draw budgets in the target player. Rock collision, gameplay navigation and target-device lighting settings are project work.
+
+[Godot C++ GDExtension](https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/gdextension_cpp_example.html) · [MultiMesh spatial batching](https://docs.godotengine.org/en/stable/tutorials/performance/using_multimesh.html)

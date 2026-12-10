@@ -1,0 +1,857 @@
+#include "ravine_world.hpp"
+
+#include <godot_cpp/classes/array_mesh.hpp>
+#include <godot_cpp/classes/box_mesh.hpp>
+#include <godot_cpp/classes/camera3d.hpp>
+#include <godot_cpp/classes/collision_shape3d.hpp>
+#include <godot_cpp/classes/concave_polygon_shape3d.hpp>
+#include <godot_cpp/classes/cylinder_mesh.hpp>
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/gltf_document.hpp>
+#include <godot_cpp/classes/gltf_state.hpp>
+#include <godot_cpp/classes/json.hpp>
+#include <godot_cpp/classes/mesh_instance3d.hpp>
+#include <godot_cpp/classes/multi_mesh.hpp>
+#include <godot_cpp/classes/multi_mesh_instance3d.hpp>
+#include <godot_cpp/classes/plane_mesh.hpp>
+#include <godot_cpp/classes/sphere_mesh.hpp>
+#include <godot_cpp/classes/standard_material3d.hpp>
+#include <godot_cpp/classes/static_body3d.hpp>
+#include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/classes/worker_thread_pool.hpp>
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/memory.hpp>
+#include <godot_cpp/variant/callable_method_pointer.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+
+#include <algorithm>
+#include <limits>
+#include <utility>
+
+using namespace godot;
+namespace {
+
+using gam3::ravine::Key;
+
+bool numeric(const Variant &value) {
+    return value.get_type() == Variant::INT || value.get_type() == Variant::FLOAT;
+}
+
+bool int32_field(const Variant &value, int32_t &result) {
+    if (!numeric(value)) {
+        return false;
+    }
+    const double number = static_cast<double>(value);
+    if (!std::isfinite(number) || std::trunc(number) != number ||
+        number < std::numeric_limits<int32_t>::min() || number > std::numeric_limits<int32_t>::max()) {
+        return false;
+    }
+    result = static_cast<int32_t>(number);
+    return true;
+}
+
+bool pack_path(const Variant &value, String &result, const String &directory) {
+    if (value.get_type() != Variant::STRING) {
+        return false;
+    }
+    const String path = value;
+    if (path.is_empty() || path.contains("\\") || path.contains(":") || path.begins_with("/")) {
+        return false;
+    }
+    for (const String &part : path.split("/")) {
+        if (part.is_empty() || part == "." || part == "..") {
+            return false;
+        }
+    }
+    result = directory.path_join(path);
+    return true;
+}
+
+int64_t distance(Key a, Key b) {
+    return std::max(std::abs(static_cast<int64_t>(a.x) - b.x), std::abs(static_cast<int64_t>(a.z) - b.z));
+}
+
+Ref<StandardMaterial3D> material(const Color &color, float roughness = 0.90f) {
+    Ref<StandardMaterial3D> result;
+    result.instantiate();
+    result->set_albedo(color);
+    result->set_roughness(roughness);
+    return result;
+}
+
+void append_preview(const Ref<ArrayMesh> &dst, const Ref<PrimitiveMesh> &src, const Vector3 &offset,
+                    const Color &color) {
+    Array arrays = src->surface_get_arrays(0);
+    PackedVector3Array vertices = arrays[Mesh::ARRAY_VERTEX];
+    for (int64_t i = 0; i < vertices.size(); ++i) {
+        vertices.set(i, vertices[i] + offset);
+    }
+    arrays[Mesh::ARRAY_VERTEX] = vertices;
+    dst->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, arrays);
+    dst->surface_set_material(dst->get_surface_count() - 1, material(color));
+}
+
+void append_grass_preview(const Ref<ArrayMesh> &mesh) {
+    PackedVector3Array vertices;
+    PackedVector3Array normals;
+    PackedColorArray colors;
+    const Color root_color(.15f, .23f, .08f);
+    const Color middle_color(.27f, .38f, .13f);
+    const Color tip_color(.40f, .50f, .20f);
+    for (int i = 0; i < 7; ++i) {
+        const float yaw = i * 2.39996f;
+        const Vector3 outward(std::cos(yaw), 0, std::sin(yaw));
+        const Vector3 side(-outward.z, 0, outward.x);
+        const float height = .22f + (i % 3) * .061f;
+        const float spread = .05f + (i % 4) * .021f;
+        const Vector3 base = outward * .033f;
+        const Vector3 middle = base + outward * (spread * .42f) + Vector3(0, height * .6f, 0);
+        const Vector3 tip = base + outward * spread + Vector3(0, height, 0);
+        const Vector3 a = base - side * .019f;
+        const Vector3 b = base + side * .019f;
+        const Vector3 c = middle - side * .015f;
+        const Vector3 d = middle + side * .015f;
+        const Vector3 normal = (Vector3(0, 1, 0) - outward * .8f).normalized();
+        const std::array<Vector3, 9> points{a, b, c, b, d, c, c, d, tip};
+        const std::array<Color, 9> shades{root_color, root_color, middle_color, root_color, middle_color,
+                                          middle_color, middle_color, middle_color, tip_color};
+        for (std::size_t n = 0; n < points.size(); ++n) {
+            vertices.append(points[n]);
+            normals.append(normal);
+            colors.append(shades[n]);
+        }
+    }
+    Array arrays;
+    arrays.resize(Mesh::ARRAY_MAX);
+    arrays[Mesh::ARRAY_VERTEX] = vertices;
+    arrays[Mesh::ARRAY_NORMAL] = normals;
+    arrays[Mesh::ARRAY_COLOR] = colors;
+    mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, arrays);
+    Ref<StandardMaterial3D> grass = material(Color(1, 1, 1));
+    grass->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
+    grass->set_cull_mode(BaseMaterial3D::CULL_DISABLED);
+    mesh->surface_set_material(0, grass);
+}
+
+Vector3 terrain_vertex(const std::vector<float> &heights, int resolution, float step, int x, int z) {
+    return Vector3(x * step, heights[static_cast<std::size_t>(z) * resolution + x], z * step);
+}
+
+void collect_surfaces(Node *node, const Transform3D &parent, const Ref<ArrayMesh> &output) {
+    const Node3D *spatial = Object::cast_to<Node3D>(node);
+    const Transform3D transform = spatial ? parent * spatial->get_transform() : parent;
+    const MeshInstance3D *instance = Object::cast_to<MeshInstance3D>(node);
+    if (instance && instance->get_mesh().is_valid()) {
+        const Ref<Mesh> mesh = instance->get_mesh();
+        const ArrayMesh *array_mesh = Object::cast_to<ArrayMesh>(mesh.ptr());
+        const Basis tangent_basis = transform.basis;
+        const real_t determinant = tangent_basis.determinant();
+        if (std::abs(determinant) > .00000001) {
+            const Basis normal_basis = tangent_basis.inverse().transposed();
+            for (int surface = 0; surface < mesh->get_surface_count(); ++surface) {
+                const auto primitive_type = array_mesh ? array_mesh->surface_get_primitive_type(surface) : Mesh::PRIMITIVE_TRIANGLES;
+                Array arrays = mesh->surface_get_arrays(surface);
+                PackedVector3Array vertices = arrays[Mesh::ARRAY_VERTEX];
+                for (int64_t i = 0; i < vertices.size(); ++i) {
+                    vertices.set(i, transform.xform(vertices[i]));
+                }
+                arrays[Mesh::ARRAY_VERTEX] = vertices;
+
+                if (arrays[Mesh::ARRAY_NORMAL].get_type() != Variant::NIL) {
+                    PackedVector3Array normals = arrays[Mesh::ARRAY_NORMAL];
+                    for (int64_t i = 0; i < normals.size(); ++i) {
+                        normals.set(i, normal_basis.xform(normals[i]).normalized());
+                    }
+                    arrays[Mesh::ARRAY_NORMAL] = normals;
+                }
+                if (arrays[Mesh::ARRAY_TANGENT].get_type() != Variant::NIL) {
+                    PackedFloat32Array tangents = arrays[Mesh::ARRAY_TANGENT];
+                    float *data = tangents.ptrw();
+                    for (int64_t i = 0; i + 3 < tangents.size(); i += 4) {
+                        const Vector3 tangent = tangent_basis.xform(Vector3(data[i], data[i + 1], data[i + 2])).normalized();
+                        data[i] = tangent.x;
+                        data[i + 1] = tangent.y;
+                        data[i + 2] = tangent.z;
+                        if (determinant < 0) {
+                            data[i + 3] = -data[i + 3];
+                        }
+                    }
+                    arrays[Mesh::ARRAY_TANGENT] = tangents;
+                }
+
+                // A mirrored indexed triangle surface needs the opposite front-face winding.
+                if (determinant < 0 && primitive_type == Mesh::PRIMITIVE_TRIANGLES) {
+                    PackedInt32Array indices;
+                    if (arrays[Mesh::ARRAY_INDEX].get_type() != Variant::NIL) {
+                        indices = arrays[Mesh::ARRAY_INDEX];
+                    }
+                    if (indices.is_empty()) {
+                        indices.resize(vertices.size());
+                        int32_t *data = indices.ptrw();
+                        for (int64_t i = 0; i < indices.size(); ++i) {
+                            data[i] = static_cast<int32_t>(i);
+                        }
+                    }
+                    int32_t *data = indices.ptrw();
+                    for (int64_t i = 0; i + 2 < indices.size(); i += 3) {
+                        std::swap(data[i + 1], data[i + 2]);
+                    }
+                    arrays[Mesh::ARRAY_INDEX] = indices;
+                }
+                // The demonstration palette uses static meshes, with part transforms baked into the arrays.
+                const int destination = output->get_surface_count();
+                output->add_surface_from_arrays(primitive_type, arrays);
+                if (destination < output->get_surface_count()) {
+                    Ref<Material> source_material = instance->get_surface_override_material(surface);
+                    output->surface_set_material(destination, source_material.is_valid() ? source_material : mesh->surface_get_material(surface));
+                }
+            }
+        }
+    }
+    for (int i = 0; i < node->get_child_count(); ++i) {
+        collect_surfaces(node->get_child(i), transform, output);
+    }
+}
+
+} // namespace
+
+void Gam3RavineWorld::_bind_methods() {
+    ClassDB::bind_method(D_METHOD("load_manifest", "path"), &Gam3RavineWorld::load_manifest);
+    ClassDB::bind_method(D_METHOD("load_palette", "path"), &Gam3RavineWorld::load_palette);
+    ClassDB::bind_method(D_METHOD("update_stream", "world_position"), &Gam3RavineWorld::update_stream);
+    ClassDB::bind_method(D_METHOD("get_stats"), &Gam3RavineWorld::get_stats);
+    ClassDB::bind_method(D_METHOD("get_views"), &Gam3RavineWorld::get_views);
+    ClassDB::bind_method(D_METHOD("set_manifest_path", "path"), &Gam3RavineWorld::set_manifest_path);
+    ClassDB::bind_method(D_METHOD("get_manifest_path"), &Gam3RavineWorld::get_manifest_path);
+    ClassDB::bind_method(D_METHOD("set_observer_path", "path"), &Gam3RavineWorld::set_observer_path);
+    ClassDB::bind_method(D_METHOD("get_observer_path"), &Gam3RavineWorld::get_observer_path);
+    ClassDB::bind_method(D_METHOD("set_mesh_palette", "palette"), &Gam3RavineWorld::set_mesh_palette);
+    ClassDB::bind_method(D_METHOD("get_mesh_palette"), &Gam3RavineWorld::get_mesh_palette);
+    ClassDB::bind_method(D_METHOD("set_ground_material", "material"), &Gam3RavineWorld::set_ground_material);
+    ClassDB::bind_method(D_METHOD("get_ground_material"), &Gam3RavineWorld::get_ground_material);
+    ClassDB::bind_method(D_METHOD("set_fine_radius", "radius"), &Gam3RavineWorld::set_fine_radius);
+    ClassDB::bind_method(D_METHOD("get_fine_radius"), &Gam3RavineWorld::get_fine_radius);
+    ClassDB::bind_method(D_METHOD("set_view_radius", "radius"), &Gam3RavineWorld::set_view_radius);
+    ClassDB::bind_method(D_METHOD("get_view_radius"), &Gam3RavineWorld::get_view_radius);
+    ClassDB::bind_method(D_METHOD("set_ground_collision", "enabled"), &Gam3RavineWorld::set_ground_collision);
+    ClassDB::bind_method(D_METHOD("get_ground_collision"), &Gam3RavineWorld::get_ground_collision);
+
+    ADD_PROPERTY(PropertyInfo(Variant::STRING, "manifest_path", PROPERTY_HINT_FILE, "*.json"),
+                 "set_manifest_path", "get_manifest_path");
+    ADD_PROPERTY(PropertyInfo(Variant::NODE_PATH, "observer_path", PROPERTY_HINT_NODE_PATH_VALID_TYPES, "Node3D"),
+                 "set_observer_path", "get_observer_path");
+    ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "mesh_palette", PROPERTY_HINT_ARRAY_TYPE, "Mesh"),
+                 "set_mesh_palette", "get_mesh_palette");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "ground_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
+                 "set_ground_material", "get_ground_material");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "fine_radius", PROPERTY_HINT_RANGE, "0,8,1,or_greater"),
+                 "set_fine_radius", "get_fine_radius");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "view_radius", PROPERTY_HINT_RANGE, "0,16,1,or_greater"),
+                 "set_view_radius", "get_view_radius");
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "ground_collision"), "set_ground_collision", "get_ground_collision");
+    ADD_SIGNAL(MethodInfo("cell_changed", PropertyInfo(Variant::VECTOR2I, "cell"), PropertyInfo(Variant::BOOL, "fine")));
+    ADD_SIGNAL(MethodInfo("stream_settled", PropertyInfo(Variant::DICTIONARY, "stats")));
+}
+
+void Gam3RavineWorld::set_fine_radius(int radius) {
+    fine_radius_ = std::max(0, radius);
+    focus_.reset();
+}
+
+void Gam3RavineWorld::set_view_radius(int radius) {
+    view_radius_ = std::max(0, radius);
+    focus_.reset();
+}
+
+bool Gam3RavineWorld::load_manifest(const String &path) {
+    const Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
+    if (file.is_null()) {
+        UtilityFunctions::push_error("Ravine cannot open manifest: ", path);
+        return false;
+    }
+
+    const Variant parsed = JSON::parse_string(file->get_as_text());
+    if (parsed.get_type() != Variant::DICTIONARY) {
+        UtilityFunctions::push_error("Ravine manifest must contain a JSON object: ", path);
+        return false;
+    }
+    const Dictionary data = parsed;
+    const Variant size = data.get("cellSizeM", Variant());
+    const Variant min = data.get("terrainMinM", Variant());
+    const Variant max = data.get("terrainMaxM", Variant());
+    const Variant cells = data.get("cells", Variant());
+    int32_t resolution;
+    if (data.get("format", Variant()) != String("gam3-ravine-v1") || !numeric(size) || !numeric(min) ||
+        !numeric(max) || !int32_field(data.get("heightGridSize", Variant()), resolution) || resolution < 2 ||
+        cells.get_type() != Variant::ARRAY) {
+        UtilityFunctions::push_error("Ravine manifest has an unsupported format or missing fields: ", path);
+        return false;
+    }
+    const float cell_size = static_cast<float>(size);
+    const float terrain_minimum = static_cast<float>(min);
+    const float terrain_maximum = static_cast<float>(max);
+    if (!std::isfinite(cell_size) || cell_size <= 0 || !std::isfinite(terrain_minimum) ||
+        !std::isfinite(terrain_maximum - terrain_minimum) || terrain_maximum <= terrain_minimum) {
+        UtilityFunctions::push_error("Ravine manifest has invalid terrain dimensions: ", path);
+        return false;
+    }
+    // Each quad contributes six indexed vertices. Godot's mesh indices use signed 32-bit storage.
+    const int64_t intervals = static_cast<int64_t>(resolution) - 1;
+    if (intervals > (std::numeric_limits<int32_t>::max() / 6) / intervals) {
+        UtilityFunctions::push_error("Ravine grid exceeds mesh index capacity: ", path);
+        return false;
+    }
+
+    const String directory = path.get_base_dir();
+    std::map<Key, Source> sources;
+    for (const Variant &value : Array(cells)) {
+        if (value.get_type() != Variant::DICTIONARY) {
+            UtilityFunctions::push_error("Ravine cell must contain a JSON object: ", path);
+            return false;
+        }
+        const Dictionary cell = value;
+        Key key;
+        Source source;
+        if (!int32_field(cell.get("x", Variant()), key.x) || !int32_field(cell.get("z", Variant()), key.z) ||
+            !pack_path(cell.get("height", Variant()), source.height, directory) ||
+            !pack_path(cell.get("objects", Variant()), source.objects, directory) ||
+            !pack_path(cell.get("proxy", Variant()), source.proxy, directory) ||
+            !sources.emplace(key, source).second) {
+            UtilityFunctions::push_error("Ravine cell has invalid coordinates, unsafe paths, or a duplicate key: ", path);
+            return false;
+        }
+    }
+    if (sources.empty()) {
+        UtilityFunctions::push_error("Ravine manifest has no cells: ", path);
+        return false;
+    }
+
+    focus_.reset();
+    finish_pending(true);
+    for (const auto &[key, chunk] : resident_) {
+        remove_child(chunk.root);
+        chunk.root->queue_free();
+    }
+    resident_.clear();
+    wanted_.clear();
+    failed_cover_.clear();
+    failed_fine_.clear();
+    sources_ = std::move(sources);
+    manifest_path_ = path;
+    cell_size_ = cell_size;
+    resolution_ = resolution;
+    terrain_minimum_ = terrain_minimum;
+    terrain_maximum_ = terrain_maximum;
+    const Variant water = data.get("waterM", Variant());
+    water_.reset();
+    if (numeric(water) && std::isfinite(static_cast<float>(water))) {
+        water_ = static_cast<float>(water);
+    }
+    const Variant views = data.get("views", Variant());
+    views_ = views.get_type() == Variant::ARRAY ? Array(views) : Array();
+    return true;
+}
+
+bool Gam3RavineWorld::load_palette(const String &path) {
+    const Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
+    const Variant parsed = file.is_valid() ? JSON::parse_string(file->get_as_text()) : Variant();
+    if (parsed.get_type() != Variant::DICTIONARY) {
+        UtilityFunctions::push_error("Ravine palette requires a readable JSON object: ", path);
+        return false;
+    }
+    const Dictionary data = parsed;
+    const Variant models = data.get("models", Variant());
+    if (models.get_type() != Variant::ARRAY || Array(models).size() != gam3::ravine::palette_size) {
+        UtilityFunctions::push_error("Ravine palette requires seven models in palette order: ", path);
+        return false;
+    }
+    Array loaded;
+    for (const Variant &model : Array(models)) {
+        if (model.get_type() == Variant::NIL) {
+            loaded.append(Variant());
+            continue;
+        }
+        String source;
+        if (!pack_path(model, source, path.get_base_dir())) {
+            UtilityFunctions::push_error("Invalid model path in ravine palette: ", path);
+            return false;
+        }
+        Ref<GLTFDocument> document;
+        document.instantiate();
+        Ref<GLTFState> state;
+        state.instantiate();
+        if (document->append_from_file(source, state) != OK) {
+            UtilityFunctions::push_error("Cannot import ravine GLB: ", source);
+            return false;
+        }
+        Node *root = document->generate_scene(state);
+        if (!root) {
+            UtilityFunctions::push_error("Ravine GLB has no scene: ", source);
+            return false;
+        }
+        Ref<ArrayMesh> mesh;
+        mesh.instantiate();
+        collect_surfaces(root, Transform3D(), mesh);
+        memdelete(root);
+        if (mesh->get_surface_count() == 0) {
+            UtilityFunctions::push_error("Ravine GLB has no static mesh surfaces: ", source);
+            return false;
+        }
+        loaded.append(mesh);
+    }
+    mesh_palette_ = loaded;
+    return true;
+}
+
+void Gam3RavineWorld::_ready() {
+    if (!manifest_path_.is_empty() && sources_.empty()) {
+        load_manifest(manifest_path_);
+    }
+}
+
+void Gam3RavineWorld::_exit_tree() {
+    focus_.reset();
+    finish_pending(true);
+}
+
+void Gam3RavineWorld::_process(double) {
+    Node3D *observer = nullptr;
+    if (!observer_path_.is_empty()) {
+        observer = Object::cast_to<Node3D>(get_node_or_null(observer_path_));
+    } else if (Viewport *viewport = get_viewport()) {
+        observer = viewport->get_camera_3d();
+    }
+    if (observer) {
+        update_stream(observer->get_global_position());
+    }
+}
+
+void Gam3RavineWorld::rebuild_wanted(Key focus) {
+    focus_ = focus;
+    settled_ = false;
+    wanted_.clear();
+    const int64_t minimum = std::numeric_limits<int32_t>::min();
+    const int64_t maximum = std::numeric_limits<int32_t>::max();
+    const auto lower_x = static_cast<int32_t>(std::max(minimum, static_cast<int64_t>(focus.x) - view_radius_));
+    const auto lower_z = static_cast<int32_t>(std::max(minimum, static_cast<int64_t>(focus.z) - view_radius_));
+    const auto upper_x = static_cast<int32_t>(std::min(maximum, static_cast<int64_t>(focus.x) + view_radius_));
+    const auto upper_z = static_cast<int32_t>(std::min(maximum, static_cast<int64_t>(focus.z) + view_radius_));
+    auto row = sources_.lower_bound({lower_x, static_cast<int32_t>(minimum)});
+    while (row != sources_.end() && row->first.x <= upper_x) {
+        const int32_t x = row->first.x;
+        const auto begin = sources_.lower_bound({x, lower_z});
+        const auto end = sources_.upper_bound({x, upper_z});
+        for (auto at = begin; at != end; ++at) {
+            wanted_.push_back(at->first);
+        }
+        row = sources_.upper_bound({x, static_cast<int32_t>(maximum)});
+    }
+    std::sort(wanted_.begin(), wanted_.end(), [focus](Key a, Key b) {
+        return std::make_tuple(distance(a, focus), a) < std::make_tuple(distance(b, focus), b);
+    });
+}
+
+bool Gam3RavineWorld::evict_one(Key focus) {
+    const int64_t fine_radius = std::min(fine_radius_, view_radius_);
+    for (auto it = resident_.begin(); it != resident_.end(); ++it) {
+        Resident &chunk = it->second;
+        const int64_t rings = distance(it->first, focus);
+        if (rings > static_cast<int64_t>(view_radius_) + 1) {
+            remove_child(chunk.root);
+            chunk.root->queue_free();
+            resident_.erase(it);
+            return true;
+        }
+        if (chunk.fine && rings > fine_radius + 1) {
+            chunk.cover->show();
+            chunk.root->remove_child(chunk.fine);
+            chunk.fine->queue_free();
+            chunk.fine = nullptr;
+            chunk.fine_count = 0;
+            return true;
+        }
+    }
+    return false;
+}
+
+void Gam3RavineWorld::update_stream(const Vector3 &world_position) {
+    if (sources_.empty() || !is_inside_tree()) {
+        return;
+    }
+    const Vector3 local = to_local(world_position);
+    const double x = std::floor(static_cast<double>(local.x) / cell_size_);
+    const double z = std::floor(static_cast<double>(local.z) / cell_size_);
+    if (!std::isfinite(x) || !std::isfinite(z) || x < std::numeric_limits<int32_t>::min() ||
+        z < std::numeric_limits<int32_t>::min() || x > std::numeric_limits<int32_t>::max() ||
+        z > std::numeric_limits<int32_t>::max()) {
+        return;
+    }
+    const Key focus{static_cast<int32_t>(x), static_cast<int32_t>(z)};
+    if (!focus_ || focus.x != focus_->x || focus.z != focus_->z) {
+        rebuild_wanted(focus);
+    }
+    if (pending_) {
+        finish_pending(false);
+        return;
+    }
+    if (evict_one(focus)) {
+        return;
+    }
+
+    const int64_t fine_radius = std::min(fine_radius_, view_radius_);
+    for (const Key &key : wanted_) {
+        const auto it = resident_.find(key);
+        if (it == resident_.end()) {
+            if (!failed_cover_.count(key)) {
+                schedule(key, false);
+                return;
+            }
+        } else if (distance(key, focus) <= fine_radius && !it->second.fine && !failed_fine_.count(key)) {
+            schedule(key, true);
+            return;
+        }
+    }
+    if (!settled_) {
+        settled_ = true;
+        emit_signal("stream_settled", get_stats());
+    }
+}
+
+void Gam3RavineWorld::read_cell(String height, String objects) {
+    Decoded decoded;
+    if (!height.is_empty()) {
+        const Ref<FileAccess> file = FileAccess::open(height, FileAccess::READ);
+        const auto width = static_cast<uint64_t>(resolution_);
+        const auto bytes = width * width * 2;
+        if (file.is_null() || file->get_length() != bytes) {
+            decoded.error = String("Invalid ravine height grid: ") + height;
+        } else {
+            const PackedByteArray raw = file->get_buffer(bytes);
+            const auto size = static_cast<std::size_t>(raw.size());
+            if (!gam3::ravine::decode_heights(raw.ptr(), size, resolution_, terrain_minimum_, terrain_maximum_, decoded.heights)) {
+                decoded.error = String("Cannot decode ravine heights: ") + height;
+            }
+        }
+    }
+    if (decoded.error.is_empty()) {
+        const Ref<FileAccess> file = FileAccess::open(objects, FileAccess::READ);
+        if (file.is_null() || file->get_length() > std::numeric_limits<int32_t>::max() ||
+            file->get_length() % gam3::ravine::record_size != 0) {
+            decoded.error = String("Invalid ravine placement file: ") + objects;
+        } else {
+            const auto length = file->get_length();
+            const PackedByteArray raw = file->get_buffer(length);
+            const auto size = static_cast<std::size_t>(raw.size());
+            if (size != length || !gam3::ravine::decode_placements(raw.ptr(), size, cell_size_, decoded.batches)) {
+                decoded.error = String("Cannot decode ravine placements: ") + objects;
+            }
+        }
+    }
+    const std::lock_guard<std::mutex> lock(mailbox_mutex_);
+    mailbox_.emplace(std::move(decoded));
+}
+
+void Gam3RavineWorld::schedule(Key key, bool fine) {
+    const Source &source = sources_.at(key);
+    const Callable task = callable_mp(this, &Gam3RavineWorld::read_cell)
+                              .bind(fine ? String() : source.height, fine ? source.objects : source.proxy);
+    const int64_t id = WorkerThreadPool::get_singleton()->add_task(task, false, "Read ravine cell");
+    pending_ = Pending{id, key, fine};
+}
+
+void Gam3RavineWorld::finish_pending(bool wait) {
+    if (!pending_) {
+        return;
+    }
+    WorkerThreadPool *pool = WorkerThreadPool::get_singleton();
+    const Pending request = *pending_;
+    if (!wait && !pool->is_task_completed(request.task)) {
+        return;
+    }
+    pool->wait_for_task_completion(request.task);
+    pending_.reset();
+    std::optional<Decoded> decoded;
+    {
+        const std::lock_guard<std::mutex> lock(mailbox_mutex_);
+        decoded.swap(mailbox_);
+    }
+    const int radius = request.fine ? std::min(fine_radius_, view_radius_) : view_radius_;
+    if (!focus_ || distance(request.key, *focus_) > radius) {
+        return;
+    }
+    if (!decoded || !decoded->error.is_empty()) {
+        UtilityFunctions::push_error(decoded ? decoded->error : String("Ravine worker did not return a cell"));
+        (request.fine ? failed_fine_ : failed_cover_).insert(request.key);
+        return;
+    }
+    activate(request, std::move(*decoded));
+}
+
+void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
+    if (request.fine) {
+        const auto it = resident_.find(request.key);
+        if (it == resident_.end()) {
+            return;
+        }
+        Resident &chunk = it->second;
+        int64_t count = 0;
+        Node3D *fine = make_batches(decoded.batches, count);
+        fine->set_name("Fine");
+        if (ground_collision_) {
+            add_collision(fine, chunk.heights);
+        }
+        chunk.root->add_child(fine);
+        chunk.fine = fine;
+        chunk.fine_count = count;
+        chunk.cover->hide();
+    } else {
+        Node3D *root = memnew(Node3D);
+        root->set_name(String("Cell_") + String::num_int64(request.key.x) + "_" + String::num_int64(request.key.z));
+        root->set_position(Vector3(request.key.x * cell_size_, 0, request.key.z * cell_size_));
+        add_terrain(root, decoded.heights, request.key);
+        int64_t count = 0;
+        Node3D *cover = make_batches(decoded.batches, count);
+        cover->set_name("Coarse");
+        root->add_child(cover);
+        add_child(root);
+        Resident chunk{root, cover, nullptr, std::move(decoded.heights), count, 0};
+        resident_.emplace(request.key, std::move(chunk));
+    }
+    emit_signal("cell_changed", Vector2i(request.key.x, request.key.z), request.fine);
+}
+
+Dictionary Gam3RavineWorld::get_stats() const {
+    Dictionary result;
+    int64_t fine = 0;
+    int64_t visible_proxy_instances = 0;
+    int64_t visible_fine_instances = 0;
+    int64_t resident_proxy_instances = 0;
+    for (const auto &[key, chunk] : resident_) {
+        resident_proxy_instances += chunk.proxy_count;
+        if (chunk.fine) {
+            ++fine;
+            visible_fine_instances += chunk.fine_count;
+        } else {
+            visible_proxy_instances += chunk.proxy_count;
+        }
+    }
+    result["terrain_cells"] = static_cast<int64_t>(resident_.size());
+    result["fine_cells"] = fine;
+    result["proxy_cells"] = static_cast<int64_t>(resident_.size()) - fine;
+    result["visible_fine_instances"] = visible_fine_instances;
+    result["visible_proxy_instances"] = visible_proxy_instances;
+    result["resident_proxy_instances"] = resident_proxy_instances;
+    result["pending"] = pending_.has_value();
+    result["failed_cells"] = static_cast<int64_t>(failed_cover_.size() + failed_fine_.size());
+    return result;
+}
+
+Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t slot) {
+    if (slot < static_cast<std::size_t>(mesh_palette_.size())) {
+        const Variant item = mesh_palette_[slot];
+        const Ref<Mesh> mesh(item);
+        if (mesh.is_valid()) {
+            return mesh;
+        }
+    }
+    if (fallback_meshes_[slot].is_valid()) {
+        return fallback_meshes_[slot];
+    }
+    Ref<ArrayMesh> result;
+    result.instantiate();
+    if (slot == 0 || slot == 1 || slot == 6) {
+        const float scale = slot == 0 ? 1.0f : slot == 1 ? 0.34f : 0.88f;
+        if (slot != 6) {
+            Ref<CylinderMesh> trunk;
+            trunk.instantiate();
+            trunk->set_height(7.0f * scale);
+            trunk->set_top_radius(.16f * scale);
+            trunk->set_bottom_radius(.28f * scale);
+            trunk->set_radial_segments(6);
+            trunk->set_rings(0);
+            append_preview(result, trunk, Vector3(0, 3.5f * scale, 0), Color(.30f, .19f, .11f));
+        }
+        Ref<SphereMesh> crown;
+        crown.instantiate();
+        crown->set_radius((slot == 6 ? 4.9f : 2.8f) * scale);
+        crown->set_height(6.0f * scale);
+        crown->set_radial_segments(8);
+        crown->set_rings(3);
+        append_preview(result, crown, Vector3(0, 9.0f * scale, 0), Color(.19f, .36f, .16f));
+    } else if (slot == 3) {
+        append_grass_preview(result);
+    } else if (slot == 4) {
+        Ref<BoxMesh> rock;
+        rock.instantiate();
+        rock->set_size(Vector3(5.0f, 6.0f, 4.0f));
+        append_preview(result, rock, Vector3(0, 3, 0), Color(.35f, .32f, .27f));
+    } else {
+        const float height = slot == 2 ? 1.2f : 2.0f;
+        Ref<SphereMesh> plant;
+        plant.instantiate();
+        plant->set_radius(slot == 2 ? .64f : .22f);
+        plant->set_height(height);
+        plant->set_radial_segments(6);
+        plant->set_rings(2);
+        append_preview(result, plant, Vector3(0, height * .5f, 0), Color(.22f, .33f, .10f));
+    }
+    fallback_meshes_[slot] = result;
+    return result;
+}
+
+Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count) {
+    Node3D *node = memnew(Node3D);
+    for (std::size_t slot = 0; slot < batches.size(); ++slot) {
+        const auto &placements = batches[slot];
+        if (placements.empty()) {
+            continue;
+        }
+        const Ref<Mesh> mesh = mesh_for(slot);
+        const AABB mesh_bounds = mesh->get_aabb();
+        Ref<MultiMesh> multi;
+        multi.instantiate();
+        multi->set_transform_format(MultiMesh::TRANSFORM_3D);
+        multi->set_mesh(mesh);
+        multi->set_instance_count(static_cast<int32_t>(placements.size()));
+        PackedFloat32Array buffer;
+        buffer.resize(static_cast<int64_t>(placements.size()) * 12);
+        float *dst = buffer.ptrw();
+        AABB bounds;
+        bool first = true;
+        for (const auto &p : placements) {
+            const Basis basis = Basis(Vector3(0, 1, 0), p.yaw).scaled(Vector3(p.scale, p.scale, p.scale));
+            const Vector3 origin(p.x, p.y, p.z);
+            for (int row = 0; row < 3; ++row) {
+                for (int col = 0; col < 3; ++col) {
+                    *dst++ = basis.rows[row][col];
+                }
+                *dst++ = origin[row];
+            }
+            const AABB bounds_this = Transform3D(basis, origin).xform(mesh_bounds);
+            bounds = first ? bounds_this : bounds.merge(bounds_this);
+            first = false;
+        }
+        multi->set_buffer(buffer);
+        multi->set_custom_aabb(bounds.grow(.65f));
+        MultiMeshInstance3D *batch = memnew(MultiMeshInstance3D);
+        batch->set_name(String("Layer_") + String::num_int64(slot));
+        batch->set_multimesh(multi);
+        if (slot == 3 || slot == 6) {
+            batch->set_cast_shadows_setting(GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        }
+        node->add_child(batch);
+        count += static_cast<int64_t>(placements.size());
+    }
+    return node;
+}
+
+void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &heights, Key key) {
+    const int n = resolution_;
+    const int64_t total = static_cast<int64_t>(n) * n;
+    const float step = cell_size_ / (n - 1);
+    PackedVector3Array points;
+    PackedVector3Array normals;
+    PackedVector2Array uv;
+    PackedColorArray colors;
+    PackedInt32Array triangles;
+    points.resize(total);
+    normals.resize(total);
+    uv.resize(total);
+    colors.resize(total);
+    triangles.resize(static_cast<int64_t>(n - 1) * (n - 1) * 6);
+    Vector3 *p = points.ptrw();
+    Vector3 *normal = normals.ptrw();
+    Vector2 *texcoord = uv.ptrw();
+    Color *shade = colors.ptrw();
+    const auto at = [n, &heights](int x, int z) {
+        return heights[static_cast<std::size_t>(z) * n + x];
+    };
+    for (int z = 0; z < n; ++z) {
+        for (int x = 0; x < n; ++x) {
+            const int left = std::max(0, x - 1);
+            const int right = std::min(n - 1, x + 1);
+            const int back = std::max(0, z - 1);
+            const int front = std::min(n - 1, z + 1);
+            const Vector3 up = Vector3((at(left, z) - at(right, z)) / (step * (right - left)), 1,
+                                       (at(x, back) - at(x, front)) / (step * (front - back))).normalized();
+            *p++ = terrain_vertex(heights, n, step, x, z);
+            *normal++ = up;
+            *texcoord++ = Vector2((key.x * cell_size_ + x * step) * .25f,
+                                 (key.z * cell_size_ + z * step) * .25f);
+            const float steep = std::clamp((.85f - static_cast<float>(up.y)) * 2.2f, 0.0f, 1.0f);
+            *shade++ = Color(.27f, .33f, .20f).lerp(Color(.40f, .36f, .29f), steep);
+        }
+    }
+    int32_t *index = triangles.ptrw();
+    for (int z = 0; z < n - 1; ++z) {
+        for (int x = 0; x < n - 1; ++x) {
+            const int i = z * n + x;
+            for (int vertex : {i, i + 1, i + n, i + 1, i + n + 1, i + n}) {
+                *index++ = vertex;
+            }
+        }
+    }
+    Array arrays;
+    arrays.resize(Mesh::ARRAY_MAX);
+    arrays[Mesh::ARRAY_VERTEX] = points;
+    arrays[Mesh::ARRAY_NORMAL] = normals;
+    arrays[Mesh::ARRAY_TEX_UV] = uv;
+    arrays[Mesh::ARRAY_COLOR] = colors;
+    arrays[Mesh::ARRAY_INDEX] = triangles;
+    Ref<ArrayMesh> mesh;
+    mesh.instantiate();
+    mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, arrays);
+    MeshInstance3D *surface = memnew(MeshInstance3D);
+    surface->set_name("Terrain");
+    surface->set_mesh(mesh);
+    if (fallback_ground_.is_null()) {
+        Ref<StandardMaterial3D> native = material(Color(1, 1, 1));
+        native->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
+        fallback_ground_ = native;
+    }
+    surface->set_material_override(ground_material_.is_valid() ? ground_material_ : fallback_ground_);
+    root->add_child(surface);
+
+    if (water_ && std::any_of(heights.begin(), heights.end(), [this](float h) { return h < *water_; })) {
+        Ref<PlaneMesh> plane;
+        plane.instantiate();
+        plane->set_size(Vector2(cell_size_, cell_size_));
+        MeshInstance3D *water = memnew(MeshInstance3D);
+        water->set_name("Water");
+        water->set_mesh(plane);
+        water->set_position(Vector3(cell_size_ * .5f, *water_, cell_size_ * .5f));
+        if (fallback_water_.is_null()) {
+            fallback_water_ = material(Color(.063f, .18f, .19f), .22f);
+        }
+        water->set_material_override(fallback_water_);
+        water->set_cast_shadows_setting(GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        root->add_child(water);
+    }
+}
+
+void Gam3RavineWorld::add_collision(Node3D *root, const std::vector<float> &heights) const {
+    const int n = resolution_;
+    const float step = cell_size_ / (n - 1);
+    PackedVector3Array faces;
+    faces.resize(static_cast<int64_t>(n - 1) * (n - 1) * 6);
+    Vector3 *out = faces.ptrw();
+    for (int z = 0; z < n - 1; ++z) {
+        for (int x = 0; x < n - 1; ++x) {
+            const Vector3 a = terrain_vertex(heights, n, step, x, z);
+            const Vector3 b = terrain_vertex(heights, n, step, x + 1, z);
+            const Vector3 c = terrain_vertex(heights, n, step, x, z + 1);
+            const Vector3 d = terrain_vertex(heights, n, step, x + 1, z + 1);
+            for (const Vector3 &v : {a, b, c, b, d, c}) {
+                *out++ = v;
+            }
+        }
+    }
+    Ref<ConcavePolygonShape3D> shape;
+    shape.instantiate();
+    shape->set_faces(faces);
+    StaticBody3D *body = memnew(StaticBody3D);
+    CollisionShape3D *collision = memnew(CollisionShape3D);
+    collision->set_shape(shape);
+    body->add_child(collision);
+    root->add_child(body);
+}

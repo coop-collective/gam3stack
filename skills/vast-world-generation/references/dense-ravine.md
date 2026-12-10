@@ -1,0 +1,77 @@
+# Build and review a dense ravine
+
+Use the same generated pack and authored camera views in each engine. The 512 m pilot uses terrain terraces,
+a wet channel, rocky slopes, mixed-height canopy, subcanopy, shrubs, ground cover, and hanging plants. It
+places detailed cover and separate coarse crown clusters. The generator is C++17. It creates a new output
+directory and writes `world.json` after writing every tile.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512
+```
+
+Run the command from the skill directory. In a project with the Unreal or Unity kit installed, use
+`node Tools/gam3/ravine/scripts/build-ravine.mjs` with the same arguments. Terrain and placement can be
+regenerated without the editor. Use a fresh directory for each revision or seed.
+
+| Engine | Entry point |
+| --- | --- |
+| Unreal | Install `ravine-world` with the Unreal kit installer. Use the kit's native actor and native PCG integration where appropriate. Keep project C++ logic, OFPA and per-cell instancing. |
+| Unity | Install `ravine-world` with the Unity kit installer. Use its editor builder, Terrain tiles, instance batches and coarse view. |
+| Godot | Build the [C++ GDExtension adapter](../adapters/godot/README.md) and follow its preview instructions. |
+| Three.js | Run the [native Three.js preview](../adapters/threejs/README.md) or integrate its streamer into a game. |
+
+## Use a layered asset palette
+
+The fallback geometry helps verify imports. For a visual pass, bind seven art assets with the dimensions
+below. Keep branches and trunks in the canopy asset, add smaller trees and ferns underneath, and choose
+rock geometry with real ledges and broken profiles. Put lit and shaded regions in the same shot so the
+stand's depth reads clearly.
+
+| Palette index | Asset | Height at scale 1 |
+| --- | --- | ---: |
+| 0 | Canopy tree | 12 m |
+| 1 | Subcanopy tree | 4 m |
+| 2 | Shrub or fern | 1.2 m |
+| 3 | Ground-cover patch | 0.35 m |
+| 4 | Rock formation | 6 m |
+| 5 | Hanging or clinging vegetation | 2 m |
+| 6 | Coarse canopy cluster | 10 m |
+
+To prepare a starter art palette with Poly Haven CC0 models, run the following from the skill folder.
+The preparation step requires Blender and produces reduced GLBs with normalized metre dimensions and a
+ground pivot. Review the silhouettes and textures after decimation. Use a project palette for the target
+build. [Poly Haven license](https://polyhaven.com/license) · [Powered by Poly Haven](https://polyhaven.com/our-api)
+
+```sh
+node scripts/fetch-ravine-art.mjs /tmp/gam3-ravine-source
+blender -b --factory-startup --python-exit-code 1 --python scripts/prepare-ravine-art.py -- /tmp/gam3-ravine-source /tmp/gam3-ravine-art
+```
+
+## Check the reference shots in a running scene
+
+Capture the creek, the ledge and the overlook using the pack's three camera positions. Compare the creek
+to Epic's foreground cliff still. Occluding leaves, rock-root contact and understory should remain visible
+as separate spatial layers. Compare the overlook to the wide ravine still. The canopy should continue up
+successive slopes while exposed rock and the wet channel read as shaped breaks. Check that coarse canopy
+preserves the occupied silhouette when fine foliage unloads. [Epic's PCG Short](https://www.youtube.com/shorts/kjD5qJTLTFQ)
+
+Use the same authored camera in the same engine for before/after judgments. Record source counts by layer,
+actual resident cells, frame time and GPU timing where exposed, plus peak memory. Capture the visual
+reference and a timed repeated route as separate artifacts. A render using fallback meshes verifies the
+adapter and composition inputs. The production palette and local rendering determine visual fidelity.
+
+For a larger streaming check, change `--size-m` to `4096`. Seed 42 generated 1,024 cells with 12.9 million
+detailed placements. The Godot headless smoke crossed the pack, confirmed terrain collision, and evicted
+the previous cell. The default Godot creek view kept 49 terrain cells resident. Use a target-device frame
+capture and route before signing off the visual quality and render budgets for this size.
+
+## Wire format
+
+`world.json` uses `gam3-ravine-v1`. `cells` contains integer `x` and `z` indexed from the world origin and
+relative `height`, `objects`, and `proxy` file names. `cellSizeM`, `heightGridSize`, `terrainMinM`, and
+`terrainMaxM` define the grid. Height files are little-endian uint16 in z-major rows of x samples, including
+the shared outer edge. Decode each as `min + sample / 65535 * (max - min)`. The ground uses the diagonal
+between `(1,0)` and `(0,1)` in each quad. Adjacent tile edges are bit-identical. The two instance files are
+24-byte little-endian records `float32 x,y,z,yawRadians,scale; uint32 palette`. X and Z are tile-local
+metres, Y is absolute elevation in metres, and positive Z is the second ground axis. Placement coordinates
+add `x * cellSizeM` and `z * cellSizeM` only to the horizontal axes.

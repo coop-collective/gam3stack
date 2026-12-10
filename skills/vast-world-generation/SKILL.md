@@ -11,6 +11,9 @@ rendering tools. Keep the shared recipe and evidence portable.
 For Unreal projects, author generation and runtime logic in C++ with native PCG or instancing APIs. The path
 uses no Blueprint assets, graphs, or gameplay dependencies. See the engine references for native integrations.
 
+For a runnable layered scene, follow [the dense ravine workflow](references/dense-ravine.md). It generates
+terrain and placements from C++ and connects the same pack to the four engine adapters.
+
 1. **Write the world brief as data.** Record the seed, tile grid in metres, terrain and reference sources,
    water and access constraints, population targets by biome, ownership of generated content, and the target
    device and frame budget. Copy [the example recipe](assets/temperate-valley.json) and run

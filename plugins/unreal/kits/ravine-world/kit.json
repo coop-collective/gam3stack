@@ -1,0 +1,26 @@
+{
+  "name": "ravine-world",
+  "engine": "unreal",
+  "version": "0.1.0",
+  "summary": "Stream portable ravine terrain and vegetation in native C++, or emit cell-owned points into Unreal PCG for the native Static Mesh Spawner.",
+  "requires": [],
+  "params": {},
+  "adapt": [
+    "Run node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512 in the installed project, or copy a complete pack there. Stage RavineWorld as UFS data in Packaging.",
+    "Build the project and place one native Gam3RavineWorld actor at the origin in an externally packaged level. Use its preview meshes or assign the seven project assets.",
+    "Use the local player camera as the streaming source. Hold walking or teleport arrival until IsFineTerrainReady returns true.",
+    "For graph-owned foliage, disable Render Packed Vegetation on the actor and connect Ravine Cell Points to Static Mesh Spawner with its Mesh attribute."
+  ],
+  "verify": [
+    "Build the game's Editor target using UnrealBuildTool.",
+    "Run the Editor automation test Gam3.Ravine.CellPoints and compare the native graph output of one generated pack cell with its manifest count.",
+    "Play the level and follow the three manifest views. Check terrain collision, masked shoreline, fine-to-proxy replacement and return.",
+    "Package a Development build and repeat the route with LogTemp Verbose and Unreal Insights."
+  ],
+  "verified": {
+    "engine": "UE 5.9 Editor and Development Game (compiled and linked)",
+    "os": "macOS Apple silicon",
+    "date": "2026-12-10",
+    "how": "UHT, Clang and linkage passed for the PCG-enabled scratch Editor and Development Game targets. The standalone compile used the Xcode build mode without packaging. The installed generator produced 16 seed-42 cells and the native decoder matched every layer count per cell. The automation test compiled. Both null-renderer launches stalled in macOS AppKit before UE initialized. Graph execution, packaged staging, floor traces, rendered handoff and frame times remain unverified."
+  }
+}

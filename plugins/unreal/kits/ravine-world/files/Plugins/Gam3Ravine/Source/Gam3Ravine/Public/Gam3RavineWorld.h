@@ -1,0 +1,71 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Templates/PimplPtr.h"
+#include "GameFramework/Actor.h"
+#include "Gam3RavineWorld.generated.h"
+
+class UMaterialInterface;
+class UStaticMesh;
+struct FGam3RavineStream;
+
+UCLASS()
+class GAM3RAVINE_API AGam3RavineWorld : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AGam3RavineWorld();
+    virtual ~AGam3RavineWorld() override;
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+    // Use before releasing a local pawn after spawn or teleport.
+    bool IsFineTerrainReady(const FVector& WorldPosition) const;
+
+    // Directory relative to project Content, staged as UFS files for packaged builds.
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    FString WorldDirectory = TEXT("RavineWorld");
+
+    // Disable to keep streamed terrain and water while a native PCG graph owns the vegetation.
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    bool bRenderPackedVegetation = true;
+
+    // Bottom-pivot meshes in centimetres at the intended species size. Empty slots use the blockout palette.
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TArray<TObjectPtr<UStaticMesh>> Palette;
+
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TObjectPtr<UMaterialInterface> TerrainMaterial;
+
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TObjectPtr<UMaterialInterface> WaterMaterial;
+
+    UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="0"))
+    float FineRadiusM = 160.f;
+
+    UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="0"))
+    float ProxyRadiusM = 640.f;
+
+    UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="1", ClampMax="512"))
+    int32 MaxResidentCells = 100;
+
+    UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="1", ClampMax="16384"))
+    int32 InstancesPerTick = 4096;
+
+    UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="1", ClampMax="1000000"))
+    int32 MaxRecordsPerCell = 150000;
+
+private:
+    UPROPERTY()
+    TArray<TObjectPtr<UStaticMesh>> PreviewMeshes;
+
+    UPROPERTY()
+    TArray<TObjectPtr<UMaterialInterface>> PreviewMaterials;
+
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> PreviewBase;
+
+    TPimplPtr<FGam3RavineStream> Stream;
+};

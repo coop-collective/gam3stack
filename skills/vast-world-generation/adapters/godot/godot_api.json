@@ -1,0 +1,8 @@
+{
+  "enabled_classes": [
+    "ArrayMesh", "BoxMesh", "Camera3D", "CollisionShape3D", "ConcavePolygonShape3D", "CylinderMesh",
+    "GLTFDocument", "GLTFState", "JSON", "MeshInstance3D", "MultiMeshInstance3D", "MultiMesh", "OS",
+    "PlaneMesh", "SphereMesh", "StandardMaterial3D",
+    "StaticBody3D", "Viewport"
+  ]
+}

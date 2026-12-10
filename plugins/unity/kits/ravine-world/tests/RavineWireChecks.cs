@@ -1,0 +1,76 @@
+using System;
+using System.IO;
+using System.Threading;
+using Gam3.Ravine;
+
+internal static class RavineWireChecks
+{
+    private static void Check(bool ok, string message)
+    {
+        if (!ok) throw new Exception(message);
+    }
+
+    private static void Reject<T>(Action action) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new Exception($"Expected {typeof(T).Name}.");
+    }
+
+    private static void WriteRecord(string path, float x, uint palette)
+    {
+        using var writer = new BinaryWriter(File.Create(path));
+        writer.Write(x);
+        writer.Write(-4.25f);
+        writer.Write(3f);
+        writer.Write(1.75f);
+        writer.Write(0.5f);
+        writer.Write(palette);
+    }
+
+    public static void Main(string[] paths)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "gam3-ravine-wire-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            string samples = RavineWire.Inside(root, "heights.r16");
+            File.WriteAllBytes(samples, new byte[] { 0, 0, 0, 128, 255, 255, 254, 255 });
+            var heights = RavineWire.ReadHeights(samples, 2, CancellationToken.None);
+            Check(heights[0, 0] == 0 && heights[1, 0] == 1, "Height decoding transposed rows or byte order.");
+            Check(Math.Abs(heights[0, 1] - 32768f / 65535f) < 1e-7f, "Wrong height quantization.");
+            Reject<InvalidDataException>(() => RavineWire.ReadHeights(samples, 3, CancellationToken.None));
+            Reject<InvalidDataException>(() => RavineWire.Inside(root, "../heights.r16"));
+
+            string positions = RavineWire.Inside(root, "plants.instances");
+            WriteRecord(positions, 17.5f, 6);
+            var records = RavineWire.ReadInstances(positions, 128, 1, CancellationToken.None);
+            Check(records.Length == 1 && records[0].X == 17.5f && records[0].Y == -4.25f && records[0].Z == 3 &&
+                  records[0].YawRadians == 1.75f && records[0].Scale == 0.5f && records[0].Palette == 6,
+                "Placement decoding changed field order, local position, height, orientation, scale, or palette.");
+            Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 0, CancellationToken.None));
+            Reject<OperationCanceledException>(() => RavineWire.ReadInstances(positions, 128, 1, new CancellationToken(true)));
+            WriteRecord(positions, float.NaN, 0);
+            Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 1, CancellationToken.None));
+            WriteRecord(positions, 128, 0);
+            Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 1, CancellationToken.None));
+            WriteRecord(positions, 6, 7);
+            Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 1, CancellationToken.None));
+            File.WriteAllBytes(positions, new byte[] { 1 });
+            Reject<InvalidDataException>(() => RavineWire.ReadInstances(positions, 128, 1, CancellationToken.None));
+
+            var counts = new int[RavineWire.PaletteCount];
+            foreach (string input in paths)
+            {
+                if (input.EndsWith(".r16", StringComparison.Ordinal)) RavineWire.ReadHeights(input, 65, CancellationToken.None);
+                else
+                {
+                    foreach (var record in RavineWire.ReadInstances(input, 128, 262144, CancellationToken.None))
+                        counts[record.Palette]++;
+                }
+            }
+            Console.WriteLine("GAM3RAVINE-WIRE: PASS palette=[" + string.Join(",", counts) + "]");
+        }
+        finally { Directory.Delete(root, true); }
+    }
+}

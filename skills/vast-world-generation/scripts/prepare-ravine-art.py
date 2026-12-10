@@ -1,0 +1,81 @@
+"""Prepare lightweight meter-scale GLBs for the portable ravine palette using Blender's glTF tooling."""
+
+import json
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Vector
+
+
+# Ordered by pack palette ID. The far proxy uses a lower-triangle version of the same canopy asset.
+PALETTE = [
+    ("canopy", "island_tree_02", 12.0, 3600),
+    ("subcanopy", "tree_small_02", 4.0, 1400),
+    ("shrub", "fern_02", 1.2, 420, "fern_02_a"),
+    ("ground", "grass_medium_01", 0.35, 105, "grass_medium_01_mid_a_LOD0"),
+    ("rock", "mossy_rock", 6.0, 900),
+    ("vine", "periwinkle_plant", 2.0, 190, "periwinkle_plant_04_LOD0"),
+    ("canopy-proxy", "island_tree_02", 10.0, 350),
+]
+
+
+def triangles(mesh):
+    mesh.calc_loop_triangles()
+    return len(mesh.loop_triangles)
+
+
+def prepare(source, output, name, identifier, height, budget, variant=None):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(source / identifier / f"{identifier}.gltf"))
+    bpy.context.view_layer.update()
+    meshes = [obj for obj in bpy.context.scene.objects
+              if obj.type == "MESH" and obj.data.polygons and (variant is None or obj.name == variant)]
+    if not meshes:
+        raise ValueError(f"No meshes in {identifier}")
+    bounds = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    min_x, max_x = min(p.x for p in bounds), max(p.x for p in bounds)
+    min_y, max_y = min(p.y for p in bounds), max(p.y for p in bounds)
+    min_z, max_z = min(p.z for p in bounds), max(p.z for p in bounds)
+    if max_z <= min_z:
+        raise ValueError(f"No height in {identifier}")
+    pivot = Vector(((min_x + max_x) / 2, (min_y + max_y) / 2, min_z))
+    normalize = Matrix.Scale(height / (max_z - min_z), 4) @ Matrix.Translation(-pivot)
+    matrices = {obj: normalize @ obj.matrix_world for obj in meshes}
+    for obj in meshes:
+        obj.parent = None
+        obj.matrix_world = matrices[obj]
+    for obj in list(bpy.context.scene.objects):
+        if obj not in matrices:
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    counts = {obj: triangles(obj.data) for obj in meshes}
+    overall = sum(counts.values())
+    for obj in meshes:
+        bpy.context.view_layer.objects.active = obj
+        if counts[obj] < 10 or overall <= budget:
+            continue
+        ratio = min(1.0, max(10.0 / counts[obj], budget / overall))
+        modifier = obj.modifiers.new("Preview triangle budget", "DECIMATE")
+        modifier.ratio = ratio
+        modifier.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+
+    filepath = output / f"{name}.glb"
+    bpy.ops.export_scene.gltf(filepath=str(filepath), export_format="GLB", export_animations=False)
+    print(f"GAM3ART: {name} {sum(triangles(obj.data) for obj in meshes)} triangles")
+    return filepath.name
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if len(args) != 2:
+        raise ValueError("usage: blender -b --python prepare-ravine-art.py -- SOURCE_DIRECTORY NEW_ART_DIRECTORY")
+    source, output = (Path(value).resolve() for value in args)
+    output.mkdir()
+    models = [prepare(source, output, *entry) for entry in PALETTE]
+    (output / "palette.json").write_text(json.dumps({"attribution": "Poly Haven", "models": models}, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

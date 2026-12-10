@@ -107,5 +107,20 @@ for (const plugin of plugins) {
     }
   }
 }
+// Include the portable ravine generator with each native installer.
+const ravineSrc = path.join(root, 'skills', 'vast-world-generation');
+const ravineFiles = ['scripts/build-ravine.mjs', 'source/placement.hpp', 'source/ravine.cpp'];
+for (const plugin of ['unreal', 'unity']) {
+  const destDir = path.join(root, 'plugins', plugin, 'kits', 'ravine-world', 'files', 'Tools', 'gam3', 'ravine');
+  for (const filename of ravineFiles) {
+    const want = fs.readFileSync(path.join(ravineSrc, filename), 'utf8');
+    const dest = path.join(destDir, filename);
+    const have = fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : null;
+    if (want === have) continue;
+    stale++;
+    if (check) console.error(`stale: ${path.relative(root, dest)} (run: npm run sync)`);
+    else { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, want); }
+  }
+}
 if (check && stale) process.exit(1);
 console.log(check ? `sync: ${plugins.length} plugins up to date` : `sync: ${stale} file(s) written across ${plugins.length} plugins`);

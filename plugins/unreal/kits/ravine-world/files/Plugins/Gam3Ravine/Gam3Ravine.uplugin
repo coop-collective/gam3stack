@@ -1,0 +1,14 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "Gam3 Ravine World",
+  "Description": "Stream ravine field terrain and instanced vegetation from a portable world manifest.",
+  "Category": "World",
+  "EnabledByDefault": true,
+  "Modules": [{ "Name": "Gam3Ravine", "Type": "Runtime", "LoadingPhase": "Default" }],
+  "Plugins": [
+    { "Name": "ProceduralMeshComponent", "Enabled": true },
+    { "Name": "PCG", "Enabled": true }
+  ]
+}

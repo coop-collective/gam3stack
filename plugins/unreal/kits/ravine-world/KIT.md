@@ -1,0 +1,118 @@
+# Stream a dense ravine in Unreal
+
+Install `ravine-world` in a C++ project and build its Editor target. The kit adds the native project plugin
+`Plugins/Gam3Ravine`, which declares its PCG, ProceduralMeshComponent and Json dependencies. Its world actor
+consumes the same baked positions as Unity, Godot and Three.js. Generation happens in the shared offline
+exporter. All Unreal placement, geometry, streaming and presentation code is C++.
+
+## Open the pilot
+
+1. From the installed project root, generate a new pack with
+   `node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512`.
+   This requires a C++17 compiler and a new output directory. Alternatively, copy a complete pack from
+   the other engine integrations. The actor expects `Content/RavineWorld/world.json` and the relative
+   files under `cells`. The World Directory property can select a different folder under Content.
+2. In Project Settings → Packaging → Additional Non-Asset Directories to Package, add `RavineWorld`.
+   For a version-controlled packaging config, add the following entry to `Config/DefaultGame.ini`.
+
+   ```ini
+   [/Script/UnrealEd.ProjectPackagingSettings]
+   +DirectoriesToAlwaysStageAsUFS=(Path="RavineWorld")
+   ```
+3. Place one **Gam3 Ravine World** actor at identity transform in a World Partition level with external
+   actors. Keep its Is Spatially Loaded flag off. Add lighting and the game's local player camera. Use
+   a spectator pawn for the first visit. The actor creates its cells during play. For a walking pawn, keep
+   movement suspended on spawn or teleport until the actor's native `IsFineTerrainReady(WorldPosition)`
+   returns true and a floor trace hits. A game module calling the helper must depend on `Gam3Ravine`.
+4. In Play or Standalone, use the `eye` and `target` of each manifest view. A manifest position
+   `[x,y,z]` in metres maps to Unreal `(100*x,100*z,100*y)` in centimetres at the actor origin.
+   For an exact camera angle use `(TargetCm - EyeCm).Rotation()`. In the seed-42 pack the first eye
+   is approximately `(1163,-6100,230)` cm.
+5. The preview uses colored engine shapes and a simple water surface at the manifest's water height.
+   Set the seven **Palette** slots to production assets for an art pass. Each mesh uses its own materials,
+   a ground pivot, its intended centimetre dimensions, and the uniform scale from the field. Set
+   Terrain Material and Water Material on the actor. Terrain UVs cover 0–1 per tile.
+
+| Slot | Layer | Approximate preview height at scale 1 |
+| --- | --- | --- |
+| 0 | Canopy | 12 m |
+| 1 | Subcanopy | 4 m |
+| 2 | Shrubs | 1.2 m |
+| 3 | Ground cover | 0.35 m |
+| 4 | Rock | 6 m |
+| 5 | Vine | 2 m |
+| 6 | Coarse canopy cluster | 10 m |
+
+## Streaming behavior
+
+The renderer indexes the manifest once. Each 128 m cell owns one sampled terrain surface plus instanced
+mesh batches. Distances use the nearest point on the cell footprint. Defaults load detailed vegetation
+and terrain collision within 160 m, then terrain and canopy proxies to 640 m. The first arrival cell takes
+priority. Other newly requested cells receive coarse coverage before detailed vegetation is prepared.
+The resident cap selects the nearest cells and can truncate the outer radius. The scheduler supports one
+local player camera and looks up at most 32 cell widths of radius.
+
+One worker job at a time reads and checks the selected payload, reconstructs the terrain and groups
+transforms. The game thread stages one terrain section set or one instance batch per tick, capped at
+4,096 instances per batch by default. At a tier change the active cell stays visible until the incoming
+terrain and all incoming vegetation are ready, then the actor switches them together. Unreal can defer render-proxy creation and GPU uploads until
+that reveal. Measure the commit frame as well as the staged CPU work. Count one staged
+cell above the resident cap when budgeting memory. The actor retires at most one out-of-range resident cell
+per tick. Terrain collision uses the rendered triangles in the fine tier. Vegetation, rocks, water and far
+proxies are visual only. Implement gameplay entities or explicit near obstacles in the game's Mass and
+collision systems where required.
+
+The actor owns the lifespan of its runtime components. World Partition streams the rest of the map, and
+OFPA packages the native level actor for editing.
+
+## Generate through a native PCG graph
+
+The kit also supplies **Ravine Cell Points** (`UGam3RavinePointsSettings` and `IPCGElement`).
+Choose this path to integrate the field into an existing Unreal PCG authoring and build pipeline.
+
+1. Create a PCG graph and add **Ravine Cell Points → Static Mesh Spawner → Output**. In the cell node,
+   set World Directory and assign the seven Mesh Palette assets. On Static Mesh Spawner choose
+   **Mesh Selector By Attribute** and enter **Mesh** as the attribute name. Its native selector expects
+   the soft asset paths emitted by the node. `PaletteIndex` is an integer available for graph filtering.
+   Use the CPU spawner and set the descriptor's collision to NoCollision for decorative vegetation.
+2. For the first cell, disable Use Execution Cell on the node, specify e.g. `(-1,0)` and generate once on a
+   single unpartitioned component. Compare the point count and palette totals with that cell in
+   `world.json`. Enable Canopy Proxy to read the coarse records instead. For a terrain-only backdrop on
+   either graph run, disable **Render Packed Vegetation** on the native ravine actor.
+3. For many cells, enable Use Execution Cell, enable partitioning on the PCG component, enable the **2D**
+   grid and set the graph's default hierarchical grid to **12,800 cm**. Align the generation grid with the
+   pack's lower corners at integer multiples of 12,800 cm in X and Y. At the source volume's outer edge,
+   the node clips points from the owning cell to the source footprint. The source node has no input pin and executes on the graph's default grid. Each local
+   component emits its own footprint's world-space points. Reusing a fixed coordinate across every
+   partition duplicates that cell's output.
+4. For a saved world, assign the source's Data Layer and HLOD Layer, generate using the PCG World Partition
+   builder, save the native output, then build World Partition HLODs and cook the map. Check the actual
+   distant foliage silhouettes in the built HLOD. The direct runtime actor's fine/proxy replacement and
+   the graph spawner's saved batches have independent lifetimes. Give each terrain/foliage region one
+   presentation owner.
+5. The source reads the active cell file on every graph execution. Regenerate after replacing external
+   payloads. The shared manifest index refreshes on timestamp change or a change to Pack Revision.
+   Register production meshes through the node's soft palette references so the cooker can discover them.
+
+The installed editor automation test **Gam3.Ravine.CellPoints** executes the native source against an
+isolated signed-cell fixture. It checks fine and proxy counts, centimetre/axis conversion, yaw, scale,
+palette and spawner mesh metadata. Run it in Session Frontend → Automation or through the project's
+Unreal automation runner.
+
+## Verify a target build
+
+- Compare camera views with the other engines, inspecting stem density, ground cover, terrain seams, water
+  edges and the visible silhouette when turning or crossing the fine radius. Keep the spectator in one
+  position until all selected cells have activated. Use `Log LogTemp Verbose` to see per-cell activations.
+- Walk and fly across both signed tile axes. Return twice, then teleport and wait for the new arrival
+  cell. Check for missing ground, duplicate foliage, stale completions and repeated component growth.
+  A packaged run must log `Gam3Ravine: indexed 16 cells` for the default pilot.
+- Record resolution, target device, peak world memory, game/render/GPU frame times, terrain collision
+  cooking, ISM upload costs and masked/shadow passes. Evaluate the terrain commit separately because a
+  single collision cook is a unit of work outside the instance count cap. Production palette assets change
+  the cost substantially relative to the blockout meshes.
+- From the repository root, compile the kit's shared decoder probe with
+  `c++ -std=c++17 plugins/unreal/kits/ravine-world/tests/wire.cpp -o /tmp/ravine-wire`. Run
+  `/tmp/ravine-wire path/to/pilot/cells/*.instances path/to/pilot/cells/*.proxy`. Its seven totals should
+  match the top-level manifest counts. The probe covers the 128 m reference contract, field decoding,
+  signed heights, invalid bounds, scales, representation tags and truncated payloads.

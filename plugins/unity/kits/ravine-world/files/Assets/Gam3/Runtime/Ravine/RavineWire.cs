@@ -1,0 +1,83 @@
+using System;
+using System.IO;
+using System.Threading;
+
+namespace Gam3.Ravine
+{
+    internal static class RavineWire
+    {
+        internal const string Format = "gam3-ravine-v1";
+        internal const int RecordBytes = 24;
+        internal const int PaletteCount = 7;
+
+        internal readonly struct Instance
+        {
+            public readonly float X, Y, Z, YawRadians, Scale;
+            public readonly int Palette;
+
+            public Instance(float x, float y, float z, float yawRadians, float scale, int palette)
+            {
+                X = x;
+                Y = y;
+                Z = z;
+                YawRadians = yawRadians;
+                Scale = scale;
+                Palette = palette;
+            }
+        }
+
+        internal static float[,] ReadHeights(string path, int samples, CancellationToken cancellation)
+        {
+            using var file = File.OpenRead(path);
+            if (file.Length != 2L * samples * samples)
+                throw new InvalidDataException($"Invalid height sample count in {path}");
+
+            using var reader = new BinaryReader(file);
+            var heights = new float[samples, samples];
+            for (int z = 0; z < samples; z++)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                for (int x = 0; x < samples; x++) heights[z, x] = reader.ReadUInt16() / 65535f;
+            }
+            return heights;
+        }
+
+        internal static Instance[] ReadInstances(string path, float size, int limit, CancellationToken cancellation)
+        {
+            using var file = File.OpenRead(path);
+            if (file.Length % RecordBytes != 0 || file.Length / RecordBytes > limit)
+                throw new InvalidDataException($"Invalid or over-budget placement count in {path}");
+
+            using var reader = new BinaryReader(file);
+            var instances = new Instance[(int)(file.Length / RecordBytes)];
+            for (int i = 0; i < instances.Length; i++)
+            {
+                if ((i & 511) == 0) cancellation.ThrowIfCancellationRequested();
+                float x = reader.ReadSingle();
+                float y = reader.ReadSingle();
+                float z = reader.ReadSingle();
+                float yaw = reader.ReadSingle();
+                float scale = reader.ReadSingle();
+                uint palette = reader.ReadUInt32();
+                if (!Finite(x) || !Finite(y) || !Finite(z) || !Finite(yaw) || !Finite(scale) ||
+                    x < 0 || x >= size || z < 0 || z >= size || scale <= 0 || palette >= PaletteCount)
+                    throw new InvalidDataException($"Invalid placement {i} in {path}");
+                instances[i] = new Instance(x, y, z, yaw, scale, (int)palette);
+            }
+            return instances;
+        }
+
+        internal static string Inside(string directory, string relativePath)
+        {
+            if (string.IsNullOrEmpty(relativePath) || Path.IsPathRooted(relativePath))
+                throw new InvalidDataException($"Expected a pack-relative path, received '{relativePath}'");
+            var root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var path = Path.GetFullPath(Path.Combine(root, relativePath));
+            if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                throw new InvalidDataException($"Pack path leaves its directory: {relativePath}");
+            return path;
+        }
+
+        internal static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+    }
+}
