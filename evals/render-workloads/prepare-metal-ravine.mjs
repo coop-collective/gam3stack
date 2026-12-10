@@ -6,8 +6,8 @@ import { parseArgs } from 'node:util';
 import { readHeight, readHorizonPage, readManifest, readPlacements } from '../../skills/vast-world-generation/adapters/threejs/format.mjs';
 
 const { values: { ground }, positionals } = parseArgs({ allowPositionals: true, options: { ground: { type: 'boolean' } } });
-const [pack, output] = positionals;
-if (positionals.length !== 2) throw new Error('Usage: node prepare-metal-ravine.mjs [--ground] PACK NEW_DIRECTORY');
+const [pack, output, ...models] = positionals;
+if (!pack || !output) throw new Error('Usage: node prepare-metal-ravine.mjs [--ground] PACK NEW_DIRECTORY [GLB_OR_ATLAS_JSON ...]');
 const manifestBytes = await readFile(path.join(pack, 'world.json'));
 const world = readManifest(JSON.parse(manifestBytes));
 const { horizon, cellSizeM } = world;
@@ -15,6 +15,19 @@ if (!ground && !horizon) throw new Error('The horizon benchmark needs a pack wit
 
 // Conservative art envelopes include yaw and leave room above and below the planted pivot.
 const meshBounds = ground ? { radiusM: .5, minimumY: -.05, maximumY: .5 } : { radiusM: 9, minimumY: -1, maximumY: 11 };
+const atlases = models.filter(file => file.endsWith('.json'));
+if (ground && atlases.length) throw new Error('Impostors require horizon pages');
+for (const file of atlases) {
+  const { frameWidthM, center } = JSON.parse(await readFile(file, 'utf8'));
+  if (!Number.isFinite(frameWidthM) || frameWidthM <= 0 || frameWidthM > 32 ||
+      !Array.isArray(center) || center.length !== 3 || !center.every(Number.isFinite)) {
+    throw new Error('Invalid impostor dimensions');
+  }
+  const half = frameWidthM / 2;
+  meshBounds.radiusM = Math.max(meshBounds.radiusM, Math.hypot(center[0], center[2]) + half * Math.SQRT2 + .001);
+  meshBounds.minimumY = Math.min(meshBounds.minimumY, center[1] - half - .001);
+  meshBounds.maximumY = Math.max(meshBounds.maximumY, center[1] + half + .001);
+}
 const width = 960, height = 540, fovY = 55, near = 0.12, far = 4300;
 const shots = world.views?.filter(({ name }) => ground ?
   name === 'Creek and understory' || name === 'Ravine overlook' : name.startsWith('Horizon '));

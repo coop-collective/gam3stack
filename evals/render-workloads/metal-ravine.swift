@@ -39,6 +39,11 @@ struct Fixture: Decodable {
 struct Camera {
     var viewProjection: simd_float4x4
     var cutoff: Float
+    var frames: UInt32 = 0
+    var samples: UInt32 = 0
+    var frameWidthM: Float = 0
+    var eye: SIMD4<Float> = .zero
+    var center: SIMD4<Float> = .zero
 }
 
 struct BenchError: LocalizedError {
@@ -48,7 +53,7 @@ struct BenchError: LocalizedError {
 
 let args = CommandLine.arguments
 guard args.count >= 5, let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
-    throw BenchError("Usage: metal-ravine METALLIB ARCHIVE FIXTURE GLB [GLB ...]. A Metal device is required.")
+    throw BenchError("Usage: metal-ravine METALLIB ARCHIVE FIXTURE GLB [GLB_OR_ATLAS_JSON ...]. A Metal device is required.")
 }
 let directory = URL(fileURLWithPath: args[3])
 let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: directory.appendingPathComponent("workload.json")))
@@ -65,16 +70,27 @@ func buffer(_ bytes: Data) throws -> MTLBuffer {
     return result
 }
 
+struct Impostor: Decodable {
+    let format: String
+    let frames: Int
+    let frameWidthM: Float
+    let center: [Float]
+    let image: String
+    let alphaCutoff: Float
+}
+
 struct Geometry {
-    let vertices: MTLBuffer
+    let vertices: MTLBuffer?
     let indices: MTLBuffer
     let atlas: MTLTexture
     let cutoff: Float
     let doubleSided: Bool
     let sha256: String
+    let impostor: Impostor?
+    let samples: UInt32
 }
 
-func texture(_ encoded: Data) throws -> MTLTexture {
+func texture(_ encoded: Data, frames: Int = 1) throws -> MTLTexture {
     guard let source = CGImageSourceCreateWithData(encoded as CFData, nil),
           let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
           let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
@@ -91,36 +107,53 @@ func texture(_ encoded: Data) throws -> MTLTexture {
         if alpha == 0 || alpha == 255 { continue }
         for channel in 0..<3 { texels[i + channel] = UInt8(min(255, (Int(texels[i + channel]) * 255 + alpha / 2) / alpha)) }
     }
-    let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: image.width,
-        height: image.height, mipmapped: true)
+    guard image.width % frames == 0, image.height % frames == 0 else {
+        throw BenchError("Frame dimensions do not divide the atlas")
+    }
+    let frameWidth = image.width / frames, frameHeight = image.height / frames
+    let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: frameWidth,
+        height: frameHeight, mipmapped: true)
+    if frames > 1 {
+        descriptor.textureType = .type2DArray
+        descriptor.arrayLength = frames * frames
+    }
     descriptor.storageMode = .shared
     descriptor.usage = .shaderRead
     guard let atlas = device.makeTexture(descriptor: descriptor) else { throw BenchError("Cannot allocate crown texture") }
-    var width = image.width, height = image.height
-    var pixels = Array(UnsafeBufferPointer(start: texels, count: context.bytesPerRow * height))
-    for level in 0..<atlas.mipmapLevelCount {
-        pixels.withUnsafeBytes { atlas.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: level,
-                                               withBytes: $0.baseAddress!, bytesPerRow: width * 4) }
-        if width == 1 && height == 1 { break }
-        let nextWidth = max(1, width / 2), nextHeight = max(1, height / 2)
-        var smaller = [UInt8](repeating: 0, count: nextWidth * nextHeight * 4)
-        for y in 0..<nextHeight {
-            let top = y * height / nextHeight, bottom = (y + 1) * height / nextHeight
-            for x in 0..<nextWidth {
-                let left = x * width / nextWidth, right = (x + 1) * width / nextWidth
-                let count = (bottom - top) * (right - left)
-                for channel in 0..<4 {
-                    var sum = 0
-                    for row in top..<bottom {
-                        for col in left..<right { sum += Int(pixels[(row * width + col) * 4 + channel]) }
+    for layer in 0..<(frames * frames) {
+        let start = (layer / frames) * frameHeight * context.bytesPerRow + (layer % frames) * frameWidth * 4
+        var width = frameWidth, height = frameHeight
+        var pixels: [UInt8] = []
+        pixels.reserveCapacity(width * height * 4)
+        for y in 0..<height {
+            pixels.append(contentsOf: UnsafeBufferPointer(start: texels + start + y * context.bytesPerRow, count: width * 4))
+        }
+        for level in 0..<atlas.mipmapLevelCount {
+            pixels.withUnsafeBytes {
+                atlas.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: level, slice: layer,
+                              withBytes: $0.baseAddress!, bytesPerRow: width * 4, bytesPerImage: width * height * 4)
+            }
+            if width == 1 && height == 1 { break }
+            let nextWidth = max(1, width / 2), nextHeight = max(1, height / 2)
+            var smaller = [UInt8](repeating: 0, count: nextWidth * nextHeight * 4)
+            for y in 0..<nextHeight {
+                let top = y * height / nextHeight, bottom = (y + 1) * height / nextHeight
+                for x in 0..<nextWidth {
+                    let left = x * width / nextWidth, right = (x + 1) * width / nextWidth
+                    let count = (bottom - top) * (right - left)
+                    for channel in 0..<4 {
+                        var sum = 0
+                        for row in top..<bottom {
+                            for col in left..<right { sum += Int(pixels[(row * width + col) * 4 + channel]) }
+                        }
+                        smaller[(y * nextWidth + x) * 4 + channel] = UInt8((sum + count / 2) / count)
                     }
-                    smaller[(y * nextWidth + x) * 4 + channel] = UInt8((sum + count / 2) / count)
                 }
             }
+            pixels = smaller
+            width = nextWidth
+            height = nextHeight
         }
-        pixels = smaller
-        width = nextWidth
-        height = nextHeight
     }
     return atlas
 }
@@ -217,7 +250,32 @@ func foliage(_ url: URL) throws -> Geometry {
     return try Geometry(vertices: buffer(points.withUnsafeBytes { Data($0) }), indices: buffer(bytes[indices]),
         atlas: atlas, cutoff: (material["alphaCutoff"] as? NSNumber)?.floatValue ?? 0.5,
         doubleSided: material["doubleSided"] as? Bool ?? false,
-        sha256: sha256)
+        sha256: sha256, impostor: nil, samples: 0)
+}
+
+func impostors(_ url: URL) throws -> [Geometry] {
+    let bytes = try Data(contentsOf: url)
+    let metadata = try JSONDecoder().decode(Impostor.self, from: bytes)
+    let half = metadata.frameWidthM / 2
+    let b = fixture.meshBounds
+    guard metadata.format == "gam3-octahedral-atlas-v1",
+          (2...16).contains(metadata.frames), metadata.frameWidthM > 0, metadata.center.count == 3,
+          metadata.center.allSatisfy(\.isFinite), (0...1).contains(metadata.alphaCutoff),
+          hypot(metadata.center[0], metadata.center[2]) + half * sqrt(2.0) <= b.radiusM,
+          metadata.center[1] - half >= b.minimumY, metadata.center[1] + half <= b.maximumY,
+          !metadata.image.isEmpty, !metadata.image.contains("/"),
+          metadata.image != ".", metadata.image != ".." else {
+        throw BenchError("Invalid impostor metadata or plane exceeds the fixture's culling bounds")
+    }
+    let image = try Data(contentsOf: url.deletingLastPathComponent().appendingPathComponent(metadata.image))
+    let atlas = try texture(image, frames: metadata.frames)
+    let quad: [UInt16] = [0, 1, 2, 2, 1, 3]
+    let indices = try buffer(quad.withUnsafeBytes { Data($0) })
+    let sha256 = SHA256.hash(data: bytes + image).map { String(format: "%02x", $0) }.joined()
+    return [1, 3].map { samples in
+        Geometry(vertices: nil, indices: indices, atlas: atlas, cutoff: metadata.alphaCutoff,
+                 doubleSided: true, sha256: sha256, impostor: metadata, samples: samples)
+    }
 }
 
 struct Batch {
@@ -269,12 +327,13 @@ let color = try target(.bgra8Unorm), depth = try target(.depth32Float)
 let terrainVertices = try buffer(Data(contentsOf: directory.appendingPathComponent(fixture.vertices)))
 let terrainPipeline = try pipeline("terrainVertex", "terrainFragment")
 let crownPipeline = try pipeline("crownVertex", "crownFragment")
+let impostorPipeline = try pipeline("impostorVertex", "impostorFragment")
 let depthDescriptor = MTLDepthStencilDescriptor()
 depthDescriptor.depthCompareFunction = .less
 depthDescriptor.isDepthWriteEnabled = true
 guard let depthState = device.makeDepthStencilState(descriptor: depthDescriptor) else { throw BenchError("Cannot create depth state") }
 
-func draw(_ mesh: Geometry, _ batch: Batch, _ viewProjection: simd_float4x4) throws -> Double {
+func draw(_ mesh: Geometry, _ batch: Batch, _ viewProjection: simd_float4x4, _ eye: [Float]) throws -> Double {
     let pass = MTLRenderPassDescriptor()
     pass.colorAttachments[0].texture = color
     pass.colorAttachments[0].loadAction = .clear
@@ -288,13 +347,20 @@ func draw(_ mesh: Geometry, _ batch: Batch, _ viewProjection: simd_float4x4) thr
         throw BenchError("Cannot encode render pass")
     }
     var camera = Camera(viewProjection: viewProjection, cutoff: mesh.cutoff)
+    if let impostor = mesh.impostor {
+        camera.eye = SIMD4(eye[0], eye[1], eye[2], 0)
+        camera.center = SIMD4(impostor.center[0], impostor.center[1], impostor.center[2], 0)
+        camera.frameWidthM = impostor.frameWidthM
+        camera.frames = UInt32(impostor.frames)
+        camera.samples = mesh.samples
+    }
     encoder.setDepthStencilState(depthState)
     encoder.setRenderPipelineState(terrainPipeline)
     encoder.setVertexBuffer(terrainVertices, offset: 0, index: 0)
     encoder.setVertexBytes(&camera, length: MemoryLayout<Camera>.stride, index: 2)
     encoder.drawIndexedPrimitives(type: .triangle, indexCount: batch.indices.length / 4, indexType: .uint32,
                                   indexBuffer: batch.indices, indexBufferOffset: 0)
-    encoder.setRenderPipelineState(crownPipeline)
+    encoder.setRenderPipelineState(mesh.impostor == nil ? crownPipeline : impostorPipeline)
     encoder.setFrontFacing(.counterClockwise)
     encoder.setCullMode(mesh.doubleSided ? .none : .back)
     encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
@@ -321,11 +387,35 @@ func pixels() -> [UInt32] {
     return result
 }
 
+func capture(_ pixels: [UInt32], _ file: URL) throws {
+    // This image is opaque for inspection; the render target's alpha measures foliage coverage.
+    let opaque = pixels.map { $0 | 0xFF000000 }
+    let bytes = opaque.withUnsafeBytes { Data($0) }
+    let format = CGBitmapInfo.byteOrder32Little.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue))
+    guard let provider = CGDataProvider(data: bytes as CFData),
+          let image = CGImage(width: fixture.width, height: fixture.height, bitsPerComponent: 8, bitsPerPixel: 32,
+                             bytesPerRow: fixture.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                             bitmapInfo: format, provider: provider, decode: nil, shouldInterpolate: false,
+                             intent: .defaultIntent),
+          let destination = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil) else {
+        throw BenchError("Cannot create render capture")
+    }
+    CGImageDestinationAddImage(destination, image, nil)
+    guard CGImageDestinationFinalize(destination) else { throw BenchError("Cannot save render capture") }
+}
+
 let urls = args.dropFirst(4).map { URL(fileURLWithPath: $0) }
-let models = try urls.map(foliage)
+let inputs = try urls.flatMap { url -> [(Geometry, String)] in
+    if url.pathExtension == "json" {
+        return try impostors(url).map { ($0, "\(url.lastPathComponent)-\($0.samples)sample") }
+    }
+    return [(try foliage(url), url.lastPathComponent)]
+}
+let models = inputs.map { $0.0 }
+let captures = ProcessInfo.processInfo.environment["GAM3_METAL_CAPTURES"].map { URL(fileURLWithPath: $0) }
 let repeatCount = 36, warmup = 6
 var scenes: [[String: Any]] = []
-for scene in fixture.scenes {
+for (sceneIndex, scene) in fixture.scenes.enumerated() {
     let view = try projection(scene)
     let batches = try [batch(scene.all), batch(scene.culled)]
     let cases = models.indices.flatMap { model in batches.indices.map { (model, $0) } }
@@ -334,17 +424,21 @@ for scene in fixture.scenes {
         for offset in cases.indices {
             let i = (offset + repetition) % cases.count
             let (model, batch) = cases[i]
-            let ms = try draw(models[model], batches[batch], view)
+            let ms = try draw(models[model], batches[batch], view, scene.eye)
             if repetition >= warmup { observations[i].append(ms) }
         }
     }
     var outputs: [[String: Any]] = []
     var referenceMask: [Bool] = []
     for model in models.indices {
-        _ = try draw(models[model], batches[0], view)
+        _ = try draw(models[model], batches[0], view, scene.eye)
         let all = pixels()
-        _ = try draw(models[model], batches[1], view)
+        _ = try draw(models[model], batches[1], view, scene.eye)
         let culled = pixels()
+        if let captures {
+            let file = captures.appendingPathComponent("view-\(sceneIndex)-model-\(model).png")
+            try capture(culled, file)
+        }
         let changed = zip(all, culled).filter { $0 != $1 }.count
         let mask = all.map { $0 >> 24 != 0 }
         let foliagePixels = mask.filter { $0 }.count
@@ -364,7 +458,7 @@ for scene in fixture.scenes {
             let median = (times[(times.count - 1) / 2] + times[times.count / 2]) / 2
             let p95 = times[Int(ceil(Double(times.count) * 0.95)) - 1]
             let triangles = models[model].indices.length / 6 * batch.metadata.instanceCount
-            var result: [String: Any] = ["proxy": urls[model].lastPathComponent, "modelSha256": models[model].sha256,
+            var result: [String: Any] = ["proxy": inputs[model].1, "modelSha256": models[model].sha256,
                 "culled": index == 1, "foliagePixels": foliagePixels, "coverageIoU": Double(shared) / Double(occupied),
                 "children": batch.metadata.children, "instances": batch.metadata.instanceCount,
                 "terrainTriangles": batch.indices.length / 12, "instanceTriangles": triangles,

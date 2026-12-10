@@ -115,3 +115,43 @@ from 3.29 to 1.89 ms across five runs. The grass submission fell from 21.93 mill
 triangles at the same instance count. The compact mesh covered 85.2% of the stock creek grass pixels
 and 84.5% at the overlook, with intersection over union of 0.68 and 0.66. Pass `--compact-grass` to
 the shared palette builder to reproduce the candidate. [Palette build](../../skills/vast-world-generation/references/dense-ravine.md#use-a-layered-asset-palette)
+
+### Octahedral canopy on Metal
+
+Bake the standard palette's `canopy-close.glb` into an 8 × 8 upper-hemisphere atlas. The baker uses
+the 4,714-triangle canopy's source albedo and alpha mask. It scales the 12 m source to the 10 m planted
+height used by the horizon proxy. Use Python 3.10 or newer with NumPy and Pillow and a C++17 compiler.
+
+```sh
+python3 evals/render-workloads/octahedral/bake.py /path/to/art/canopy-close.glb /path/to/new-atlas
+sh evals/render-workloads/run-metal-ravine.sh /path/to/pack \
+  /path/to/art/canopy-proxy.glb /path/to/new-atlas/canopy-octa.json > octahedral.json
+```
+
+Metal reads the atlas as one texture-array slice per view and filters each slice independently. The
+runner submits the same terrain and crown placements for all variants. It measures the two-triangle
+plane with one selected view and with three interpolated views against the 48-triangle paired canopy.
+With multiple representations, it uses one conservative culling envelope for the entire comparison.
+Set `GAM3_METAL_CAPTURES` to an existing directory to save the culled render for each pose and variant.
+
+The table shows the median of five runs of the 4,096 m seed-42 pack on Apple M5 Max. Each run measures
+30 GPU times per case after warmup. Each cell set has pixel-identical output with culling enabled and
+disabled. Canopy overlap is the intersection over union of the three-view coverage mask against the
+paired canopy at the same pose.
+
+| Culled view | Crowns | Paired cards | One view | Three views | Canopy overlap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ridge | 9,635 | 0.449 ms | 0.190 ms | 0.219 ms | 0.911 |
+| Creek horizon | 9,522 | 0.255 ms | 0.130 ms | 0.140 ms | 0.861 |
+
+The 12 m three-view plane covers 99.3% as many pixels as the paired canopy at the ridge and 96.4% at
+the creek. A 17.1 m bake at the same 96 pixels per view increased the covered area slightly and cost
+more GPU time. Pass `--width 17.1` to reproduce that test. The per-run 95th percentiles varied and
+reached 5.56 ms for the paired cards and 3.75 ms for the 12 m three-view plane.
+
+The atlas bakes albedo and coverage. The benchmark tests a flat plane, with no depth parallax or
+lighting, and clamps viewing angles below the crown center to the equator. It draws the horizon
+in isolation, including crowns that near or medium tiers can replace during an engine replay.
+Use the creek view to review the lower-angle silhouette and the ridge to review top-canopy coverage.
+Keep the paired canopy in a shipping palette until view transitions, shadows and lit silhouettes
+pass in the target engine. [Native foliage comparison](../../docs/foliage-benchmark.md)

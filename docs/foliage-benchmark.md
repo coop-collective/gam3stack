@@ -27,13 +27,21 @@ For an impostor using tighter geometry around the tree silhouette, first compare
 a regular card and on fitted strips. Fit the geometry conservatively across the frames used in each blend so
 branches at intermediate angles still show. A GPU capture can tell whether reduced masked pixel work offsets
 the extra vertices. Then compare the best result with the engine-native paths above.
-[Kvyverse tree impostors](https://kvyverse.com/octahedral-tree-impostors)
+[Kvyverse tree impostors](https://kvyverse.com/octahedral-tree-impostors) ·
+[Author's technical notes](https://x.com/vladkrutenyuk/status/2127454082696991104)
 
 The [headless comparison](../evals/render-workloads/README.md#tree-cards) makes that tradeoff measurable
 with synthetic silhouettes before building assets. Eight strips reduced projected samples by 44.3% in the
 1,100-tree overlap fixture, with 16 triangles per tree compared to two on the reference card.
 The [large-world viewer](../evals/large-world/README.md) exercises the same geometry choice and grass
 distance tiers across a larger fly-by. It provides a browser workload before testing the native paths below.
+
+The ravine's 4 km Metal pass compares the paired canopy with an offline-baked octahedral atlas on the
+same placements. The simpler plane lowers GPU time in the isolated horizon pass. The creek angle has weaker
+silhouette overlap and looks up into the canopy. Include a below-center view when deciding between upper-
+hemisphere and full-sphere artwork. Keep the comparison within native ISM in Unreal or within the existing
+instanced draws in Unity to isolate the representation. Follow the C++ workflow by baking offline because
+the installed Epic editor baker uses utility Blueprints. [Ravine measurements](../evals/render-workloads/README.md#octahedral-canopy-on-metal)
 
 Unity Terrain's Billboard Start, Fade Length, Tree Distance and Max Mesh Trees have no effect on SpeedTree
 prototypes in Unity 6.6. Use their `LODGroup` settings and check that the imported asset actually has a

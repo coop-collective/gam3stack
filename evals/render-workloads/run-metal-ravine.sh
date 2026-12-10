@@ -7,7 +7,7 @@ if [ "${1:-}" = '--ground' ]; then
   shift
 fi
 if [ "$#" -lt 2 ]; then
-  >&2 printf '%s\n' 'Usage: sh run-metal-ravine.sh [--ground] PACK GLB [GLB ...]'
+  >&2 printf '%s\n' 'Usage: sh run-metal-ravine.sh [--ground] PACK GLB [GLB_OR_ATLAS_JSON ...]'
   exit 1
 fi
 
@@ -19,7 +19,7 @@ shift
 
 metal_tools=$(dirname "$(xcrun --sdk macosx --find metal)")
 gpu_arch=$("$metal_tools/metal-arch" --default)
-node "$source_dir/prepare-metal-ravine.mjs" "$pack" "$scratch/fixture" $ground_mode
+node "$source_dir/prepare-metal-ravine.mjs" $ground_mode -- "$pack" "$scratch/fixture" "$@"
 "$metal_tools/metal" -c "$source_dir/ravine-horizon.metal" -o "$scratch/ravine-horizon.air"
 "$metal_tools/metallib" "$scratch/ravine-horizon.air" -o "$scratch/ravine-horizon.metallib"
 cp "$source_dir/ravine-horizon.mtlp-json" "$scratch/"
