@@ -21,7 +21,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $compiler = (Get-Command g++.exe -CommandType Application -ErrorAction Stop).Source
+          $compiler = 'C:\mingw64\bin\g++.exe'
           & $compiler --version
           "CXX=$compiler" >> $env:GITHUB_ENV
       - name: Shared core is copied into every plugin
