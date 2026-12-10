@@ -82,6 +82,14 @@ The adapter validates the skyline sidecar at open and batches eligible pages in 
 `horizonMaterial`. A page yields to live terrain at higher detail. The optional `skylinePages`
 counter reports selected pages, and the preview extends its far clip for these packs.
 
+The preview culls the terrain batch by page against the active camera. It reports submitted
+pages as `skylineDrawPages`. Use `skylineCull=off` to compare the full terrain batch while keeping
+stand culling and page ownership fixed.
+
+At the 16 km pack's authored ridge, culling reduced skyline terrain submissions from 855 to
+534 pages. The settled 768 × 432 beauty pass went from 5.26 to 4.46 million submitted triangles
+with identical color, terrain-depth and foliage masks.
+
 The `--skyline-canopy` profile batches far stands on the same owned pages. The preview reads
 `skylineCanopyModel` from the palette and uses slot 6 when the field is absent. To compare the
 same stands with one-frame octahedral impostors, pass `skylineAtlas=/art/atlas/canopy-octa.json`.

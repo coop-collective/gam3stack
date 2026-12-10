@@ -166,13 +166,14 @@ try {
   const nearRadius = Math.min(3, Math.max(0, Number(params.get('near') ?? 1)));
   const horizonRadius = Number(params.get('horizonRadius') ?? 6);
   const fineShrubBatchM = Number(params.get('fineShrubBatchM') ?? 0);
+  const cullSkylineTerrain = params.get('skylineCull') !== 'off';
   const horizonAverages = renderer ? averageSurfaceLayers(surfaces) : null;
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel, groundCover, mossCover), waterMaterial,
     horizonMaterial: makeTerrainMaterial(null, waterLevel, groundCover, mossCover, horizonAverages),
     horizonCrownParts: horizonAtlas?.parts, skylineCrownParts: skylineAtlas?.parts ?? skylineCanopyParts,
     mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
-    nearRadius, horizonRadius, fineShrubBatchM, manifestSha256: route?.manifestSha256,
+    nearRadius, horizonRadius, fineShrubBatchM, cullSkylineTerrain, manifestSha256: route?.manifestSha256,
   });
   if (stream.groundCoverTexture) {
     const cover = stream.world.groundCover;
@@ -264,6 +265,7 @@ try {
         drawWhileLoading: Boolean(renderer && !still), cullHorizon,
         horizonCrowns: horizonAtlas?.settings ?? 'palette',
         skylineRepresentation: skylineAtlas?.settings ?? (skylineCanopyParts ? 'compact-mesh' : 'palette'),
+        cullSkylineTerrain: cullHorizon && cullSkylineTerrain,
       },
     });
     globalThis.gam3RavineRouteResult = result;

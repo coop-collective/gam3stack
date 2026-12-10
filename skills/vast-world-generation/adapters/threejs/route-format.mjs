@@ -35,11 +35,12 @@ export function readRouteResult(result, route) {
   }
   for (const [index, stop] of stops.entries()) {
     const { id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, triangles, travel,
-      observerTerrain, viewerCellCollision, skylinePages, skylineStands, skylineDrawStands } = stop ?? {};
+      observerTerrain, viewerCellCollision, skylinePages, skylineDrawPages, skylineStands, skylineDrawStands } = stop ?? {};
     if (id !== route.stops[index].id || ![fine, medium, horizon, close].every(count) ||
         !milliseconds(settleMs) || !Array.isArray(frameMs) || frameMs.length !== route.sampleFrames ||
         !frameMs.every(milliseconds) || !validObserverTerrain(observerTerrain, 9) ||
         (skylinePages !== undefined && !count(skylinePages)) ||
+        (skylineDrawPages !== undefined && (!count(skylineDrawPages) || !count(skylinePages) || skylineDrawPages > skylinePages)) ||
         (skylineStands !== undefined && (!count(skylineStands) || !count(skylinePages) || skylineStands > 64 * skylinePages)) ||
         (skylineDrawStands !== undefined && (!count(skylineDrawStands) || !count(skylineStands) || skylineDrawStands > skylineStands)) ||
         (viewerCellCollision !== undefined && typeof viewerCellCollision !== 'boolean') ||

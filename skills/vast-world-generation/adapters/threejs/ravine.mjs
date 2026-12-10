@@ -155,7 +155,7 @@ const get = async (url, signal) => {
 
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
-  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts, skylineCrownParts,
+  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts, skylineCrownParts, cullSkylineTerrain = true,
   mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
   closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23, fineShrubBatchM = 0,
   manifestSha256,
@@ -251,7 +251,7 @@ export async function openRavine(scene, manifestUrl, {
     },
   });
   const skyline = skylinePages && createSkyline(
-    sceneRoot, world, skylinePages, horizonMaterial ?? terrainMaterial, horizon, skylineCrownParts ?? palette[6],
+    sceneRoot, world, skylinePages, horizonMaterial ?? terrainMaterial, horizon, skylineCrownParts ?? palette[6], cullSkylineTerrain,
   );
   scene.add(sceneRoot);
   const prepared = [];
@@ -452,6 +452,7 @@ export async function openRavine(scene, manifestUrl, {
       } : { fine, coarse, pending, prepared: prepared.length, problems };
       if (skyline) {
         state.skylinePages = skyline.update(x, z, tiles.has(`${x},${z}`), frustum);
+        state.skylineDrawPages = skyline.drawPages;
         if (skyline.stands !== undefined) {
           state.skylineStands = skyline.stands;
           state.skylineDrawStands = skyline.drawStands;

@@ -103,6 +103,7 @@ export async function runRoute(route, { renderer, scene, camera, updateStream, o
         horizonDrawCells: state.horizonDrawCells ?? 0,
         horizonDrawCrowns: state.horizonDrawCrowns ?? 0,
         ...(state.skylinePages !== undefined && { skylinePages: state.skylinePages }),
+        ...(state.skylineDrawPages !== undefined && { skylineDrawPages: state.skylineDrawPages }),
         ...(state.skylineStands !== undefined && { skylineStands: state.skylineStands }),
         ...(state.skylineDrawStands !== undefined && { skylineDrawStands: state.skylineDrawStands }),
         drawCalls: renderer?.info.render.calls ?? null, triangles: renderer?.info.render.triangles ?? null,

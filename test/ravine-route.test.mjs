@@ -164,10 +164,12 @@ test('route validation rejects a repeated view, invalid samples, and bogus GPU d
   const result = {
     format: 'gam3-ravine-route-result-v1', engine: 'fixture', renderer: 'headless', rendered: false, packSha256,
     stops: [{ id: 'creek', fine: 1, medium: 0, horizon: 0, close: 0, settleMs: 1, frameMs: [2],
-      skylinePages: 2, skylineStands: 65, skylineDrawStands: 37 }],
+      skylinePages: 2, skylineDrawPages: 1, skylineStands: 65, skylineDrawStands: 37 }],
   };
   assert.equal(readRouteResult(result, route), result);
-  for (const invalid of [{ gpuMs: [0] }, { skylineStands: 129 }, { skylinePages: undefined }, { skylineDrawStands: 66 }]) {
+  for (const invalid of [
+    { gpuMs: [0] }, { skylineDrawPages: 3 }, { skylineStands: 129 }, { skylinePages: undefined }, { skylineDrawStands: 66 },
+  ]) {
     assert.throws(() => readRouteResult({ ...result, stops: [{ ...result.stops[0], ...invalid }] }, route),
       /Invalid ravine route result/);
   }

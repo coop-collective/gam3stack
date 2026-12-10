@@ -604,6 +604,16 @@ This pack contains 14,760 stands. The route reports stands on active skyline pag
 ridge and opposite-corner views at the target resolution, where the sparse terrain would otherwise
 show through the distant forest.
 
+On the 8 km pack, Godot 4.5.1 rendered the same diagonal camera with and without the stand records,
+using its OpenGL Compatibility renderer on Mesa llvmpipe. With 11,934 stands selected, 2.03% of the
+768 × 432 frame changed by more than eight levels in at least one 8-bit color channel. The repeat
+kept the same pixels. This measures visual coverage on the software renderer.
+
+With `--size-m 16384`, the same profile produced 16,384 cells, 176.3 million fine placements,
+1,024 horizon pages and 58,859 skyline stands. Godot, the Unity streaming API check and Three.js
+each reported all 25,800 expected observer-terrain cells on the 2,885-frame diagonal flight.
+Use the smaller pack when tuning materials or collision, then repeat the flight at the full scale.
+
 Use `--escarpments` to generate broad stepped uplands around the ravine.
 
 ```sh

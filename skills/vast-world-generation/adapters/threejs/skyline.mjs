@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function createSkyline(root, world, pages, material, horizon, canopyParts) {
+export function createSkyline(root, world, pages, material, horizon, canopyParts, cullTerrain) {
   const pageSize = world.horizon.pageCells * world.cellSizeM;
   const vertexValues = pages.reduce((sum, page) => sum + page.positions.length, 0);
   const indexCount = pages.reduce((sum, page) => sum + page.indices.length, 0);
@@ -8,7 +8,9 @@ export function createSkyline(root, world, pages, material, horizon, canopyParts
   const uvs = new Float32Array(vertexValues / 3 * 2);
   const allIndices = new Uint32Array(indexCount);
   let vertexOffset = 0, indexOffset = 0;
+  const point = new THREE.Vector3();
   const ranges = pages.map(({ x, z, positions: local, indices, stands }) => {
+    const bounds = new THREE.Box3();
     for (let i = 0; i < local.length; i += 3) {
       const at = vertexOffset + i;
       positions[at] = local[i] + x * pageSize;
@@ -16,12 +18,13 @@ export function createSkyline(root, world, pages, material, horizon, canopyParts
       positions[at + 2] = local[i + 2] + z * pageSize;
       uvs[at / 3 * 2] = positions[at] / 16;
       uvs[at / 3 * 2 + 1] = positions[at + 2] / 16;
+      bounds.expandByPoint(point.fromArray(positions, at));
     }
     const source = allIndices.subarray(indexOffset, indexOffset + indices.length);
     for (let i = 0; i < indices.length; i++) source[i] = indices[i] + vertexOffset / 3;
     vertexOffset += local.length;
     indexOffset += indices.length;
-    return { x, z, source, show: false, stands };
+    return { x, z, source, bounds, show: false, stands };
   });
   const geometry = new THREE.BufferGeometry();
   const index = new THREE.BufferAttribute(allIndices.slice(), 1).setUsage(THREE.DynamicDrawUsage);
@@ -38,44 +41,89 @@ export function createSkyline(root, world, pages, material, horizon, canopyParts
   const hasCanopy = ranges.some(page => page.stands !== undefined);
   const crownBatches = hasCanopy && createStandBatches(root, ranges, canopyParts, pageSize);
   let selectedStands = 0, drawnStands = 0;
-  let previousX, previousZ, previousInside, previousVersion, selected = 0;
+  let previousX, previousZ, previousInside, previousVersion;
+  let selected = [], drawn = [];
+  let hadFrustum = false;
+  const lastFrustum = new THREE.Frustum();
+  const lastMatrix = new THREE.Matrix4();
+  const identity = new THREE.Matrix4();
+  const worldBox = new THREE.Box3();
 
-  function selectTerrain(px, pz, inside, version) {
-    if (px === previousX && pz === previousZ && inside === previousInside && version === previousVersion) return;
+  function selectOwners(px, pz, inside, version) {
+    if (px === previousX && pz === previousZ && inside === previousInside && version === previousVersion) return false;
     previousX = px;
     previousZ = pz;
     previousInside = inside;
     previousVersion = version;
     let changed = false;
+    const next = [];
+    let stands = 0;
     for (const page of ranges) {
       const show = inside && Math.max(Math.abs(px - page.x), Math.abs(pz - page.z)) >= 2 &&
         !horizon.pageHasTerrain(page.x, page.z);
       if (page.show !== show) changed = true;
       page.show = show;
-    }
-    if (!changed) return;
-    selected = selectedStands = 0;
-    let count = 0;
-    for (const { show, source, stands } of ranges) {
       if (!show) continue;
+      next.push(page);
+      stands += (page.stands?.length ?? 0) / 6;
+    }
+    if (changed) {
+      selected = next;
+      selectedStands = stands;
+    }
+    return changed;
+  }
+
+  function updateView(frustum) {
+    let changed = Boolean(frustum) !== hadFrustum;
+    hadFrustum = Boolean(frustum);
+    if (frustum) {
+      root.updateWorldMatrix(true, false);
+      if (!root.matrixWorld.equals(lastMatrix)) {
+        lastMatrix.copy(root.matrixWorld);
+        changed = true;
+      }
+      if (frustum.planes.some((plane, i) => !plane.equals(lastFrustum.planes[i]))) {
+        lastFrustum.copy(frustum);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  function publishTerrain(next) {
+    if (next.length === drawn.length && next.every((page, i) => page === drawn[i])) return;
+    drawn = next;
+    let count = 0;
+    for (const { source } of drawn) {
       index.array.set(source, count);
       count += source.length;
-      selectedStands += (stands?.length ?? 0) / 6;
-      selected++;
     }
     geometry.setDrawRange(0, count);
-    if (count) index.needsUpdate = true;
+    if (count) {
+      index.clearUpdateRanges();
+      index.addUpdateRange(0, count);
+      index.needsUpdate = true;
+    }
     mesh.visible = count > 0;
   }
 
   return {
+    get drawPages() { return drawn.length; },
     get stands() { return hasCanopy ? selectedStands : undefined; },
     get drawStands() { return hasCanopy ? drawnStands : undefined; },
     update(x, z, inside, frustum) {
       const px = Math.floor(x / world.horizon.pageCells), pz = Math.floor(z / world.horizon.pageCells);
-      selectTerrain(px, pz, inside, horizon.ownershipVersion);
-      if (crownBatches) drawnStands = crownBatches.update(frustum);
-      return selected;
+      const ownersChanged = selectOwners(px, pz, inside, horizon.ownershipVersion);
+      const viewChanged = updateView(frustum);
+      if (ownersChanged || viewChanged) {
+        const transformed = !lastMatrix.equals(identity);
+        const visible = box => !frustum ||
+          frustum.intersectsBox(transformed ? worldBox.copy(box).applyMatrix4(lastMatrix) : box);
+        publishTerrain(frustum && cullTerrain ? selected.filter(page => visible(page.bounds)) : selected);
+        if (crownBatches) drawnStands = crownBatches.update(visible);
+      }
+      return selected.length;
     },
     dispose() {
       mesh.removeFromParent();
@@ -124,8 +172,8 @@ function createStandBatches(root, pages, parts, pageSize) {
   });
   let drawn = [], size = 0;
   return {
-    update(frustum) {
-      const next = ranges.filter(({ page, box }) => page.show && (!frustum || frustum.intersectsBox(box)));
+    update(visible) {
+      const next = ranges.filter(({ page, box }) => page.show && visible(box));
       if (next.length === drawn.length && next.every((range, i) => range === drawn[i])) return size;
       drawn = next;
       size = 0;
