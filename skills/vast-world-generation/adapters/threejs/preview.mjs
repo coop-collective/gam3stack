@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { openRavine } from './ravine.mjs';
 import { paletteHeights } from './format.mjs';
-import { loadSurfaces, makeTerrainMaterial, makeWaterMaterial } from './materials.mjs';
+import { averageSurfaceLayers, loadSurfaces, makeTerrainMaterial, makeWaterMaterial } from './materials.mjs';
 import { loadHorizonAtlas } from './octahedral.mjs';
 import { readRoute } from './route-format.mjs';
 import { runRoute } from './run-route.mjs';
@@ -162,9 +162,11 @@ try {
   const nearRadius = Math.min(3, Math.max(0, Number(params.get('near') ?? 1)));
   const horizonRadius = Number(params.get('horizonRadius') ?? 6);
   const fineShrubBatchM = Number(params.get('fineShrubBatchM') ?? 0);
+  const horizonAverages = renderer ? averageSurfaceLayers(surfaces) : null;
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel, groundCover, mossCover), waterMaterial,
-    horizonMaterial: makeTerrainMaterial(null, waterLevel, groundCover, mossCover), horizonCrownParts: horizonAtlas?.parts,
+    horizonMaterial: makeTerrainMaterial(null, waterLevel, groundCover, mossCover, horizonAverages),
+    horizonCrownParts: horizonAtlas?.parts,
     mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
     nearRadius, horizonRadius, fineShrubBatchM, manifestSha256: route?.manifestSha256,
   });

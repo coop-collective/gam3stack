@@ -22,6 +22,39 @@ export async function loadSurfaces(data, source) {
   return Object.fromEntries(layers);
 }
 
+// Sample in texture space before lighting. A small nearest-neighbor grid preserves
+// the distinction between averaging linear albedo and converting averaged sRGB.
+export function averageSurfaceLayers(surfaces) {
+  if (!surfaces) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return null;
+  context.imageSmoothingEnabled = false;
+  context.globalCompositeOperation = 'copy';
+  const pixel = new THREE.Color();
+  function mean(texture, colorSpace) {
+    const { image } = texture;
+    const width = Math.min(canvas.width, image.width), height = Math.min(canvas.height, image.height);
+    context.drawImage(image, 0, 0, width, height);
+    const { data } = context.getImageData(0, 0, width, height);
+    const sum = new THREE.Color(0);
+    for (let i = 0; i < data.length; i += 4) {
+      sum.add(pixel.setRGB(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, colorSpace));
+    }
+    return sum.multiplyScalar(1 / (width * height));
+  }
+  try {
+    return Object.fromEntries(surfaceLayers.map(([name]) => [name, {
+      color: mean(surfaces[name].color, THREE.SRGBColorSpace),
+      orm: mean(surfaces[name].orm, THREE.LinearSRGBColorSpace),
+    }]));
+  } catch (error) {
+    if (error.name === 'SecurityError') return null;
+    throw error;
+  }
+}
+
 const albedo = /* glsl */ `
   vec3 worldNormal = normalize(ravineNormal);
   vec3 p = ravineWorld;
@@ -47,6 +80,16 @@ const mappedAlbedo = /* glsl */ `
   vec3 rock = texture2D(cliffColor, cliffX).rgb * cliffWeights.x + texture2D(cliffColor, cliffZ).rgb * cliffWeights.y;
   vec3 ravineOrm = mix(texture2D(forestFloorOrm, forestUv).rgb, texture2D(riverbedOrm, dampUv).rgb, dampWeight);
   ravineOrm = mix(ravineOrm, texture2D(cliffOrm, cliffX).rgb * cliffWeights.x + texture2D(cliffOrm, cliffZ).rgb * cliffWeights.y, cliffWeight);
+`;
+
+const averageAlbedo = /* glsl */ `
+  vec3 woods = forestFloorColor;
+  vec3 bank = riverbedColor;
+  vec3 rock = cliffColor;
+  vec3 ravineOrm = mix(mix(forestFloorOrm, riverbedOrm, dampWeight), cliffOrm, cliffWeight);
+`;
+
+const blendSurfaceAlbedo = /* glsl */ `
   rock *= mix(vec3(.84, .91, .81), vec3(1.05, 1.02, .94), .5 + .5 * brokenRock);
   diffuseColor.rgb *= 1.26 * macroColor * mix(mix(woods, bank * .76, dampWeight), rock, cliffWeight);
 `;
@@ -85,9 +128,10 @@ const mossAlbedo = /* glsl */ `
   }
 `;
 
-export function makeTerrainMaterial(surfaces, waterLevel, cover, moss) {
+export function makeTerrainMaterial(surfaces, waterLevel, cover, moss, averages = null) {
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .90 });
-  material.customProgramCacheKey = () => `ravine-${surfaces ? 'pbr' : 'fallback'}-terrain${cover ? '-cover' : ''}${moss ? '-moss' : ''}`;
+  const surfaceMode = surfaces ? 'pbr' : averages ? 'average' : 'fallback';
+  material.customProgramCacheKey = () => `ravine-${surfaceMode}-terrain${cover ? '-cover' : ''}${moss ? '-moss' : ''}`;
   material.onBeforeCompile = shader => {
     shader.uniforms.ravineWater = waterLevel;
     let declarations = 'uniform float ravineWater;\nvarying vec3 ravineWorld;\nvarying vec3 ravineNormal;\n';
@@ -110,6 +154,12 @@ export function makeTerrainMaterial(surfaces, waterLevel, cover, moss) {
         shader.uniforms[`${name}TileM`] = { value: textures.tileM };
         declarations += `uniform float ${name}TileM;\n`;
       }
+    } else if (averages) {
+      for (const [name, layer] of Object.entries(averages)) {
+        shader.uniforms[name + 'Color'] = { value: layer.color };
+        shader.uniforms[name + 'Orm'] = { value: layer.orm };
+        declarations += `uniform vec3 ${name}Color;\nuniform vec3 ${name}Orm;\n`;
+      }
     }
     shader.vertexShader = 'varying vec3 ravineWorld;\nvarying vec3 ravineNormal;\n' + shader.vertexShader
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
@@ -117,20 +167,24 @@ export function makeTerrainMaterial(surfaces, waterLevel, cover, moss) {
         ravineNormal = mat3(modelMatrix) * normal;`);
     shader.fragmentShader = declarations + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       ${albedo}
-      ${surfaces ? mappedAlbedo : `
+      ${surfaces ? mappedAlbedo : averages ? averageAlbedo : `
         vec3 earth = mix(vec3(.086, .116, .050), vec3(.184, .165, .110), .5 + .5 * brokenRock);
         vec3 gravel = vec3(.233, .196, .144);
         vec3 stone = mix(vec3(.20, .17, .132), vec3(.39, .34, .275), .5 + .5 * brokenRock);
         diffuseColor.rgb *= macroColor * mix(mix(earth, gravel, dampWeight), stone, cliffWeight);`
       }
+      ${surfaces || averages ? blendSurfaceAlbedo : ''}
       ${cover ? coveredAlbedo : ''}
       ${moss ? mossAlbedo : ''}`);
-    if (surfaces) {
+    if (surfaces || averages) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = ravineOrm.g;')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = ravineOrm.b;')
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${mappedNormals}`)
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= mix(1.0, ravineOrm.r, .7);');
+    }
+    if (surfaces) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>\n${mappedNormals}`);
     }
   };
   return material;
