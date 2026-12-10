@@ -2,6 +2,7 @@ extends Node3D
 
 const TERRAIN_SHADER := preload("res://terrain.gdshader")
 const CREEK_SHADER := preload("res://creek.gdshader")
+const FOLIAGE_MIPMAPS := preload("res://foliage_mipmaps.gd")
 
 @onready var world = $World
 @onready var camera: Camera3D = $Camera3D
@@ -13,6 +14,11 @@ func _ready() -> void:
 	var manifest := _argument(args, "--manifest", "res://ravine/world.json")
 	var palette := _argument(args, "--palette", "")
 	var capture := _argument(args, "--capture", "")
+	var foliage_aa := _argument(args, "--foliage-aa", "mipmaps")
+	if foliage_aa not in ["mipmaps", "coverage", "off"]:
+		push_error("--foliage-aa expects mipmaps, coverage, or off")
+		get_tree().quit(1)
+		return
 	if not capture.is_empty():
 		if DisplayServer.get_name() == "headless":
 			push_error("Capturing a Godot frame requires a graphics backend")
@@ -22,6 +28,9 @@ func _ready() -> void:
 	if not palette.is_empty() and not world.load_palette(palette):
 		get_tree().quit(1)
 		return
+	if foliage_aa != "off" and not palette.is_empty():
+		var prepared := FOLIAGE_MIPMAPS.prepare(world.get_mesh_palette(), foliage_aa == "coverage")
+		print("GAM3_GODOT_FOLIAGE ", JSON.stringify({"mode": foliage_aa, "generated_mipmaps": prepared}))
 	if not world.load_manifest(manifest):
 		get_tree().quit(1)
 		return

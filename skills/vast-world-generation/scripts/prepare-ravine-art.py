@@ -57,6 +57,12 @@ def prepare(source, output, name, identifier, height, budget, variant=None, cuto
         raise ValueError(f"No height in {identifier}")
     pivot = Vector(((min_x + max_x) / 2, (min_y + max_y) / 2, min_z))
     normalize = Matrix.Scale(height / (max_z - min_z), 4) @ Matrix.Translation(-pivot)
+    if name == "ground":
+        normalize = Matrix.Diagonal((1.5, 1.5, 1, 1)) @ normalize
+    elif name == "vine":
+        # Keep the stems at the ground pivot and lean the climbing foliage into the slope.
+        normalize = Matrix(((0.66, 0, 0, 0), (0, 0.62, 0.32, 0),
+                            (0, 0, 1, 0), (0, 0, 0, 1))) @ normalize
     matrices = {obj: normalize @ obj.matrix_world for obj in meshes}
     for obj in meshes:
         obj.parent = None

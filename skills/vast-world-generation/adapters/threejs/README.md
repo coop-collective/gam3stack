@@ -33,6 +33,6 @@ Run these from the vast-world-generation skill directory. Open the URL it prints
 procedural geometry for checking cell loading. Pass a third argument to serve the prepared art directory
 described in the [ravine workflow](../../references/dense-ravine.md). The camera selector uses saved views
 from the pack. The optional surface maps add world-space slope and shoreline materials. Query options include
-`view=2`, `size=960x540`, `near=1` to increase fine residency, `shadows` for a local shadow map, and `flow` to
+`view=2`, `size=960x540`, `near=0` for a one-cell check, `shadows` for a local shadow map, and `flow` to
 animate the creek. Use `view=3` for the ridge or `view=4` to look along the creek in a large pack. Use `still`
 for a fixed water phase and a render after the cell queues settle.

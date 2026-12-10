@@ -33,6 +33,8 @@ node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile bli
 
 The builder assigns the Built-in Render Pipeline card material, preserving each source cutout threshold and sidedness. It retains alpha coverage in texture mipmaps and imports legacy blend-only cards as cutouts at 0.32. Opaque meshes use an opaque queue. The FBX path carries the base color and alpha, and terrain materials are imported separately from `surfaces`.
 
+For a Built-in preview with MSAA already enabled in the active quality level, add `-gam3FoliageCoverage` to the builder arguments. The generated camera uses Forward rendering. Coverage is applied in the instanced color pass for cutout cards, with the main directional light and ambient lighting. The shadow pass uses the authored cutoff. Use a multisampled camera target during playback. The driver’s `human` profile uses the project's own quality level for captures. Both foliage materials correct the normal when lighting a card's backface.
+
 ### Use a project importer or project materials
 
 With a Unity GLB importer, copy the shared palette directory under `Assets/` and pass its original `palette.json` directly. Each model must import as a prefab with one static mesh and one material per submesh. The builder copies the prefab's assigned materials with instancing enabled. This route also works with FBX prefabs that already have project materials. Use it or the explicit Unity material mapping below for Scriptable Render Pipelines.

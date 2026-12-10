@@ -209,6 +209,8 @@ edges, population targets and a camera-band budget. The [dense ravine pilot](ski
 adds native Unreal C++ and PCG, Unity Terrain, a Godot C++ extension and a Three.js preview. All four load
 the same seeded terrain and placement pack, with saved shots for comparing canopy, understory and rock cover.
 Larger packs add 512 m horizon pages so distant ridges keep terrain and canopy while fine tiles stream.
+The [ravine density evaluator](evals/ravine-density/README.md) measures slope, plant occupancy, and
+estimated ground and canopy coverage from the pack data.
 
 ### Do the skills help? We measure it
 

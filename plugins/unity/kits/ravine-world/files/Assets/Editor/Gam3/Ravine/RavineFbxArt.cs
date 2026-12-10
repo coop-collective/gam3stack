@@ -16,14 +16,15 @@ namespace Gam3.Ravine
             public float cutoff = .5f;
         }
 
-        internal static Material Import(Source source, string palettePath, string folder, int slot)
+        internal static Material Import(Source source, string palettePath, string folder, int slot, bool msaaCoverage)
         {
             if (GraphicsSettings.currentRenderPipeline != null)
                 throw new InvalidOperationException("The stock ravine FBX materials use the Built-in Render Pipeline. Use your project's GLB importer or Unity material mapping for this SRP.");
             if (source.baseColorFactor?.Length != 4 || !(source.cutoff >= 0 && source.cutoff <= 1))
                 throw new InvalidDataException($"Invalid converted FBX material in ravine slot {slot}.");
-            Shader shader = Shader.Find("Gam3/Ravine Foliage Card");
-            if (shader == null) throw new InvalidOperationException("The stock ravine FBX card shader is missing.");
+            string shaderName = source.cutout && msaaCoverage ? "Gam3/Ravine Foliage Coverage" : "Gam3/Ravine Foliage Card";
+            Shader shader = Shader.Find(shaderName);
+            if (shader == null) throw new InvalidOperationException($"The stock ravine FBX shader is missing: {shaderName}.");
 
             float[] rgba = source.baseColorFactor;
             var tint = new Color(rgba[0], rgba[1], rgba[2], rgba[3]);

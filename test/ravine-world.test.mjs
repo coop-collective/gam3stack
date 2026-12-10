@@ -82,6 +82,20 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
     for (const [i, count] of layers.entries()) counts[i] += count;
   }
   const n = manifest.heightGridSize;
+  const wetSamplesByRow = new Map();
+  for (const { x, z } of manifest.cells) {
+    const tile = shapes.get(`${x},${z}`);
+    for (let row = 0; row < n - 1; row++) {
+      const worldRow = z * (n - 1) + row;
+      let wet = wetSamplesByRow.get(worldRow) ?? 0;
+      for (let col = 0; col < n - 1; col++) {
+        if (tile[row * n + col] < manifest.waterM) wet++;
+      }
+      wetSamplesByRow.set(worldRow, wet);
+    }
+  }
+  assert.ok([...wetSamplesByRow.values()].every(wet => wet > 0), 'seed 42: retain a wet channel throughout the ravine');
+  assert.ok(new Set(wetSamplesByRow.values()).size >= 3, 'seed 42: creek width varies around the bars');
   let sharedEdges = 0;
   for (const { x, z } of manifest.cells) {
     const tile = shapes.get(`${x},${z}`);

@@ -9,6 +9,7 @@
     "Copy the shared world pack and its cell files into Assets/StreamingAssets/Gam3Ravine.",
     "Run the preview builder with -gam3Palette to load the shared model and surface mappings, or assign Unity mesh, material, and TerrainLayer assets.",
     "For a stock Built-in project, run prepare-unity-fbx.py with Blender and use the generated palette.json to bind the foliage and terrain automatically.",
+    "For a Built-in Forward preview with MSAA enabled, pass -gam3FoliageCoverage to use alpha-to-coverage on the converted FBX cutout cards.",
     "Set RavineWorld.View to your own camera or player and tune cell and horizon page radii and loading budgets for the target hardware."
   ],
   "verify": [
@@ -21,6 +22,6 @@
     "engine": "Unity 6000.6.5f1",
     "os": "macOS 26 (Apple silicon)",
     "date": "2026-12-10",
-    "how": "Unity batch mode built the installed kit's 4096 m preview with natural art and passed ten no-graphics runs of the ridge and cross-map route. Both positions covered all 1024 cells with 9 fine, 16 medium, and 999 horizon cells across 64 horizon pages. The test checked restores during medium eviction and recorded planned batch counts before graphics culling. The original 512 m preview and natural palette also passed no-graphics Play mode checks. GPU rendering and frame timings remain unverified."
+    "how": "Unity batch mode built the installed kit's 4096 m preview with natural art and passed ten no-graphics runs of the ridge and cross-map route. Both positions covered all 1024 cells with 9 fine, 16 medium, and 999 horizon cells across 64 horizon pages. The test checked restores during medium eviction and recorded planned batch counts before graphics culling. The foliage import probe selected the coverage shader at 4x MSAA and the standard card shader with MSAA disabled. Unity's headless compiler emitted Metal bytecode for instanced forward and shadow variants of both foliage shaders. GPU rendering and frame timings remain unverified."
   }
 }

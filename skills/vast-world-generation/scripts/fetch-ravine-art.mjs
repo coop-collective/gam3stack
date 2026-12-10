@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // Poly Haven CC0 assets. The API's live-use credit appears in the Three.js preview.
 const ids = ['island_tree_02', 'tree_small_02', 'fern_02', 'grass_medium_01', 'rock_face_01', 'periwinkle_plant'];
 const surfaceAssets = [
   ['forestFloor', 'forest_leaves_02', 3],
-  ['cliff', 'rock_face_03', 4],
+  ['cliff', 'lichen_rock', 3],
   ['riverbed', 'river_small_rocks', 2],
 ];
 const [output, ...rest] = process.argv.slice(2);
@@ -71,5 +71,23 @@ const indexText = JSON.stringify(surfaces, null, 2) + '\n';
 try {
   await writeFile(surfaceIndex, indexText, { flag: 'wx' });
 } catch (error) {
-  if (error.code !== 'EEXIST' || await readFile(surfaceIndex, 'utf8') !== indexText) throw error;
+  if (error.code !== 'EEXIST') throw error;
+  const stored = await readFile(surfaceIndex, 'utf8');
+  if (stored !== indexText) {
+    const oldIndex = JSON.stringify({ ...surfaces, cliff: {
+      tileM: 4,
+      color: 'surfaces/rock_face_03_color.jpg',
+      normal: 'surfaces/rock_face_03_normal.jpg',
+      orm: 'surfaces/rock_face_03_orm.jpg',
+    } }, null, 2) + '\n';
+    if (stored !== oldIndex) throw new Error(`Existing surface index has custom settings: ${surfaceIndex}`);
+    const staging = await mkdtemp(path.join(output, '.gam3-surface-index-'));
+    try {
+      const next = path.join(staging, 'surfaces.json');
+      await writeFile(next, indexText, { flag: 'wx' });
+      await rename(next, surfaceIndex);
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+  }
 }

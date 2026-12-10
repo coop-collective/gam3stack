@@ -84,7 +84,12 @@ namespace Gam3.Ravine
                 var world = root.AddComponent<RavineWorld>();
                 world.PackDirectory = pack;
                 var pipeline = GraphicsSettings.defaultRenderPipeline;
-                world.Palette = art?.palette != null ? ImportPalette(generated, art) : ImportModels(generated, artPath, art);
+                bool requestCoverage = Array.IndexOf(Environment.GetCommandLineArgs(), "-gam3FoliageCoverage") >= 0;
+                bool msaaCoverage = requestCoverage && pipeline == null && GraphicsSettings.currentRenderPipeline == null &&
+                    art?.palette == null && art?.fbxMaterials != null && QualitySettings.antiAliasing > 1;
+                if (requestCoverage && !msaaCoverage)
+                    Debug.LogWarning("GAM3RAVINE: foliage coverage requires converted FBX materials and MSAA enabled in the Built-in quality level.");
+                world.Palette = art?.palette != null ? ImportPalette(generated, art) : ImportModels(generated, artPath, art, msaaCoverage);
                 world.FineTerrainMaterial = art?.fineTerrain != null ? Asset<Material>(art.fineTerrain) :
                     pipeline != null ? pipeline.defaultTerrainMaterial :
                     AssetDatabase.GetBuiltinExtraResource<Material>("Default-Terrain-Standard.mat");
@@ -111,6 +116,11 @@ namespace Gam3.Ravine
 
                 var cameraObject = new GameObject("Ravine Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
                 var camera = cameraObject.GetComponent<Camera>();
+                if (msaaCoverage)
+                {
+                    camera.renderingPath = RenderingPath.Forward;
+                    camera.allowMSAA = true;
+                }
                 camera.nearClipPlane = .15f;
                 camera.fieldOfView = 59;
                 PlaceCamera(camera.transform, meta, viewIndex);
@@ -133,7 +143,7 @@ namespace Gam3.Ravine
                 AssetDatabase.SaveAssets();
                 if (!EditorSceneManager.SaveScene(preview, scenePath)) throw new IOException($"Could not save {scenePath}.");
                 saved = true;
-                Debug.Log($"GAM3RAVINE: preview={scenePath} pack={pack} cells={meta.cells.Length} view={viewIndex} art={(art == null ? "diagnostic" : "project")} textures={(art?.surfaces == null ? "project-or-default" : "shared")} horizon={hasHorizon}");
+                Debug.Log($"GAM3RAVINE: preview={scenePath} pack={pack} cells={meta.cells.Length} view={viewIndex} art={(art == null ? "diagnostic" : "project")} textures={(art?.surfaces == null ? "project-or-default" : "shared")} horizon={hasHorizon} foliageCoverage={msaaCoverage}");
             }
             catch (Exception error)
             {
@@ -230,7 +240,7 @@ namespace Gam3.Ravine
             return copy;
         }
 
-        static RavineWorld.PaletteEntry[] ImportModels(string folder, string artPath, Art art)
+        static RavineWorld.PaletteEntry[] ImportModels(string folder, string artPath, Art art, bool msaaCoverage)
         {
             var entries = new RavineWorld.PaletteEntry[Names.Length];
             Material bark = null;
@@ -238,7 +248,7 @@ namespace Gam3.Ravine
             {
                 string model = art?.models?[i];
                 entries[i] = string.IsNullOrEmpty(model) ? DiagnosticEntry(folder, i, ref bark) :
-                    ImportModel(folder, artPath, i, model, art.fbxMaterials?[i]);
+                    ImportModel(folder, artPath, i, model, art.fbxMaterials?[i], msaaCoverage);
             }
             return entries;
         }
@@ -266,7 +276,8 @@ namespace Gam3.Ravine
             return "Assets/" + fullPath.Substring(assetRoot.Length).Replace('\\', '/');
         }
 
-        static RavineWorld.PaletteEntry ImportModel(string folder, string artPath, int slot, string model, RavineFbxArt.Source fbx)
+        static RavineWorld.PaletteEntry ImportModel(string folder, string artPath, int slot, string model,
+            RavineFbxArt.Source fbx, bool msaaCoverage)
         {
             string path = UnityAssetPath(RavineSurfaceArt.ResolvePath(artPath, model));
             GameObject prefab = Asset<GameObject>(path);
@@ -282,7 +293,7 @@ namespace Gam3.Ravine
             {
                 if (!path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase) || originals.Length != 1)
                     throw new InvalidDataException($"Converted ravine slot {slot} requires an FBX with one material.");
-                materials[0] = RavineFbxArt.Import(fbx, artPath, folder, slot);
+                materials[0] = RavineFbxArt.Import(fbx, artPath, folder, slot, msaaCoverage);
             }
             else
             {

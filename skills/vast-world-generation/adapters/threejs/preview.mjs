@@ -113,7 +113,7 @@ try {
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel), waterMaterial,
     horizonMaterial: makeTerrainMaterial(null, waterLevel),
-    nearRadius: Math.min(3, Math.max(0, Number(params.get('near') ?? 0))),
+    nearRadius: Math.min(3, Math.max(0, Number(params.get('near') ?? 1))),
   });
   if (Number.isFinite(stream.world.waterM)) waterLevel.value = stream.world.waterM;
   if (stream.world.horizon) {

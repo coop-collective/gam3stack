@@ -22,6 +22,7 @@ Shader "Gam3/Ravine Foliage Card"
         struct Input
         {
             float2 uv_MainTex;
+            float face : VFACE;
         };
 
         void surf(Input input, inout SurfaceOutput output)
@@ -29,6 +30,7 @@ Shader "Gam3/Ravine Foliage Card"
             fixed4 color = tex2D(_MainTex, input.uv_MainTex) * _Color;
             output.Albedo = color.rgb;
             output.Alpha = color.a;
+            output.Normal = fixed3(0, 0, input.face < 0 ? -1 : 1);
         }
         ENDCG
     }

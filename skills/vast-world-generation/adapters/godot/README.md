@@ -49,6 +49,12 @@ The optional `surfaces` map in `palette.json` supplies texture paths relative to
 }
 ```
 
+## Filter distant foliage
+
+The demo generates missing mip levels for imported alpha-cutout foliage and enables trilinear filtering. `--foliage-aa mipmaps` is the default. `--foliage-aa coverage` also adjusts mip alpha values so that thinner textures retain roughly the same fraction of pixels above their cutout threshold. `--foliage-aa off` keeps the imported material for comparison. Existing mip chains are preserved.
+
+Matched 960×540 captures in Godot 4.5.1 Compatibility on Linux Mesa reduced mean absolute luma Laplacian in foliage crops by 33% at the 4.096 km ridge and 28% at the 512 m overlook. Luma PSNR against a 1920×1080 frame downsampled to 960×540 improved from 17.92 to 19.12 dB at the ridge and from 20.02 to 20.16 dB at the overlook. These still-frame measures favored trilinear mipmaps for the supplied palette. Coverage adjustment is useful for assets whose silhouette thins too quickly as distance increases. Hardware frame pacing remains unmeasured.
+
 ## Verify
 
 Run the portable byte decoder check with a C++17 compiler.

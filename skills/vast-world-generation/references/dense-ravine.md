@@ -2,9 +2,10 @@
 
 Use the same generated pack and authored camera views in each engine. The 512 m pilot uses terrain terraces,
 a wet channel, rocky slopes, mixed-height canopy, subcanopy, shrubs, ground cover, and hanging plants. It
-places detailed cover and separate coarse crown clusters. The banks change width along the creek, and
-the scatter uses height above water and local slope to keep grass and ferns on the wet edges. The generator
-is C++17. It creates a new output directory and writes `world.json` after writing every tile.
+places detailed cover and separate coarse crown clusters. Seeded rock buttresses break up the broad
+slopes with steep faces and planting ledges. Shallow bars change the creek width. The scatter uses the
+exported terrain triangles for plant height and slope, and turns cliff rocks toward the downhill side.
+The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
 node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512
@@ -40,8 +41,9 @@ stand's depth reads clearly.
 
 To prepare a starter art palette with Poly Haven CC0 models, run the following from the skill folder.
 The preparation step requires Blender and produces reduced GLBs with normalized metre dimensions and a
-ground pivot. Grass and vine leaves use alpha-cutout materials for depth writing and instancing. Review
-the silhouettes and textures after decimation. Use a project palette for the target
+ground pivot. The starter grass has a wider horizontal footprint at the same height, and the climbing
+foliage leans into the slope. Grass and vine leaves use alpha-cutout materials for depth writing and
+instancing. Review the silhouettes and textures after decimation. Use a project palette for the target
 build. [Poly Haven license](https://polyhaven.com/license) · [Powered by Poly Haven](https://polyhaven.com/our-api)
 
 ```sh
@@ -71,8 +73,8 @@ The fetcher also downloads three terrain materials. The baker includes them as o
 `palette.json`. Each `forestFloor`, `cliff`, and `riverbed` entry has relative `color`, `normal`, and `orm`
 paths and a `tileM` measured in world metres. Treat color as sRGB. Read the normals as OpenGL tangent-space
 Y+ and ORM as linear occlusion, roughness, and metallic in R, G, and B. The starter repeat distances are
-3 m for forest floor, 4 m for cliffs, and 2 m for the riverbed. [Forest Leaves 02](https://polyhaven.com/a/forest_leaves_02) ·
-[Rock Face 03](https://polyhaven.com/a/rock_face_03) · [River Small Rocks](https://polyhaven.com/a/river_small_rocks)
+3 m for forest floor and cliffs, and 2 m for the riverbed. [Forest Leaves 02](https://polyhaven.com/a/forest_leaves_02) ·
+[Lichen Rock](https://polyhaven.com/a/lichen_rock) · [River Small Rocks](https://polyhaven.com/a/river_small_rocks)
 
 A 24-view CPU comparison of the 48-triangle meshes against the original geometry at 144 px measured mean
 occupied-pixel ratios of 1.00 for the canopy and 0.98 for the subcanopy. The corresponding silhouette
@@ -95,7 +97,7 @@ actual resident cells, frame time and GPU timing where exposed, plus peak memory
 reference and a timed repeated route as separate artifacts. A render using fallback meshes verifies the
 adapter and composition inputs. The production palette and local rendering determine visual fidelity.
 
-For a larger streaming check, change `--size-m` to `4096`. Seed 42 produced 1,024 cells with 11.4 million
+For a larger streaming check, change `--size-m` to `4096`. Seed 42 produced 1,024 cells with 10.5 million
 detailed placements and a third representation in 64 horizon pages. At this size the horizon data is
 about 1.5 MB before compression. It contains 16,361 crowns. The **Horizon ridge** and **Horizon along the
 creek** cameras show the transition from active medium and fine tiles to the distant forest. Horizon terrain shares every 2 m
@@ -108,6 +110,11 @@ smaller horizon radius, Three.js kept 49 medium and fine cells, plus another 351
 the creek. The Three.js check verified exclusive terrain ownership on every update, moved between
 opposite corners, released pages outside the map, and restored the creek view. Check materials, crown
 coverage and frame times on the target renderer before signing off this size.
+
+Use the density evaluator when reviewing plant cover across revisions. Run
+`node scripts/measure-ravine.mjs --ground-radius-m=0.2025 PATH_TO_PACK` from the skill directory for the
+wider starter grass. It reports the sampled bank and ridge area, occupancy by layer, and estimated
+footprints. Measure on the same world bounds and review the captured views alongside those estimates.
 
 ## Wire format
 
