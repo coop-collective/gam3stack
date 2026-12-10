@@ -113,6 +113,13 @@ enclose any vertex displacement used by your material.
 - Assign `WaterMaterial` to stream creek surfaces where the selected terrain tier lies below `waterM`. New previews assign the palette's `water` material or a stock material. Water follows terrain residency through the fine, medium, and horizon tiers, and has no collider. Custom shaders can read water depth in metres from `UV2.x`.
 - Vegetation and rocks use `Graphics.RenderMeshInstanced` in per-cell, per-palette batches of at most 511 placements per submission. The runtime creates a Terrain GameObject for each resident fine cell. Coarse terrain and plant instances are submitted through the graphics API. Fine terrain provides terrain collision.
 - Enable **Spatial Fine Grass** on `RavineWorld` before streaming, or pass `-gam3SpatialFineGrass` to the preview builder, for opaque or cutout grass whose appearance is independent of instance order. During loading, the worker groups nearby fine grass into the existing 511-instance submissions so Unity can cull tighter bounds per camera and shadow pass. Leave the setting off for alpha-blended or instance-ID-dependent grass. A close model assigned to the ground-cover slot also preserves pack order.
+- Enable **Tight Fine Understory Bounds** before streaming, or pass `-gam3TightFineUnderstoryBounds` to the preview builder, to give each existing fine sapling and shrub submission a separate bound. Use it with opaque or cutout foliage. Unity tests the transformed mesh bounds for each range and keeps the instance order and camera and shadow settings. A filtered batch of cards uses the whole-layer bound while close meshes replace some cards. For custom vertex deformation, set the mesh bounds to enclose the full swept geometry before enabling this option.
+
+In seven fixed views of the 8 km woodland pack, a managed submission check issued the same 653 fine
+understory calls with and without the option. With the tight bounds, main-camera frustum candidates
+fell from 272 to 247 calls and from 23.43 to 20.87 million triangles across the seven sampled windows.
+The check used actual stock mesh bounds. It measured geometry admitted by the frustum rather than
+native Unity draw counts or GPU time.
 
 `CenterReady` reports that the tracked cell is fully loaded. `WindowReady` reports completion of the selected window. Inspect `ResidentCellCount`, `PendingReadCount`, `FineCellCount`, `ProxyCellCount`, and `SubmittedInstanceCount` when driving a repeatable camera route. The submitted count is before Unity's graphics culling, and the graphics submission path is skipped in a `-nographics` run. Test imported materials, tree visibility and budgets on the target render pipeline and GPU.
 

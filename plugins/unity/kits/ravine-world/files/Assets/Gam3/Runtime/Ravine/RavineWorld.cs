@@ -13,6 +13,7 @@ namespace Gam3.Ravine
     {
         private static readonly int ProxyControlId = Shader.PropertyToID("_RavineControl");
         private const int InstanceBatchLimit = 511;
+        private const int SubcanopySlot = 1;
         public const int ShrubSlot = RavineWire.ShrubSlot;
         public const int GroundCoverSlot = RavineWire.GroundCoverSlot;
         public const int VineSlot = RavineWire.VineSlot;
@@ -39,6 +40,7 @@ namespace Gam3.Ravine
         public PaletteEntry MediumBankShrub;
         public PaletteEntry Ivy;
         public bool SpatialFineGrass;
+        public bool TightFineUnderstoryBounds;
         [Min(0)] public int FineRadius = 2;
         [Min(0)] public int ProxyRadius = 8;
         [Min(1)] public int MaxReads = 4;
@@ -553,9 +555,10 @@ namespace Gam3.Ravine
                 int slot = i == ivyBatch ? VineSlot : i >= bankBatch ? ShrubSlot : i;
                 PaletteEntry entry = EntryForBatch(i, fine, ivyBatch);
                 Matrix4x4[] matrices = groups[i].ToArray();
+                bool tightUnderstory = TightFineUnderstoryBounds && (slot == SubcanopySlot || slot == ShrubSlot);
                 batches.Add(new DrawBatch { Entry = entry, Matrices = matrices, Bounds = bounds[i], Slot = slot,
                     ClosePlacements = i < bankBatch ? closeGroups?[i]?.ToArray() : null,
-                    SubmissionBounds = fine && hasGraphics && slot == GroundCoverSlot
+                    SubmissionBounds = fine && hasGraphics && (slot == GroundCoverSlot || tightUnderstory)
                         ? BuildSubmissionBounds(entry.Mesh.bounds, matrices) : null });
             }
             return batches.ToArray();
