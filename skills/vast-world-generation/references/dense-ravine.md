@@ -4,9 +4,10 @@ Use the same generated pack and authored camera views in each engine. The 512 m 
 a wet channel, rocky slopes, mixed-height canopy, subcanopy, shrubs, ground cover, and hanging plants. It
 places detailed cover and separate coarse crown clusters. Seeded rock buttresses break up the broad
 slopes. Larger formations follow alternating creek banks and grow steep faces with planted aprons and
-shelves. Narrow rock beds break up the centre of each face. The exporter uses the same formation field
-for terrain and planting, so the cliff stays visible
-between the ground cover at its foot and on its shelf. Shallow bars change the creek width. The scatter
+shelves. Narrow rock beds break up the centre of each face. Staggered rock stacks above those beds have
+flat upper surfaces and setbacks that create shelves for grass, shrubs and trees. The exporter uses the
+same formation field for terrain and planting, so the cliff stays visible between the ground cover at
+its foot and on its shelf. Shallow bars change the creek width. The scatter
 uses the exported terrain triangles for plant height and slope and turns cliff rocks toward the downhill side.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
@@ -44,18 +45,20 @@ stand's depth reads clearly.
 
 To prepare a starter art palette with Poly Haven CC0 models, run the following from the skill folder.
 The preparation step requires Blender and produces reduced GLBs with normalized metre dimensions and a
-ground pivot. The starter grass has a wider horizontal footprint at the same height, and the climbing
-foliage leans into the slope. Grass and vine leaves use alpha-cutout materials for depth writing and
-instancing. Review the silhouettes and textures after decimation. Use a project palette for the target
-build. [Poly Haven license](https://polyhaven.com/license) · [Powered by Poly Haven](https://polyhaven.com/our-api)
+ground pivot. Each hanging vine has a crown that leans uphill and five tapered runners with folded
+periwinkle leaves. The 2 m vine uses 346 triangles in one double-sided cutout material. Preparation
+recovers transparency from the grass and periwinkle scan atlases so the space between leaves and blades
+is transparent. Review the silhouettes and textures after decimation. Use a project palette for the
+target build. [Poly Haven license](https://polyhaven.com/license) · [Powered by Poly Haven](https://polyhaven.com/our-api)
 
 ```sh
 node scripts/fetch-ravine-art.mjs /tmp/gam3-ravine-source
 blender -b --factory-startup --python-exit-code 1 --python scripts/prepare-ravine-art.py -- /tmp/gam3-ravine-source /tmp/gam3-ravine-art
 ```
 
-The original Poly Haven trees have modeled leaves. To preserve their crowns at a smaller triangle budget,
-bake three sets of intersecting, depth-sliced cards. Each source triangle contributes its albedo and
+The original Poly Haven trees have modeled leaves. Many disconnected leaves survive Blender decimation.
+Bake the three sets of intersecting, depth-sliced cards before binding the palette to a large pack.
+Each source triangle contributes its albedo and
 silhouette to a slice. The GLBs use one double-sided masked material with an embedded texture. The canopy
 and subcanopy use up to 48 triangles each at their 12 m and 4 m planted heights. The 10 m canopy proxy
 uses up to 24. The command copies the four other slots from the base art palette into a **new** directory.
@@ -132,6 +135,9 @@ adapter and composition inputs. The production palette and local rendering deter
 Use **Cliff face and shelves**, the last authored view, to inspect the west-bank face with the planted
 shelf above it. To compare two generations, copy one view's eye and target into both runs. The authored
 camera elevation uses the generated terrain, so the two packs may suggest different elevations.
+For seed 42 at 512 m, the new formations raised 1,184 m² of terrain by more than 5 m and kept its slopes
+below 25°. Those shelves support 832 ground plants,
+56 shrubs and 87 trees across canopy and understory.
 
 Hold the light direction, exposure, and shadow settings fixed during that comparison. The west face is
 in shade with the starter Godot sun at `(-42, -36, 0)` degrees. For a second diagnostic shot, move the

@@ -5,7 +5,12 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
+
+# Blender executes this script without adding its directory to the import path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ravine_vine import build_vine
 
 
 # Ordered by pack palette ID. The far proxy uses a lower-triangle version of the same canopy asset.
@@ -15,7 +20,7 @@ PALETTE = [
     ("shrub", "fern_02", 1.2, 420, "fern_02_a"),
     ("ground", "grass_medium_01", 0.35, 105, "grass_medium_01_mid_a_LOD0", 0.35),
     ("rock", "rock_face_01", 6.0, 900),
-    ("vine", "periwinkle_plant", 2.0, 190, "periwinkle_plant_04_LOD0", 0.35),
+    ("vine", "periwinkle_plant", 2.0, 350, "periwinkle_plant_04_LOD0", 0.35),
     ("canopy-proxy", "island_tree_02", 10.0, 350),
 ]
 
@@ -23,6 +28,26 @@ PALETTE = [
 def triangles(mesh):
     mesh.calc_loop_triangles()
     return len(mesh.loop_triangles)
+
+
+def restore_atlas_alpha(material):
+    nodes = [node for node in material.node_tree.nodes if node.type == "TEX_IMAGE" and node.image]
+    image = next(node.image for node in nodes if "diff" in node.image.name.lower())
+    width, height = image.size
+    rgba = np.empty((height, width, 4), np.float32)
+    image.pixels.foreach_get(rgba.ravel())
+    if rgba[:, :, 3].min() < 1:
+        return
+    # The grass and periwinkle scans use JPEG atlases. Drop their black matte
+    # and leave a narrow transition for pixels along the silhouette.
+    strength = rgba[:, :, :3].max(axis=2)
+    rgba[:, :, 3] = np.clip((strength - .003) / .007, 0, 1)
+    atlas = bpy.data.images.new(f"{image.name} cutout", width, height, alpha=True)
+    atlas.pixels.foreach_set(rgba.ravel())
+    atlas.pack()
+    for node in nodes:
+        if node.image == image:
+            node.image = atlas
 
 
 def set_alpha_cutoff(meshes, cutoff):
@@ -49,6 +74,11 @@ def prepare(source, output, name, identifier, height, budget, variant=None, cuto
               if obj.type == "MESH" and obj.data.polygons and (variant is None or obj.name == variant)]
     if not meshes:
         raise ValueError(f"No meshes in {identifier}")
+    if name in ("ground", "vine"):
+        restore_atlas_alpha(meshes[0].data.materials[0])
+    if name == "vine":
+        meshes = [build_vine(meshes[0].data.materials[0], height)]
+        bpy.context.view_layer.update()
     bounds = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
     min_x, max_x = min(p.x for p in bounds), max(p.x for p in bounds)
     min_y, max_y = min(p.y for p in bounds), max(p.y for p in bounds)
@@ -56,13 +86,12 @@ def prepare(source, output, name, identifier, height, budget, variant=None, cuto
     if max_z <= min_z:
         raise ValueError(f"No height in {identifier}")
     pivot = Vector(((min_x + max_x) / 2, (min_y + max_y) / 2, min_z))
+    if name == "vine":
+        # Its lowest tapered runner already ends at the horizontal planting origin.
+        pivot = Vector((0, 0, min_z))
     normalize = Matrix.Scale(height / (max_z - min_z), 4) @ Matrix.Translation(-pivot)
     if name == "ground":
         normalize = Matrix.Diagonal((1.5, 1.5, 1, 1)) @ normalize
-    elif name == "vine":
-        # Keep the stems at the ground pivot and lean the climbing foliage into the slope.
-        normalize = Matrix(((0.66, 0, 0, 0), (0, 0.62, 0.32, 0),
-                            (0, 0, 1, 0), (0, 0, 0, 1))) @ normalize
     matrices = {obj: normalize @ obj.matrix_world for obj in meshes}
     for obj in meshes:
         obj.parent = None
@@ -86,7 +115,8 @@ def prepare(source, output, name, identifier, height, budget, variant=None, cuto
         bpy.ops.object.modifier_apply(modifier=modifier.name)
 
     filepath = output / f"{name}.glb"
-    bpy.ops.export_scene.gltf(filepath=str(filepath), export_format="GLB", export_animations=False)
+    bpy.ops.export_scene.gltf(filepath=str(filepath), export_format="GLB", export_animations=False,
+                              export_tangents=name == "vine")
     print(f"GAM3ART: {name} {sum(triangles(obj.data) for obj in meshes)} triangles")
     return filepath.name
 
