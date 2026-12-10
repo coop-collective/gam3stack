@@ -110,6 +110,8 @@ test('medium foliage retains planted lower layers, cliff colonies and bounded ca
   const { directory, manifest } = result;
   assert.equal(manifest.mediumTerrain, 'adaptive-v1');
   const totals = { 1:0, 2:0, 4:0, 5:0 };
+  let ledgeFerns = 0;
+  let bankCoverageM2 = 0;
   const placementKeys = group => {
     const keys = new Set();
     for (let i = 0; i < group.length; i += 5) keys.add(group.subarray(i, i + 5).join(','));
@@ -125,7 +127,7 @@ test('medium foliage retains planted lower layers, cliff colonies and bounded ca
     assert.deepEqual(cell.counts, fine.map((group, slot) => (slot === 6 ? medium[6] : group).length / 5));
 
     const rockCount = medium[4].length / 5;
-    const limits = { 1:32, 2:8, 4:6, 5:5 * rockCount };
+    const limits = { 1:32, 2:8 + 8 * rockCount, 4:6, 5:5 * rockCount };
     for (const slot of [1, 2, 4, 5]) {
       const lower = placementKeys(medium[slot]);
       const originals = placementKeys(fine[slot]);
@@ -140,8 +142,39 @@ test('medium foliage retains planted lower layers, cliff colonies and bounded ca
       const rootX = x + scale * (.015 * north - .744 * east);
       const rootY = y + 1.782 * scale;
       const rootZ = z - scale * (.015 * east + .744 * north);
-      assert.ok(supportingRockScale(medium[4], rootX, rootY, rootZ, scale),
+      assert.ok(supportingRockScale(medium[4], rootX, rootY + .028 * scale, rootZ),
         `${label}: medium vine must retain its supporting rock`);
+    }
+
+    const tile = readHeight(exactBuffer(fs.readFileSync(path.join(directory, cell.height))), manifest);
+    const raisedFerns = (plants) => {
+      const rooted = new Set();
+      for (let i = 0; i < plants.length; i += 5) {
+        const [x, y, z, , scale] = plants.subarray(i, i + 5);
+        if (y <= surfaceHeight(tile, manifest, x, z)) continue;
+        assert.ok(supportingRockScale(medium[4], x, y + .04 * scale, z, rockTop),
+          `${label}: a raised fern needs a socket on a retained rock`);
+        rooted.add(plants.subarray(i, i + 5).join(','));
+      }
+      return rooted;
+    };
+    const mediumFerns = raisedFerns(medium[2]);
+    assert.deepEqual(mediumFerns, raisedFerns(fine[2]), `${label}: rock plants change through the tier handoff`);
+    assert.ok(medium[2].length / 5 - mediumFerns.size <= 8, `${label}: terrain shrubs exceed their medium cap`);
+    ledgeFerns += mediumFerns.size;
+    const groundFerns = [];
+    for (let i = 0; i < medium[2].length; i += 5) {
+      const pose = medium[2].subarray(i, i + 5);
+      if (!mediumFerns.has(pose.join(','))) groundFerns.push(pose);
+    }
+    for (let z = 1; z < manifest.cellSizeM; z += 2) {
+      for (let x = 1; x < manifest.cellSizeM; x += 2) {
+        const aboveWater = surfaceHeight(tile, manifest, x, z) - manifest.waterM;
+        if (aboveWater <= 0 || aboveWater > 4) continue;
+        if (groundFerns.some(([px, , pz, , scale]) => (x - px) ** 2 + (z - pz) ** 2 <= (1.22 * scale) ** 2)) {
+          bankCoverageM2 += 4;
+        }
+      }
     }
 
     const crowns = new Map();
@@ -161,6 +194,8 @@ test('medium foliage retains planted lower layers, cliff colonies and bounded ca
   }
 
   assert.ok(Object.values(totals).every(total => total > 0), 'seed 42: the medium tier should retain understory and cliff colonies');
+  assert.ok(ledgeFerns > 0, 'seed 42: projecting ledges should carry fern crowns');
+  assert.ok(bankCoverageM2 >= 850, `seed 42: expected medium fern cover on the low bank, got ${bankCoverageM2} m²`);
   const measure = fileURLToPath(new URL('../skills/vast-world-generation/scripts/measure-ravine.mjs', import.meta.url));
   const { reports: [density] } = JSON.parse(execFileSync(process.execPath, [measure, directory], { encoding:'utf8' }));
   assert.deepEqual(['subcanopy', 'shrub'].map(layer => density.regions.all.mediumUnderstory[layer].placements), [totals[1], totals[2]]);
@@ -184,18 +219,19 @@ function surfaceHeight(tile, manifest, x, z) {
 // Measured rim points on the six-metre Rock Face 01 stock asset.
 const rockRim = [[-2.45, 1.40, 2.83], [-1.75, 1.22, 2.65], [-1.11, 1.07, 2.76], [-.52, .99, 2.67],
   [.12, .76, 2.77], [.78, .95, 2.73], [1.42, .99, 2.82]];
+const rockTop = [[-2.25, 1.984, 1.25], [-1.25, 1.901, 1.50], [-.25, 1.464, 1.75], [.75, 2.221, 1.25],
+  [-1.75, 1.209, 2.70], [-.75, .970, 2.80], [.25, .793, 2.70], [1.25, 1.019, 2.70]];
 
-function supportingRockScale(rocks, rootX, rootY, rootZ, vineScale) {
+function supportingRockScale(rocks, rootX, rootY, rootZ, sockets = rockRim) {
   for (let i = 0; i < rocks.length; i += 5) {
     const [x, y, z, yaw, scale] = rocks.subarray(i, i + 5);
     if (Math.hypot(rootX - x, rootZ - z) > 4 * scale) continue;
     const east = Math.sin(yaw), north = Math.cos(yaw);
-    for (const [across, up, along] of rockRim) {
+    for (const [across, up, along] of sockets) {
       const socketX = x + scale * (across * north + along * east);
       const socketY = y + scale * up;
       const socketZ = z + scale * (along * north - across * east);
-      // The root is seated 0.028 m per unit scale below each socket.
-      if (Math.hypot(rootX - socketX, rootY + .028 * vineScale - socketY, rootZ - socketZ) < .003) return scale;
+      if (Math.hypot(rootX - socketX, rootY - socketY, rootZ - socketZ) < .003) return scale;
     }
   }
   return 0;
@@ -301,7 +337,7 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
       const rootY = y + 1.782 * scale;
       assert.ok(Math.min(rootX, rootZ) >= 0 && Math.max(rootX, rootZ) <= manifest.cellSizeM,
         `seed 42 at ${cell.x},${cell.z}: vine root must stay in its owning cell`);
-      const rockScale = supportingRockScale(rocks, rootX, rootY, rootZ, scale);
+      const rockScale = supportingRockScale(rocks, rootX, rootY + .028 * scale, rootZ);
       assert.ok(rockScale || Math.abs(rootY - surfaceHeight(tile, manifest, rootX, rootZ)) <= .06 * scale,
         `seed 42 at ${cell.x},${cell.z}: vine root must sit on terrain or a rock rim`);
       if (rockScale && scale <= 2) shortRockVines++;

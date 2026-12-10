@@ -408,7 +408,7 @@ struct Instance {
 
 struct LedgeColony {
   std::size_t rock, rimEnd;
-  std::size_t runnersBegin = 0, runnersEnd = 0;
+  std::size_t growthBegin = 0, growthEnd = 0;
 };
 
 struct PackCell {
@@ -560,9 +560,9 @@ bool addVine(PackCell& data, const std::optional<Instance>& vine) {
   return true;
 }
 
-struct VineRoot { double x, y, z; };
+struct PlantRoot { double x, y, z; };
 
-VineRoot plantedRoot(const Instance& vine) {
+PlantRoot plantedRoot(const Instance& vine) {
   const double fx = std::sin(vine.yaw), fz = std::cos(vine.yaw);
   return {vine.x + vine.scale * (kVineRootAcross * fz - kVineRootBack * fx),
           vine.y + 1.782 * vine.scale,
@@ -570,13 +570,19 @@ VineRoot plantedRoot(const Instance& vine) {
 }
 
 // Standard Rock Face 01 rim landmarks, in metres from its planted pivot.
-constexpr std::array<VineRoot, 7> kRockRim{{
+constexpr std::array<PlantRoot, 7> kRockRim{{
   {-2.45, 1.40, 2.83}, {-1.75, 1.22, 2.65}, {-1.11, 1.07, 2.76}, {-0.52, 0.99, 2.67},
   {0.12, 0.76, 2.77}, {0.78, 0.95, 2.73}, {1.42, 0.99, 2.82}
 }};
 
-VineRoot rockRimRoot(const Instance& rock, int socket) {
-  const auto root = kRockRim[socket];
+// Raycast contacts on the upper surface of the same asset. Offset rows put
+// taller ferns at the lip and smaller plants behind them.
+constexpr std::array<PlantRoot, 8> kRockTop{{
+  {-2.25, 1.984, 1.25}, {-1.25, 1.901, 1.50}, {-.25, 1.464, 1.75}, {.75, 2.221, 1.25},
+  {-1.75, 1.209, 2.70}, {-.75, .970, 2.80}, {.25, .793, 2.70}, {1.25, 1.019, 2.70}
+}};
+
+PlantRoot onRock(const Instance& rock, PlantRoot root) {
   const double fx = std::sin(rock.yaw), fz = std::cos(rock.yaw);
   return {rock.x + rock.scale * (root.x * fz + root.z * fx),
           rock.y + root.y * rock.scale,
@@ -585,7 +591,7 @@ VineRoot rockRimRoot(const Instance& rock, int socket) {
 
 std::optional<Instance> fitRockVine(const Surface& surface, const Instance& rock, int socket,
                                     double heading, double scale) {
-  const auto [x, y, z] = rockRimRoot(rock, socket);
+  const auto [x, y, z] = onRock(rock, kRockRim[socket]);
   if (x < 0 || x >= kFineCellM || z < 0 || z >= kFineCellM || surface.at(x, z).y > y) return {};
   return fitVine(surface, x, y, z, heading, scale, true);
 }
@@ -659,6 +665,23 @@ struct BoulderField {
   }
 };
 
+void growLedgeFerns(const Surface& surface, const BoulderField& rocks, const Instance& rock,
+                    PackCell& data, std::uint32_t seed, Coord key) {
+  for (std::size_t i = 0; i < kRockTop.size(); ++i) {
+    if (unit(seed, key, 193 + i) < .16) continue;
+    const auto socket = kRockTop[i];
+    const auto [x, y, z] = onRock(rock, socket);
+    if (std::min(x, z) < 0 || std::max(x, z) >= kFineCellM ||
+        y < surface.at(x, z).y + .24 * rock.scale || rocks.contains(x, y + .18 * rock.scale, z)) continue;
+    const double variety = unit(seed, key, 201 + i);
+    const double scale = rock.scale * (socket.z >= 2.5 ? between(.77, 1.12, variety) : between(.39, .82, variety));
+    const double yaw = kTau * unit(seed, key, 209 + i);
+    data.detail.push_back({static_cast<float>(x), static_cast<float>(y - .04 * scale), static_cast<float>(z),
+                           static_cast<float>(yaw), static_cast<float>(scale), 2});
+    ++data.counts[2];
+  }
+}
+
 void uncoverBoulderVines(PackCell& data, const Surface& surface, std::uint32_t seed, Coord cell) {
   BoulderField field(data);
   for (Instance& vine : data.detail) {
@@ -729,7 +752,7 @@ void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed,
     rooted[pocket(root.x, root.z)] = true;
   }
 
-  const auto place = [&](VineRoot root, double heading, double preferredScale, bool rockRim) {
+  const auto place = [&](PlantRoot root, double heading, double preferredScale, bool rockRim) {
     const int bin = pocket(root.x, root.z);
     if (rooted[bin] || root.y <= kWaterM + 4.5 || std::min(root.x, root.z) <= 0 ||
         std::max(root.x, root.z) >= kFineCellM || rocks.contains(root.x, root.y, root.z)) return false;
@@ -758,18 +781,19 @@ void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed,
   // Extend the hanging growth where the stock colonies left room on the rim.
   for (auto& colony : data.ledges) {
     const Instance rock = data.detail[colony.rock];
-    colony.runnersBegin = data.detail.size();
+    colony.growthBegin = data.detail.size();
     const Coord key{cell.x * kFineCellM + static_cast<int>(rock.x),
                     cell.z * kFineCellM + static_cast<int>(rock.z)};
     int growth = 0;
     // A runner can hang high above the ground when a rock lip supports it.
     for (int socket : {3, 4, 2, 5, 1, 6, 0}) {
-      const auto root = rockRimRoot(rock, socket);
+      const auto root = onRock(rock, kRockRim[socket]);
       const double heading = rock.yaw + between(-.16, .16, unit(seed, key, 157 + socket));
       const double preferredScale = std::min(5.35, rock.scale * between(1.7, 2.4, unit(seed, key, 164 + socket)));
       if (surface.at(root.x, root.z).y <= root.y && place(root, heading, preferredScale, true) && ++growth == 2) break;
     }
-    colony.runnersEnd = data.detail.size();
+    growLedgeFerns(surface, rocks, rock, data, seed, key);
+    colony.growthEnd = data.detail.size();
   }
 
   const auto edge = [&](double x, double z, double nx, double nz) {
@@ -998,6 +1022,66 @@ void limitMediumCrownHeight(PackCell& cell) {
   }
 }
 
+bool dryBankBin(const MediumGround& ground, int x, int z) {
+  // The 2 m bin centre lies on the fine triangle diagonal.
+  const double y = .5 * (ground.vertex(x + 1, z) + ground.vertex(x, z + 1));
+  return y > kWaterM && y <= kWaterM + 4.0;
+}
+
+void placeBankFerns(PackCell& cell, const MediumGround& ground, std::size_t firstFern,
+                    const std::vector<const Instance*>& candidates) {
+  if (candidates.empty() || firstFern == cell.proxy.size()) return;
+  constexpr int bins = kFineCellM / 2, pockets = kFineCellM / 8;
+  std::array<std::uint8_t, bins * bins> weight{}, cover{};
+  std::array<int, pockets * pockets> pocketCount{};
+  for (int z = 0; z < bins; ++z)
+    for (int x = 0; x < bins; ++x) weight[z * bins + x] = dryBankBin(ground, x, z);
+  for (const auto& p : cell.detail) {
+    if (p.palette != 3) continue;
+    auto& w = weight[(static_cast<int>(p.z) / 2) * bins + static_cast<int>(p.x) / 2];
+    if (w) w = 2;
+  }
+  const auto pocket = [&](const Instance& p) {
+    return (static_cast<int>(p.z) / 8) * pockets + static_cast<int>(p.x) / 8;
+  };
+  const auto disk = [&](const Instance& p, auto visit) {
+    visitCanopyDisk(p.x, p.z, 1.22F * p.scale, [&](int i, bool) { visit(i); });
+  };
+  const auto track = [&](const Instance& p, int delta) {
+    pocketCount[pocket(p)] += delta;
+    disk(p, [&](int i) { cover[i] += delta; });
+  };
+  const auto uncovered = [&](const Instance& p) {
+    int score = 0;
+    disk(p, [&](int i) { if (!cover[i]) score += weight[i]; });
+    return score;
+  };
+
+  // Move an existing budgeted fern only when its replacement covers more dry bank.
+  // Neither the number of ferns nor their summed scale-squared can rise.
+  for (auto i = firstFern; i < cell.proxy.size(); ++i) track(cell.proxy[i], 1);
+  for (auto pass = firstFern; pass < cell.proxy.size(); ++pass) {
+    const Instance* replacement = nullptr;
+    std::size_t target = firstFern;
+    int bestGain = 0;
+    for (auto i = firstFern; i < cell.proxy.size(); ++i) {
+      const auto& old = cell.proxy[i];
+      track(old, -1);
+      const int original = uncovered(old);
+      for (const auto* p : candidates) {
+        if (p->scale > old.scale || pocketCount[pocket(*p)]) continue;
+        const int gain = uncovered(*p) - original;
+        if (gain > bestGain) { bestGain = gain; target = i; replacement = p; }
+      }
+      track(old, 1);
+    }
+    if (!replacement) break;
+    track(cell.proxy[target], -1);
+    cell.proxy[target] = *replacement;
+    track(*replacement, 1);
+  }
+}
+
 void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell) {
   constexpr int diskColumns = kFineCellM / 2;
   std::array<bool, diskColumns * diskColumns> denseCrown{};
@@ -1012,17 +1096,21 @@ void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t s
     double score = -1.0;
   };
   std::array<std::array<Choice, 2>, kMediumGroupsPerSide * kMediumGroupsPerSide> choices{};
+  std::vector<const Instance*> bankFerns;
   for (const auto& plant : data.detail) {
     if (plant.palette != 1 && plant.palette != 2) continue;
+    const auto ground = surface.at(plant.x, plant.z);
+    if (plant.y > ground.y) continue;  // Ledge colonies carry their own rooted ferns into medium.
     const int x = static_cast<int>(plant.x), z = static_cast<int>(plant.z);
     const double height = (plant.palette == 1 ? 4.0 : 1.2) * plant.scale;
     const double burial = coarse.at(plant.x, plant.z) - plant.y;
     if (burial < -0.13 * height || burial > 0.22 * height) continue;
+    if (plant.palette == 2 && dryBankBin(coarse, x / 2, z / 2)) bankFerns.push_back(&plant);
 
     const Coord key{cell.x * kFineCellM + x, cell.z * kFineCellM + z};
     const bool gap = !denseCrown[(z / 2) * diskColumns + (x / 2)];
     const double lowBank = 1.0 - band(3.0, 8.0, plant.y - kWaterM);
-    const double grade = surface.at(plant.x, plant.z).slope();
+    const double grade = ground.slope();
     const double shoulder = band(0.52, 1.0, grade);
     const double score = plant.scale * (1.0 + 0.55 * lowBank + 0.23 * shoulder + (gap ? 0.38 : 0.0))
                        + unit(seed, key, 178 + plant.palette) * 0.08;
@@ -1052,13 +1140,15 @@ void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t s
     }
   };
   append(2, 1);
+  const auto firstFern = data.proxy.size();
   append(4, 2);
+  placeBankFerns(data, coarse, firstFern, bankFerns);
 }
 
 void addMediumLedges(PackCell& data) {
   for (const auto& colony : data.ledges) {
     data.proxy.insert(data.proxy.end(), data.detail.begin() + colony.rock, data.detail.begin() + colony.rimEnd);
-    data.proxy.insert(data.proxy.end(), data.detail.begin() + colony.runnersBegin, data.detail.begin() + colony.runnersEnd);
+    data.proxy.insert(data.proxy.end(), data.detail.begin() + colony.growthBegin, data.detail.begin() + colony.growthEnd);
   }
 }
 

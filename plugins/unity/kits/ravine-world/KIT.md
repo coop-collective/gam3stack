@@ -9,7 +9,7 @@ Load the shared `gam3-ravine-v1` pack into a Unity 6 desktop scene. The pack def
 3. Run the preview builder from the project root, or choose **Tools → Gam3 → Create Ravine World Preview** in the editor.
 
 ```sh
-node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512
+node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512 --medium-foliage
 node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- -gam3View 0
 ```
 
@@ -126,7 +126,7 @@ patches so their ledges and roots use the same support surface as fine. The medi
 these patches to the surrounding coarse terrain and clips water against the resulting triangles.
 
 ```sh
-node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Horizon --seed 42 --size-m 4096
+node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Horizon --seed 42 --size-m 4096 --medium-foliage
 node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- \
   -gam3Pack Gam3Horizon -gam3View 3 -gam3Scene Assets/Gam3RavinePreview/Horizon.unity
 ```

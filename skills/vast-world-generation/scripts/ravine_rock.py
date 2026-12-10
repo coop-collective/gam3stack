@@ -145,6 +145,12 @@ def build_rock(source_object, color_map, normal_map):
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    # Smooth the sampled slopes, preserving sharp ledge lips and the planting surface.
+    crease_angle = math.radians(40)
+    for face in bm.faces:
+        face.smooth = True
+    for edge in bm.edges:
+        edge.smooth = edge.calc_face_angle(0) <= crease_angle
     bm.to_mesh(mesh)
     bm.free()
     mesh.materials.append(cliff_material(color_map, normal_map))

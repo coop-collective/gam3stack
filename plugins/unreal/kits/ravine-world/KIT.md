@@ -8,7 +8,7 @@ exporter. All Unreal placement, geometry, streaming and presentation code is C++
 ## Open the pilot
 
 1. From the installed project root, generate a new pack with
-   `node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512`.
+   `node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512 --medium-foliage`.
    This requires a C++17 compiler and a new output directory. Alternatively, copy a complete pack from
    the other engine integrations. The actor expects `Content/RavineWorld/world.json` and the relative
    files under `cells`. The World Directory property can select a different folder under Content.

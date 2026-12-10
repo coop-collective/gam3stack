@@ -32,7 +32,7 @@ pack has 204 of these rooted on rock rims. The longest planted runner extends 9.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
-node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512
+node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --medium-foliage
 ```
 
 Run the command from the skill directory. In a project with the Unreal or Unity kit installed, use
@@ -66,7 +66,9 @@ stand's depth reads clearly.
 Build the entire starter palette from the skill folder with Node.js, Blender, Python 3.10 or newer,
 and a C++17 compiler (`clang++`, `g++`, or `CXX`). The final `palette.json` binds the detailed and
 distant foliage cards, close trees, three other plant meshes, the rock mesh, and the terrain textures.
-The rock has a closed underside and shares the baked cliff's surface maps. The build reuses the
+The rock has a closed underside and shares the baked cliff's surface maps. Cross-joints vary across
+the scan-derived color, normal and occlusion maps. The rock mesh smooths slopes between sharp creases
+while preserving the ledge triangles and plant contacts. The build reuses the
 downloaded Poly Haven source and publishes the palette into a fresh directory after all stages finish.
 On Windows, use the virtual environment's `Scripts/python.exe`. Use `--blender` to select a Blender
 executable outside `PATH`.
@@ -216,12 +218,18 @@ its height, scale, and yaw and checks that the new position still sits against t
 [canopy agreement report](../../../evals/ravine-density/README.md) measures gaps and extra cover at both
 transitions while the route verifies the rendered silhouette.
 
-Add `--medium-foliage` when generating a pack to try a medium tier with lower vegetation. It caps
+Generate with `--medium-foliage` to retain lower vegetation through the middle distance. It caps
 each merged canopy's height against the tallest tree in its fine group, with a 4.5 m minimum proxy
 height. It keeps up to 32 actual subcanopy instances and eight shrubs in each 128 m medium cell.
 Their original transforms carry through the handoff. Selection favours creek banks, slopes and
 canopy gaps, with ground contact checked against the adaptive medium terrain. Use the current
 Unreal kit to read the additional medium slots.
+
+Where the terrain has a dry bank just above the waterline, the exporter can swap selected terrain ferns
+for smaller or equal-size ferns on the same rendered ground. It favours newly covered bank area next to
+fine grass and keeps the terrain-fern count per cell. On seed 42 at 4,096 m, this increased the estimated
+horizontal fern footprint on those banks from 3,652 to 7,524 m² with the same 8,192 terrain ferns. The
+estimate uses 2 m samples and the starter fern's footprint.
 
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
@@ -229,8 +237,14 @@ the fitted medium tier showed 3,550 subcanopy and 8,217 shrub pixels. The fine t
 and 23,407. The medium test used 48 active foliage batches across 16 cells, up from 16. Measure
 streaming settlement, shadow passes and device frame times with the same route when choosing a budget.
 
-The same option carries projecting rock ledges and their attached vines into medium using the original
-placement transforms. Unreal, Unity, Godot, and Three.js stitch the 2 m terrain samples around those
+The same option carries projecting rock ledges and their attached vines and fern crowns into medium using
+the original placement transforms. The generator uses up to eight measured fern contacts per ledge, skips
+ones buried by terrain, and seats each fern just into the exposed upper rock surface. The ledge ferns
+have a separate budget from the terrain shrubs. The 4,096 m seed-42 pack places 722 ferns on 108 ledges.
+Raycasts against the cooked stock mesh located every root within 1.3 mm of its intended seat. When replacing the stock rock with custom art, update
+the `kRockTop` and `kRockRim` contacts for its geometry and metre scale.
+
+Unreal, Unity, Godot, and Three.js stitch the 2 m terrain samples around those
 rocks and vines to the surrounding 4 m shoreline and 8 m interior patches. All tile borders keep
 their 2 m samples, and water clips against the active terrain triangles. In the seed-42 4,096 m pack,
 44 cells refine around ledges and vines. Building all 1,024 cells at medium uses 889,164 terrain triangles,
@@ -324,7 +338,7 @@ between `(1,0)` and `(0,1)` in each quad. Adjacent tile edges are bit-identical.
 metres, Y is absolute elevation in metres, and positive Z is the second ground axis. Placement coordinates
 add `x * cellSizeM` and `z * cellSizeM` only to the horizontal axes.
 `objects` uses fine slots 0–5. `proxy` uses slot 6 and may include slots 1 and 2 for medium
-subcanopy and shrubs, and slots 4 and 5 for ledges and their vines. The manifest's seven counts
+subcanopy and shrubs, including the ferns rooted on rock ledges, and slots 4 and 5 for ledges and vines. The manifest's seven counts
 describe fine slots 0–5 and medium canopy slot 6. The density evaluator reports medium understory
 and cliff placements separately.
 
