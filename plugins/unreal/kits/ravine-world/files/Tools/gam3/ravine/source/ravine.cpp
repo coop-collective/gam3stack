@@ -2312,8 +2312,58 @@ Instance fitHorizonCrown(const Surface& surface, const std::array<const Instance
   return result;
 }
 
+// A merged stem can fall behind a cliff that the 8 m horizon samples bridge.
+// Reposition only a buried crown, within its existing 32 m group and the
+// inner canopy of a real tree on the same shelf. Keep its scale and top.
+void seatBuriedHorizonCrown(const Surface& surface, const std::array<const Instance*, 4>& parents,
+                            const std::vector<Instance>& detail, Instance& crown) {
+  static_assert(kGrid == 65 && kHorizonStride == 4 && kFineCellM == 128);
+  // An unmarked medium mesh has the same 8 m diagonals and stitched 2 m
+  // boundary fans as makeHorizonTopology, including the four tile corners.
+  static const gam3::ravine::MediumTerrain horizon(kGrid, kFineCellM);
+  const auto farHeight = [&](double x, double z) {
+    const double raw = horizon.sample(x, z, [&](int ix, int iz) { return double(surface.height[iz * kGrid + ix]); });
+    return kTerrainMin + raw * ((kTerrainMax - kTerrainMin) / 65535.0);
+  };
+  const double top = crown.y + 10.0 * crown.scale;
+  if (top > std::max(surface.at(crown.x, crown.z).y, farHeight(crown.x, crown.z))) return;
+  constexpr int groupM = 32;
+  const int x0 = static_cast<int>(crown.x) / groupM * groupM;
+  const int z0 = static_cast<int>(crown.z) / groupM * groupM;
+  const auto inside = [&](double x, double z) { return x >= x0 && x < x0 + groupM && z >= z0 && z < z0 + groupM; };
+  const double clearance = std::clamp(2.2 * crown.scale, 2.0, 6.0);
+  const double maxShift = std::min(8.0, 6.1 * crown.scale);
+  double best = std::numeric_limits<double>::infinity();
+  float bestX = crown.x, bestZ = crown.z;
+  const auto consider = [&](const Instance& stem, double radius) {
+    const double shelf = surface.at(stem.x, stem.z).y;
+    const double reach = std::min(4.0, .60 * radius * stem.scale);
+    for (int iz = -8; iz <= 8; ++iz) {
+      for (int ix = -8; ix <= 8; ++ix) {
+        const double dx = .5 * ix, dz = .5 * iz, offset = std::hypot(dx, dz);
+        const float x = static_cast<float>(stem.x + dx), z = static_cast<float>(stem.z + dz);
+        if (offset > reach || !inside(x, z)) continue;
+        const double shift = std::hypot(double(x) - crown.x, double(z) - crown.z);
+        if (shift > maxShift) continue;
+        const double fine = surface.at(x, z).y, far = farHeight(x, z);
+        const double shelfChange = std::abs(fine - shelf);
+        if (shelfChange > 2.0 || crown.y > std::min(fine, far) + .01 ||
+            top - std::max(fine, far) < clearance) continue;
+        const double cost = shift + .6 * offset + .1 * shelfChange;
+        if (cost < best) { best = cost; bestX = x; bestZ = z; }
+      }
+    }
+  };
+  for (const Instance* parent : parents) if (parent) consider(*parent, 6.1);
+  for (const Instance& tree : detail) {
+    if (tree.palette == 0 && inside(tree.x, tree.z)) consider(tree, 7.3);
+  }
+  crown.x = bestX;
+  crown.z = bestZ;
+}
+
 std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<Instance>& proxies,
-                                   const std::vector<float>& coverageScales) {
+                                   const std::vector<float>& coverageScales, const std::vector<Instance>* detail) {
   constexpr int groupM = 32;
   constexpr int columns = kFineCellM / groupM;
   struct Group {
@@ -2364,6 +2414,12 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
       crown = fitHorizonCrown(surface, group.parents, crown, top.y + 10.0 * top.scale, std::sqrt(group.cover));
     }
     result.push_back(crown);
+  }
+  if (detail) {
+    for (Instance& crown : result) {
+      const auto& group = groups[(static_cast<int>(crown.z) / groupM) * columns + static_cast<int>(crown.x) / groupM];
+      seatBuriedHorizonCrown(surface, group.parents, *detail, crown);
+    }
   }
   return result;
 }
@@ -2510,7 +2566,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
             }
             limitMediumCrownHeight(objects);
           }
-          const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy, coverageScales) : std::vector<Instance>{};
+          const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy, coverageScales, karstOutcrops ? &objects.detail : nullptr) : std::vector<Instance>{};
           std::vector<unsigned> refinement;
           if (mediumFoliage) {
             if (!canopyStrata) limitMediumCrownHeight(objects);

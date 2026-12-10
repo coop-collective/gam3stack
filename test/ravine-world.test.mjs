@@ -168,7 +168,8 @@ function buildPack(t, sizeM, ...features) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-verify-ravine-'));
   t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
   const directory = path.join(scratch, 'StreamingAssets', 'pack');
-  execFileSync(process.execPath, [exporter, directory, '--seed', '42', '--size-m', String(sizeM), ...features], {
+  const seed = features.includes('--seed') ? [] : ['--seed', '42'];
+  execFileSync(process.execPath, [exporter, directory, ...seed, '--size-m', String(sizeM), ...features], {
     cwd: scratch, encoding: 'utf8',
   });
   return { directory, manifest: readManifest(JSON.parse(fs.readFileSync(path.join(directory, 'world.json'), 'utf8'))) };
@@ -342,6 +343,48 @@ test('karst outcrops keep dry summits in a stitched far skyline', (t) => {
     faces += indices.length / 3;
   }
   assert.ok(faces > oldFaces && raisedInteriorVertices >= 8, `seed 42: ${faces} skyline faces and ${raisedInteriorVertices} retained raised vertices`);
+});
+
+test('karst crowns clear both rendered horizon triangles and native terrain at seed 17', (t) => {
+  const result = buildPack(t, 768, '--seed', '17', '--skyline', '--canopy-strata', '--woodland-succession', '--karst-outcrops');
+  if (!result) return;
+  const { directory, manifest } = result;
+  const { vertices, indices, pages } = manifest.horizon;
+  const tileHeights = new Map(manifest.cells.map(({ x, z, height }) => [
+    `${x},${z}`, readHeight(exactBuffer(fs.readFileSync(path.join(directory, height))), manifest),
+  ]));
+  const triangles = [];
+  for (let i = 0; i < indices.length; i += 3) triangles.push(indices.slice(i, i + 3));
+  let checked = 0;
+  for (const page of pages) {
+    const data = exactBuffer(fs.readFileSync(path.join(directory, page.data)));
+    for (const { key, crowns, heights } of readHorizonPage(data, manifest, page)) {
+      const native = tileHeights.get(key);
+      for (let i = 0; i < crowns.length; i += 5) {
+        const [x, y, z, , scale] = crowns.subarray(i, i + 5);
+        const top = y + 10 * scale;
+        let horizonY;
+        for (const [a, b, c] of triangles) {
+          const [ax, az] = vertices[a], [bx, bz] = vertices[b], [cx, cz] = vertices[c];
+          const area = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+          const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / area;
+          const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / area;
+          const w = 1 - u - v;
+          if (Math.min(u, v, w) < -1e-8) continue;
+          horizonY = u * heights[a] + v * heights[b] + w * heights[c];
+          break;
+        }
+        const col = Math.floor(x / 2), row = Math.floor(z / 2);
+        const u = x / 2 - col, v = z / 2 - row;
+        const j = row * manifest.heightGridSize + col;
+        const a = native[j], b = native[j + 1], c = native[j + manifest.heightGridSize], d = native[j + manifest.heightGridSize + 1];
+        const fineY = u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+        assert.ok(top - Math.max(horizonY, fineY) > 2, `buried crown at cell ${key}, local position ${x},${z}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked >= 500);
 });
 
 test('canopy strata retain rooted tops through both proxy tiers at seed 42', (t) => {

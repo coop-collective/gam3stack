@@ -294,6 +294,12 @@ from 5.20 to 5.58 million triangles, with refinement in 779 of 4,096 cells and i
 water geometry. Use the authored checkpoint and a fixed camera crossing the tier boundary to
 check the handoff.
 
+On steep shelves, the stitched 8 m horizon mesh can bury a merged crown. The exporter checks
+the crown top against both the horizon triangles and the 2 m terrain. It searches the same
+32 m group for a place near an existing tree, keeping the crown's elevation and scale fixed.
+The seed-42 8 km pack recovered all 19 buried crowns out of 65,365. Their horizontal shifts
+ranged from 1.0 to 6.1 m.
+
 ## Check the reference shots in a running scene
 
 Capture the creek, the ledge and the overlook using the pack's first three camera positions. Compare the creek
