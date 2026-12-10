@@ -158,6 +158,19 @@ struct Crag {
 
 struct Ravine {
   std::uint32_t seed;
+  bool escarpments = false;
+
+  double plateau(double x, double z) const {
+    // Rotate the strata away from the world grid and break the faces with
+    // smaller joints. Continuous fields keep the same shelves across cells.
+    const double u = .87 * x + .49 * z + 110.0 * (noise(seed, x, z, 290.0, 181) - .5);
+    const double v = -.49 * x + .87 * z + 72.0 * (noise(seed, x, z, 225.0, 182) - .5);
+    const double mass = .74 * noise(seed, u, v * 1.55, 724.0, 183) +
+                        .26 * noise(seed, u, v, 212.0, 184) +
+                        .044 * (noise(seed, x, z, 28.0, 185) - .5);
+    return -18.0 + 44.0 * band(.25, .36, mass) + 87.0 * band(.43, .52, mass) +
+                    70.0 * band(.60, .68, mass);
+  }
 
   double channel(double z) const {
     return 76.0 * (noise(seed, 74.0, z, 206.0, 22) - 0.5) +
@@ -324,6 +337,12 @@ struct Ravine {
     rock = std::max(crag.rise, rock * (1.0 - 0.76 * crag.blend));
     const double bed = creekBed(across, x, z);
     double ground = bed + bluff + wall + upland + reliefBand * rock + debris - 24.0 * gully;
+    if (escarpments && distance > 65.0) {
+      const double uplandBlend = band(65.0, 160.0, distance);
+      // Preserve the water and its banks. Away from the central ravine,
+      // replace most isolated rises with connected upland strata.
+      ground += uplandBlend * (plateau(x, z) - upland - .65 * reliefBand * rock - .30 * wall);
+    }
     if (exposed && includeStacks) {
       ground = between(ground, exposed->stackSurface(x + dx * 0.65, z + dz * 0.65, ground), reliefBand);
     }
@@ -1971,10 +1990,10 @@ struct MossCoverAtlas : TerrainAtlasGrid {
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
-              bool skyline) {
+              bool skyline, bool escarpments) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
-  const Ravine profile{seed};
+  const Ravine profile{seed, escarpments};
   const int radius = sizeM / (2 * kFineCellM);
   const HabitatField habitat(seed, (radius + kFinePerStand - 1) / kFinePerStand);
   std::optional<CliffRockLookup> cliffRocks;
@@ -2078,6 +2097,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (bankThickets) manifest << ",\n  \"shrubVariants\":\"bank-v1\"";
   if (cliffThickets) manifest << ",\n  \"bankShrubSplitM\":" << kWaterM + 12.0;
   if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
+  if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v1\"";
   if (cover) cover->describe(manifest, "groundCover", "ground-cover.r8");
   if (moss) moss->describe(manifest, "mossCover", "moss-cover.r8");
   if (skyline && useHorizon) manifest << ",\n  \"skyline\":{\"data\":\"skyline.bin\"}";
@@ -2160,12 +2180,12 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
-    bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false;
+    bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -2204,6 +2224,10 @@ int main(int argc, char** argv) {
         skyline = true;
         continue;
       }
+      if (flag == "--escarpments") {
+        escarpments = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -2221,7 +2245,7 @@ int main(int argc, char** argv) {
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround;
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
-             wallIvy, mossCliffs, skyline);
+             wallIvy, mossCliffs, skyline, escarpments);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

@@ -165,6 +165,46 @@ test('skyline pack seed 42 preserves fine heights and stitches partial page boun
   assert.throws(() => readSkyline(corrupt, manifest), /Invalid skyline index/);
 });
 
+test('escarpments at seed 42 add broad relief while preserving creek and terrain seams', (t) => {
+  const base = buildPack(t, 768, '--skyline');
+  if (!base) return;
+  const changed = buildPack(t, 768, '--skyline', '--escarpments');
+  const { manifest } = changed;
+  assert.equal(manifest.relief, 'escarpments-v1');
+  assert.deepEqual(manifest.horizon, base.manifest.horizon);
+  const size = manifest.heightGridSize;
+  const readTiles = ({ directory, manifest: world }) => new Map(world.cells.map(({ x, z, height }) => [
+    `${x},${z}`, readHeight(exactBuffer(fs.readFileSync(path.join(directory, height))), world),
+  ]));
+  const before = readTiles(base), after = readTiles(changed);
+  let raised = 0, lowered = 0, wet = 0;
+  for (const { x, z } of manifest.cells) {
+    const key = `${x},${z}`;
+    const heights = after.get(key), previous = before.get(key);
+    for (const [i, y] of heights.entries()) {
+      assert.ok(y < manifest.terrainMaxM, `height ceiling at seed 42 cell ${key}`);
+      if (y <= manifest.waterM || previous[i] <= manifest.waterM) {
+        assert.equal(y, previous[i], `water elevation at seed 42 cell ${key}`);
+        wet++;
+      }
+      if (y - previous[i] > 40) raised++;
+      if (previous[i] - y > 25) lowered++;
+    }
+    const east = after.get(`${x + 1},${z}`);
+    const south = after.get(`${x},${z + 1}`);
+    for (let i = 0; i < size; i++) {
+      if (east) assert.equal(heights[i * size + size - 1], east[i * size]);
+      if (south) assert.equal(heights[(size - 1) * size + i], south[i]);
+    }
+  }
+  const samples = after.size * size ** 2;
+  assert.ok(wet > 0);
+  assert.ok(raised > .12 * samples, `seed 42 raised ${raised}/${samples}`);
+  assert.ok(lowered > .02 * samples, `seed 42 lowered ${lowered}/${samples}`);
+  const canopyRatio = manifest.counts[0] / base.manifest.counts[0];
+  assert.ok(canopyRatio >= .9 && canopyRatio <= 1.2, `seed 42 canopy ratio ${canopyRatio}`);
+});
+
 test('medium foliage retains planted lower layers, cliff colonies and bounded canopy height', (t) => {
   const result = buildPack(t, 512, '--medium-foliage');
   if (!result) return;

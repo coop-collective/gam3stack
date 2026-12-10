@@ -409,6 +409,32 @@ using the actual terrain triangles. The creek silhouette was unchanged.
 In a matched 640 × 400 Three.js ridge capture, the skyline added one draw call and about 149,000
 submitted triangles. The ground mask covered 1,146 pixels of the previous sky.
 
+Use `--escarpments` to generate broad stepped uplands around the ravine.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-escarpments --seed 42 --size-m 8192 --skyline --escarpments
+```
+
+The generator blends in the new field away from the creek. Rotated strata form wide crests and
+lower saddles, with smaller joints breaking the faces. The existing slope and height rules plant
+the new terrain. All four engines use the same pack formats and stream the same layouts of
+terrain cells, horizon pages and skyline pages. The variant records its profile as `relief` in
+the manifest.
+
+In the seed-42 8 km pair, every underwater terrain sample matched. Canopy and subcanopy placements
+rose from 3.52 to 3.89 million, and fine ground cover rose from 35.25 to 37.98 million patches.
+At the baseline pack's authored ridge pose, the 640 × 400 silhouette's 5th-to-95th percentile
+height span grew from 4 to 34 pixels. The frame still showed one dominant crest. With the same
+streaming radii and palette, the Three.js capture submitted 3.45 million triangles, up from
+1.74 million. Fine grass in the higher foreground accounted for 982,000 of those triangles.
+Godot and Three.js each passed 12,768 near-camera terrain ownership checks over the 1,437-frame
+flight.
+
+On the new terrain, switching just the fine grass to the existing `--compact-grass` mesh brought
+the ridge shot down to 2.98 million submitted triangles. Its grass mask still covered 319 pixels.
+At creek level, submissions fell from 2.69 to 2.44 million triangles and visible grass from
+4,112 to 3,712 pixels. Use both heights when choosing art for the target camera.
+
 ## Replay the same streaming checkpoints
 
 Generate the route from the pack under test. The file holds the camera poses, a manifest hash and a
