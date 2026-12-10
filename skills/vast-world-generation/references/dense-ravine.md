@@ -5,7 +5,9 @@ a wet channel, rocky slopes, mixed-height canopy, subcanopy, shrubs, ground cove
 places detailed cover and separate coarse crown clusters. Seeded rock buttresses break up the broad
 slopes. Larger formations follow alternating creek banks and grow steep faces with planted aprons and
 shelves. Narrow rock beds break up the centre of each face. Staggered rock stacks above those beds have
-flat upper surfaces and setbacks that create shelves for grass, shrubs and trees. The exporter uses the
+flat upper surfaces and setbacks that create shelves for grass, shrubs and trees. The generator samples
+the ground below both sides of each rock heel and under its tip before placing a projecting ledge in the
+fine rock batches. The exporter uses the
 same formation field for terrain and planting, so the cliff stays visible between the ground cover at
 its foot and on its shelf. Shallow bars change the creek width. The scatter
 uses the exported terrain triangles for plant height and slope and turns cliff rocks toward the downhill side.
@@ -43,36 +45,46 @@ stand's depth reads clearly.
 | 5 | Hanging or clinging vegetation | 2 m |
 | 6 | Coarse canopy cluster | 10 m |
 
-To prepare a starter art palette with Poly Haven CC0 models, run the following from the skill folder.
-The preparation step requires Blender and produces reduced GLBs with normalized metre dimensions and a
-ground pivot. Each hanging vine has a crown that leans uphill and five tapered runners with folded
+Build the entire starter palette from the skill folder with Node.js, Blender, Python 3.10 or newer,
+and a C++17 compiler (`clang++`, `g++`, or `CXX`). The final `palette.json` binds the detailed and
+distant foliage cards, close trees, three other plant meshes, the rock mesh, and the terrain textures.
+The rock has a closed underside and shares the baked cliff's surface maps. The build reuses the
+downloaded Poly Haven source and publishes the palette into a fresh directory after all stages finish.
+On Windows, use the virtual environment's `Scripts/python.exe`. Use `--blender` to select a Blender
+executable outside `PATH`.
+
+```sh
+node scripts/fetch-ravine-art.mjs /tmp/gam3-ravine-source --cliff-scan
+python3 -m venv /tmp/gam3-card-tools
+/tmp/gam3-card-tools/bin/python -m pip install numpy pillow
+node scripts/build-ravine-art.mjs /tmp/gam3-ravine-source /tmp/gam3-ravine-art \
+  --python /tmp/gam3-card-tools/bin/python --cliff-scan /tmp/gam3-ravine-source/cliff-scan
+```
+
+The GLBs use metre dimensions and a ground pivot. Each hanging vine has a crown that leans uphill and
+five tapered runners with folded
 periwinkle leaves. The 2 m vine uses 346 triangles in one double-sided cutout material. Preparation
 recovers transparency from the grass and periwinkle scan atlases so the space between leaves and blades
 is transparent. Review the silhouettes and textures after decimation. Use a project palette for the
 target build. [Poly Haven license](https://polyhaven.com/license) · [Powered by Poly Haven](https://polyhaven.com/our-api)
 
-```sh
-node scripts/fetch-ravine-art.mjs /tmp/gam3-ravine-source
-blender -b --factory-startup --python-exit-code 1 --python scripts/prepare-ravine-art.py -- /tmp/gam3-ravine-source /tmp/gam3-ravine-art
-```
+### Rebuild individual art tiers
 
 The original Poly Haven trees have modeled leaves. Many disconnected leaves survive Blender decimation.
 Bake the three sets of intersecting, depth-sliced cards before binding the palette to a large pack.
-Each source triangle contributes its albedo and
-silhouette to a slice. The GLBs use one double-sided masked material with an embedded texture. The canopy
+Each source triangle contributes its albedo and silhouette to a slice. The GLBs use one double-sided
+masked material with an embedded texture. The canopy
 and subcanopy use up to 48 triangles each at their 12 m and 4 m planted heights. The 10 m canopy proxy
 uses up to 24. The command copies the four other slots from the base art palette into a **new** directory.
 Omit `--base-art` to keep those four slots empty for the preview's fallback meshes.
 
 ```sh
-python3 -m venv /tmp/gam3-card-tools
-/tmp/gam3-card-tools/bin/python -m pip install numpy pillow
-/tmp/gam3-card-tools/bin/python scripts/bake-ravine-cards.py /tmp/gam3-ravine-source /tmp/gam3-ravine-cards --base-art /tmp/gam3-ravine-art
+blender -b --factory-startup --python-exit-code 1 --python scripts/prepare-ravine-art.py -- /tmp/gam3-ravine-source /tmp/gam3-base-art --for-card-bake
+/tmp/gam3-card-tools/bin/python scripts/bake-ravine-cards.py /tmp/gam3-ravine-source /tmp/gam3-ravine-cards --base-art /tmp/gam3-base-art
 ```
 
-Use Python 3.9+ and a C++17 compiler (`clang++`, `g++`, or `CXX`). On Windows use the virtual
-environment's `Scripts/python.exe`. The baker compiles its rasterizer in a temporary directory and publishes
-the palette after all three GLBs are complete. For finer depth detail, try `--layers 16 --pixels 256`
+The baker compiles its rasterizer in a temporary directory and publishes the palette after all three
+GLBs are complete. For finer depth detail, try `--layers 16 --pixels 256`
 to produce up to 96 triangles on each detailed tree. Each extra slice also adds masked pixel work.
 
 The fetcher also downloads three terrain materials. The baker includes them as optional `surfaces` entries in
@@ -87,6 +99,9 @@ uses the same Python environment as the card bake. It blends translated copies o
 and quadruples its repeat length. The default 3 m texture becomes a 12 m tile. All four adapters read
 the resulting palette through their usual surface-map import. Budget for three additional 2,048 px
 source maps in the generated art directory and larger in-engine cliff textures.
+With `--cliff-scan`, the baker combines the original lichen rock with the layered Cliff Side scan. It
+produces a 32 m tile with varying bedding angles and localized lichen, using the same three 2,048 px maps.
+[Cliff Side scan](https://polyhaven.com/a/cliff_side)
 
 ```sh
 /tmp/gam3-card-tools/bin/python scripts/bake-ravine-cliff.py /tmp/gam3-ravine-cards /tmp/gam3-ravine-cliff-art

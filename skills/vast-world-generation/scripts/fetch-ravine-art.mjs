@@ -10,9 +10,15 @@ const surfaceAssets = [
   ['cliff', 'lichen_rock', 3],
   ['riverbed', 'river_small_rocks', 2],
 ];
+const surfaceChannels = [['color', 'Diffuse'], ['normal', 'nor_gl'], ['orm', 'arm']];
 const [output, ...rest] = process.argv.slice(2);
-if (!output || rest.length) {
-  console.error('usage: node fetch-ravine-art.mjs OUTPUT_DIRECTORY');
+const usage = 'usage: node fetch-ravine-art.mjs OUTPUT_DIRECTORY [--cliff-scan]';
+if (output === '--help' && !rest.length) {
+  console.log(usage);
+  process.exit(0);
+}
+if (!output || rest.length > 1 || (rest.length === 1 && rest[0] !== '--cliff-scan')) {
+  console.error(usage);
   process.exit(1);
 }
 const agent = 'gam3stack-ravine/1.0';
@@ -58,13 +64,20 @@ const surfaces = {};
 for (const [layer, id, tileM] of surfaceAssets) {
   const data = await (await fetchSource(`https://api.polyhaven.com/files/${id}`)).json();
   const material = { tileM };
-  for (const [role, channel] of [['color', 'Diffuse'], ['normal', 'nor_gl'], ['orm', 'arm']]) {
+  for (const [role, channel] of surfaceChannels) {
     const relative = `surfaces/${id}_${role}.jpg`;
     await save(output, relative, data[channel]['1k'].jpg);
     material[role] = relative;
   }
   surfaces[layer] = material;
   console.log(`${id}: ${path.join(output, 'surfaces')}`);
+}
+if (rest.length) {
+  const cliff = await (await fetchSource('https://api.polyhaven.com/files/cliff_side')).json();
+  for (const [role, channel] of surfaceChannels) {
+    await save(output, `cliff-scan/${role}.jpg`, cliff[channel]['2k'].jpg);
+  }
+  console.log(`cliff_side: ${path.join(output, 'cliff-scan')}`);
 }
 const surfaceIndex = path.join(output, 'surfaces.json');
 const indexText = JSON.stringify(surfaces, null, 2) + '\n';

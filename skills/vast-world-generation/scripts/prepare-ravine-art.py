@@ -1,5 +1,6 @@
 """Prepare lightweight meter-scale GLBs for the portable ravine palette using Blender's glTF tooling."""
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -123,11 +124,15 @@ def prepare(source, output, name, identifier, height, budget, variant=None, cuto
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    if len(args) != 2:
-        raise ValueError("usage: blender -b --python prepare-ravine-art.py -- SOURCE_DIRECTORY NEW_ART_DIRECTORY")
-    source, output = (Path(value).resolve() for value in args)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--for-card-bake", action="store_true", help="Prepare only the four models carried into the card palette.")
+    options = parser.parse_args(args)
+    source, output = options.source.resolve(), options.output.resolve()
     output.mkdir()
-    models = [prepare(source, output, *entry) for entry in PALETTE]
+    models = [None if options.for_card_bake and slot in (0, 1, 6) else prepare(source, output, *entry)
+              for slot, entry in enumerate(PALETTE)]
     (output / "palette.json").write_text(json.dumps({"attribution": "Poly Haven", "models": models}, indent=2) + "\n")
 
 

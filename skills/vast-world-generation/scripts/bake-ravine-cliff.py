@@ -73,6 +73,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base_palette", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--cliff-scan", type=Path, metavar="DIRECTORY",
+                        help="Bake fractured strata using this cliff_side scan (color.jpg, normal.jpg, orm.jpg) "
+                             "and the base palette's lichen rock.")
     args = parser.parse_args()
     base = args.base_palette.resolve()
     output = args.output.resolve()
@@ -89,18 +92,29 @@ def main():
     if any(not path.is_relative_to(base) or not path.is_file() for path in sources.values()):
         parser.error("Use local color, normal, and ORM maps for the cliff.")
 
-    phase = np.random.default_rng(42).uniform(0, 1, (REPEATS, REPEATS, 2)).astype(np.float32)
+    scan = None
+    if args.cliff_scan:
+        scan = {role: args.cliff_scan / f"{role}.jpg" for role in ROLES}
+        if any(not path.is_file() for path in scan.values()):
+            parser.error("--cliff-scan needs color.jpg, normal.jpg, and orm.jpg.")
+
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".cliff-bake-", dir=output.parent) as scratch:
         staging = Path(scratch) / "art"
         shutil.copytree(base, staging, symlinks=True)
         maps = staging / "cliff-macro"
         maps.mkdir()
-        for role, source in sources.items():
-            baked = maps / f"{role}.jpg"
-            bake_map(source, baked, role, phase)
-            cliff[role] = baked.relative_to(staging).as_posix()
-        cliff["tileM"] = tile * REPEATS
+        if scan:
+            from ravine_strata import bake_strata
+            bake_strata(scan, sources, maps, SIZE, sample_periodic)
+            cliff["tileM"] = 32
+        else:
+            phase = np.random.default_rng(42).uniform(0, 1, (REPEATS, REPEATS, 2)).astype(np.float32)
+            for role, source in sources.items():
+                bake_map(source, maps / f"{role}.jpg", role, phase)
+            cliff["tileM"] = tile * REPEATS
+        for role in ROLES:
+            cliff[role] = (maps / f"{role}.jpg").relative_to(staging).as_posix()
         (staging / "palette.json").write_text(json.dumps(palette, indent=2) + "\n")
         staging.rename(output)
     print(f"{output}: {SIZE} px cliff maps, {cliff['tileM']:g} m repeat")
