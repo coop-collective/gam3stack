@@ -38,10 +38,13 @@ constexpr std::size_t high_bank_shrub_batch = bank_shrub_batch + 1;
 constexpr std::size_t ivy_batch = high_bank_shrub_batch + 1;
 constexpr double no_bank_shrub_split = std::numeric_limits<double>::infinity();
 constexpr int grass_grid_axis = 4;
+constexpr int shrub_grid_axis = 2;
 constexpr std::size_t first_grass_microcell = ivy_batch + 1;
-using Batches = std::array<std::vector<Placement>, first_grass_microcell + grass_grid_axis * grass_grid_axis>;
+constexpr std::size_t first_shrub_quadrant = first_grass_microcell + grass_grid_axis * grass_grid_axis;
+using Batches = std::array<std::vector<Placement>, first_shrub_quadrant + shrub_grid_axis * shrub_grid_axis>;
 
 constexpr std::size_t palette_slot(std::size_t batch) {
+    if (batch >= first_shrub_quadrant) return 2;
     if (batch >= first_grass_microcell) return 3;
     if (batch == ivy_batch) return 5;
     if (batch == bank_shrub_batch || batch == high_bank_shrub_batch) return 2;
@@ -85,10 +88,17 @@ inline bool decode_heights(const std::uint8_t *bytes, std::size_t size, int reso
 inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float cell_size, Batches &batches,
                               std::vector<std::int8_t> *ground_pitch = nullptr, bool bank_shrubs = false,
                               double bank_shrub_split = no_bank_shrub_split, bool ivy_vines = false,
-                              bool fine_grass_microcells = false) {
+                              bool fine_grass_microcells = false, bool fine_shrub_quadrants = false) {
     if (size % record_size != 0 || !std::isfinite(cell_size) || cell_size <= 0) {
         return false;
     }
+    const auto grid_index = [cell_size](const Placement &p, int columns) {
+        // Positions on the inclusive outer edge belong to the last bin.
+        const auto axis = [cell_size, columns](float position) {
+            return std::min(columns - 1, static_cast<int>((static_cast<double>(position) / cell_size) * columns));
+        };
+        return axis(p.z) * columns + axis(p.x);
+    };
     for (std::size_t i = 0; i < size; i += record_size) {
         const auto *record = bytes + i;
         const Placement p{read_f32(record), read_f32(record + 4), read_f32(record + 8),
@@ -112,11 +122,9 @@ inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float
         if (bank_shrub) {
             batch = p.y >= bank_shrub_split ? high_bank_shrub_batch : bank_shrub_batch;
         } else if (fine_grass_microcells && id == 3) {
-            // Positions on the inclusive outer edge belong to the last subcell.
-            const auto axis = [cell_size](float position) {
-                return std::min(grass_grid_axis - 1, static_cast<int>((static_cast<double>(position) / cell_size) * grass_grid_axis));
-            };
-            batch = first_grass_microcell + axis(p.z) * grass_grid_axis + axis(p.x);
+            batch = first_grass_microcell + grid_index(p, grass_grid_axis);
+        } else if (fine_shrub_quadrants && id == 2) {
+            batch = first_shrub_quadrant + grid_index(p, shrub_grid_axis);
         } else if (ivy) {
             batch = ivy_batch;
         }

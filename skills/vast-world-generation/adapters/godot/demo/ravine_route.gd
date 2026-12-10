@@ -74,6 +74,7 @@ static func run(world: Node3D, camera: Camera3D, route: Dictionary, foliage_aa: 
 		"viewport": [int(size.x), int(size.y)] if rendered else null,
 		"settings": {
 			"grassBatches": "microcell" if world.get_fine_grass_microcells() else "cell",
+			"shrubBatches": "quadrant" if world.get_fine_shrub_quadrants() else "cell",
 			"fineRadius": world.get_fine_radius(),
 			"viewRadius": world.get_view_radius(),
 			"horizonRadius": world.get_horizon_radius(),

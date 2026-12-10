@@ -57,6 +57,8 @@ Water is clipped to the terrain triangles in each tier and streams with that tie
 
 Fine slot 3 grass defaults to one batch per occupied cell. Pass `--grass-batches microcell` to the preview or set `fine_grass_microcells = true` before loading the manifest to group it on a 4×4 grid. Each occupied group covers 32×32 m of roots in a 128 m cell. The worker puts each packed tuft in one group. Each group's `MultiMesh` bounds include the transformed mesh extents and a 0.65 m margin, so Godot can cull it separately for each view. Finer bounds can skip grass beyond the frustum at the cost of additional draw calls. Use `--grass-batches cell` for the default. The route reports published `fineGrassBatches` and `fineGrassInstances` before frustum culling.
 
+Pass `--shrub-batches quadrant` or set `fine_shrub_quadrants = true` before loading the manifest to group ordinary fine shrubs in up to four 64 × 64 m batches per standard cell. Godot culls their bounds separately in each view and shadow pass. Tagged bank and shelf shrubs and medium shrubs use their usual batches. Use `--shrub-batches cell` for the default. The route records the selected grouping in `settings.shrubBatches`.
+
 A palette can supply a relative GLB path in `mediumGroundModel` for slot 3 ground cover in medium cells. Use a ground-centred clump with the same 0.35 m authored height as the fine grass. Godot uses its authored width when computing batch bounds. Medium cells use the ordinary slot 3 mesh when the palette omits this field. Projects using native mesh resources can set `medium_ground_mesh` before streaming.
 
 Packs declaring `"mediumGround": "slope-v2"` can pitch medium slot 3 placements to follow a slope. Local X follows the contour, and a positive pitch raises the local +Z edge. The optional `slopeGroundModel` palette path or `slope_ground_mesh` resource selects a wider clump for this mode. Its fallbacks are the medium clump, then ordinary grass. Fine cells always use the ordinary slot 3 mesh.
@@ -122,6 +124,8 @@ cp tests/grass_microcells.gd /tmp/gam3-ravine-godot/
 fixture_dir=$(mktemp -d)
 godot --headless --path /tmp/gam3-ravine-godot --script res://grass_microcells.gd -- "$fixture_dir"
 ```
+
+The fixture exercises both fine shrub modes with both grass modes, including bounds at the outer cell edge, tagged shrub material and the return to medium foliage.
 
 The close foliage smoke checks the instance limit, stable ties, range hysteresis, height-aware selection, card ownership, and eviction.
 

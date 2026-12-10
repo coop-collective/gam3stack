@@ -327,6 +327,8 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_water_material"), &Gam3RavineWorld::get_water_material);
     ClassDB::bind_method(D_METHOD("set_fine_grass_microcells", "enabled"), &Gam3RavineWorld::set_fine_grass_microcells);
     ClassDB::bind_method(D_METHOD("get_fine_grass_microcells"), &Gam3RavineWorld::get_fine_grass_microcells);
+    ClassDB::bind_method(D_METHOD("set_fine_shrub_quadrants", "enabled"), &Gam3RavineWorld::set_fine_shrub_quadrants);
+    ClassDB::bind_method(D_METHOD("get_fine_shrub_quadrants"), &Gam3RavineWorld::get_fine_shrub_quadrants);
     ClassDB::bind_method(D_METHOD("set_fine_radius", "radius"), &Gam3RavineWorld::set_fine_radius);
     ClassDB::bind_method(D_METHOD("get_fine_radius"), &Gam3RavineWorld::get_fine_radius);
     ClassDB::bind_method(D_METHOD("set_view_radius", "radius"), &Gam3RavineWorld::set_view_radius);
@@ -362,6 +364,7 @@ void Gam3RavineWorld::_bind_methods() {
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "water_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
                  "set_water_material", "get_water_material");
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, "fine_grass_microcells"), "set_fine_grass_microcells", "get_fine_grass_microcells");
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "fine_shrub_quadrants"), "set_fine_shrub_quadrants", "get_fine_shrub_quadrants");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "fine_radius", PROPERTY_HINT_RANGE, "0,8,1,or_greater"),
                  "set_fine_radius", "get_fine_radius");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "view_radius", PROPERTY_HINT_RANGE, "0,16,1,or_greater"),
@@ -592,6 +595,7 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     manifest_path_ = path;
     cell_size_ = cell_size;
     pack_grass_microcells_ = fine_grass_microcells_;
+    pack_shrub_quadrants_ = fine_shrub_quadrants_;
     install_skyline(skyline_arrays);
     resolution_ = resolution;
     ivy_vines_ = data.get("vineVariants", Variant()) == String("ivy-v1");
@@ -896,7 +900,8 @@ void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground
             auto *pitch = slope_ground ? &decoded.ground_pitch : nullptr;
             if (size != length || !gam3::ravine::decode_placements(raw.ptr(), size, cell_size_, decoded.batches,
                                                                    pitch, bank_shrubs, bank_shrub_split, ivy_vines,
-                                                                   height.is_empty() && pack_grass_microcells_)) {
+                                                                   height.is_empty() && pack_grass_microcells_,
+                                                                   height.is_empty() && pack_shrub_quadrants_)) {
                 decoded.error = String("Cannot decode ravine placements: ") + objects;
             }
         }
@@ -1089,7 +1094,7 @@ Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t batch_id, Tier tier) {
     if (batch_id == gam3::ravine::ivy_batch && ivy_mesh_.is_valid()) {
         return ivy_mesh_;
     }
-    if (slot == 2 && batch_id != slot) {
+    if (batch_id == gam3::ravine::bank_shrub_batch || batch_id == gam3::ravine::high_bank_shrub_batch) {
         if (tier == Tier::Cover && medium_bank_shrub_mesh_.is_valid()) {
             return medium_bank_shrub_mesh_;
         }
@@ -1205,7 +1210,9 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Ti
         multi->set_buffer(buffer);
         multi->set_custom_aabb(bounds.grow(.65f));
         MultiMeshInstance3D *batch = memnew(MultiMeshInstance3D);
-        if (batch_id >= gam3::ravine::first_grass_microcell) {
+        if (batch_id >= gam3::ravine::first_shrub_quadrant) {
+            batch->set_name(String("Layer_2_Shrub_") + String::num_int64(batch_id - gam3::ravine::first_shrub_quadrant));
+        } else if (batch_id >= gam3::ravine::first_grass_microcell) {
             batch->set_name(String("Layer_3_Grass_") + String::num_int64(batch_id - gam3::ravine::first_grass_microcell));
         } else if (batch_id == gam3::ravine::ivy_batch) {
             batch->set_name("Layer_5_Ivy");

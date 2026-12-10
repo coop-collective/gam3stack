@@ -64,6 +64,8 @@ public:
     godot::Ref<godot::Material> get_water_material() const { return water_material_; }
     void set_fine_grass_microcells(bool enabled) { fine_grass_microcells_ = enabled; }
     bool get_fine_grass_microcells() const { return fine_grass_microcells_; }
+    void set_fine_shrub_quadrants(bool enabled) { fine_shrub_quadrants_ = enabled; }
+    bool get_fine_shrub_quadrants() const { return fine_shrub_quadrants_; }
     void set_fine_radius(int radius);
     int get_fine_radius() const { return fine_radius_; }
     void set_view_radius(int radius);
@@ -207,6 +209,8 @@ private:
     std::array<godot::Ref<godot::Mesh>, gam3::ravine::palette_size> fallback_meshes_;
     bool fine_grass_microcells_ = false;
     bool pack_grass_microcells_ = false;
+    bool fine_shrub_quadrants_ = false;
+    bool pack_shrub_quadrants_ = false;
     int fine_radius_ = 1;
     int view_radius_ = 3;
     int horizon_radius_ = 6;

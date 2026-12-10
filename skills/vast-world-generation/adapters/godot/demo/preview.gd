@@ -42,7 +42,13 @@ func _ready() -> void:
 		push_error("--grass-batches expects cell or microcell")
 		get_tree().quit(1)
 		return
+	var shrub_batches := _argument(args, "--shrub-batches", "" if args.has("--shrub-batches") else "cell")
+	if shrub_batches not in ["cell", "quadrant"]:
+		push_error("--shrub-batches expects cell or quadrant")
+		get_tree().quit(1)
+		return
 	world.set_fine_grass_microcells(grass_batches == "microcell")
+	world.set_fine_shrub_quadrants(shrub_batches == "quadrant")
 	world.set_close_foliage_enabled(close_foliage == "on")
 	if not capture.is_empty():
 		if DisplayServer.get_name() == "headless":
