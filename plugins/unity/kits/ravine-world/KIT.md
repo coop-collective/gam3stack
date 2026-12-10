@@ -100,6 +100,10 @@ node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile bli
 
 Use a ground pivot, Y-up and metre units. The shared placements expect base heights of approximately 12 m, 4 m, 1.2 m, 0.35 m, 6 m, 2 m, and 10 m before applying the per-instance scale. Bake transforms into the mesh for explicit Unity `palette` entries. Use `mesh` when an asset contains more than one named mesh. List one material per submesh in its import order. Optional `fineTerrain`, `coarseTerrain` and `water` fields take project material paths. `terrainLayers` accepts up to three layers in ground, cliff and damp order.
 
+Fine grass uses a separate world-space bound for each existing instanced submission. Unity can cull
+those groups independently while the tile stays resident. Keep the grass mesh bounds large enough to
+enclose any vertex displacement used by your material.
+
 ## Stream an existing scene
 
 - Add `RavineWorld` to a GameObject with identity rotation and scale. Its initial position offsets the entire pack. Assign the tracked camera or player to `View` and configure the palette and terrain materials. Editor preview scenes already include these fields and a fixed camera matching the selected pack view.

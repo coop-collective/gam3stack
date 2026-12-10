@@ -6,6 +6,11 @@ import Metal
 import simd
 
 struct Fixture: Decodable {
+    struct Bounds: Decodable {
+        let radiusM: Float
+        let minimumY: Float
+        let maximumY: Float
+    }
     struct Batches: Decodable {
         let children: Int
         let instanceCount: Int
@@ -24,8 +29,9 @@ struct Fixture: Decodable {
     let fovY: Float
     let near: Float
     let far: Float
-    let crownRadiusM: Float
-    let horizonInputSha256: String
+    let meshBounds: Bounds
+    let workload: String
+    let inputSha256: String
     let vertices: String
     let scenes: [Scene]
 }
@@ -42,7 +48,7 @@ struct BenchError: LocalizedError {
 
 let args = CommandLine.arguments
 guard args.count >= 5, let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
-    throw BenchError("Usage: metal-ravine METALLIB ARCHIVE FIXTURE PROXY_GLB [PROXY_GLB ...]. A Metal device is required.")
+    throw BenchError("Usage: metal-ravine METALLIB ARCHIVE FIXTURE GLB [GLB ...]. A Metal device is required.")
 }
 let directory = URL(fileURLWithPath: args[3])
 let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: directory.appendingPathComponent("workload.json")))
@@ -119,23 +125,60 @@ func texture(_ encoded: Data) throws -> MTLTexture {
     return atlas
 }
 
-func crown(_ url: URL) throws -> Geometry {
+func nodeTransform(_ node: [String: Any]) throws -> simd_float4x4 {
+    func vector(_ field: String, default fallback: [Float]) throws -> [Float] {
+        guard let value = node[field] else { return fallback }
+        // Foundation's Float cast can reject a valid JSON decimal if it needs rounding.
+        guard let numbers = value as? [NSNumber], numbers.count == fallback.count else {
+            throw BenchError("Invalid glTF node \(field)")
+        }
+        let components = numbers.map(\.floatValue)
+        guard components.allSatisfy(\.isFinite) else { throw BenchError("Non-finite glTF node \(field)") }
+        return components
+    }
+    if node["matrix"] != nil {
+        let m = try vector("matrix", default: Array(repeating: 0, count: 16))
+        return simd_float4x4(SIMD4(m[0], m[1], m[2], m[3]), SIMD4(m[4], m[5], m[6], m[7]),
+            SIMD4(m[8], m[9], m[10], m[11]), SIMD4(m[12], m[13], m[14], m[15]))
+    }
+    let t = try vector("translation", default: [0, 0, 0])
+    let r = try vector("rotation", default: [0, 0, 0, 1])
+    let s = try vector("scale", default: [1, 1, 1])
+    var transform = simd_float4x4(simd_quatf(ix: r[0], iy: r[1], iz: r[2], r: r[3]))
+    transform.columns.0 *= s[0]
+    transform.columns.1 *= s[1]
+    transform.columns.2 *= s[2]
+    transform.columns.3 = SIMD4(t[0], t[1], t[2], 1)
+    return transform
+}
+
+func foliage(_ url: URL) throws -> Geometry {
     let bytes = try Data(contentsOf: url)
     func integer(_ offset: Int) -> Int {
         bytes.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: offset, as: UInt32.self))) }
     }
     guard bytes.count >= 28, integer(0) == 0x46546c67, integer(4) == 2, integer(8) == bytes.count,
-          integer(12) <= bytes.count - 28 else { throw BenchError("Expected a binary glTF 2.0 canopy proxy") }
+          integer(12) <= bytes.count - 28 else { throw BenchError("Expected a binary glTF 2.0 foliage mesh") }
     let jsonEnd = 20 + integer(12)
     guard let json = try JSONSerialization.jsonObject(with: bytes[20..<jsonEnd]) as? [String: Any],
-          let primitive = (json["meshes"] as? [[String: Any]])?.first?["primitives"] as? [[String: Any]], primitive.count == 1,
+          let nodes = json["nodes"] as? [[String: Any]], nodes.count == 1, nodes[0]["mesh"] as? Int == 0,
+          let meshes = json["meshes"] as? [[String: Any]], meshes.count == 1,
+          let primitive = meshes[0]["primitives"] as? [[String: Any]], primitive.count == 1,
           let attrs = primitive[0]["attributes"] as? [String: Int],
           let accessors = json["accessors"] as? [[String: Any]], let views = json["bufferViews"] as? [[String: Any]],
           let pos = attrs["POSITION"], let uv = attrs["TEXCOORD_0"], let index = primitive[0]["indices"] as? Int,
-          let material = (json["materials"] as? [[String: Any]])?.first, material["alphaMode"] as? String == "MASK",
-          let image = (json["images"] as? [[String: Any]])?.first?["bufferView"] as? Int else {
-        throw BenchError("Expected a baked single-primitive masked ravine proxy with an embedded atlas")
+          let materials = json["materials"] as? [[String: Any]],
+          let mat = primitive[0]["material"] as? Int, materials.indices.contains(mat), materials[mat]["alphaMode"] as? String == "MASK",
+          let pbr = materials[mat]["pbrMetallicRoughness"] as? [String: Any],
+          let baseColor = pbr["baseColorTexture"] as? [String: Any], let tex = baseColor["index"] as? Int,
+          (baseColor["texCoord"] as? Int ?? 0) == 0, baseColor["extensions"] == nil,
+          let textures = json["textures"] as? [[String: Any]], textures.indices.contains(tex),
+          let images = json["images"] as? [[String: Any]], let source = textures[tex]["source"] as? Int,
+          images.indices.contains(source), let image = images[source]["bufferView"] as? Int else {
+        throw BenchError("Expected a single-primitive masked ravine mesh with an embedded UV0 base color")
     }
+    let material = materials[mat]
+    let transform = try nodeTransform(nodes[0])
     func range(_ view: Int, _ offset: Int, _ count: Int) throws -> Range<Int> {
         guard views.indices.contains(view), let size = views[view]["byteLength"] as? Int,
               offset >= 0, count >= 0, offset <= size, count <= size - offset else {
@@ -157,21 +200,23 @@ func crown(_ url: URL) throws -> Geometry {
     let positions = try attribute(pos, 5126, 12), coords = try attribute(uv, 5126, 8)
     let indices = try attribute(index, 5123, 2)
     guard positions.count / 12 == coords.count / 8, indices.count % 6 == 0, views.indices.contains(image),
-          let imageSize = views[image]["byteLength"] as? Int else { throw BenchError("Inconsistent crown geometry") }
+          let imageSize = views[image]["byteLength"] as? Int else { throw BenchError("Inconsistent foliage geometry") }
     func component(_ offset: Int) -> Float { Float(bitPattern: UInt32(integer(offset))) }
     var points: [Float] = []
     for vertex in 0..<(positions.count / 12) {
         let p = positions.lowerBound + vertex * 12, t = coords.lowerBound + vertex * 8
-        let x = component(p), y = component(p + 4), z = component(p + 8)
-        guard hypot(x, z) <= fixture.crownRadiusM, y >= -1, y <= 11 else {
-            throw BenchError("Crown proxy exceeds the horizon culling bounds")
+        let v = transform * SIMD4(component(p), component(p + 4), component(p + 8), 1)
+        let b = fixture.meshBounds
+        guard hypot(v.x, v.z) <= b.radiusM, v.y >= b.minimumY, v.y <= b.maximumY else {
+            throw BenchError("Foliage mesh exceeds the fixture's culling bounds")
         }
-        points.append(contentsOf: [x, y, z, component(t), component(t + 4)])
+        points.append(contentsOf: [v.x, v.y, v.z, component(t), component(t + 4)])
     }
     let atlas = try texture(bytes[try range(image, 0, imageSize)])
     let sha256 = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
     return try Geometry(vertices: buffer(points.withUnsafeBytes { Data($0) }), indices: buffer(bytes[indices]),
-        atlas: atlas, cutoff: material["alphaCutoff"] as? Float ?? 0.5, doubleSided: material["doubleSided"] as? Bool ?? false,
+        atlas: atlas, cutoff: (material["alphaCutoff"] as? NSNumber)?.floatValue ?? 0.5,
+        doubleSided: material["doubleSided"] as? Bool ?? false,
         sha256: sha256)
 }
 
@@ -277,7 +322,7 @@ func pixels() -> [UInt32] {
 }
 
 let urls = args.dropFirst(4).map { URL(fileURLWithPath: $0) }
-let models = try urls.map(crown)
+let models = try urls.map(foliage)
 let repeatCount = 36, warmup = 6
 var scenes: [[String: Any]] = []
 for scene in fixture.scenes {
@@ -294,30 +339,48 @@ for scene in fixture.scenes {
         }
     }
     var outputs: [[String: Any]] = []
+    var referenceMask: [Bool] = []
     for model in models.indices {
         _ = try draw(models[model], batches[0], view)
         let all = pixels()
         _ = try draw(models[model], batches[1], view)
         let culled = pixels()
         let changed = zip(all, culled).filter { $0 != $1 }.count
-        let canopyPixels = all.filter { $0 >> 24 != 0 }.count
-        guard canopyPixels > 0, changed == 0 else { throw BenchError("Horizon culling changed \(changed) pixels in \(scene.name)") }
+        let mask = all.map { $0 >> 24 != 0 }
+        let foliagePixels = mask.filter { $0 }.count
+        guard foliagePixels > 0, changed == 0 else {
+            throw BenchError("No foliage coverage or \(changed) pixels changed with culling in \(scene.name)")
+        }
+        if model == 0 { referenceMask = mask }
+        var shared = 0, occupied = 0
+        for (a, b) in zip(referenceMask, mask) {
+            if a && b { shared += 1 }
+            if a || b { occupied += 1 }
+        }
         for index in batches.indices {
             let batch = batches[index]
             let samples = observations[model * 2 + index]
             let times = samples.sorted()
             let median = (times[(times.count - 1) / 2] + times[times.count / 2]) / 2
             let p95 = times[Int(ceil(Double(times.count) * 0.95)) - 1]
-            outputs.append(["proxy": urls[model].lastPathComponent, "modelSha256": models[model].sha256,
-                "culled": index == 1, "canopyPixels": canopyPixels, "children": batch.metadata.children,
-                "crowns": batch.metadata.instanceCount, "terrainTriangles": batch.indices.length / 12,
-                "crownTriangles": models[model].indices.length / 6 * batch.metadata.instanceCount,
-                "gpuMs": samples, "medianGpuMs": median, "p95GpuMs": p95])
+            let triangles = models[model].indices.length / 6 * batch.metadata.instanceCount
+            var result: [String: Any] = ["proxy": urls[model].lastPathComponent, "modelSha256": models[model].sha256,
+                "culled": index == 1, "foliagePixels": foliagePixels, "coverageIoU": Double(shared) / Double(occupied),
+                "children": batch.metadata.children, "instances": batch.metadata.instanceCount,
+                "terrainTriangles": batch.indices.length / 12, "instanceTriangles": triangles,
+                "gpuMs": samples, "medianGpuMs": median, "p95GpuMs": p95]
+            if fixture.workload == "horizon" {
+                result["canopyPixels"] = foliagePixels
+                result["crowns"] = batch.metadata.instanceCount
+                result["crownTriangles"] = triangles
+            }
+            outputs.append(result)
         }
     }
     scenes.append(["name": scene.name, "cases": outputs])
 }
 
-let report: [String: Any] = ["device": device.name, "size": [fixture.width, fixture.height],
-    "horizonInputSha256": fixture.horizonInputSha256, "cullingPixelsChanged": 0, "scenes": scenes]
+var report: [String: Any] = ["device": device.name, "size": [fixture.width, fixture.height], "workload": fixture.workload,
+    "inputSha256": fixture.inputSha256, "cullingPixelsChanged": 0, "scenes": scenes]
+if fixture.workload == "horizon" { report["horizonInputSha256"] = fixture.inputSha256 }
 FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]))

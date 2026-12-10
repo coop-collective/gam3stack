@@ -82,6 +82,12 @@ Preparation recovers transparency from the grass and periwinkle scan atlases so 
 is transparent. Review the silhouettes and textures after decimation. Use a project palette for the
 target build. [Poly Haven license](https://polyhaven.com/license) · [Powered by Poly Haven](https://polyhaven.com/our-api)
 
+Add `--compact-grass` to the palette build command to opt into the 54-triangle version of the stock
+105-triangle grass. It keeps the planted bounds, cutout material, scan texture and all slot-3 placements.
+Across the fixed 4 km creek and overlook views, compact grass covered approximately 85% of the stock
+grass pixels in the offscreen depth-and-cutout pass. The default palette uses the full mesh. If the
+prepared source topology changes, the build reports that it kept that source mesh.
+
 ### Rebuild individual art tiers
 
 The original Poly Haven trees have modeled leaves. Many disconnected leaves survive Blender decimation.

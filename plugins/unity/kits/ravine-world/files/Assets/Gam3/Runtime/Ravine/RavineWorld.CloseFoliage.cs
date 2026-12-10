@@ -171,7 +171,7 @@ namespace Gam3.Ravine
                 if (!hasGraphics) continue;
                 if (suppressed == 0)
                     DrawInstanceRange(batch.Entry, batch.Matrices, batch.Bounds, 0, batch.Matrices.Length,
-                        batch.Entry.CastShadows, true);
+                        batch.Entry.CastShadows, true, batch.SubmissionBounds);
                 else
                     DrawFilteredCards(batch);
             }

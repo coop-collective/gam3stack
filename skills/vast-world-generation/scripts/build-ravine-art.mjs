@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const usage = 'usage: node build-ravine-art.mjs SOURCE NEW_ART [--python PATH] [--blender PATH] [--cliff-scan DIRECTORY]';
+const usage = 'usage: node build-ravine-art.mjs SOURCE NEW_ART [--python PATH] [--blender PATH] [--cliff-scan DIRECTORY] [--compact-grass]';
 const script = name => fileURLToPath(new URL(name, import.meta.url));
 
 function run(executable, args) {
@@ -20,7 +20,7 @@ function requireNewDirectory(output) {
   }
 }
 
-function build(source, output, { python, blender, 'cliff-scan': cliffScan }) {
+function build(source, output, { python, blender, 'cliff-scan': cliffScan, 'compact-grass': compactGrass }) {
   requireNewDirectory(output);
   if (!statSync(source, { throwIfNoEntry: false })?.isDirectory()) {
     throw new Error(`Source directory is missing: ${source}`);
@@ -40,6 +40,7 @@ function build(source, output, { python, blender, 'cliff-scan': cliffScan }) {
     const ready = path.join(scratch, 'ready');
     run(blender, ['-b', '--factory-startup', '--python-exit-code', '1',
       '--python', script('prepare-ravine-art.py'), '--', source, base, '--for-card-bake']);
+    if (compactGrass) run(python, [script('ravine_grass.py'), path.join(base, 'ground.glb')]);
     run(python, [script('bake-ravine-cards.py'), source, cards, '--base-art', base]);
     run(python, [script('bake-ravine-close-trees.py'), source, cards, close, '--blender', blender]);
     const cliffArgs = cliffScan ? ['--cliff-scan', path.resolve(cliffScan)] : [];
@@ -62,6 +63,7 @@ try {
       python: { type: 'string', default: 'python3' },
       blender: { type: 'string', default: 'blender' },
       'cliff-scan': { type: 'string' },
+      'compact-grass': { type: 'boolean' },
     },
   });
   if (values.help) console.log(usage);

@@ -13,6 +13,7 @@ namespace Gam3.Ravine
     {
         private static readonly int ProxyControlId = Shader.PropertyToID("_RavineControl");
         private const int InstanceBatchLimit = 511;
+        private const int GroundCoverSlot = 3;
 
         [Serializable]
         public sealed class PaletteEntry
@@ -75,6 +76,7 @@ namespace Gam3.Ravine
             public PaletteEntry Entry;
             public Matrix4x4[] Matrices;
             public Bounds Bounds;
+            public Bounds[] SubmissionBounds;
             public ClosePlacement[] ClosePlacements;
             public List<int> SuppressedCards;
             public int Slot;
@@ -328,7 +330,7 @@ namespace Gam3.Ravine
                 {
                     Decoded data = read.Work.GetAwaiter().GetResult();
                     if (data.Error != null) throw data.Error;
-                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances, read.Fine && closeSlots != null);
+                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances, read.Fine);
                     if (read.Fine)
                     {
                         TerrainData terrain = RavineSurface.BuildFine(data.Heights, manifest.cellSizeM,
@@ -408,8 +410,9 @@ namespace Gam3.Ravine
             }
         }
 
-        private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances, bool keepClosePlacements = false)
+        private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances, bool fine = false)
         {
+            bool keepClosePlacements = fine && closeSlots != null;
             var groups = new List<Matrix4x4>[Palette.Length];
             var closeGroups = keepClosePlacements ? new List<ClosePlacement>[Palette.Length] : null;
             var bounds = new Bounds[Palette.Length];
@@ -453,11 +456,55 @@ namespace Gam3.Ravine
             var batches = new List<DrawBatch>();
             for (int i = 0; i < groups.Length; i++)
             {
-                if (groups[i] != null)
-                    batches.Add(new DrawBatch { Entry = Palette[i], Matrices = groups[i].ToArray(), Bounds = bounds[i],
-                        Slot = i, ClosePlacements = closeGroups?[i]?.ToArray() });
+                if (groups[i] == null) continue;
+                var entry = Palette[i];
+                Matrix4x4[] matrices = groups[i].ToArray();
+                batches.Add(new DrawBatch { Entry = entry, Matrices = matrices, Bounds = bounds[i], Slot = i,
+                    ClosePlacements = closeGroups?[i]?.ToArray(), SubmissionBounds = fine && hasGraphics && i == GroundCoverSlot
+                        ? BuildSubmissionBounds(entry.Mesh.bounds, matrices) : null });
             }
             return batches.ToArray();
+        }
+
+        private static Bounds[] BuildSubmissionBounds(Bounds meshBounds, Matrix4x4[] matrices)
+        {
+            var bounds = new Bounds[(matrices.Length + InstanceBatchLimit - 1) / InstanceBatchLimit];
+            Vector3 localMin = meshBounds.min, localMax = meshBounds.max;
+            for (int chunk = 0; chunk < bounds.Length; chunk++)
+            {
+                Vector3 minimum = Vector3.positiveInfinity, maximum = Vector3.negativeInfinity;
+                int start = chunk * InstanceBatchLimit, end = Math.Min(start + InstanceBatchLimit, matrices.Length);
+                for (int index = start; index < end; index++)
+                {
+                    Matrix4x4 matrix = matrices[index];
+                    // Project the box intervals through the same matrix used for this instance.
+                    var x = new Vector3(matrix.m00, matrix.m10, matrix.m20);
+                    var y = new Vector3(matrix.m01, matrix.m11, matrix.m21);
+                    var z = new Vector3(matrix.m02, matrix.m12, matrix.m22);
+                    var position = new Vector3(matrix.m03, matrix.m13, matrix.m23);
+                    Vector3 xAtMin = x * localMin.x, xAtMax = x * localMax.x;
+                    Vector3 yAtMin = y * localMin.y, yAtMax = y * localMax.y;
+                    Vector3 zAtMin = z * localMin.z, zAtMax = z * localMax.z;
+                    Vector3 low = Vector3.Min(xAtMin, xAtMax) + Vector3.Min(yAtMin, yAtMax) + Vector3.Min(zAtMin, zAtMax) + position;
+                    Vector3 high = Vector3.Max(xAtMin, xAtMax) + Vector3.Max(yAtMin, yAtMax) + Vector3.Max(zAtMin, zAtMax) + position;
+                    minimum = Vector3.Min(minimum, low);
+                    maximum = Vector3.Max(maximum, high);
+                }
+                Vector3 center = minimum * .5f + maximum * .5f;
+                bounds[chunk] = new Bounds { center = center, extents = new Vector3(
+                    ConservativeExtent(center.x, minimum.x, maximum.x), ConservativeExtent(center.y, minimum.y, maximum.y),
+                    ConservativeExtent(center.z, minimum.z, maximum.z)) };
+            }
+            return bounds;
+        }
+
+        private static float ConservativeExtent(float center, float minimum, float maximum)
+        {
+            float extent = Math.Max(center - minimum, maximum - center);
+            // Bounds stores a float center and extent. Round outward if reconstruction missed an edge.
+            if (center - extent > minimum || center + extent < maximum)
+                extent = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(extent) + 1);
+            return extent;
         }
 
         private Vector3 TileOrigin(Vector2Int key) => worldOrigin + new Vector3(key.x * manifest.cellSizeM,
@@ -504,7 +551,7 @@ namespace Gam3.Ravine
         }
 
         private void DrawInstanceRange(PaletteEntry entry, Matrix4x4[] matrices, Bounds bounds, int first, int count,
-            bool castShadows, bool receiveShadows)
+            bool castShadows, bool receiveShadows, Bounds[] submissionBounds = null)
         {
             int limit = first + count;
             SubmittedInstanceCount += count;
@@ -518,8 +565,11 @@ namespace Gam3.Ravine
                     shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off
                 };
                 for (int start = first; start < limit; start += InstanceBatchLimit)
+                {
+                    if (submissionBounds != null) material.worldBounds = submissionBounds[(start - first) / InstanceBatchLimit];
                     Graphics.RenderMeshInstanced(material, entry.Mesh, sub, matrices,
                         Mathf.Min(InstanceBatchLimit, limit - start), start);
+                }
             }
         }
 

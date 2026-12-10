@@ -93,3 +93,25 @@ paired-face proxy on an Apple M5 Max, the ridge median fell from 0.850 to 0.704 
 median from 1.009 to 0.806 ms. These are medians of five runs. The p95 varied across runs and reached
 7.31 ms. The timings cover horizon terrain and alpha-cutout crowns. Use the engine replay to measure
 streaming, close geometry, lighting, shadows and frame pacing.
+
+### Fine grass on Metal
+
+Add `--ground` and pass the stock grass mesh first. The check renders the exported fine terrain and its
+slot-3 grass in the five-by-five tile windows around the authored creek and overlook poses. It reads
+the glTF node transform and embedded base-color cutout. Each candidate reports its pixel coverage and
+intersection over union with the first mesh's coverage. Keep instance positions and view settings fixed.
+
+```sh
+sh evals/render-workloads/run-metal-ravine.sh --ground /path/to/pack \
+  /path/to/stock/ground.glb /path/to/compact/ground.glb > grass.json
+```
+
+On the 4,096 m seed-42 pack, creek culling retained 11 of 25 fine cells and reduced the stock grass
+submission from 208,872 to 90,275 instances. The readback stayed pixel-identical. This pass measures
+terrain depth and grass cutouts. Use the full scene to review grass alongside understory and shadows.
+
+With all 25 creek cells submitted on an Apple M5 Max, the 54-triangle compact grass lowered the median
+from 3.29 to 1.89 ms across five runs. The grass submission fell from 21.93 million to 11.28 million
+triangles at the same instance count. The compact mesh covered 85.2% of the stock creek grass pixels
+and 84.5% at the overlook, with intersection over union of 0.68 and 0.66. Pass `--compact-grass` to
+the shared palette builder to reproduce the candidate. [Palette build](../../skills/vast-world-generation/references/dense-ravine.md#use-a-layered-asset-palette)
