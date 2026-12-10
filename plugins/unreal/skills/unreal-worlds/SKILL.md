@@ -68,6 +68,9 @@ file, so two agents placing props, or a person and an agent, always collide on i
 Use `streaming-qa` with `walk-bot` to repeat a route across streaming boundaries. Check cell load and unload
 counts, peak loaded cells and walkable streamed ground at route arrivals.
 
+For a large-world project, use the standalone `vast-world-generation` skill when installed to set local biome
+targets, plan adjacent tiles and choose the PCG generation and HLOD workflow before scaling scatter.
+
 ## Lessons that save hours
 
 - **Scanned grass is small.** Clumps around 30 cm tall look like moss from a game camera. Scale 2.5 to 4 times

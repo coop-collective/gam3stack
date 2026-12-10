@@ -186,6 +186,8 @@ Skills load when the task calls for them. They tell the agent how to work in the
   `gam3stack-unity-kits`
 - **Three.js:** Copy the [standalone Gaussian splats skill](skills/threejs-gaussian-splats/SKILL.md) folder
   into your web project's `.agents/skills/` for Codex or `.claude/skills/` for Claude Code.
+- **Unreal, Unity, Godot and Three.js:** Use [Vast world generation](skills/vast-world-generation/SKILL.md)
+  to plan a detailed world, build a four-tile pilot and verify it with native engine tools.
 
 Recipes cover [Unreal jump timing](plugins/unreal/skills/unreal-game-tests/references/jump-timing.md),
 [Unity jump timing](plugins/unity/skills/unity-deterministic-tests/references/jump-timing.md),
@@ -202,6 +204,8 @@ The [headless render workloads](evals/render-workloads/README.md) compare foliag
 buffer sizes and close-up splat coverage before building a scene.
 [Foliage Range](evals/large-world/README.md) flies through an 8.192 km world with grass tiers and up to 207,466
 seeded trees. The standalone viewer measures the four tree and grass combinations from the same camera.
+[The world pilot workflow](docs/vast-world-pilot.md) turns a biome recipe into terrain tiles with matching
+edges, population targets and a camera-band budget for the next native build.
 
 ### Do the skills help? We measure it
 

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "temperate-valley",
+  "seed": 42,
+  "grid": {
+    "tileSizeM": 256,
+    "terrainSamples": 129,
+    "minTile": [-16, -16],
+    "tilesPerAxis": [32, 32]
+  },
+  "pilotSouthwestTile": [-1, -1],
+  "biomes": [
+    { "id": "closed-conifer", "share": 0.44, "treesPerHa": 320, "canopyTarget": [0.65, 0.85], "grassClumpsPerM2": 2 },
+    { "id": "woodland-edge", "share": 0.18, "treesPerHa": 105, "canopyTarget": [0.25, 0.55], "grassClumpsPerM2": 6 },
+    { "id": "meadow", "share": 0.24, "treesPerHa": 12, "canopyTarget": [0, 0.12], "grassClumpsPerM2": 10 },
+    { "id": "riparian", "share": 0.09, "treesPerHa": 175, "canopyTarget": [0.35, 0.65], "grassClumpsPerM2": 7 },
+    { "id": "rock-or-water", "share": 0.05, "treesPerHa": 0, "canopyTarget": [0, 0], "grassClumpsPerM2": 0 }
+  ],
+  "tiers": {
+    "tree": [
+      { "representation": "mesh", "untilM": 160, "sampleFraction": 1 },
+      { "representation": "low-mesh-or-impostor", "untilM": 900, "sampleFraction": 1 },
+      { "representation": "stand-proxy", "untilM": 4200, "sampleFraction": 0 }
+    ],
+    "grass": [
+      { "representation": "full-clumps", "untilM": 45, "sampleFraction": 1 },
+      { "representation": "stable-thinned-clumps", "untilM": 130, "sampleFraction": 0.25 },
+      { "representation": "ground-cover-material", "untilM": 4200, "sampleFraction": 0 }
+    ]
+  },
+  "targets": { "frameMs": 16.7, "foliageGpuMs": 4, "worldResidentMiB": 512 },
+  "review": ["forest-floor", "meadow-edge", "valley-ridge", "cell-crossing-and-return"]
+}
