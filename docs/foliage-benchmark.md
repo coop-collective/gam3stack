@@ -29,6 +29,10 @@ branches at intermediate angles still show. A GPU capture can tell whether reduc
 the extra vertices. Then compare the best result with the engine-native paths above.
 [Kvyverse tree impostors](https://kvyverse.com/octahedral-tree-impostors)
 
+The [headless comparison](../evals/render-workloads/README.md#tree-cards) makes that tradeoff measurable
+with synthetic silhouettes before building assets. Eight strips reduced projected samples by 44.3% in the
+1,100-tree overlap fixture, with 16 triangles per tree compared to two on the reference card.
+
 Unity Terrain's Billboard Start, Fade Length, Tree Distance and Max Mesh Trees have no effect on SpeedTree
 prototypes in Unity 6.6. Use their `LODGroup` settings and check that the imported asset actually has a
 billboard. If a custom `MeshRenderer` requires replacing terrain-tree submission with manual instancing,

@@ -198,6 +198,8 @@ describes an A/B on the same forest and camera route. The
 SpeedTree baselines. The
 [Gaussian splat pilot](plugins/unreal/skills/unreal-performance/references/gaussian-splat-pilot.md)
 uses repeated fly-bys to evaluate a distant landmark against its mesh HLOD proxy.
+The [headless render workloads](evals/render-workloads/README.md) compare foliage card coverage, moving splat
+buffer sizes and close-up splat coverage before building a scene.
 
 ### Do the skills help? We measure it
 
