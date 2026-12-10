@@ -22,6 +22,8 @@ uses no Blueprint assets, graphs, or gameplay dependencies. See the engine refer
    neighboring cells for filters and minimum spacing. Only the tile owning the anchor emits each persistent
    placement. Keep IDs and variation stable when regenerating one tile or building the same tiles in reverse
    order. Read [the engine paths](references/engine-paths.md) for the native generation and profiling tools.
+   Treat authored regions, stand proxies, woody cells and transient ground-cover patches as separate grid
+   levels. Keep stand proxies available while finer cells generate, stream or unload.
 3. **Compose real stand structure.** Place closed canopy, gaps, edges, and meadows as regions shaped by terrain,
    moisture and disturbance. Add species groups, age and crown-size variation, understory, deadwood, rocks and
    ground cover according to light and slope. Use materials, geometry and scans appropriate to the real camera

@@ -46,3 +46,7 @@ blade. Use the planner's numbers to compare candidate rules before generating na
 [Engine tool paths](../skills/vast-world-generation/references/engine-paths.md) cover Unreal PCG and World
 Partition, Unity Terrain, Godot MultiMesh and Three.js instance batches. Native generation and runtime
 profiles depend on the project, assets and GPU. The portable export verifies the terrain and budget inputs.
+
+The [hierarchical world plan](hierarchical-world-generation.md) covers stand residency, fine-cell boundaries
+and the production handoff. Its [C++ probe](../evals/world-hierarchy/README.md) exercises placement and
+coarse coverage independently of the engine.
