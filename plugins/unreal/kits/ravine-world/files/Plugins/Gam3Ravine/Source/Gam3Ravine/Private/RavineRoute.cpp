@@ -90,6 +90,15 @@ bool FRavineRoute::Load(const FString& Path, const FString& Manifest)
             !(*Object)->TryGetStringField(TEXT("id"),Stop.Id) || Stop.Id.IsEmpty() || Ids.Contains(Stop.Id) ||
             !ReadPoint(**Object,TEXT("eye"),Stop.Eye) || !ReadPoint(**Object,TEXT("target"),Stop.Target) ||
             Stop.Eye == Stop.Target) return false;
+        if ((*Object)->HasField(TEXT("travelFrames")))
+        {
+            double Count;
+            if (!(*Object)->HasTypedField<EJson::Number>(TEXT("travelFrames")) ||
+                !(*Object)->TryGetNumberField(TEXT("travelFrames"),Count) || !FMath::IsFinite(Count) ||
+                Count < 0 || Count > 4096 || Count != FMath::FloorToDouble(Count) ||
+                (Stops.IsEmpty() && Count != 0)) return false;
+            Stop.TravelFrames = static_cast<int32>(Count);
+        }
         Ids.Add(Stop.Id);
         Stops.Add(MoveTemp(Stop));
     }
@@ -121,6 +130,28 @@ void FRavineRoute::Fail(const FString& Reason)
     Active = false;
     Stop();
     ReportError(Reason);
+}
+
+void FRavineRoute::RecordInterval(TArray<TSharedPtr<FJsonValue>>& Intervals, double Now)
+{
+    Intervals.Add(MakeShared<FJsonValueNumber>((Now-PreviousTime)*1000.));
+    Rendered &= RHIGetInterfaceType()!=ERHIInterfaceType::Null && GDynamicRHI && Viewport.IsValid() &&
+                !Viewport->bDisableWorldRendering && Draws>PreviousDraws;
+    PreviousTime = Now;
+    PreviousDraws = Draws;
+}
+
+void FRavineRoute::SetNextFlightPose(const FTransform& Origin, double Now)
+{
+    const FStop& Shot = Stops[Index];
+    const int32 Step = TravelIntervals.Num()+1;
+    const FVector Local = Step == Shot.TravelFrames ? Shot.Eye :
+        FMath::Lerp(Stops[Index-1].Eye, Shot.Eye, double(Step)/Shot.TravelFrames);
+    FlightEye = Origin.TransformPosition(Local);
+    Camera->SetActorLocationAndRotation(FlightEye, Origin.TransformVector(Shot.Target-Shot.Eye).Rotation());
+    MoveTime = PreviousTime = Now;
+    PreviousDraws = Draws;
+    Moved = true;
 }
 
 void FRavineRoute::Tick(AGam3RavineWorld& Owner, APlayerController* PC)
@@ -159,6 +190,28 @@ void FRavineRoute::Tick(AGam3RavineWorld& Owner, APlayerController* PC)
         if (Viewport.IsValid()) DrawDelegate = Viewport->OnDrawn().AddLambda([this]{ ++Draws; });
     }
     if (Controller.Get()!=PC) { Fail(TEXT("Local route controller changed")); return; }
+    if (TravelIntervals.Num() < Shot.TravelFrames)
+    {
+        if (PC->GetViewTarget()!=Camera.Get() || !PC->PlayerCameraManager->GetCameraLocation().Equals(FlightEye,1.) ||
+            !PC->PlayerCameraManager->GetCameraRotation().Equals(Aim,0.1))
+        {
+            Fail(FString::Printf(TEXT("Player view missed flight tick %d at %s"),TravelIntervals.Num()+1,*Shot.Id));
+            return;
+        }
+        const auto Status = Owner.GetRouteStatus(FlightEye);
+        if (Status.Failed) { Fail(FString::Printf(TEXT("Failed native stream request flying to %s"),*Shot.Id)); return; }
+        const int32 Terrain = Status.Fine + Status.Medium + Status.Horizon;
+        MinTerrain = TravelIntervals.IsEmpty() ? Terrain : FMath::Min(MinTerrain,Terrain);
+        MaxTerrain = FMath::Max(MaxTerrain,Terrain);
+        if (!Status.Settled) ++PendingFrames;
+        RecordInterval(TravelIntervals,Now);
+        if (TravelIntervals.Num() < Shot.TravelFrames)
+        {
+            SetNextFlightPose(Origin,Now);
+            return;
+        }
+        MoveTime = Now;
+    }
     if (!Moved)
     {
         Camera->SetActorLocationAndRotation(Eye, Aim);
@@ -189,11 +242,7 @@ void FRavineRoute::Tick(AGam3RavineWorld& Owner, APlayerController* PC)
         PreviousDraws = Draws;
         return;
     }
-    Frames.Add(MakeShared<FJsonValueNumber>((Now-PreviousTime)*1000.));
-    Rendered &= RHIGetInterfaceType()!=ERHIInterfaceType::Null && GDynamicRHI && Viewport.IsValid() &&
-                !Viewport->bDisableWorldRendering && Draws>PreviousDraws;
-    PreviousTime = Now;
-    PreviousDraws = Draws;
+    RecordInterval(Frames,Now);
     if (Frames.Num()<SampleFrames) return;
     auto Result = MakeShared<FJsonObject>();
     Result->SetStringField(TEXT("id"),Shot.Id);
@@ -203,10 +252,21 @@ void FRavineRoute::Tick(AGam3RavineWorld& Owner, APlayerController* PC)
     Result->SetNumberField(TEXT("close"),S.Close);
     Result->SetNumberField(TEXT("settleMs"),SettleMs);
     Result->SetArrayField(TEXT("frameMs"),MoveTemp(Frames));
+    if (Shot.TravelFrames > 0)
+    {
+        auto Travel = MakeShared<FJsonObject>();
+        Travel->SetArrayField(TEXT("frameMs"),MoveTemp(TravelIntervals));
+        Travel->SetNumberField(TEXT("minTerrain"),MinTerrain);
+        Travel->SetNumberField(TEXT("maxTerrain"),MaxTerrain);
+        Travel->SetNumberField(TEXT("pendingFrames"),PendingFrames);
+        Result->SetObjectField(TEXT("travel"),Travel);
+        MinTerrain = MaxTerrain = PendingFrames = 0;
+    }
     Results.Add(MakeShared<FJsonValueObject>(Result));
     if (++Index==Stops.Num()) { Finish(Owner); return; }
     MoveTime = Now;
     Moved = Sampling = false;
+    if (Stops[Index].TravelFrames > 0) SetNextFlightPose(Origin,Now);
 }
 
 void FRavineRoute::Finish(const AGam3RavineWorld& Owner)

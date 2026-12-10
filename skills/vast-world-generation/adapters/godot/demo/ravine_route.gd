@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SETTLE_LIMIT_USEC := 120 * 1000 * 1000
+const MAX_TRAVEL_FRAMES := 4096
 
 static func load_file(path: String, manifest: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ) if not path.is_empty() else null
@@ -35,20 +36,33 @@ static func load_file(path: String, manifest: String) -> Dictionary:
 			return _fail("duplicate stop id %s" % id)
 		var eye := _camera_position(stop.get("eye"))
 		var target := _camera_position(stop.get("target"))
+		var travel_frames: Variant = stop.get("travelFrames", 0)
+		if not _is_finite_number(travel_frames) or travel_frames < 0 or travel_frames > MAX_TRAVEL_FRAMES \
+				or floorf(travel_frames) != travel_frames or (validated.is_empty() and travel_frames != 0):
+			return _fail("stop %s has invalid travelFrames" % id)
 		var direction := target - eye
 		if not direction.is_finite() or direction.is_zero_approx():
 			return _fail("stop %s requires distinct, finite eye and target vectors" % id)
 		ids[id] = true
-		validated.append({"id": id, "eye": eye, "target": target})
+		validated.append({"id": id, "eye": eye, "target": target, "travelFrames": int(travel_frames)})
 	return {"packSha256": pack_sha, "sampleFrames": int(sample_frames), "stops": validated}
 
 static func run(world: Node3D, camera: Camera3D, route: Dictionary, foliage_aa: String) -> Dictionary:
 	var results: Array[Dictionary] = []
+	var from_eye := Vector3.ZERO
 	for stop in route["stops"]:
+		var travel := {}
+		if stop.get("travelFrames", 0) > 0:
+			travel = await _run_travel(world, camera, from_eye, stop)
+			if travel.is_empty():
+				return {}
 		var result := await _run_stop(world, camera, stop, route["sampleFrames"])
 		if result.is_empty():
 			return {}
+		if not travel.is_empty():
+			result["travel"] = travel
 		results.append(result)
+		from_eye = stop["eye"]
 	var rendered := DisplayServer.get_name() != "headless"
 	var size := camera.get_viewport().get_visible_rect().size
 	return {
@@ -69,6 +83,39 @@ static func run(world: Node3D, camera: Camera3D, route: Dictionary, foliage_aa: 
 		"stops": results,
 	}
 
+static func _look_at(camera: Camera3D, eye: Vector3, target: Vector3) -> void:
+	var direction := (target - eye).normalized()
+	var up := Vector3.FORWARD if absf(direction.dot(Vector3.UP)) > 0.999 else Vector3.UP
+	camera.look_at_from_position(eye, target, up)
+
+static func _run_travel(world: Node3D, camera: Camera3D, from_eye: Vector3, stop: Dictionary) -> Dictionary:
+	var tree := world.get_tree()
+	var count: int = stop["travelFrames"]
+	var destination: Vector3 = stop["eye"]
+	var direction: Vector3 = stop["target"] - destination
+	var frame_ms: Array[float] = []
+	var min_terrain := 1 << 62
+	var max_terrain := 0
+	var pending_frames := 0
+	var previous_tick := Time.get_ticks_usec()
+	for frame in range(1, count + 1):
+		var eye := destination if frame == count else from_eye.lerp(destination, float(frame) / count)
+		_look_at(camera, eye, eye + direction)
+		# The next process_frame follows a native streaming update at this pose.
+		await tree.process_frame
+		var tick := Time.get_ticks_usec()
+		frame_ms.append((tick - previous_tick) / 1000.0)
+		previous_tick = tick
+		var stats: Dictionary = world.get_stats()
+		if stats["failed_cells"] != 0 or stats["failed_horizon_pages"] != 0:
+			return _fail("stop %s failed to stream during flight" % stop["id"])
+		var terrain: int = stats["fine_cells"] + stats["proxy_cells"] + stats["horizon_visible_cells"]
+		min_terrain = mini(min_terrain, terrain)
+		max_terrain = maxi(max_terrain, terrain)
+		if stats["pending"]:
+			pending_frames += 1
+	return {"frameMs": frame_ms, "minTerrain": min_terrain, "maxTerrain": max_terrain, "pendingFrames": pending_frames}
+
 static func _run_stop(world: Node3D, camera: Camera3D, stop: Dictionary, sample_frames: int) -> Dictionary:
 	var tree := world.get_tree()
 	var settled: Array[Dictionary] = []
@@ -76,9 +123,7 @@ static func _run_stop(world: Node3D, camera: Camera3D, stop: Dictionary, sample_
 	var on_settled := func(stats: Dictionary) -> void:
 		settled.append({"stats": stats, "time": Time.get_ticks_usec()})
 	world.stream_settled.connect(on_settled, Object.CONNECT_ONE_SHOT)
-	var direction: Vector3 = (stop["target"] - stop["eye"]).normalized()
-	var up := Vector3.FORWARD if absf(direction.dot(Vector3.UP)) > 0.999 else Vector3.UP
-	camera.look_at_from_position(stop["eye"], stop["target"], up)
+	_look_at(camera, stop["eye"], stop["target"])
 	# Refresh the settled edge even when the next camera is still in the same tile.
 	world.set_view_radius(world.get_view_radius())
 	while settled.is_empty():

@@ -2,22 +2,27 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import { readManifest } from '../adapters/threejs/format.mjs';
 import { readRoute, routeFormat } from '../adapters/threejs/route-format.mjs';
 
-const [directory, option, ...rest] = process.argv.slice(2);
-if (!directory || rest.length || (option && !/^--samples=\d+$/.test(option))) {
-  console.error('usage: node scripts/ravine-route.mjs PACK_DIRECTORY [--samples=8]');
+const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+  samples: { type: 'string', default: '8' },
+  flight: { type: 'boolean' },
+} });
+if (positionals.length !== 1) {
+  console.error('usage: node scripts/ravine-route.mjs PACK_DIRECTORY [--samples=8] [--flight]');
   process.exit(1);
 }
-const sampleFrames = option ? Number(option.slice('--samples='.length)) : 8;
-if (!Number.isInteger(sampleFrames) || sampleFrames < 1 || sampleFrames > 120) {
+const [directory] = positionals;
+const sampleFrames = Number(values.samples);
+if (!/^\d+$/.test(values.samples) || sampleFrames < 1 || sampleFrames > 120) {
   throw new Error('Route samples must be between 1 and 120');
 }
 
 const manifest = await readFile(path.join(directory, 'world.json'));
 const world = readManifest(JSON.parse(manifest));
-const { cellSizeM, terrainMaxM, cells } = world;
+const { cellSizeM, terrainMinM, terrainMaxM, cells } = world;
 const files = new Set(['world.json']);
 let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
 for (const { x, z, height, objects, proxy } of cells) {
@@ -51,7 +56,22 @@ const opposite = {
 };
 const stops = [creek, camera('overlook', 'Ravine overlook', opposite)];
 if (world.horizon) stops.push(camera('ridge', 'Horizon ridge', opposite));
-stops.push(opposite, {
+stops.push(opposite);
+if (values.flight) {
+  const margin = cellSizeM / 4;
+  const start = [minX + margin, terrainMaxM + 30, minZ + margin];
+  const end = [maxX - margin, start[1], maxZ - margin];
+  const dx = end[0] - start[0], dz = end[2] - start[2];
+  const distance = Math.hypot(dx, dz);
+  // Keep the aim inside the pack even in the destination corner.
+  const forward = Math.min(margin * 0.8, 32);
+  const direction = [forward * dx / distance, terrainMinM - start[1], forward * dz / distance];
+  const aim = eye => eye.map((value, axis) => value + direction[axis]);
+  stops.push({ id: 'flight-start', eye: start, target: aim(start) }, {
+    id: 'flight-end', eye: end, target: aim(end), travelFrames: Math.ceil(distance / 8),
+  });
+}
+stops.push({
   id: 'outside', eye: [maxX + 8192, terrainMaxM + 30, maxZ + 8192], target: centre,
 }, { ...creek, id: 'return' });
 

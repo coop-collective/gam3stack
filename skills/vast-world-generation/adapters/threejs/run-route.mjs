@@ -29,12 +29,36 @@ export async function runRoute(route, { renderer, scene, camera, updateStream, p
     return state;
   }
 
+  async function travelBetween(from, to, previousTime) {
+    const frameMs = [];
+    const direction = to.target.map((value, axis) => value - to.eye[axis]);
+    let minTerrain = Infinity, maxTerrain = 0, pendingFrames = 0;
+    status.textContent = `Flying · ${to.id}`;
+    for (let frame = 1; frame <= to.travelFrames; frame++) {
+      const time = await nextFrame();
+      const eye = frame === to.travelFrames ? to.eye :
+        from.eye.map((value, axis) => value + (to.eye[axis] - value) * frame / to.travelFrames);
+      placeCamera({ id: to.id, eye, target: eye.map((value, axis) => value + direction[axis]) });
+      const state = update();
+      const terrain = state.fine + state.coarse + (state.horizonCells ?? 0);
+      minTerrain = Math.min(minTerrain, terrain);
+      maxTerrain = Math.max(maxTerrain, terrain);
+      if (state.pending || state.prepared) pendingFrames++;
+      frameMs.push(time - previousTime);
+      previousTime = time;
+      render();
+    }
+    return { frameMs, minTerrain, maxTerrain, pendingFrames };
+  }
+
   try {
-    for (const stop of route.stops) {
+    let time;
+    for (const [index, stop] of route.stops.entries()) {
+      const travel = stop.travelFrames ? await travelBetween(route.stops[index - 1], stop, time) : undefined;
       placeCamera(stop);
       status.textContent = `Route · ${stop.id}`;
       const started = performance.now();
-      let state, time;
+      let state;
       for (;;) {
         time = await nextFrame();
         state = update();
@@ -73,6 +97,7 @@ export async function runRoute(route, { renderer, scene, camera, updateStream, p
         horizonDrawCells: state.horizonDrawCells ?? 0,
         horizonDrawCrowns: state.horizonDrawCrowns ?? 0,
         drawCalls: renderer?.info.render.calls ?? null, triangles: renderer?.info.render.triangles ?? null,
+        ...(travel && { travel }),
       });
     }
 

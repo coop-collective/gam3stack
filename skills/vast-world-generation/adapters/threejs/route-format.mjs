@@ -1,5 +1,6 @@
 export const routeFormat = 'gam3-ravine-route-v1';
 export const routeResultFormat = 'gam3-ravine-route-result-v1';
+export const maxTravelFrames = 4096;
 
 const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 const point = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
@@ -13,10 +14,13 @@ export function readRoute(data) {
       !Number.isInteger(sampleFrames) || sampleFrames < 1 || sampleFrames > 120 ||
       !Array.isArray(stops) || !stops.length) throw new Error('Invalid ravine route');
   const ids = new Set();
-  for (const stop of stops) {
-    const { id, eye, target } = stop ?? {};
+  for (const [index, stop] of stops.entries()) {
+    const { id, eye, target, travelFrames = 0 } = stop ?? {};
     if (typeof id !== 'string' || !id || ids.has(id) || !point(eye) || !point(target) ||
         eye.every((value, index) => value === target[index])) throw new Error(`Invalid ravine route stop ${id}`);
+    if (!count(travelFrames) || travelFrames > maxTravelFrames || (index === 0 && travelFrames !== 0)) {
+      throw new Error(`Invalid travelFrames at ravine route stop ${id}`);
+    }
     ids.add(id);
   }
   return { ...data, sampleFrames };
@@ -30,7 +34,7 @@ export function readRouteResult(result, route) {
     throw new Error('Result does not describe the supplied ravine route');
   }
   for (const [index, stop] of stops.entries()) {
-    const { id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs } = stop ?? {};
+    const { id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, travel } = stop ?? {};
     if (id !== route.stops[index].id || ![fine, medium, horizon, close].every(count) ||
         !milliseconds(settleMs) || !Array.isArray(frameMs) || frameMs.length !== route.sampleFrames ||
         !frameMs.every(milliseconds) ||
@@ -41,6 +45,17 @@ export function readRouteResult(result, route) {
     if (id === 'outside' && fine + medium + horizon + close !== 0) {
       throw new Error('Ravine route did not evict the entire world outside the pack');
     }
+    const frames = route.stops[index].travelFrames ?? 0;
+    if (frames === 0 ? travel != null : !validTravel(travel, frames)) {
+      throw new Error(`Invalid ravine travel metrics at stop ${id}`);
+    }
   }
   return result;
+}
+
+function validTravel(travel, frames) {
+  const { frameMs, minTerrain, maxTerrain, pendingFrames } = travel ?? {};
+  return Array.isArray(frameMs) && frameMs.length === frames && frameMs.every(milliseconds) &&
+    count(minTerrain) && count(maxTerrain) && minTerrain <= maxTerrain &&
+    count(pendingFrames) && pendingFrames <= frames;
 }

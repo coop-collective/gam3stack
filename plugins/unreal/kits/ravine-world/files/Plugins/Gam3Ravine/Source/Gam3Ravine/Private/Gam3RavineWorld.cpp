@@ -15,6 +15,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/Paths.h"
+#include "Misc/ScopeExit.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #if WITH_DEV_AUTOMATION_TESTS
@@ -300,7 +301,8 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     APlayerController* PC = GetWorld()->GetFirstPlayerController();
-    if (Stream && Stream->Route) Stream->Route->Tick(*this, PC);
+    // Record what this tick published for the current player view before setting the next route pose.
+    ON_SCOPE_EXIT { if (Stream && Stream->Route) Stream->Route->Tick(*this, PC); };
     if (!PC || !PC->PlayerCameraManager || !Stream) return;
     auto& S = *Stream;
     const FVector Local = GetActorTransform().InverseTransformPosition(PC->PlayerCameraManager->GetCameraLocation())/100.;

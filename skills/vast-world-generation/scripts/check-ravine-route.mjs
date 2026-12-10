@@ -34,7 +34,7 @@ for (const file of reports) {
     viewport: result.viewport ?? null,
     settings: result.settings ?? null,
     stops: result.stops.map(({ id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, drawCalls,
-      horizonDrawCells, horizonDrawCrowns }) => ({
+      horizonDrawCells, horizonDrawCrowns, travel }) => ({
       id, fine, medium, horizon, close, settleMs,
       horizonDrawCells: horizonDrawCells ?? null,
       horizonDrawCrowns: horizonDrawCrowns ?? null,
@@ -42,6 +42,10 @@ for (const file of reports) {
       streamUpdate: metric(updateMs),
       gpu: metric(gpuMs),
       drawCalls: drawCalls ?? null,
+      ...(travel && { travel: {
+        frame: metric(travel.frameMs), minTerrain: travel.minTerrain,
+        maxTerrain: travel.maxTerrain, pendingFrames: travel.pendingFrames,
+      } }),
     })),
   });
 }

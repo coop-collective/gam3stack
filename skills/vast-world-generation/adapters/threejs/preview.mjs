@@ -165,7 +165,8 @@ try {
   const at = shot => {
     camera.position.fromArray(shot.eye);
     camera.lookAt(...shot.target);
-    scene.fog.density = shot.id === 'ridge' || String(shot.name).startsWith('Horizon ') ? 0.00058 : 0.0020;
+    scene.fog.density = shot.id === 'ridge' || shot.id?.startsWith('flight-') ||
+      String(shot.name).startsWith('Horizon ') ? 0.00058 : 0.0020;
     sun.target.position.fromArray(shot.target).sub(camera.position).clampLength(0, 33).add(camera.position);
     sun.position.copy(sun.target.position).add(sunOffset);
   };

@@ -23,20 +23,24 @@ public:
     void Stop();
     static void ReportError(const FString& Reason);
 private:
-    struct FStop { FString Id; FVector Eye, Target; };
+    struct FStop { FString Id; FVector Eye, Target; int32 TravelFrames = 0; };
     void Fail(const FString& Reason);
     bool Load(const FString& Path, const FString& Manifest);
     void Finish(const AGam3RavineWorld& Owner);
+    void SetNextFlightPose(const FTransform& Origin, double Now);
+    void RecordInterval(TArray<TSharedPtr<FJsonValue>>& Intervals, double Now);
 
     TArray<FStop> Stops;
-    TArray<TSharedPtr<FJsonValue>> Results, Frames;
+    TArray<TSharedPtr<FJsonValue>> Results, Frames, TravelIntervals;
     FString PackHash, ManifestHash, ManifestPath;
     TWeakObjectPtr<ACameraActor> Camera;
     TWeakObjectPtr<AActor> OriginalTarget;
     TWeakObjectPtr<APlayerController> Controller;
     TWeakObjectPtr<UGameViewportClient> Viewport;
     FDelegateHandle DrawDelegate;
+    FVector FlightEye = FVector::ZeroVector;
     int32 Index = 0, SampleFrames = 8;
+    int32 MinTerrain = 0, MaxTerrain = 0, PendingFrames = 0;
     uint64 Draws = 0, PreviousDraws = 0;
     double Timeout = 300., MoveTime = 0., PreviousTime = 0., SettleMs = 0.;
     bool Active = false, Moved = false, Sampling = false, Rendered = true, AutoCamera = false;

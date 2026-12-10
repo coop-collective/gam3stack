@@ -21,14 +21,21 @@ test('shared route identifies binary changes even when the manifest is identical
   writeFileSync(join(folder, 'height.r16'), Buffer.alloc(8));
   writeFileSync(join(folder, 'fine.instances'), Buffer.alloc(0));
   writeFileSync(join(folder, 'medium.proxy'), Buffer.alloc(0));
-  const generate = () => readRoute(JSON.parse(execFileSync(process.execPath, [
-    routeCommand, folder, '--samples=2',
+  const generate = (...args) => readRoute(JSON.parse(execFileSync(process.execPath, [
+    routeCommand, folder, '--samples=2', ...args,
   ], { encoding: 'utf8' })));
   const first = generate();
   assert.equal(first.sampleFrames, 2);
   assert.deepEqual(first.stops.map(({ id }) => id), ['creek', 'overlook', 'opposite', 'outside', 'return']);
   assert.deepEqual(first.stops.at(-1).eye, first.stops[0].eye);
   assert.deepEqual(generate(), first);
+  const flight = generate('--flight');
+  assert.equal(flight.packSha256, first.packSha256);
+  assert.deepEqual(flight.stops.slice(-4).map(({ id, travelFrames }) => [id, travelFrames ?? 0]),
+    [['flight-start', 0], ['flight-end', 12], ['outside', 0], ['return', 0]]);
+  const { target: [aimX, aimY, aimZ] } = flight.stops.find(stop => stop.id === 'flight-end');
+  assert.ok(aimX > -128 && aimX < 0 && aimZ > 0 && aimZ < 128 && aimY === -20,
+    'the final aerial pose should point down to the terrain inside the pack');
 
   const routeFile = join(folder, 'route.json');
   const reportFile = join(folder, 'run.log');
@@ -58,6 +65,30 @@ test('shared route identifies binary changes even when the manifest is identical
   assert.throws(() => readRouteResult(report, next), /supplied ravine route/);
   report.stops.find(({ id }) => id === 'outside').horizon = 1;
   assert.throws(() => readRouteResult(report, first), /evict/);
+});
+
+test('continuous travel requires one ready start and complete metrics for each moving frame', () => {
+  const format = 'gam3-ravine-route-v1';
+  const packSha256 = '02'.repeat(32);
+  const start = { id: 'flight-start', eye: [-8, 4, 3], target: [0, 3, 3] };
+  const end = { id: 'flight-end', eye: [8, 4, 3], target: [16, 3, 3], travelFrames: 2 };
+  const route = readRoute({ format, packSha256, sampleFrames: 1, stops: [start, end] });
+  assert.throws(() => readRoute({ ...route, stops: [{ ...start, travelFrames: 1 }, end] }), /Invalid travelFrames/);
+  for (const travelFrames of [-1, 1.5, 4097, null]) {
+    assert.throws(() => readRoute({ ...route, stops: [start, { ...end, travelFrames }] }), /Invalid travelFrames/);
+  }
+
+  const metrics = { fine: 1, medium: 0, horizon: 0, close: 0, settleMs: 1, frameMs: [2] };
+  const travel = { frameMs: [16, 18], minTerrain: 1, maxTerrain: 3, pendingFrames: 1 };
+  const result = {
+    format: 'gam3-ravine-route-result-v1', engine: 'fixture', renderer: 'headless', rendered: false, packSha256,
+    stops: [{ id: start.id, ...metrics }, { id: end.id, ...metrics, travel }],
+  };
+  assert.equal(readRouteResult(result, route), result);
+  for (const bad of [null, { ...travel, frameMs: [16] }, { ...travel, minTerrain: 4 }, { ...travel, pendingFrames: 3 }]) {
+    assert.throws(() => readRouteResult({ ...result, stops: [result.stops[0], { ...result.stops[1], travel: bad }] }, route),
+      /Invalid ravine travel metrics/);
+  }
 });
 
 test('route validation rejects a repeated view, invalid samples, and bogus GPU data', () => {
