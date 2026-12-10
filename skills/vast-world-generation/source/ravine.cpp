@@ -61,14 +61,24 @@ struct Ravine {
 
   double relief(double x, double z) const {
     const double across = x - channel(z);
-    const double ledge = std::abs(across) + (noise(seed, x, z, 36.0, 21) - 0.5) * 23.0;
-    const double rockBands = 3.5 * noise(seed, x, z, 7.0, 27) + 6.0 * noise(seed, x, z, 25.0, 26);
-    const double bluff = band(32.0, 57.0, ledge) * (27.0 + noise(seed, x, z, 102.0, 24) * 25.0);
-    const double wall = band(67.0, 86.0, ledge) * (22.0 + noise(seed, x, z, 122.0, 25) * 33.0);
-    const double ridge = band(116.0, 219.0, ledge) * (17.0 + noise(seed, x, z, 240.0, 28) * 45.0);
-    const double pillars = band(25.0, 40.0, ledge) * band(0.69, 0.94, noise(seed, x, z, 56.0, 33)) * 36.0;
-    const double bed = between(-5.0, 4.5, band(4.0, 16.0, std::abs(across)));
-    return std::clamp(bed + bluff + wall + ridge + pillars + rockBands * band(6.0, 22.0, ledge), kTerrainMin, kTerrainMax);
+    const double distance = std::abs(across);
+    const double bank = across < 0.0 ? -49.0 : 49.0;
+    const double bend = noise(seed, bank, z, 82.0, 32);
+    const double ledge = distance + (noise(seed, x, z, 43.0, 21) - 0.5) * 23.0;
+    const double roughness = 2.6 * noise(seed, x, z, 9.0, 27) + 4.7 * noise(seed, x, z, 27.0, 26);
+    const double bluffStart = between(24.0, 39.0, bend);
+    const double bluff = band(bluffStart, bluffStart + 22.0, ledge) * (24.0 + noise(seed, x, z, 102.0, 24) * 30.0);
+    const double wallStart = between(49.0, 76.0, noise(seed, bank, z, 142.0, 30));
+    const double wall = band(wallStart, wallStart + 25.0, ledge) * (18.0 + noise(seed, x, z, 122.0, 25) * 39.0);
+    const double ridge = band(89.0, 213.0, ledge) * (18.0 + noise(seed, x, z, 210.0, 28) * 52.0);
+    const double pillars = band(24.0, 44.0, ledge) * band(0.66, 0.93, noise(seed, x, z, 62.0, 33)) * 39.0;
+    // Alternate undercut banks with shallow gravel bars while keeping a connected low channel.
+    const double toe = between(0.9, 4.6, noise(seed, bank, z, 64.0, 38));
+    const double bar = between(7.0, 14.0, bend);
+    const double bed = between(-3.6, 3.6, band(toe, bar, distance)) +
+                       (noise(seed, x, z, 9.0, 39) - 0.5) * 1.3 * band(0.0, 6.0, distance);
+    return std::clamp(bed + bluff + wall + ridge + pillars + roughness * band(10.0, 24.0, distance),
+                      kTerrainMin, kTerrainMax);
   }
 
   double slope(double x, double z) const {
@@ -164,18 +174,20 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
       const double forestBias = candidate.habitat == Habitat::Forest ? 1.0 : 0.80;
       const double a = unit(profile.seed, key, 45);
       const double b = unit(profile.seed, key, 46);
-      if (dist > 8.0 && grade < 1.18 && a < (0.05 + 0.59 * cover) * forestBias) {
+      if (dist > 7.0 && surface.at(x - originX, z - originZ) > kWaterM + 0.45 &&
+          grade < 1.18 && a < (0.05 + 0.59 * cover) * forestBias) {
         add(0, key, x, z, between(0.65, 1.8, b), -0.14);
       }
       if (dist > 6.5 && grade < 1.37 && (candidate.priority % 1024U) / 1024.0 < 0.17 + 0.45 * cover) {
         const double sx = originX + ix * 4 + between(0.3, 3.7, unit(profile.seed, key, 47));
         const double sz = originZ + iz * 4 + between(0.3, 3.7, unit(profile.seed, key, 48));
-        if (std::abs(sx - profile.channel(sz)) > 6.5 && profile.slope(sx, sz) < 1.52) {
+        if (surface.at(sx - originX, sz - originZ) > kWaterM + 0.25 && profile.slope(sx, sz) < 1.58) {
           add(1, key, sx, sz, between(0.46, 1.45, a), -0.08);
         }
       }
-      if ((grade > 0.86 && a < 0.43) || (dist < 12.0 && a < 0.075) || a < 0.012) {
-        const double scale = between(0.32, grade > 1.4 ? 2.3 : 1.3, b);
+      const double rockGroup = noise(profile.seed, x, z, 19.0, 63);
+      if ((grade > 0.9 && a < 0.19 + 0.49 * rockGroup) || (dist < 12.0 && a < 0.08) || a < 0.012) {
+        const double scale = between(0.20, grade > 1.4 ? 2.45 : 1.05, b);
         const double burial = 6.0 * scale * between(0.19, 0.40, band(0.6, 1.8, grade));
         add(4, key, x, z, scale, -burial);
         if (grade > 1.0 && cover > 0.44 && b < 0.62) {
@@ -192,15 +204,18 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
       const double a = unit(profile.seed, key, 51);
       const double x = originX + ix + between(0.04, 0.96, unit(profile.seed, key, 52));
       const double z = originZ + iz + between(0.04, 0.96, unit(profile.seed, key, 53));
-      const double dist = std::abs(x - profile.channel(z));
-      if (dist < 5.5 || profile.relief(x, z) < kWaterM) continue;
+      const double wetHeight = surface.at(x - originX, z - originZ) - kWaterM;
+      if (wetHeight < 0.08) continue;
       const double grade = profile.slope(x, z);
       const double cover = profile.cover(x, z);
-      if (grade < 1.35 && a < 0.25 + cover * 0.64) {
-        add(3, key, x, z, between(0.45, 1.40, unit(profile.seed, key, 55)), -0.035);
+      const double dampBank = band(0.08, 0.7, wetHeight) * (1.0 - band(3.5, 8.0, wetHeight));
+      const double thicket = noise(profile.seed, x, z, 8.5, 62);
+      if (grade < 1.43 + 0.25 * dampBank && a < 0.12 + cover * 0.50 + thicket * 0.26 + dampBank * 0.29) {
+        add(3, key, x, z, between(0.54, 1.55 + 0.65 * dampBank, unit(profile.seed, key, 55)), -0.035);
       }
-      if (grade < 1.20 && a > 0.92 - cover * 0.12 && ix % 2 == 0 && iz % 2 == 0) {
-        add(2, key, x, z, between(0.54, 1.79, a), -0.05);
+      if (grade < 1.35 + 0.28 * dampBank && a > 0.96 - cover * 0.13 - thicket * 0.08 - dampBank * 0.24 &&
+          ix % 2 == 0 && iz % 2 == 0) {
+        add(2, key, x, z, between(0.54, 1.78 + 0.55 * dampBank, unit(profile.seed, key, 56)), -0.05);
       }
     }
   }

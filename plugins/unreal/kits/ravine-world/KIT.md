@@ -1,7 +1,7 @@
 # Stream a dense ravine in Unreal
 
 Install `ravine-world` in a C++ project and build its Editor target. The kit adds the native project plugin
-`Plugins/Gam3Ravine`, which declares its PCG, ProceduralMeshComponent and Json dependencies. Its world actor
+`Plugins/Gam3Ravine`, which declares its PCG, ProceduralMeshComponent, Json and editor import dependencies. Its world actor
 consumes the same baked positions as Unity, Godot and Three.js. Generation happens in the shared offline
 exporter. All Unreal placement, geometry, streaming and presentation code is C++.
 
@@ -29,9 +29,9 @@ exporter. All Unreal placement, geometry, streaming and presentation code is C++
    For an exact camera angle use `(TargetCm - EyeCm).Rotation()`. In the seed-42 pack the first eye
    is approximately `(1163,-6100,230)` cm.
 5. The preview uses colored engine shapes and a simple water surface at the manifest's water height.
-   Set the seven **Palette** slots to production assets for an art pass. Each mesh uses its own materials,
+   Assign an **Authored Palette** for the complete art set or set the seven **Palette** slots individually. Each mesh uses its own materials,
    a ground pivot, its intended centimetre dimensions, and the uniform scale from the field. Set
-   Terrain Material and Water Material on the actor. Terrain UVs cover 0–1 per tile.
+   Terrain Material and Water Material on the actor to override defaults. Terrain UV0 covers 0–1 per tile.
 
 | Slot | Layer | Approximate preview height at scale 1 |
 | --- | --- | --- |
@@ -42,6 +42,42 @@ exporter. All Unreal placement, geometry, streaming and presentation code is C++
 | 4 | Rock | 6 m |
 | 5 | Vine | 2 m |
 | 6 | Coarse canopy cluster | 10 m |
+
+## Import the authored art
+
+With the project Editor target built, run the native commandlet in a project that has the shared pack
+under `Content/RavineWorld`. The source palette and art can live outside the project.
+
+```sh
+UnrealEditor-Cmd /absolute/path/Project.uproject -run=Gam3RavineImport \
+  -Palette=/absolute/path/art/palette.json -Destination=/Game/RavineArt01 \
+  -WorldDirectory=RavineWorld -AllowCommandletRendering -unattended -nop4 -stdout
+```
+
+Use a fresh destination folder for each import. The commandlet checks all source paths, then imports
+one static mesh from each of the seven GLBs with its materials and textures. It normalizes each
+mesh to the ground-centre pivot and slot height above. With `-WorldDirectory`, it executes the native
+PCG source for both bands of the first manifest cell. It checks every point's mesh path and compares
+the seven counts with that cell's `counts` array before saving. Omit the world directory to import art independently of a generated pack. A graphics-capable Editor
+with `-AllowCommandletRendering` compiles the material. A `-nullrhi` run can save the graph and verify
+PCG data before the target cook compiles its shaders.
+
+The palette's optional `surfaces` object contains `forestFloor`, `cliff` and `riverbed`. Each surface
+specifies relative JPEG paths for `color` (sRGB), `normal` (OpenGL Y+, imported with the green channel
+flipped), and `orm` (linear R occlusion, G roughness, B metallic). The optional `tileM` is the repeat
+length in metres, defaulting to 3, 4 and 2 respectively. The generated **M_RavineTerrain** projects
+floor and bed horizontally and blends two vertical projections on cliffs. The grade controls cliff
+exposure and the 2.4 m band above the pack waterline controls riverbed exposure on flatter ground.
+Tile length parameters can be adjusted in a material instance. Custom materials can read cell-local
+horizontal metres from UV1, elevation in metres and shoreline weight from UV2, and height gradients
+from UV3. Custom primitive floats 0 and 1 provide the signed XY cell origin in metres.
+
+Assign **DA_RavinePalette** to the actor's **Authored Palette** or the graph node's **Authored Palette**.
+An explicit mesh or terrain material on the actor takes precedence. Save the level or graph that
+references the palette and include that level in the cook. The data asset holds hard references to its
+meshes and terrain material. The GLB importer uses the engine's Interchange Assets content for its
+material parents. Cook these dependencies through the saved project assets. Only the binary field pack
+needs the additional UFS staging entry above.
 
 ## Streaming behavior
 
@@ -71,7 +107,7 @@ The kit also supplies **Ravine Cell Points** (`UGam3RavinePointsSettings` and `I
 Choose this path to integrate the field into an existing Unreal PCG authoring and build pipeline.
 
 1. Create a PCG graph and add **Ravine Cell Points → Static Mesh Spawner → Output**. In the cell node,
-   set World Directory and assign the seven Mesh Palette assets. On Static Mesh Spawner choose
+   set World Directory and choose the Authored Palette or assign seven Mesh Palette assets. On Static Mesh Spawner choose
    **Mesh Selector By Attribute** and enter **Mesh** as the attribute name. Its native selector expects
    the soft asset paths emitted by the node. `PaletteIndex` is an integer available for graph filtering.
    Use the CPU spawner and set the descriptor's collision to NoCollision for decorative vegetation.
@@ -92,7 +128,7 @@ Choose this path to integrate the field into an existing Unreal PCG authoring an
    presentation owner.
 5. The source reads the active cell file on every graph execution. Regenerate after replacing external
    payloads. The shared manifest index refreshes on timestamp change or a change to Pack Revision.
-   Register production meshes through the node's soft palette references so the cooker can discover them.
+   Save the graph with its reference to the production palette so its meshes are reachable by the cooker.
 
 The installed editor automation test **Gam3.Ravine.CellPoints** executes the native source against an
 isolated signed-cell fixture. It checks fine and proxy counts, centimetre/axis conversion, yaw, scale,

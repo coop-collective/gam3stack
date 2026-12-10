@@ -36,6 +36,8 @@ public:
     godot::Array get_mesh_palette() const { return mesh_palette_; }
     void set_ground_material(const godot::Ref<godot::Material> &material) { ground_material_ = material; }
     godot::Ref<godot::Material> get_ground_material() const { return ground_material_; }
+    void set_water_material(const godot::Ref<godot::Material> &material) { water_material_ = material; }
+    godot::Ref<godot::Material> get_water_material() const { return water_material_; }
     void set_fine_radius(int radius);
     int get_fine_radius() const { return fine_radius_; }
     void set_view_radius(int radius);
@@ -90,6 +92,7 @@ private:
     godot::Array mesh_palette_;
     godot::Array views_;
     godot::Ref<godot::Material> ground_material_;
+    godot::Ref<godot::Material> water_material_;
     godot::Ref<godot::Material> fallback_ground_;
     godot::Ref<godot::Material> fallback_water_;
     std::array<godot::Ref<godot::Mesh>, gam3::ravine::palette_size> fallback_meshes_;

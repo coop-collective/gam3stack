@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { paletteHeights, readHeight, readManifest, readPlacements } from './format.mjs';
+import { waterVertices } from './water.mjs';
 
 function terrainMesh(heights, world, material) {
   const size = world.heightGridSize;
@@ -69,7 +70,7 @@ const get = async (url, signal) => {
 };
 
 export async function openRavine(scene, manifestUrl, {
-  palette, terrainMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
+  palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
 } = {}) {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
@@ -106,8 +107,9 @@ export async function openRavine(scene, manifestUrl, {
     if (tile.root) {
       tile.root.removeFromParent();
       tile.terrain.geometry.dispose();
+      tile.water?.geometry.dispose();
     }
-    tile.root = tile.terrain = tile.proxy = undefined;
+    tile.root = tile.terrain = tile.water = tile.proxy = undefined;
     tile.error = undefined;
     active.delete(tile);
   }
@@ -144,6 +146,15 @@ export async function openRavine(scene, manifestUrl, {
       tile.root.position.set(tile.cell.x * world.cellSizeM, 0, tile.cell.z * world.cellSizeM);
       tile.proxy = group;
       tile.root.add(tile.terrain, tile.proxy);
+      const water = waterMaterial && waterVertices(heights, world);
+      if (water) {
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(water.positions, 3));
+        geometry.setAttribute('depth', new THREE.BufferAttribute(water.depths, 1));
+        tile.water = new THREE.Mesh(geometry, waterMaterial);
+        tile.water.name = 'Ravine water';
+        tile.root.add(tile.water);
+      }
       sceneRoot.add(tile.root);
     } else {
       tile.fine = group;

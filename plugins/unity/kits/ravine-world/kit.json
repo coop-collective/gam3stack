@@ -1,13 +1,14 @@
 {
   "name": "ravine-world",
   "engine": "unity",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "summary": "Stream the shared dense ravine pack with native Terrain, bounded cell I/O, instanced vegetation and distant stand proxies in Unity 6.",
   "requires": ["unity-driver"],
   "params": {},
   "adapt": [
     "Copy the shared world pack and its cell files into Assets/StreamingAssets/Gam3Ravine.",
-    "Run the preview builder with -gam3Palette to assign normalized project meshes and materials to the seven strata and proxy slots.",
+    "Run the preview builder with -gam3Palette to load the shared model and surface mappings, or assign Unity mesh, material, and TerrainLayer assets.",
+    "For a stock Built-in project, run prepare-unity-fbx.py with Blender and use the generated palette.json to bind the foliage and terrain automatically.",
     "Set RavineWorld.View to your own camera or player and tune near and far cell radii and loading budgets for the target hardware."
   ],
   "verify": [
@@ -19,6 +20,6 @@
     "engine": "Unity 6000.6.5f1",
     "os": "macOS 26 (Apple silicon)",
     "date": "2026-12-10",
-    "how": "A clean CLI install generated the 16-cell pilot. Runtime and editor sources compiled against the installed Unity managed assemblies with warnings as errors. The wire checks passed ten times under the bundled Mono and decoded 181,064 detailed instances and 927 stand proxies. Unity batch mode built the preview and completed ten no-graphics Play mode runs across three camera windows, checking fine and proxy cell counts, TerrainCollider counts, and all 65 shared border samples. GPU rendering and performance remain unverified."
+    "how": "A clean CLI install generated the original 16-cell pilot. The wire checks passed ten times under Unity's bundled Mono, and Unity batch mode completed ten original no-graphics Play mode runs checking terrain seams, colliders and residency. For the 0.2.0 natural palette, an isolated batch fixture imported seven shared foliage and rock assets converted to FBX, nine surface textures, and all three current pilot cameras. No-graphics Play mode passed from each camera and checked layer bindings, material instancing, model scale and fine/coarse residency. GPU rendering and frame timings remain unverified."
   }
 }

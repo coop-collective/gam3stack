@@ -7,6 +7,7 @@
 
 class UMaterialInterface;
 class UStaticMesh;
+class UGam3RavinePalette;
 struct FGam3RavineStream;
 
 UCLASS()
@@ -31,6 +32,9 @@ public:
     // Disable to keep streamed terrain and water while a native PCG graph owns the vegetation.
     UPROPERTY(EditAnywhere, Category="Ravine")
     bool bRenderPackedVegetation = true;
+
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TObjectPtr<UGam3RavinePalette> AuthoredPalette;
 
     // Bottom-pivot meshes in centimetres at the intended species size. Empty slots use the blockout palette.
     UPROPERTY(EditAnywhere, Category="Ravine")

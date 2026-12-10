@@ -6,6 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readHeight, readManifest, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
 
 const exporter = fileURLToPath(new URL('../skills/vast-world-generation/scripts/build-ravine.mjs', import.meta.url));
 const exactBuffer = buffer => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
@@ -38,6 +39,7 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   assert.equal(manifest.views.length, 3);
   assert.equal(manifest.cells.length, 16);
   const counts = Array(7).fill(0);
+  const shorelinePlants = [0, 0];
   const shapes = new Map();
   let low = Infinity;
   let high = -Infinity;
@@ -52,6 +54,12 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
     const coarse = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), manifest.cellSizeM);
     assert.equal(fine[6].length, 0, `${cell.x},${cell.z}: coarse in fine layer`);
     assert.ok(coarse.slice(0, 6).every(group => group.length === 0), `${cell.x},${cell.z}: fine in coarse layer`);
+    for (const [layer, placements] of fine.slice(2, 4).entries()) {
+      for (let i = 1; i < placements.length; i += 5) {
+        assert.ok(placements[i] > manifest.waterM, `seed 42 at ${cell.x},${cell.z}: ground plant underwater`);
+        if (placements[i] < manifest.waterM + 4) shorelinePlants[layer]++;
+      }
+    }
     const rocks = fine[4];
     for (let i = 0; i < rocks.length; i += 5) {
       const base = rocks[i + 1];
@@ -81,6 +89,8 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   assert.deepEqual(counts, manifest.counts);
   assert.ok(counts[0] > 3000 && counts[3] > 100_000 && counts.every(count => count > 0));
   assert.ok(counts[6] < counts[0]);
+  assert.ok(shorelinePlants[0] >= 250 && shorelinePlants[1] >= 2000,
+    `seed 42: preserve a mix of low shrubs and ground cover along the creek, got ${shorelinePlants}`);
 });
 
 test('Three.js decoder rejects escaping paths, truncated records and invalid positions', () => {
@@ -94,4 +104,28 @@ test('Three.js decoder rejects escaping paths, truncated records and invalid pos
   view.setFloat32(16, 1, true);
   view.setFloat32(0, 128, true);
   assert.throws(() => readPlacements(record, 128), /Invalid ravine placement/);
+});
+
+test('Three.js water follows the shared terrain edge and clips dry ground', () => {
+  const world = { heightGridSize: 2, cellSizeM: 2, waterM: 1 };
+  assert.equal(waterVertices([2, 4, 6, 8], world), null);
+  assert.equal(waterVertices([1, 1, 1, 1], world), null);
+  const left = waterVertices([-1, -2, 2, 2], world);
+  const right = waterVertices([-2, 3, 2, 6], world);
+  const edge = (mesh, x) => {
+    const points = new Set();
+    for (const [i, depth] of mesh.depths.entries()) {
+      if (mesh.positions[i * 3] === x) points.add(`${mesh.positions[i * 3 + 2]},${depth}`);
+    }
+    return [...points].sort();
+  };
+  assert.deepEqual(edge(left, 2), ['0,3', '1.5,0']);
+  assert.deepEqual(edge(left, 2), edge(right, 0));
+  for (const mesh of [left, right, waterVertices([1, 0, 2, 1], world)]) {
+    assert.ok(mesh.depths.every(depth => depth >= 0));
+    for (let i = 0; i < mesh.positions.length; i += 9) {
+      const [x0, , z0, x1, , z1, x2, , z2] = mesh.positions.subarray(i, i + 9);
+      assert.ok((z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0) > 0);
+    }
+  }
 });

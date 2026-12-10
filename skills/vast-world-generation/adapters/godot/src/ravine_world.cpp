@@ -229,6 +229,8 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_mesh_palette"), &Gam3RavineWorld::get_mesh_palette);
     ClassDB::bind_method(D_METHOD("set_ground_material", "material"), &Gam3RavineWorld::set_ground_material);
     ClassDB::bind_method(D_METHOD("get_ground_material"), &Gam3RavineWorld::get_ground_material);
+    ClassDB::bind_method(D_METHOD("set_water_material", "material"), &Gam3RavineWorld::set_water_material);
+    ClassDB::bind_method(D_METHOD("get_water_material"), &Gam3RavineWorld::get_water_material);
     ClassDB::bind_method(D_METHOD("set_fine_radius", "radius"), &Gam3RavineWorld::set_fine_radius);
     ClassDB::bind_method(D_METHOD("get_fine_radius"), &Gam3RavineWorld::get_fine_radius);
     ClassDB::bind_method(D_METHOD("set_view_radius", "radius"), &Gam3RavineWorld::set_view_radius);
@@ -244,6 +246,8 @@ void Gam3RavineWorld::_bind_methods() {
                  "set_mesh_palette", "get_mesh_palette");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "ground_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
                  "set_ground_material", "get_ground_material");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "water_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
+                 "set_water_material", "get_water_material");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "fine_radius", PROPERTY_HINT_RANGE, "0,8,1,or_greater"),
                  "set_fine_radius", "get_fine_radius");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "view_radius", PROPERTY_HINT_RANGE, "0,16,1,or_greater"),
@@ -820,10 +824,10 @@ void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &height
         water->set_name("Water");
         water->set_mesh(plane);
         water->set_position(Vector3(cell_size_ * .5f, *water_, cell_size_ * .5f));
-        if (fallback_water_.is_null()) {
+        if (water_material_.is_null() && fallback_water_.is_null()) {
             fallback_water_ = material(Color(.063f, .18f, .19f), .22f);
         }
-        water->set_material_override(fallback_water_);
+        water->set_material_override(water_material_.is_valid() ? water_material_ : fallback_water_);
         water->set_cast_shadows_setting(GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
         root->add_child(water);
     }

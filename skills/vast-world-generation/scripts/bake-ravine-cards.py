@@ -188,6 +188,31 @@ def make_palette(base, output):
     return models
 
 
+def copy_surfaces(source, output):
+    index = source / "surfaces.json"
+    if not index.is_file():
+        return None
+    surfaces = json.loads(index.read_text())
+    assets = output / "surfaces"
+    assets.mkdir()
+    result = {}
+    for layer in ("forestFloor", "cliff", "riverbed"):
+        material = surfaces[layer]
+        tile = material["tileM"]
+        if not math.isfinite(tile) or tile <= 0:
+            raise ValueError(f"Invalid metre scale for {layer}.")
+        entry = {"tileM": tile}
+        for role in ("color", "normal", "orm"):
+            file = (source / material[role]).resolve()
+            if not file.is_relative_to(source.resolve()) or file.suffix.lower() not in (".jpg", ".png"):
+                raise ValueError(f"Use a local JPG or PNG for {layer} {role}.")
+            name = f"{layer}_{role}{file.suffix.lower()}"
+            shutil.copyfile(file, assets / name)
+            entry[role] = f"surfaces/{name}"
+        result[layer] = entry
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sources", type=Path)
@@ -212,7 +237,10 @@ def main():
                 mesh = bake(vertices, colors, layers, pixels, rasterize)
                 models[slot] = label + ".glb"
                 write_glb(staging / models[slot], mesh, height, slot, cutoff, source)
-        (staging / "palette.json").write_text(json.dumps({"attribution": "Poly Haven", "models": models}, indent=2) + "\n")
+        palette = {"attribution": "Poly Haven", "models": models}
+        if (surfaces := copy_surfaces(args.sources, staging)) is not None:
+            palette["surfaces"] = surfaces
+        (staging / "palette.json").write_text(json.dumps(palette, indent=2) + "\n")
         if args.output.exists():
             parser.error("The output directory was created during the bake.")
         staging.rename(args.output)

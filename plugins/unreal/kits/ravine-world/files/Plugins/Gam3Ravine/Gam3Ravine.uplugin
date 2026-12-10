@@ -6,9 +6,37 @@
   "Description": "Stream ravine field terrain and instanced vegetation from a portable world manifest.",
   "Category": "World",
   "EnabledByDefault": true,
-  "Modules": [{ "Name": "Gam3Ravine", "Type": "Runtime", "LoadingPhase": "Default" }],
+  "Modules": [
+    {
+      "Name": "Gam3Ravine",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "Gam3RavineEditor",
+      "Type": "Editor",
+      "LoadingPhase": "Default"
+    }
+  ],
   "Plugins": [
-    { "Name": "ProceduralMeshComponent", "Enabled": true },
-    { "Name": "PCG", "Enabled": true }
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    },
+    {
+      "Name": "PCG",
+      "Enabled": true
+    },
+    {
+      "Name": "Interchange",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    },
+    {
+      "Name": "InterchangeAssets",
+      "Enabled": true
+    }
   ]
 }

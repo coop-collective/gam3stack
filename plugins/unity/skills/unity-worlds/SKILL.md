@@ -38,7 +38,9 @@ overview that shows the whole map. Most layout mistakes (a road that runs off th
 area) only show in the overview.
 
 For a world built from multiple Terrain tiles, use the standalone `vast-world-generation` skill when installed
-to set biome density, elevation and distance budgets, then compare the target game's Player runs.
+to set biome density, elevation and distance budgets, then compare the target game's Player runs. Install
+[`ravine-world`](../../kits/ravine-world/KIT.md) for the shared dense pilot with resident native Terrain,
+GPU-instanced foliage and coarse canopy proxies beyond the detailed cells.
 
 ## Layout rules that hold up
 

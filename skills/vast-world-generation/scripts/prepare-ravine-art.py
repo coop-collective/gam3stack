@@ -13,9 +13,9 @@ PALETTE = [
     ("canopy", "island_tree_02", 12.0, 3600),
     ("subcanopy", "tree_small_02", 4.0, 1400),
     ("shrub", "fern_02", 1.2, 420, "fern_02_a"),
-    ("ground", "grass_medium_01", 0.35, 105, "grass_medium_01_mid_a_LOD0"),
+    ("ground", "grass_medium_01", 0.35, 105, "grass_medium_01_mid_a_LOD0", 0.35),
     ("rock", "rock_face_01", 6.0, 900),
-    ("vine", "periwinkle_plant", 2.0, 190, "periwinkle_plant_04_LOD0"),
+    ("vine", "periwinkle_plant", 2.0, 190, "periwinkle_plant_04_LOD0", 0.35),
     ("canopy-proxy", "island_tree_02", 10.0, 350),
 ]
 
@@ -25,7 +25,23 @@ def triangles(mesh):
     return len(mesh.loop_triangles)
 
 
-def prepare(source, output, name, identifier, height, budget, variant=None):
+def set_alpha_cutoff(meshes, cutoff):
+    materials = {material for obj in meshes for material in obj.data.materials if material and material.node_tree}
+    for material in materials:
+        graph = material.node_tree
+        for node in list(graph.nodes):
+            if node.type != "BSDF_PRINCIPLED" or not node.inputs["Alpha"].is_linked:
+                continue
+            alpha = node.inputs["Alpha"]
+            source = alpha.links[0].from_socket
+            clip = graph.nodes.new("ShaderNodeMath")
+            clip.operation = "GREATER_THAN"
+            clip.inputs[1].default_value = cutoff
+            graph.links.new(source, clip.inputs[0])
+            graph.links.new(clip.outputs[0], alpha)
+
+
+def prepare(source, output, name, identifier, height, budget, variant=None, cutoff=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(source / identifier / f"{identifier}.gltf"))
     bpy.context.view_layer.update()
@@ -48,6 +64,8 @@ def prepare(source, output, name, identifier, height, budget, variant=None):
     for obj in list(bpy.context.scene.objects):
         if obj not in matrices:
             bpy.data.objects.remove(obj, do_unlink=True)
+    if cutoff is not None:
+        set_alpha_cutoff(meshes, cutoff)
 
     counts = {obj: triangles(obj.data) for obj in meshes}
     overall = sum(counts.values())

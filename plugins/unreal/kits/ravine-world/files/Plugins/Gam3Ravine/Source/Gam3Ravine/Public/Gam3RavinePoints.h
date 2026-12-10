@@ -5,6 +5,7 @@
 #include "Gam3RavinePoints.generated.h"
 
 class UStaticMesh;
+class UGam3RavinePalette;
 
 // Emits world-space points from one owned cell. Connect the native Static Mesh Spawner to its output.
 UCLASS(ClassGroup=(Procedural))
@@ -25,6 +26,9 @@ public:
 
     UPROPERTY(EditAnywhere, Category="Ravine")
     bool bCanopyProxy = false;
+
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TObjectPtr<UGam3RavinePalette> AuthoredPalette;
 
     // Assign the seven production meshes in the order declared by the pack.
     UPROPERTY(EditAnywhere, Category="Ravine")

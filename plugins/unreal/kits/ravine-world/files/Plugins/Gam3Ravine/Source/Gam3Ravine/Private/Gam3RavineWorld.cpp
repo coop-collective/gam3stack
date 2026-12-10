@@ -1,4 +1,5 @@
 #include "Gam3RavineWorld.h"
+#include "Gam3RavinePalette.h"
 #include "RavineField.h"
 #include "RavineWire.h"
 
@@ -23,7 +24,7 @@ struct FPrepared
     bool Valid = false;
     double LowestCm = TNumericLimits<double>::Max();
     TArray<FVector> Vertices, Normals;
-    TArray<FVector2D> UVs;
+    TArray<FVector2D> UVs, HorizontalM, HeightAndWetness, Gradient;
     TArray<int32> Indices;
     TArray<FTransform> Groups[7];
 };
@@ -32,7 +33,7 @@ const FLinearColor Colors[] = {{.05f,.19f,.07f}, {.12f,.28f,.09f}, {.18f,.35f,.0
                               {.27f,.26f,.23f}, {.10f,.29f,.13f}, {.09f,.22f,.09f}, {.21f,.16f,.09f}, {.05f,.23f,.25f}};
 
 FPrepared Prepare(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, double MinM, double MaxM,
-                  int32 Limit, uint8 PreviewMask, bool Vegetation)
+                  int32 Limit, uint8 PreviewMask, bool Vegetation, TOptional<double> WaterCm)
 {
     FPrepared Out;
     TArray<uint8> H;
@@ -55,6 +56,10 @@ FPrepared Prepare(const FCellFiles& Files, bool Fine, int32 Grid, double CellM, 
             Out.Vertices.Emplace(X*Step, Z*Step, Elevation);
             Out.Normals.Add(FVector(-Dx,-Dz,1).GetSafeNormal());
             Out.UVs.Emplace(double(X)/(Grid-1),double(Z)/(Grid-1));
+            Out.HorizontalM.Emplace(X*Step*.01, Z*Step*.01);
+            const double Wet = WaterCm.IsSet() ? 1.-FMath::SmoothStep(0.,240.,Elevation-WaterCm.GetValue()) : 0.;
+            Out.HeightAndWetness.Emplace(Elevation*.01,Wet);
+            Out.Gradient.Emplace(Dx,Dz);
             if (X+1<Grid && Z+1<Grid)
             {
                 Out.Indices.Append({I,I+Grid,I+1, I+1,I+Grid,I+Grid+1});
@@ -136,6 +141,15 @@ void AGam3RavineWorld::BeginPlay()
         UE_LOG(LogTemp, Error, TEXT("Gam3Ravine: invalid or missing manifest in Content/%s"), *WorldDirectory);
         SetActorTickEnabled(false);
         return;
+    }
+    if (AuthoredPalette)
+    {
+        Palette.SetNum(7);
+        for (int32 Slot=0; Slot<7; ++Slot)
+        {
+            if (!Palette[Slot] && AuthoredPalette->Meshes.IsValidIndex(Slot)) Palette[Slot] = AuthoredPalette->Meshes[Slot];
+        }
+        if (!TerrainMaterial) TerrainMaterial = AuthoredPalette->TerrainMaterial;
     }
     for (int32 I=0; I<7; ++I)
     {
@@ -234,9 +248,9 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
             R.Stage.Fine = R.Fine = Next->Fine;
             R.Future = Async(EAsyncExecution::ThreadPool, [Files=S.Field.Cells[R.Key], Fine=R.Fine,
                 Grid=S.Field.Grid, CellM=Size, MinM=S.Field.MinM, MaxM=S.Field.MaxM,
-                Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask=S.PreviewMask, Vegetation=bRenderPackedVegetation]()
+                Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask=S.PreviewMask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm]()
             {
-                return Prepare(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation);
+                return Prepare(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water);
             });
         }
         return;
@@ -266,8 +280,11 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         Surface->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Surface->SetCollisionResponseToAllChannels(ECR_Block);
         Surface->SetCollisionObjectType(ECC_WorldStatic);
+        Surface->SetCustomPrimitiveDataFloat(0,R.Key.X*Size);
+        Surface->SetCustomPrimitiveDataFloat(1,R.Key.Y*Size);
         Surface->SetMaterial(0,TerrainMaterial ? TerrainMaterial : PreviewMaterials[7]);
-        Surface->CreateMeshSection_LinearColor(0,R.Data->Vertices,R.Data->Indices,R.Data->Normals,R.Data->UVs,{}, {},R.Fine);
+        Surface->CreateMeshSection_LinearColor(0,R.Data->Vertices,R.Data->Indices,R.Data->Normals,R.Data->UVs,
+            R.Data->HorizontalM,R.Data->HeightAndWetness,R.Data->Gradient,{}, {},R.Fine);
         if (S.Field.WaterCm.IsSet() && R.Data->LowestCm < S.Field.WaterCm.GetValue())
         {
             const double Z = S.Field.WaterCm.GetValue(), W = Size*100.;

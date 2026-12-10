@@ -2,8 +2,9 @@
 
 Use the same generated pack and authored camera views in each engine. The 512 m pilot uses terrain terraces,
 a wet channel, rocky slopes, mixed-height canopy, subcanopy, shrubs, ground cover, and hanging plants. It
-places detailed cover and separate coarse crown clusters. The generator is C++17. It creates a new output
-directory and writes `world.json` after writing every tile.
+places detailed cover and separate coarse crown clusters. The banks change width along the creek, and
+the scatter uses height above water and local slope to keep grass and ferns on the wet edges. The generator
+is C++17. It creates a new output directory and writes `world.json` after writing every tile.
 
 ```sh
 node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512
@@ -39,7 +40,8 @@ stand's depth reads clearly.
 
 To prepare a starter art palette with Poly Haven CC0 models, run the following from the skill folder.
 The preparation step requires Blender and produces reduced GLBs with normalized metre dimensions and a
-ground pivot. Review the silhouettes and textures after decimation. Use a project palette for the target
+ground pivot. Grass and vine leaves use alpha-cutout materials for depth writing and instancing. Review
+the silhouettes and textures after decimation. Use a project palette for the target
 build. [Poly Haven license](https://polyhaven.com/license) · [Powered by Poly Haven](https://polyhaven.com/our-api)
 
 ```sh
@@ -65,6 +67,13 @@ environment's `Scripts/python.exe`. The baker compiles its rasterizer in a tempo
 the palette after all three GLBs are complete. For finer depth detail, try `--layers 16 --pixels 256`
 to produce up to 96 triangles on each detailed tree. Each extra slice also adds masked pixel work.
 
+The fetcher also downloads three terrain materials. The baker includes them as optional `surfaces` entries in
+`palette.json`. Each `forestFloor`, `cliff`, and `riverbed` entry has relative `color`, `normal`, and `orm`
+paths and a `tileM` measured in world metres. Treat color as sRGB. Read the normals as OpenGL tangent-space
+Y+ and ORM as linear occlusion, roughness, and metallic in R, G, and B. The starter repeat distances are
+3 m for forest floor, 4 m for cliffs, and 2 m for the riverbed. [Forest Leaves 02](https://polyhaven.com/a/forest_leaves_02) ·
+[Rock Face 03](https://polyhaven.com/a/rock_face_03) · [River Small Rocks](https://polyhaven.com/a/river_small_rocks)
+
 A 24-view CPU comparison of the 48-triangle meshes against the original geometry at 144 px measured mean
 occupied-pixel ratios of 1.00 for the canopy and 0.98 for the subcanopy. The corresponding silhouette
 intersection-over-union values were 0.61 and 0.60. Those measurements used the base mip with a hard mask.
@@ -86,12 +95,11 @@ actual resident cells, frame time and GPU timing where exposed, plus peak memory
 reference and a timed repeated route as separate artifacts. A render using fallback meshes verifies the
 adapter and composition inputs. The production palette and local rendering determine visual fidelity.
 
-For a larger streaming check, change `--size-m` to `4096`. Seed 42 generated 1,024 cells with 12.9 million
-detailed placements. The Godot headless smoke crossed the pack, confirmed terrain collision, and evicted
-the previous cell. Godot and Three.js headless checks each held 49 terrain cells resident near the creek.
-The Three.js check moved between opposite corners, unloaded all cells outside the map, then restored the
-creek view. Use a target-device frame capture and route before signing off visual quality and render budgets
-for this size.
+For a larger streaming check, change `--size-m` to `4096`. Seed 42 produced 1,024 cells with 11.4 million
+detailed placements. Godot and Three.js headless runs each held 49 terrain cells resident near the creek.
+The Godot smoke checked collision and eviction, and Three.js moved between opposite corners, released
+the previous creek meshes, unloaded all cells outside the map, then restored the creek view. Use a
+target-device frame capture and route before signing off visual quality and render budgets for this size.
 
 ## Wire format
 

@@ -73,7 +73,9 @@ Use `streaming-qa` with `walk-bot` to repeat a route across streaming boundaries
 counts, peak loaded cells and walkable streamed ground at route arrivals.
 
 For a large-world project, use the standalone `vast-world-generation` skill when installed to set local biome
-targets, plan adjacent tiles and choose the PCG generation and HLOD workflow before scaling scatter.
+targets, plan adjacent tiles and choose the PCG generation and HLOD workflow before scaling scatter. Install
+[`ravine-world`](../../kits/ravine-world/KIT.md) for the shared dense pilot, its native C++ streamer and its
+PCG cell point source.
 
 ## Lessons that save hours
 

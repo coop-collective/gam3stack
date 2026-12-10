@@ -5,6 +5,11 @@ import path from 'node:path';
 
 // Poly Haven CC0 assets. The API's live-use credit appears in the Three.js preview.
 const ids = ['island_tree_02', 'tree_small_02', 'fern_02', 'grass_medium_01', 'rock_face_01', 'periwinkle_plant'];
+const surfaceAssets = [
+  ['forestFloor', 'forest_leaves_02', 3],
+  ['cliff', 'rock_face_03', 4],
+  ['riverbed', 'river_small_rocks', 2],
+];
 const [output, ...rest] = process.argv.slice(2);
 if (!output || rest.length) {
   console.error('usage: node fetch-ravine-art.mjs OUTPUT_DIRECTORY');
@@ -47,4 +52,24 @@ for (const id of ids) {
   await save(folder, `${id}.gltf`, asset);
   for (const [file, meta] of Object.entries(asset.include)) await save(folder, file, meta);
   console.log(`${id}: ${folder}`);
+}
+
+const surfaces = {};
+for (const [layer, id, tileM] of surfaceAssets) {
+  const data = await (await fetchSource(`https://api.polyhaven.com/files/${id}`)).json();
+  const material = { tileM };
+  for (const [role, channel] of [['color', 'Diffuse'], ['normal', 'nor_gl'], ['orm', 'arm']]) {
+    const relative = `surfaces/${id}_${role}.jpg`;
+    await save(output, relative, data[channel]['1k'].jpg);
+    material[role] = relative;
+  }
+  surfaces[layer] = material;
+  console.log(`${id}: ${path.join(output, 'surfaces')}`);
+}
+const surfaceIndex = path.join(output, 'surfaces.json');
+const indexText = JSON.stringify(surfaces, null, 2) + '\n';
+try {
+  await writeFile(surfaceIndex, indexText, { flag: 'wx' });
+} catch (error) {
+  if (error.code !== 'EEXIST' || await readFile(surfaceIndex, 'utf8') !== indexText) throw error;
 }

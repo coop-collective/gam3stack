@@ -17,7 +17,43 @@ The builder saves `Assets/Gam3RavinePreview/Ravine.unity`. Open the scene and en
 
 ## Use project foliage and terrain art
 
-The built-in diagnostic meshes make the vegetation layers, coverage and cell transitions easy to inspect. Assign production art in a separate JSON file and pass it with `-gam3Palette`. Put paths under the project's `Assets/` directory, including each material asset. Use a stock Unity FBX import or a Unity mesh asset. A GLB is also usable when a project importer exposes its selected mesh as an asset.
+The shared `models` array accepts seven slots in canopy, understory, shrub, ground cover, rock, vine, and distant canopy order. A `null` slot uses the kit's diagnostic shape. The preview builder preserves the imported mesh pose and enables material instancing.
+
+### Convert the shared palette with stock Blender and Unity
+
+From the Unity project root, pass the shared `palette.json` and a new destination under `Assets/`. The converter exports Y-up FBXs with their planted pivots and metre scale, extracts the embedded base colors, and copies the terrain maps. It accepts the starter palette's single-mesh, single-material GLBs. Set the first command to your Blender executable if it is installed outside `PATH`.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 \
+  --python Tools/gam3/ravine/scripts/prepare-unity-fbx.py -- \
+  /path/to/shared-art/palette.json Assets/RavineFbx
+node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- \
+  -gam3Palette Assets/RavineFbx/palette.json -gam3View 0
+```
+
+The builder assigns the Built-in Render Pipeline card material, preserving each source cutout threshold and sidedness. It retains alpha coverage in texture mipmaps and imports legacy blend-only cards as cutouts at 0.32. Opaque meshes use an opaque queue. The FBX path carries the base color and alpha, and terrain materials are imported separately from `surfaces`.
+
+### Use a project importer or project materials
+
+With a Unity GLB importer, copy the shared palette directory under `Assets/` and pass its original `palette.json` directly. Each model must import as a prefab with one static mesh and one material per submesh. The builder copies the prefab's assigned materials with instancing enabled. This route also works with FBX prefabs that already have project materials. Use it or the explicit Unity material mapping below for Scriptable Render Pipelines.
+
+Add `surfaces` to a shared or Unity-specific art map to use the same natural ground textures in the preview. The following is a fragment of that map. Paths are relative to the palette file or under `Assets/`.
+
+```json
+{
+  "surfaces": {
+    "forestFloor": { "color": "surfaces/forestFloor_color.jpg", "normal": "surfaces/forestFloor_normal.jpg", "orm": "surfaces/forestFloor_orm.jpg", "tileM": 3 },
+    "cliff": { "color": "surfaces/cliff_color.jpg", "normal": "surfaces/cliff_normal.jpg", "orm": "surfaces/cliff_orm.jpg", "tileM": 4 },
+    "riverbed": { "color": "surfaces/riverbed_color.jpg", "normal": "surfaces/riverbed_normal.jpg", "orm": "surfaces/riverbed_orm.jpg", "tileM": 2 }
+  }
+}
+```
+
+Each surface needs a color map. Tangent-space normal maps use OpenGL Y+, and packed ORM uses linear occlusion, roughness and metallic in RGB order. The builder imports those as native TerrainLayers and converts ORM into a mask layout for the active terrain pipeline. The layer periods use the nearest whole number of repeats per terrain cell so the pattern continues across its edge. Riverbed weight follows the pack's water elevation when present.
+
+The Built-in Render Pipeline uses the supplied coarse shader to blend the same diffuse textures with the same weights and repeat periods as fine terrain. Fine terrain adds its normal and material response. For an SRP, supply `coarseTerrain` with its own shader. The builder can bind the diffuse maps and repeat settings to `_ForestColor`, `_CliffColor` and `_RiverColor`, and the runtime sets the RGB weight map as `_RavineControl` per tile. Project shaders can use mesh UV0 for local cell coordinates.
+
+Use the explicit Unity `palette` array when you want to select individual mesh assets and override their materials. The `palette` array takes precedence over `models`. The `terrainLayers` array lets you use existing layers in place of `surfaces`.
 
 ```json
 {
@@ -38,7 +74,7 @@ The built-in diagnostic meshes make the vegetation layers, coverage and cell tra
 node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- -gam3Palette Assets/RavinePalette.json -gam3Scene Assets/Gam3RavinePreview/Authored.unity
 ```
 
-The fixed slot order is canopy, understory, shrub, ground cover, rock, vine, and distant canopy stand. Bake transforms into each mesh with a base pivot at ground level, Y-up and metre units. The shared placements expect base heights of approximately 12 m, 4 m, 1.2 m, 0.35 m, 6 m, 2 m, and 10 m in that order, before applying the per-instance scale. Use `mesh` when an asset contains more than one named mesh. List one material per submesh in its import order. The builder copies those materials for the scene and enables instancing. Optional `fineTerrain`, `coarseTerrain` and `water` fields take project material paths. `terrainLayers` accepts up to three layers in ground, cliff and damp order.
+Use a ground pivot, Y-up and metre units. The shared placements expect base heights of approximately 12 m, 4 m, 1.2 m, 0.35 m, 6 m, 2 m, and 10 m before applying the per-instance scale. Bake transforms into the mesh for explicit Unity `palette` entries. Use `mesh` when an asset contains more than one named mesh. List one material per submesh in its import order. Optional `fineTerrain`, `coarseTerrain` and `water` fields take project material paths. `terrainLayers` accepts up to three layers in ground, cliff and damp order.
 
 ## Stream an existing scene
 
@@ -53,7 +89,9 @@ The runtime reads desktop `StreamingAssets` with standard file I/O. Android and 
 
 ## Verification
 
-The runtime and editor scripts compiled against Unity 6000.6.5f1's installed assemblies. The wire checks decoded all 16 tiles of the shared 512 m pilot under Unity's bundled Mono, with 181,064 detailed placements and 927 canopy stand proxies. Unity batch mode built the preview and completed ten no-graphics Play mode runs across three camera windows. With radii of one cell for detail and two cells for proxies, the route reported 9 fine and 7 proxy tiles, then 4 and 5, then 4 and 5. Native terrain collider counts matched the fine tile counts. All 65 samples along the checked terrain borders matched within 5 mm. Graphics and frame timings remain unverified.
+Unity 6000.6.5f1 batch mode built the natural 512 m preview with seven shared model assets converted to FBX and nine terrain textures. No-graphics Play mode used all three pack camera poses. The creek and ledge cameras loaded nine fine and seven proxy tiles. The overlook loaded six fine and ten proxy tiles. The same run checked native layer texture bindings, instance materials, and imported model scale. Graphics and frame timings remain unverified.
+
+The original preview completed ten no-graphics runs of a three-position camera route. Terrain collider counts matched fine tile counts. All 65 samples along the checked terrain borders matched within 5 mm. The original pack's wire checks also passed ten times under Unity's bundled Mono.
 
 To repeat the route, build the 512 m preview in an isolated project and copy this kit's `tests/RavinePlayProbe.cs` into its `Assets/Editor` folder. The probe exits after `WindowReady` succeeds at all three camera positions.
 

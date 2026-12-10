@@ -5,6 +5,8 @@ namespace Gam3.Ravine
 {
     internal static class RavineSurface
     {
+        private const int PaintSize = 64;
+
         internal static Mesh BuildProxy(float[,] heights, float size, float heightRange)
         {
             int last = heights.GetLength(0) - 1;
@@ -71,7 +73,7 @@ namespace Gam3.Ravine
             return mesh;
         }
 
-        internal static TerrainData BuildFine(float[,] heights, float size, float heightRange, TerrainLayer[] layers)
+        internal static TerrainData BuildFine(float[,] heights, float size, float heightRange, TerrainLayer[] layers, Vector2 dampBand)
         {
             int samples = heights.GetLength(0);
             var data = new TerrainData { heightmapResolution = samples, size = new Vector3(size, heightRange, size) };
@@ -80,26 +82,8 @@ namespace Gam3.Ravine
                 data.SetHeights(0, 0, heights);
                 if (layers.Length == 0) return data;
                 data.terrainLayers = layers;
-                const int paintSize = 32;
-                data.alphamapResolution = paintSize;
-                var paint = new float[paintSize, paintSize, layers.Length];
-                int last = samples - 1;
-                for (int z = 0; z < paintSize; z++)
-                {
-                    for (int x = 0; x < paintSize; x++)
-                    {
-                        int sx = Mathf.RoundToInt(last * ((x + 0.5f) / paintSize));
-                        int sz = Mathf.RoundToInt(last * ((z + 0.5f) / paintSize));
-                        float slope = 1f - Normal(heights, sx, sz, last, size, heightRange).y;
-                        float rock = layers.Length > 1 ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.12f, 0.48f, slope)) : 0;
-                        float damp = layers.Length > 2 ? (1 - rock) * (1 - Mathf.SmoothStep(0, 1,
-                            Mathf.InverseLerp(0.14f, 0.36f, heights[sz, sx]))) : 0;
-                        paint[z, x, 0] = 1 - rock - damp;
-                        if (layers.Length > 1) paint[z, x, 1] = rock;
-                        if (layers.Length > 2) paint[z, x, 2] = damp;
-                    }
-                }
-                data.SetAlphamaps(0, 0, paint);
+                data.alphamapResolution = PaintSize;
+                data.SetAlphamaps(0, 0, Paint(heights, size, heightRange, layers.Length, dampBand));
                 return data;
             }
             catch
@@ -107,6 +91,51 @@ namespace Gam3.Ravine
                 Object.Destroy(data);
                 throw;
             }
+        }
+
+        internal static Texture2D BuildProxyControl(float[,] heights, float size, float heightRange, int layers, Vector2 dampBand)
+        {
+            var paint = Paint(heights, size, heightRange, layers, dampBand);
+            var pixels = new Color32[PaintSize * PaintSize];
+            for (int z = 0; z < PaintSize; z++)
+            {
+                for (int x = 0; x < PaintSize; x++)
+                {
+                    pixels[z * PaintSize + x] = new Color(paint[z, x, 0], layers > 1 ? paint[z, x, 1] : 0,
+                        layers > 2 ? paint[z, x, 2] : 0, 1);
+                }
+            }
+            var texture = new Texture2D(PaintSize, PaintSize, TextureFormat.RGBA32, false, true)
+            {
+                name = "Ravine proxy terrain weights",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+
+        static float[,,] Paint(float[,] heights, float size, float heightRange, int layers, Vector2 dampBand)
+        {
+            var paint = new float[PaintSize, PaintSize, layers];
+            int last = heights.GetLength(0) - 1;
+            for (int z = 0; z < PaintSize; z++)
+            {
+                for (int x = 0; x < PaintSize; x++)
+                {
+                    int sx = Mathf.RoundToInt(last * (x / (float)(PaintSize - 1)));
+                    int sz = Mathf.RoundToInt(last * (z / (float)(PaintSize - 1)));
+                    float slope = 1f - Normal(heights, sx, sz, last, size, heightRange).y;
+                    float rock = layers > 1 ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.12f, 0.48f, slope)) : 0;
+                    float damp = layers > 2 ? (1 - rock) * (1 - Mathf.SmoothStep(0, 1,
+                        Mathf.InverseLerp(dampBand.x, dampBand.y, heights[sz, sx]))) : 0;
+                    paint[z, x, 0] = 1 - rock - damp;
+                    if (layers > 1) paint[z, x, 1] = rock;
+                    if (layers > 2) paint[z, x, 2] = damp;
+                }
+            }
+            return paint;
         }
 
         static Vector3 Normal(float[,] heights, int x, int z, int last, float size, float range)

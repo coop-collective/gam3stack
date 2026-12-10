@@ -1,5 +1,8 @@
 extends Node3D
 
+const TERRAIN_SHADER := preload("res://terrain.gdshader")
+const CREEK_SHADER := preload("res://creek.gdshader")
+
 @onready var world = $World
 @onready var camera: Camera3D = $Camera3D
 
@@ -22,6 +25,7 @@ func _ready() -> void:
 	if not world.load_manifest(manifest):
 		get_tree().quit(1)
 		return
+	_configure_surfaces(manifest, palette, capture.is_empty())
 	views = world.get_views()
 	if views.is_empty():
 		camera.look_at_from_position(Vector3(64, 65, -32), Vector3(0, 20, 65))
@@ -39,6 +43,71 @@ func _ready() -> void:
 		get_tree().quit(0 if status == OK else 1)
 	elif args.has("--quit-ready"):
 		get_tree().quit()
+
+func _configure_surfaces(manifest: String, palette: String, animated: bool) -> void:
+	var terrain := ShaderMaterial.new()
+	terrain.shader = TERRAIN_SHADER
+	var world_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest))
+	var water_height: Variant = world_data.get("waterM")
+	if (water_height is float or water_height is int) and is_finite(float(water_height)):
+		terrain.set_shader_parameter("has_water", true)
+		terrain.set_shader_parameter("water_level_m", float(water_height))
+
+	var layers: Array[String] = []
+	if not palette.is_empty():
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(palette))
+		var surfaces: Variant = data.get("surfaces")
+		if surfaces is Dictionary:
+			var directory := palette.get_base_dir()
+			for entry in [["forestFloor", "floor", 3.0], ["cliff", "cliff", 4.0], ["riverbed", "bed", 2.0]]:
+				if _bind_surface(terrain, directory, surfaces.get(entry[0]), entry[1], entry[2]):
+					layers.append(entry[0])
+	print("GAM3_GODOT_SURFACES ", JSON.stringify(layers))
+	world.set_ground_material(terrain)
+	var creek := ShaderMaterial.new()
+	creek.shader = CREEK_SHADER
+	creek.set_shader_parameter("flow", animated)
+	world.set_water_material(creek)
+
+func _bind_surface(material: ShaderMaterial, directory: String, source: Variant, slot: String, default_tile: float) -> bool:
+	if source == null:
+		return false
+	if not source is Dictionary:
+		push_warning("Invalid ravine surface for %s" % slot)
+		return false
+	var color := _surface_texture(directory, source.get("color"), false)
+	var normal := _surface_texture(directory, source.get("normal"), true)
+	var orm := _surface_texture(directory, source.get("orm"), false)
+	if color == null or normal == null or orm == null:
+		push_warning("Incomplete ravine surface for %s. Using its procedural material." % slot)
+		return false
+	var tile: Variant = source.get("tileM", default_tile)
+	var tile_size := default_tile
+	if (tile is float or tile is int) and is_finite(float(tile)) and float(tile) > 0.0:
+		tile_size = float(tile)
+	material.set_shader_parameter(slot + "_color", color)
+	material.set_shader_parameter(slot + "_normal", normal)
+	material.set_shader_parameter(slot + "_orm", orm)
+	material.set_shader_parameter(slot + "_tile_m", tile_size)
+	material.set_shader_parameter(slot + "_has_maps", true)
+	return true
+
+func _surface_texture(directory: String, file: Variant, normal: bool) -> Texture2D:
+	if not file is String or file.is_empty() or not file.is_relative_path() or file.contains("\\") or file.contains(":"):
+		return null
+	for part in file.split("/"):
+		if part in ["", ".", ".."]:
+			return null
+	var path := directory.path_join(file)
+	if path.begins_with("res://") and ResourceLoader.exists(path, "Texture2D"):
+		return load(path) as Texture2D
+	if not FileAccess.file_exists(path):
+		return null
+	var image := Image.load_from_file(path)
+	if image == null or image.is_empty():
+		return null
+	image.generate_mipmaps(normal)
+	return ImageTexture.create_from_image(image)
 
 func _argument(args: PackedStringArray, flag: String, fallback: String) -> String:
 	var index := args.find(flag)

@@ -11,12 +11,15 @@ namespace Gam3.Ravine
     [DisallowMultipleComponent]
     public sealed class RavineWorld : MonoBehaviour
     {
+        private static readonly int ProxyControlId = Shader.PropertyToID("_RavineControl");
+
         [Serializable]
         public sealed class PaletteEntry
         {
             public Mesh Mesh;
             public Material[] Materials;
             public bool CastShadows = true;
+            public Matrix4x4 MeshToPlacement = Matrix4x4.identity;
         }
 
         public string PackDirectory = "Gam3Ravine";
@@ -24,6 +27,7 @@ namespace Gam3.Ravine
         public Material CoarseTerrainMaterial;
         public Material FineTerrainMaterial;
         public TerrainLayer[] TerrainLayers = Array.Empty<TerrainLayer>();
+        public bool RiverbedFollowsWater;
         public PaletteEntry[] Palette = new PaletteEntry[RavineWire.PaletteCount];
         [Min(0)] public int FineRadius = 2;
         [Min(0)] public int ProxyRadius = 8;
@@ -51,7 +55,7 @@ namespace Gam3.Ravine
         [Serializable] private sealed class Manifest
         {
             public string format = null;
-            public float cellSizeM = 0, terrainMinM = 0, terrainMaxM = 0;
+            public float cellSizeM = 0, terrainMinM = 0, terrainMaxM = 0, waterM = float.NaN;
             public int heightGridSize = 0;
             public Descriptor[] cells = null;
         }
@@ -75,6 +79,8 @@ namespace Gam3.Ravine
             public Descriptor Descriptor;
             public bool WantsFine, Busy, ProxyFailed, FineFailed;
             public Mesh ProxySurface;
+            public Texture2D ProxyControl;
+            public MaterialPropertyBlock ProxyProperties;
             public DrawBatch[] ProxyBatches, FineBatches;
             public Terrain Fine;
         }
@@ -102,7 +108,8 @@ namespace Gam3.Ravine
         private Manifest manifest;
         private CancellationTokenSource cancellation;
         private Vector3 worldOrigin;
-        private bool neighborsDirty, hasGraphics;
+        private Vector2 dampBand;
+        private bool neighborsDirty, hasGraphics, useProxyControl;
 
         private void OnEnable()
         {
@@ -110,16 +117,25 @@ namespace Gam3.Ravine
             {
                 ValidatePalette();
                 hasGraphics = SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+                useProxyControl = TerrainLayers.Length > 0 && CoarseTerrainMaterial.HasProperty(ProxyControlId);
                 if (hasGraphics && !SystemInfo.supportsInstancing)
                     throw new InvalidOperationException("This device does not support the GPU instancing used by ravine.");
                 if (View == null && Camera.main != null) View = Camera.main.transform;
                 if (View == null) throw new InvalidOperationException("Assign the ravine view transform or tag a MainCamera.");
                 string directory = RavineWire.Inside(Application.streamingAssetsPath, PackDirectory);
-                manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(Path.Combine(directory, "world.json")));
-                if (manifest == null || manifest.format != RavineWire.Format || !ValidGrid(manifest) ||
+                manifest = new Manifest();
+                JsonUtility.FromJsonOverwrite(File.ReadAllText(Path.Combine(directory, "world.json")), manifest);
+                if (manifest.format != RavineWire.Format || !ValidGrid(manifest) ||
                     manifest.cells == null || manifest.cells.Length == 0)
                     throw new InvalidDataException("Ravine manifest has an invalid format, grid or empty cell list.");
 
+                dampBand = new Vector2(.14f, .36f);
+                if (RiverbedFollowsWater && RavineWire.Finite(manifest.waterM))
+                {
+                    float waterFromBase = manifest.waterM - manifest.terrainMinM;
+                    dampBand = (Vector2.one * waterFromBase + new Vector2(.2f, 4.7f)) /
+                        (manifest.terrainMaxM - manifest.terrainMinM);
+                }
                 foreach (Descriptor entry in manifest.cells)
                 {
                     if (entry == null) throw new InvalidDataException("Ravine manifest has an empty cell entry.");
@@ -199,7 +215,7 @@ namespace Gam3.Ravine
                 {
                     retired.Add(pair.Key);
                     DropFine(pair.Value);
-                    if (pair.Value.ProxySurface != null) Destroy(pair.Value.ProxySurface);
+                    DropProxy(pair.Value);
                 }
             }
             foreach (var key in retired) live.Remove(key);
@@ -290,7 +306,7 @@ namespace Gam3.Ravine
                     if (read.Fine)
                     {
                         TerrainData terrain = RavineSurface.BuildFine(data.Heights, manifest.cellSizeM,
-                            manifest.terrainMaxM - manifest.terrainMinM, TerrainLayers);
+                            manifest.terrainMaxM - manifest.terrainMinM, TerrainLayers, dampBand);
                         GameObject tile = null;
                         try
                         {
@@ -319,8 +335,7 @@ namespace Gam3.Ravine
                     }
                     else
                     {
-                        cell.ProxySurface = RavineSurface.BuildProxy(data.Heights, manifest.cellSizeM,
-                            manifest.terrainMaxM - manifest.terrainMinM);
+                        ApplyProxySurface(cell, data.Heights);
                         cell.ProxyBatches = batches;
                     }
                 }
@@ -333,15 +348,50 @@ namespace Gam3.Ravine
             }
         }
 
+        private void ApplyProxySurface(Cell cell, float[,] heights)
+        {
+            float range = manifest.terrainMaxM - manifest.terrainMinM;
+            Mesh surface = null;
+            Texture2D control = null;
+            try
+            {
+                surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range);
+                if (useProxyControl)
+                {
+                    control = RavineSurface.BuildProxyControl(heights, manifest.cellSizeM, range, TerrainLayers.Length, dampBand);
+                    var properties = new MaterialPropertyBlock();
+                    properties.SetTexture(ProxyControlId, control);
+                    cell.ProxyProperties = properties;
+                }
+                cell.ProxySurface = surface;
+                cell.ProxyControl = control;
+            }
+            catch
+            {
+                if (surface != null) Destroy(surface);
+                if (control != null) Destroy(control);
+                throw;
+            }
+        }
+
         private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances)
         {
             var groups = new List<Matrix4x4>[Palette.Length];
             var bounds = new Bounds[Palette.Length];
             var radius = new float[Palette.Length];
+            var poses = new Matrix4x4[Palette.Length];
             for (int i = 0; i < Palette.Length; i++)
             {
-                Bounds meshBounds = Palette[i].Mesh.bounds;
-                radius[i] = meshBounds.center.magnitude + meshBounds.extents.magnitude;
+                PaletteEntry entry = Palette[i];
+                Bounds meshBounds = entry.Mesh.bounds;
+                // Older serialized previews have no imported model pose.
+                Matrix4x4 pose = entry.MeshToPlacement.m33 == 0 ? Matrix4x4.identity : entry.MeshToPlacement;
+                poses[i] = pose;
+                Vector3 extent = meshBounds.extents;
+                radius[i] = pose.MultiplyPoint3x4(meshBounds.center).magnitude +
+                    pose.MultiplyVector(new Vector3(extent.x, 0, 0)).magnitude +
+                    pose.MultiplyVector(new Vector3(0, extent.y, 0)).magnitude +
+                    pose.MultiplyVector(new Vector3(0, 0, extent.z)).magnitude;
             }
             Vector3 origin = TileOrigin(coordinate);
             foreach (var item in instances)
@@ -356,8 +406,9 @@ namespace Gam3.Ravine
                     bounds[slot] = envelope;
                 }
                 else bounds[slot].Encapsulate(envelope);
-                groups[slot].Add(Matrix4x4.TRS(position, Quaternion.Euler(0, item.YawRadians * Mathf.Rad2Deg, 0),
-                    Vector3.one * item.Scale));
+                Matrix4x4 placement = Matrix4x4.TRS(position, Quaternion.Euler(0, item.YawRadians * Mathf.Rad2Deg, 0),
+                    Vector3.one * item.Scale);
+                groups[slot].Add(placement * poses[slot]);
             }
             var batches = new List<DrawBatch>();
             for (int i = 0; i < groups.Length; i++)
@@ -392,6 +443,7 @@ namespace Gam3.Ravine
                     var material = new RenderParams(CoarseTerrainMaterial)
                     {
                         layer = gameObject.layer,
+                        matProps = cell.ProxyProperties,
                         worldBounds = bounds,
                         receiveShadows = true,
                         shadowCastingMode = ShadowCastingMode.Off
@@ -448,6 +500,12 @@ namespace Gam3.Ravine
             neighborsDirty = true;
         }
 
+        private void DropProxy(Cell cell)
+        {
+            if (cell.ProxySurface != null) Destroy(cell.ProxySurface);
+            if (cell.ProxyControl != null) Destroy(cell.ProxyControl);
+        }
+
         private void OnDisable()
         {
             cancellation?.Cancel();
@@ -457,7 +515,7 @@ namespace Gam3.Ravine
             foreach (Cell cell in live.Values)
             {
                 DropFine(cell);
-                if (cell.ProxySurface != null) Destroy(cell.ProxySurface);
+                DropProxy(cell);
             }
             live.Clear();
             nearest.Clear();

@@ -30,6 +30,9 @@ namespace Gam3.Ravine
         [Serializable] private sealed class Art
         {
             public ArtSlot[] palette = null;
+            public string[] models = null;
+            public RavineFbxArt.Source[] fbxMaterials = null;
+            public RavineSurfaceArt.Palette surfaces = null;
             public string coarseTerrain = null, fineTerrain = null, water = null;
             public string[] terrainLayers = null;
         }
@@ -53,10 +56,12 @@ namespace Gam3.Ravine
                 if (Path.IsPathRooted(pack) || Array.IndexOf(pack.Split('/', '\\'), "..") >= 0)
                     throw new ArgumentException("-gam3Pack must be a directory relative to StreamingAssets.");
                 string manifestPath = Path.Combine(Application.streamingAssetsPath, pack, "world.json");
-                Meta meta = JsonUtility.FromJson<Meta>(File.ReadAllText(manifestPath));
-                if (meta == null || meta.format != "gam3-ravine-v1" || meta.cells == null || meta.cells.Length == 0)
+                var meta = new Meta();
+                JsonUtility.FromJsonOverwrite(File.ReadAllText(manifestPath), meta);
+                if (meta.format != "gam3-ravine-v1" || meta.cells == null || meta.cells.Length == 0)
                     throw new InvalidDataException("Ravine pack format or cell list is invalid.");
-                Art art = LoadArt(Arg("-gam3Palette"));
+                string artPath = Arg("-gam3Palette");
+                Art art = LoadArt(artPath);
                 int viewIndex = int.Parse(Arg("-gam3View") ?? "0", System.Globalization.CultureInfo.InvariantCulture);
                 string scenePath = Arg("-gam3Scene") ?? "Assets/Gam3RavinePreview/Ravine.unity";
                 if (!scenePath.StartsWith("Assets/", StringComparison.Ordinal) || !scenePath.EndsWith(".unity", StringComparison.Ordinal) ||
@@ -76,15 +81,28 @@ namespace Gam3.Ravine
                 var root = new GameObject("Ravine world");
                 var world = root.AddComponent<RavineWorld>();
                 world.PackDirectory = pack;
-                world.Palette = art == null ? DiagnosticPalette(generated) : ImportPalette(generated, art);
-                world.CoarseTerrainMaterial = art?.coarseTerrain != null ? Asset<Material>(art.coarseTerrain) :
-                    SaveMaterial(generated, "CoarseTerrain", new Color(.23f, .32f, .16f), false);
                 var pipeline = GraphicsSettings.defaultRenderPipeline;
+                world.Palette = art?.palette != null ? ImportPalette(generated, art) : ImportModels(generated, artPath, art);
                 world.FineTerrainMaterial = art?.fineTerrain != null ? Asset<Material>(art.fineTerrain) :
                     pipeline != null ? pipeline.defaultTerrainMaterial :
                     AssetDatabase.GetBuiltinExtraResource<Material>("Default-Terrain-Standard.mat");
-                world.TerrainLayers = art?.terrainLayers == null ? GroundLayers(generated) :
-                    Array.ConvertAll(art.terrainLayers, Asset<TerrainLayer>);
+                world.TerrainLayers = art?.surfaces != null ? RavineSurfaceArt.Import(art.surfaces, artPath, generated, meta.cellSizeM) :
+                    art?.terrainLayers != null ? Array.ConvertAll(art.terrainLayers, Asset<TerrainLayer>) : GroundLayers(generated);
+                world.RiverbedFollowsWater = art?.surfaces != null;
+                if (art?.coarseTerrain != null)
+                {
+                    Material customCoarse = Asset<Material>(art.coarseTerrain);
+                    world.CoarseTerrainMaterial = art.surfaces != null && RavineSurfaceArt.CanBindCoarse(customCoarse) ?
+                        RavineSurfaceArt.CreateCoarse(world.TerrainLayers, meta.cellSizeM, generated, customCoarse) : customCoarse;
+                }
+                else if (art?.surfaces != null && pipeline == null)
+                    world.CoarseTerrainMaterial = RavineSurfaceArt.CreateCoarse(world.TerrainLayers, meta.cellSizeM, generated);
+                else
+                {
+                    world.CoarseTerrainMaterial = SaveMaterial(generated, "CoarseTerrain", new Color(.23f, .32f, .16f), false);
+                    if (art?.surfaces != null)
+                        Debug.LogWarning("GAM3RAVINE: supply coarseTerrain for textured distant tiles in this Scriptable Render Pipeline.");
+                }
 
                 var cameraObject = new GameObject("Ravine Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
                 var camera = cameraObject.GetComponent<Camera>();
@@ -110,7 +128,7 @@ namespace Gam3.Ravine
                 AssetDatabase.SaveAssets();
                 if (!EditorSceneManager.SaveScene(preview, scenePath)) throw new IOException($"Could not save {scenePath}.");
                 saved = true;
-                Debug.Log($"GAM3RAVINE: preview={scenePath} pack={pack} cells={meta.cells.Length} view={viewIndex} art={(art == null ? "diagnostic" : "project")}");
+                Debug.Log($"GAM3RAVINE: preview={scenePath} pack={pack} cells={meta.cells.Length} view={viewIndex} art={(art == null ? "diagnostic" : "project")} textures={(art?.surfaces == null ? "project-or-default" : "shared")}");
             }
             catch (Exception error)
             {
@@ -146,7 +164,13 @@ namespace Gam3.Ravine
         {
             if (string.IsNullOrEmpty(path)) return null;
             Art result = JsonUtility.FromJson<Art>(File.ReadAllText(path));
-            if (result?.palette?.Length != Names.Length) throw new InvalidDataException("Art map needs seven palette entries.");
+            if (result == null || (result.palette != null && result.palette.Length != Names.Length) ||
+                (result.models != null && result.models.Length != Names.Length))
+                throw new InvalidDataException("Unity art palette and shared model lists require seven slots.");
+            if (result.surfaces != null && result.terrainLayers != null)
+                throw new InvalidDataException("Select either shared surfaces or native terrainLayers for the preview.");
+            if (result.fbxMaterials != null && (result.models == null || result.fbxMaterials.Length != Names.Length))
+                throw new InvalidDataException("Converted ravine art requires seven model and FBX material slots.");
             return result;
         }
 
@@ -170,9 +194,7 @@ namespace Gam3.Ravine
                 var materials = new Material[slot.materials.Length];
                 for (int material = 0; material < materials.Length; material++)
                 {
-                    var copy = new Material(Asset<Material>(slot.materials[material])) { enableInstancing = true };
-                    AssetDatabase.CreateAsset(copy, $"{folder}/Slot{i}-{material}.mat");
-                    materials[material] = copy;
+                    materials[material] = CopyMaterial(folder, i, material, Asset<Material>(slot.materials[material]));
                 }
                 entries[i] = new RavineWorld.PaletteEntry { Mesh = mesh, Materials = materials, CastShadows = slot.castShadows };
             }
@@ -182,21 +204,75 @@ namespace Gam3.Ravine
         static T Asset<T>(string path) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>(path) ??
             throw new FileNotFoundException($"Missing Unity {typeof(T).Name} asset: {path}");
 
-        static RavineWorld.PaletteEntry[] DiagnosticPalette(string folder)
+        static Material CopyMaterial(string folder, int slot, int submesh, Material source)
+        {
+            if (source == null) throw new InvalidDataException($"Missing material for ravine slot {slot}, submesh {submesh}.");
+            var copy = new Material(source) { enableInstancing = true };
+            AssetDatabase.CreateAsset(copy, $"{folder}/Slot{slot}-{submesh}.mat");
+            return copy;
+        }
+
+        static RavineWorld.PaletteEntry[] ImportModels(string folder, string artPath, Art art)
         {
             var entries = new RavineWorld.PaletteEntry[Names.Length];
-            Material bark = SaveMaterial(folder, "Trunk", new Color(.26f, .20f, .13f), true);
+            Material bark = null;
             for (int i = 0; i < entries.Length; i++)
             {
-                string name = Names[i].Replace(" ", "-");
-                Mesh mesh = RavinePreviewGeometry.Create(i, name);
-                AssetDatabase.CreateAsset(mesh, $"{folder}/{name}.asset");
-                Material material = SaveMaterial(folder, name, Colors[i], true);
-                entries[i] = new RavineWorld.PaletteEntry { Mesh = mesh,
-                    Materials = mesh.subMeshCount == 2 ? new[] { material, bark } : new[] { material },
-                    CastShadows = i == 0 || i == 1 || i == 4 };
+                string model = art?.models?[i];
+                entries[i] = string.IsNullOrEmpty(model) ? DiagnosticEntry(folder, i, ref bark) :
+                    ImportModel(folder, artPath, i, model, art.fbxMaterials?[i]);
             }
             return entries;
+        }
+
+        static bool CastShadows(int slot) => slot == 0 || slot == 1 || slot == 4;
+
+        static RavineWorld.PaletteEntry DiagnosticEntry(string folder, int slot, ref Material bark)
+        {
+            string name = Names[slot].Replace(" ", "-");
+            Mesh mesh = RavinePreviewGeometry.Create(slot, name);
+            AssetDatabase.CreateAsset(mesh, $"{folder}/{name}.asset");
+            Material material = SaveMaterial(folder, name, Colors[slot], true);
+            if (mesh.subMeshCount == 2 && bark == null)
+                bark = SaveMaterial(folder, "Trunk", new Color(.26f, .20f, .13f), true);
+            return new RavineWorld.PaletteEntry { Mesh = mesh,
+                Materials = mesh.subMeshCount == 2 ? new[] { material, bark } : new[] { material },
+                CastShadows = CastShadows(slot) };
+        }
+
+        internal static string UnityAssetPath(string fullPath)
+        {
+            string assetRoot = Path.GetFullPath("Assets") + Path.DirectorySeparatorChar;
+            if (!fullPath.StartsWith(assetRoot, StringComparison.Ordinal))
+                throw new InvalidDataException($"Copy the ravine asset into Assets before importing it: {fullPath}");
+            return "Assets/" + fullPath.Substring(assetRoot.Length).Replace('\\', '/');
+        }
+
+        static RavineWorld.PaletteEntry ImportModel(string folder, string artPath, int slot, string model, RavineFbxArt.Source fbx)
+        {
+            string path = UnityAssetPath(RavineSurfaceArt.ResolvePath(artPath, model));
+            GameObject prefab = Asset<GameObject>(path);
+            MeshFilter[] filters = prefab.GetComponentsInChildren<MeshFilter>(true);
+            if (filters.Length != 1 || filters[0].sharedMesh == null ||
+                !filters[0].TryGetComponent(out MeshRenderer renderer) ||
+                renderer.sharedMaterials.Length != filters[0].sharedMesh.subMeshCount)
+                throw new InvalidDataException($"Ravine model slot {slot} needs one static MeshFilter with a material per submesh: {model}");
+            MeshFilter filter = filters[0];
+            Material[] originals = renderer.sharedMaterials;
+            var materials = new Material[originals.Length];
+            if (fbx != null)
+            {
+                if (!path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase) || originals.Length != 1)
+                    throw new InvalidDataException($"Converted ravine slot {slot} requires an FBX with one material.");
+                materials[0] = RavineFbxArt.Import(fbx, artPath, folder, slot);
+            }
+            else
+            {
+                for (int i = 0; i < originals.Length; i++)
+                    materials[i] = CopyMaterial(folder, slot, i, originals[i]);
+            }
+            return new RavineWorld.PaletteEntry { Mesh = filter.sharedMesh, Materials = materials,
+                MeshToPlacement = filter.transform.localToWorldMatrix, CastShadows = CastShadows(slot) };
         }
 
         static Material SaveMaterial(string folder, string name, Color color, bool instancing)

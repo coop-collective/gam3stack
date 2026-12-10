@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { openRavine } from './ravine.mjs';
 import { paletteHeights } from './format.mjs';
+import { loadSurfaces, makeTerrainMaterial, makeWaterMaterial } from './materials.mjs';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('scene');
@@ -46,13 +47,13 @@ function simplePalette() {
   ];
 }
 
-async function loadArt(url) {
+async function loadArt(url, multisampled) {
   const palette = simplePalette();
-  if (!url) return palette;
+  if (!url) return { palette, surfaces: null };
   const source = new URL(url, location.href);
   const reply = await fetch(source);
   if (!reply.ok) throw new Error(`Palette load failed (${reply.status})`);
-  const { models, attribution } = await reply.json();
+  const { models, surfaces, attribution } = await reply.json();
   if (!Array.isArray(models) || models.length !== paletteHeights.length) throw new Error('Palette needs seven model entries');
   const loader = new GLTFLoader();
   for (const [index, entry] of models.entries()) {
@@ -68,68 +69,61 @@ async function loadArt(url) {
       .multiply(new THREE.Matrix4().makeTranslation(-middle.x, -box.min.y, -middle.z));
     const parts = [];
     model.scene.traverse(mesh => {
-      if (mesh.isMesh) parts.push({ geometry: mesh.geometry, material: mesh.material,
+      if (!mesh.isMesh) return;
+      if (multisampled && mesh.material.alphaTest > 0) mesh.material.alphaToCoverage = true;
+      parts.push({ geometry: mesh.geometry, material: mesh.material,
         basis: basis.clone().multiply(mesh.matrixWorld), shadow: index < 2 || index === 4 });
     });
     if (parts.length) palette[index] = parts;
   }
   if (attribution === 'Poly Haven') document.getElementById('credits').hidden = false;
-  return palette;
-}
-
-function makeTerrainMaterial() {
-  const material = new THREE.MeshStandardMaterial({ color: 0x8a8e7b, roughness: 0.94 });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'varying vec3 ravineWorld; varying vec3 ravineNormal;\n' + shader.vertexShader
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nravineWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; ravineNormal = normal;');
-    shader.fragmentShader = 'varying vec3 ravineWorld; varying vec3 ravineNormal;\n' + shader.fragmentShader
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 p = ravineWorld;
-        float stratum = 0.5 + 0.5 * cos(p.y * 0.56 + p.x * 0.12 + 1.7 * sin(p.z * 0.13));
-        float mottling = sin(dot(p, vec3(0.39, 0.33, 0.56))) * sin(dot(p, vec3(0.72, -0.57, 0.39)));
-        float fleck = sin(dot(p, vec3(1.9, 3.9, 2.7))) * sin(dot(p, vec3(3.4, -2.3, 1.7)));
-        float cliff = 1.0 - smoothstep(0.38, 0.86, normalize(ravineNormal).y);
-        float variation = clamp(0.26 + 0.5 * stratum + 0.22 * mottling, 0.0, 1.0);
-        vec3 stone = mix(vec3(0.19, 0.17, 0.135), vec3(0.44, 0.41, 0.34), variation);
-        vec3 loam = mix(vec3(0.091, 0.119, 0.067), vec3(0.184, 0.182, 0.09), variation);
-        vec3 gravel = mix(vec3(0.12, 0.116, 0.091), vec3(0.31, 0.28, 0.23), variation);
-        loam = mix(gravel, loam, smoothstep(-0.8, 11.0, ravineWorld.y));
-        diffuseColor.rgb *= mix(loam, stone, cliff) * (1.1 + 0.14 * fleck);`);
-  };
-  return material;
+  return { palette, surfaces: await loadSurfaces(surfaces, source) };
 }
 
 try {
   const still = params.has('still');
+  const flow = !still && params.has('flow');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: still });
   renderer.setSize(canvas.width, canvas.height, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.20;
+  renderer.toneMappingExposure = 1.15;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xb5cac5);
-  scene.fog = new THREE.FogExp2(0xaabbb1, 0.00215);
-  scene.add(new THREE.HemisphereLight(0xd6e7df, 0x79714f, 2.0));
-  const sun = new THREE.DirectionalLight(0xffe4b7, 2.65);
-  sun.position.set(-75, 145, -65);
-  scene.add(sun);
+  scene.background = new THREE.Color(0xb6ccd1);
+  scene.fog = new THREE.FogExp2(0xa4b7b5, 0.0020);
+  scene.add(new THREE.HemisphereLight(0xcad9e6, 0x666651, 1.5));
+  const sun = new THREE.DirectionalLight(0xffe8c7, 2.60);
+  const sunOffset = new THREE.Vector3(-75, 94, -55);
+  sun.position.copy(sunOffset);
+  scene.add(sun, sun.target);
+  if (params.has('shadows')) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -54, right: 54, bottom: -54, top: 54, near: 10, far: 250 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias = .16;
+    sun.shadow.bias = -.0002;
+  }
   const camera = new THREE.PerspectiveCamera(55, canvas.width / canvas.height, 0.12, 900);
+  const { palette, surfaces } = await loadArt(params.get('art'), renderer.getContext().getContextAttributes()?.antialias);
+  const waterLevel = { value: -.8 };
+  const waterMaterial = makeWaterMaterial(surfaces);
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
-    palette: await loadArt(params.get('art')), terrainMaterial: makeTerrainMaterial(),
+    palette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel), waterMaterial,
     nearRadius: Math.min(3, Math.max(0, Number(params.get('near') ?? 0))),
   });
+  if (Number.isFinite(stream.world.waterM)) waterLevel.value = stream.world.waterM;
   const views = stream.world.views ?? [{ name: 'Origin', eye: [0, 70, -90], target: [0, 18, 0] }];
   for (const [i, shot] of views.entries()) selector.add(new Option(shot.name, String(i)));
   selector.disabled = false;
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(stream.world.sizeM, stream.world.sizeM),
-    new THREE.MeshStandardMaterial({ color: 0x224840, roughness: 0.31, metalness: 0.14 }));
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = stream.world.waterM;
-  if (Number.isFinite(water.position.y)) scene.add(water);
   const at = () => {
     const shot = views[Number(selector.value)];
     camera.position.fromArray(shot.eye);
     camera.lookAt(...shot.target);
+    sun.target.position.fromArray(shot.target).sub(camera.position).clampLength(0, 33).add(camera.position);
+    sun.position.copy(sun.target.position).add(sunOffset);
   };
   selector.value = views[Number(params.get('view'))] ? params.get('view') ?? '0' : '0';
   selector.addEventListener('change', () => {
@@ -145,11 +139,14 @@ try {
     frame = 0;
     const state = stream.update(camera.position);
     const loading = state.pending || state.prepared;
-    if (!still || !loading) renderer.render(scene, camera);
+    if (!still || !loading) {
+      if (flow) waterMaterial.uniforms.waterTime.value = performance.now() / 1000;
+      renderer.render(scene, camera);
+    }
     status.textContent = state.problems.length ? state.problems[0] :
       `${state.fine} fine cells · ${state.coarse} coarse cells · ${renderer.info.render.calls} draw calls`;
     document.body.dataset.ready = loading ? 'pending' : String(state.problems.length === 0);
-    if (loading) schedule();
+    if (loading || flow) schedule();
   }
   draw();
 } catch (error) {

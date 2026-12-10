@@ -23,9 +23,23 @@ The demo opens the first view in the manifest. Keys 1 to 9 select the listed vie
 
 Install the extension into the project's root with CMake, then add a `Gam3RavineWorld` node. Set its `manifest_path` and, optionally, a relative `observer_path` pointing to a `Node3D` or player. The viewport camera is the default stream source. Use an unscaled world node so pack metres match project metres. Tune `fine_radius`, `view_radius`, and `ground_collision` for the project. Radii are square rings in cell units.
 
-Set the terrain material and `mesh_palette` before streaming. Mesh slots in order are canopy tree, subcanopy tree, shrub, ground cover, rock, vine, and far canopy proxy. Use meshes centered horizontally with their attachment point at the local origin. Preview assets are provided for any unassigned slots. An external `palette.json` with a `models` array of seven entries also works through `load_palette(path)` before streaming. Each entry is a relative static GLB path or `null` for the preview mesh. The adapter merges each GLB's static parts into one mesh with the authored materials preserved.
+Set `ground_material`, `water_material` and `mesh_palette` before streaming. Mesh slots in order are canopy tree, subcanopy tree, shrub, ground cover, rock, vine, and far canopy proxy. Use meshes centered horizontally with their attachment point at the local origin. Preview assets are provided for any unassigned slots. An external `palette.json` with a `models` array of seven entries also works through `load_palette(path)` before streaming. Each entry is a relative static GLB path or `null` for the preview mesh. The adapter merges each GLB's static parts into one mesh with the authored materials preserved.
 
 Use model families and silhouette variation appropriate to a dense ravine. The generated placements control distribution, while tree and cliff materials, textures, canopy structure, and lighting establish the final visual quality. Check both a creek-level and an overlook view before comparing the pack with a visual reference. In packaged games, keep the manifest and raw payloads in a readable external folder or include their file types in the project export filters.
+
+## Author the demo surfaces
+
+The demo blends forest floor, cliff, and riverbed by slope and elevation. World-space triplanar mapping keeps texture scale and phase consistent across tiles. The creek shader uses animated wave normals, depth-dependent color and opacity, and grazing-angle highlights. Captures use a fixed wave phase.
+
+The optional `surfaces` map in `palette.json` supplies texture paths relative to the palette. Each entry takes a base-color image, an OpenGL Y+ normal image, and an ORM image with occlusion, roughness, and metallic in RGB order. `tileM` sets the repeat distance in metres. Defaults are 3 m for forest floor, 4 m for cliff, and 2 m for riverbed. Omitted layers use procedural colors.
+
+```json
+"surfaces": {
+  "forestFloor": {"color": "floor/color.jpg", "normal": "floor/normal.jpg", "orm": "floor/orm.jpg", "tileM": 3},
+  "cliff": {"color": "cliff/color.jpg", "normal": "cliff/normal.jpg", "orm": "cliff/orm.jpg", "tileM": 4},
+  "riverbed": {"color": "bed/color.jpg", "normal": "bed/normal.jpg", "orm": "bed/orm.jpg", "tileM": 2}
+}
+```
 
 ## Verify
 

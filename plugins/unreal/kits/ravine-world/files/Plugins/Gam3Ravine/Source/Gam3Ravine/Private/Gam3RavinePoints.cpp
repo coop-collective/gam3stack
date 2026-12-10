@@ -1,4 +1,5 @@
 #include "Gam3RavinePoints.h"
+#include "Gam3RavinePalette.h"
 #include "RavineField.h"
 
 #include "PCGContext.h"
@@ -111,8 +112,12 @@ protected:
         int32 I = 0;
         for (int32 Slot = 0; Slot < 7; ++Slot)
         {
-            const FSoftObjectPath Asset = Settings->MeshPalette.IsValidIndex(Slot)
+            FSoftObjectPath Asset = Settings->MeshPalette.IsValidIndex(Slot)
                 ? Settings->MeshPalette[Slot].ToSoftObjectPath() : FSoftObjectPath();
+            if (Asset.IsNull() && Settings->AuthoredPalette && Settings->AuthoredPalette->Meshes.IsValidIndex(Slot))
+            {
+                Asset = FSoftObjectPath(Settings->AuthoredPalette->Meshes[Slot].Get());
+            }
             if (!Groups[Slot].IsEmpty() && Asset.IsNull())
             {
                 PCGE_LOG(Warning,GraphAndLog,FText::Format(NSLOCTEXT("Gam3Ravine","EmptySlot","Ravine palette slot {0} has points and no mesh."),FText::AsNumber(Slot)));
