@@ -70,6 +70,7 @@ struct FRequest
 {
     FIntPoint Key;
     bool Fine = false;
+    uint8 PreviewMask = 0;
     TFuture<FPrepared> Future;
     TOptional<FPrepared> Data;
     FRepresentation Stage;
@@ -101,11 +102,20 @@ struct FGam3RavineStream
     TUniquePtr<FRequest> Request;
     FVector2D LastView = FVector2D(1e20,1e20);
     uint8 PreviewMask = 0;
-    TStrongObjectPtr<UStaticMesh> MediumGround, BankShrub;
+    TStrongObjectPtr<UStaticMesh> MediumGround, BankShrub, MediumBankShrub;
     TStrongObjectPtr<UMaterialInstanceDynamic> CoverMaterial;
     bool HasCloseTrees=false,CloseDirty=true;
     int32 LastCloseBudget=-1;
     FVector LastCloseView=FVector(1.e20);
+
+    uint8 PreviewForBand(bool Fine) const
+    {
+        uint8 Mask=PreviewMask;
+        if ((Mask & (1u<<2)) && !(Fine ? BankShrub.IsValid() : MediumBankShrub.IsValid()))
+            Mask |= uint8(1u<<BankShrubGroup);
+        if (!Fine && MediumGround.IsValid()) Mask &= ~uint8(1u<<3);
+        return Mask;
+    }
 };
 
 namespace
@@ -265,7 +275,10 @@ void AGam3RavineWorld::BeginPlay()
     {
         Palette.SetNum(7);
         if (!Palette[2] || Palette[2] == AuthoredPalette->MeshForBand(2,false))
-            Stream->BankShrub.Reset(AuthoredPalette->BankShrubMesh.Get());
+        {
+            Stream->BankShrub.Reset(AuthoredPalette->MeshForBand(2,false,false,true));
+            Stream->MediumBankShrub.Reset(AuthoredPalette->MeshForBand(2,true,false,true));
+        }
         if (!Palette[3] || Palette[3] == AuthoredPalette->MeshForBand(3,false))
             Stream->MediumGround.Reset(AuthoredPalette->MeshForBand(3,true,Stream->Field.SlopeGround));
         for (int32 Slot=0; Slot<7; ++Slot)
@@ -291,7 +304,6 @@ void AGam3RavineWorld::BeginPlay()
             Stream->PreviewMask |= uint8(1u<<I);
         }
     }
-    if ((Stream->PreviewMask & (1u<<2)) && !Stream->BankShrub.IsValid()) Stream->PreviewMask |= uint8(1u<<BankShrubGroup);
     for (const FLinearColor& Color : Colors)
     {
         auto* Mat = PreviewBase ? UMaterialInstanceDynamic::Create(PreviewBase,this) : nullptr;
@@ -399,11 +411,10 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
             auto& R = *(S.Request = MakeUnique<FRequest>());
             R.Key = Next->Key;
             R.Stage.Fine = R.Fine = Next->Fine;
-            uint8 Mask=S.PreviewMask;
-            if (!R.Fine && S.MediumGround.IsValid()) Mask &= ~uint8(1u<<3);
+            R.PreviewMask=S.PreviewForBand(R.Fine);
             R.Future = Async(EAsyncExecution::ThreadPool, [Files=S.Field.Cells[R.Key], Fine=R.Fine,
                 Grid=S.Field.Grid, CellM=Size, MinM=S.Field.MinM, MaxM=S.Field.MaxM,
-                Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm,
+                Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask=R.PreviewMask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm,
                 Adaptive=S.Field.AdaptiveMedium, SlopeGround=S.Field.SlopeGround, BankShrubs=S.Field.BankShrubs]()
             {
                 return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive,SlopeGround,BankShrubs);
@@ -458,8 +469,8 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         auto* Batch = CellComponent<UInstancedStaticMeshComponent>(*this,Origin);
         const int32 Slot=SlotForGroup(R.Group);
         UStaticMesh* Mesh = !R.Fine && R.Group == 3 ? S.MediumGround.Get() : nullptr;
-        if (R.Group==BankShrubGroup) Mesh=S.BankShrub.Get();
-        const bool Preview = !Mesh && (S.PreviewMask & (1u<<R.Group)) != 0;
+        if (R.Group==BankShrubGroup) Mesh=R.Fine ? S.BankShrub.Get() : S.MediumBankShrub.Get();
+        const bool Preview = (R.PreviewMask & (1u<<R.Group)) != 0;
         if (!Mesh) Mesh = Preview ? PreviewMeshes[Slot].Get() : Palette[Slot].Get();
         Batch->SetStaticMesh(Mesh);
         if (Preview && PreviewMaterials[Slot]) Batch->SetMaterial(0,PreviewMaterials[Slot]);
@@ -547,6 +558,24 @@ void AGam3RavineWorld::EndPlay(const EEndPlayReason::Type Reason)
 
 
 #if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRavineBankPreviewTest,"Gam3.Ravine.BankShrubPreview",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRavineBankPreviewTest::RunTest(const FString& Parameters)
+{
+    FGam3RavineStream Stream;
+    Stream.PreviewMask=1u<<2;
+    Stream.MediumBankShrub.Reset(NewObject<UStaticMesh>());
+    const Gam3RavineWire::Record Bank{0,0,0,0,1,2,0,true};
+    const auto Fine=PlacementTransform(Bank,Stream.PreviewForBand(true));
+    const auto Medium=PlacementTransform(Bank,Stream.PreviewForBand(false));
+    TestTrue(TEXT("Only fine uses centered preview mesh"),Fine.GetLocation().Equals(FVector(0,0,60)));
+    TestTrue(TEXT("Medium mesh keeps its authored pivot and size"),
+             Medium.GetLocation().IsNearlyZero() && Medium.GetScale3D().Equals(FVector::OneVector));
+    TestTrue(TEXT("Ordinary shrubs still use preview"),(Stream.PreviewForBand(false) & (1u<<2))!=0);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRavineCloseOwnershipTest,"Gam3.Ravine.CloseOwnership",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 

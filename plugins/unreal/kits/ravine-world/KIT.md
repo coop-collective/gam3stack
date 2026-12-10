@@ -124,6 +124,8 @@ authoring palette's wider mesh. The optional mesh reference does not require a s
 optional `bankShrubModel` on the cooked palette. Assign **Bank Shrub Mesh** when authoring a custom
 palette. C++ PCG points carry `ShrubVariant=1` and `PaletteIndex=2` for broadleaf shrubs, and use the
 ordinary shrub as a fallback when the optional mesh is absent.
+The optional `mediumBankShrubModel` populates **Medium Bank Shrub Mesh** on the same palette. Medium
+instances and native medium PCG points prefer it before the full bank shrub.
 
 `--ground-cover` adds an R8 texture derived from the fine placements. Keep `ground-cover.r8` beside
 `world.json` and stage it with the other pack data. Import the current ravine palette to generate the

@@ -259,7 +259,7 @@ def bake_ground_clump(source, destination, *, slope=False):
     return True
 
 
-def bake_bank_shrub(source, destination):
+def bake_bank_shrub(source, destination, *, medium=False):
     """Build an upright shrub from six stems with photographed leaves."""
     scan = cutout_atlas(source, "periwinkle_plant")
     if scan is None:
@@ -293,7 +293,7 @@ def bake_bank_shrub(source, destination):
         def stem(t):
             return outward * (reach * t**1.25) + up * (rise * t)
 
-        times = (0., .45, 1.)
+        times = (0., 1.) if medium else (0., .45, 1.)
         for facing in (across, outward):
             strip([[stem(t) + side * facing * (.018 - .013 * t) for side in (-1, 1)] for t in times],
                   [[np.asarray((8, 8))] * 2 for t in times], up)
@@ -310,10 +310,11 @@ def bake_bank_shrub(source, destination):
             start, tip = np.asarray(start), np.asarray(tip)
             uv_axis = tip - start
             uv_across = np.asarray((-uv_axis[1], uv_axis[0])) * (width / np.linalg.norm(uv_axis))
+            sides = (-1, 1) if medium else (-1, 0, 1)
             strip([[stem(t) + u * length * direction + side * .35 * length * lateral
                     + (u * lift * length + .35 * length * (roll * side - .22 * abs(side))) * up
-                    for side in (-1, 0, 1)] for u in (0., 1.)],
-                  [[start + u * uv_axis + side * uv_across for side in (-1, 0, 1)] for u in (0., 1.)],
+                    for side in sides] for u in (0., 1.)],
+                  [[start + u * uv_axis + side * uv_across for side in sides] for u in (0., 1.)],
                   normal)
 
     mesh = (np.asarray(positions, "<f4"), np.asarray(uvs, "<f4"), np.asarray(indices, "<u2"), atlas)
@@ -395,6 +396,8 @@ def main():
                 palette["slopeGroundModel"] = "ground-slope.glb"
         if models[5] and bake_bank_shrub(staging / models[5], staging / "shrub-bank.glb"):
             palette["bankShrubModel"] = "shrub-bank.glb"
+            if bake_bank_shrub(staging / models[5], staging / "shrub-bank-medium.glb", medium=True):
+                palette["mediumBankShrubModel"] = "shrub-bank-medium.glb"
         if (surfaces := copy_surfaces(args.sources, staging)) is not None:
             palette["surfaces"] = surfaces
         (staging / "palette.json").write_text(json.dumps(palette, indent=2) + "\n")

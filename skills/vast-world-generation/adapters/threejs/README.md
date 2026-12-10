@@ -27,7 +27,9 @@ precedence for medium slot 3. The streamer applies the packed pitch with whichev
 
 `--bank-thickets` adds a separate broadleaf batch in fine and medium cells. The preview loads the
 optional `bankShrubModel` from the art palette. Pass `bankShrubParts` to `openRavine` to supply that
-mesh in a custom project, or omit it to use `palette[2]` for both shrub shapes.
+mesh in a custom project. Pass `mediumBankShrubParts` for a lighter medium shrub, or set
+`mediumBankShrubModel` in the art palette. The medium batch falls back to the full bank shrub, and
+both tiers can use `palette[2]` when the corresponding override is absent.
 
 A pack built with `--ground-cover` includes a linear R8 terrain atlas. The preview samples it across all
 terrain tiers. `openRavine` exposes the loaded `groundCoverTexture` for custom materials and disposes it

@@ -39,11 +39,13 @@ namespace Gam3.Ravine
             public string mediumGroundModel = null;
             public string slopeGroundModel = null;
             public string bankShrubModel = null;
+            public string mediumBankShrubModel = null;
             public RavineFbxArt.Source[] fbxMaterials = null;
             public RavineFbxArt.MaterialSet[] closeFbxMaterials = null;
             public RavineFbxArt.Source mediumGroundFbxMaterial = null;
             public RavineFbxArt.Source slopeGroundFbxMaterial = null;
             public RavineFbxArt.Source bankShrubFbxMaterial = null;
+            public RavineFbxArt.Source mediumBankShrubFbxMaterial = null;
             public RavineSurfaceArt.Palette surfaces = null;
             public string coarseTerrain = null, fineTerrain = null, water = null;
             public string[] terrainLayers = null;
@@ -98,7 +100,7 @@ namespace Gam3.Ravine
                 bool msaaCoverage = requestCoverage && pipeline == null && GraphicsSettings.currentRenderPipeline == null &&
                     ((art?.palette == null && art?.fbxMaterials != null) || art?.closeFbxMaterials != null ||
                         art?.mediumGroundFbxMaterial != null || art?.slopeGroundFbxMaterial != null ||
-                        art?.bankShrubFbxMaterial != null) &&
+                        art?.bankShrubFbxMaterial != null || art?.mediumBankShrubFbxMaterial != null) &&
                     QualitySettings.antiAliasing > 1;
                 if (requestCoverage && !msaaCoverage)
                     Debug.LogWarning("GAM3RAVINE: foliage coverage requires converted FBX materials and MSAA enabled in the Built-in quality level.");
@@ -114,6 +116,9 @@ namespace Gam3.Ravine
                 if (!string.IsNullOrEmpty(art?.bankShrubModel))
                     world.BankShrub = ImportModel(generated, artPath, RavineWorld.ShrubSlot, art.bankShrubModel,
                         "BankShrub", msaaCoverage, art.bankShrubFbxMaterial, null);
+                if (!string.IsNullOrEmpty(art?.mediumBankShrubModel))
+                    world.MediumBankShrub = ImportModel(generated, artPath, RavineWorld.ShrubSlot, art.mediumBankShrubModel,
+                        "MediumBankShrub", msaaCoverage, art.mediumBankShrubFbxMaterial, null);
                 world.FineTerrainMaterial = art?.fineTerrain != null ? Asset<Material>(art.fineTerrain) :
                     pipeline != null ? pipeline.defaultTerrainMaterial :
                     AssetDatabase.GetBuiltinExtraResource<Material>("Default-Terrain-Standard.mat");
@@ -253,6 +258,8 @@ namespace Gam3.Ravine
                 throw new InvalidDataException("Converted sloped ground cover requires a model and FBX material.");
             if (result.bankShrubFbxMaterial != null && string.IsNullOrEmpty(result.bankShrubModel))
                 throw new InvalidDataException("Converted bank shrub art requires a model and FBX material.");
+            if (result.mediumBankShrubFbxMaterial != null && string.IsNullOrEmpty(result.mediumBankShrubModel))
+                throw new InvalidDataException("Converted medium bank shrub art requires a model and FBX material.");
             return result;
         }
 

@@ -98,14 +98,16 @@ const get = async (url, signal) => {
 
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
-  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts, mediumGroundParts, slopeGroundParts, bankShrubParts,
+  horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts,
+  mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts,
   closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23,
   manifestSha256,
 } = {}) {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
   }
-  if ([mediumGroundParts, slopeGroundParts, bankShrubParts].some(parts => parts != null && (!Array.isArray(parts) || !parts.length))) {
+  if ([mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts]
+    .some(parts => parts != null && (!Array.isArray(parts) || !parts.length))) {
     throw new Error('Pass mesh parts for optional palette overrides');
   }
   if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isSafeInteger) ||
@@ -149,7 +151,11 @@ export async function openRavine(scene, manifestUrl, {
   const crownPalette = horizonCrownParts ? palette.map((parts, slot) => slot === 6 ? horizonCrownParts : parts) : palette;
   const groundParts = world.mediumGround === 'slope-v2' ? slopeGroundParts ?? mediumGroundParts : mediumGroundParts;
   const finePalette = world.shrubVariants === 'bank-v1' ? [...palette, bankShrubParts ?? palette[2]] : palette;
-  const mediumPalette = groundParts ? finePalette.map((parts, slot) => slot === 3 ? groundParts : parts) : finePalette;
+  const mediumPalette = finePalette.map((parts, slot) => {
+    if (slot === 3) return groundParts ?? parts;
+    if (slot === paletteHeights.length) return mediumBankShrubParts ?? parts;
+    return parts;
+  });
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
   const active = new Set();
   const sceneRoot = new THREE.Group();

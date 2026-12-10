@@ -133,6 +133,8 @@ The FBX tools import this wider mesh separately. Pitch applies only to slope-mod
 `--bank-thickets` adds a separate broadleaf batch in fine and medium cells. The FBX tools convert the
 optional `bankShrubModel` for **Bank Shrub** in the preview. Custom scenes can assign that entry or
 use the regular slot 2 mesh for all shrubs.
+Set `mediumBankShrubModel` in the palette or assign **Medium Bank Shrub** for lighter medium batches.
+The medium batch falls back to **Bank Shrub**, then to the regular slot 2 mesh.
 
 Include `ground-cover.r8` when copying a pack generated with `--ground-cover` into StreamingAssets.
 The stock medium and horizon terrain materials sample this texture in metres. The preview also builds

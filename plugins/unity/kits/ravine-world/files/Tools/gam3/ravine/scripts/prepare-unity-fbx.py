@@ -152,6 +152,7 @@ def prepare(source, destination):
         ("mediumGroundModel", "mediumGroundFbxMaterial", "ground-medium"),
         ("slopeGroundModel", "slopeGroundFbxMaterial", "ground-slope"),
         ("bankShrubModel", "bankShrubFbxMaterial", "bank-shrub"),
+        ("mediumBankShrubModel", "mediumBankShrubFbxMaterial", "bank-shrub-medium"),
     )
     for model_key, material_key, _ in alternatives:
         model = palette.get(model_key)

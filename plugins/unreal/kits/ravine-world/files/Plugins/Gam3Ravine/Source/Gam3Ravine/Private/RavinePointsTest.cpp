@@ -73,6 +73,22 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     auto* Base=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     auto* Clump=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cone.Cone"));
     if (!TestNotNull(TEXT("Base fixture"),Base) || !TestNotNull(TEXT("Clump fixture"),Clump)) return false;
+    auto* MediumShrub=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    if (!TestNotNull(TEXT("Medium shrub fixture"),MediumShrub)) return false;
+    // Every availability combination, including a palette containing only the medium alternate.
+    for (int32 Mask=0; Mask<8; ++Mask)
+    {
+        auto* P=NewObject<UGam3RavinePalette>();
+        P->Meshes.SetNum(7);
+        if (Mask & 1) P->Meshes[2]=Base;
+        if (Mask & 2) P->BankShrubMesh=Clump;
+        if (Mask & 4) P->MediumBankShrubMesh=MediumShrub;
+        UStaticMesh* Ordinary=(Mask & 1) ? Base : nullptr;
+        UStaticMesh* DetailedShrub=(Mask & 2) ? Clump : Ordinary;
+        TestTrue(TEXT("Fine species fallback"),P->MeshForBand(2,false,false,true)==DetailedShrub);
+        TestTrue(TEXT("Medium species fallback"),P->MeshForBand(2,true,false,true)==((Mask & 4) ? MediumShrub : DetailedShrub));
+        TestTrue(TEXT("Ordinary shrubs ignore alternates"),P->MeshForBand(2,true)==Ordinary);
+    }
     const FSoftObjectPath Override(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     for (int32 Pass=0; Pass<6; ++Pass)
     {
@@ -87,6 +103,7 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         Palette->MediumGroundMesh=Pass==3 ? nullptr : Clump;
         if (Pass==5) Palette->SlopeGroundMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
         if (Pass!=3) Palette->BankShrubMesh=Clump;
+        if (Pass==0 || Pass>=4) Palette->MediumBankShrubMesh=MediumShrub;
         Settings->AuthoredPalette=Palette;
         if (Pass==4) Settings->MeshPalette[3]=TSoftObjectPtr<UStaticMesh>(Override);
         if (Pass==4) Settings->MeshPalette[2]=TSoftObjectPtr<UStaticMesh>(Override);
@@ -118,7 +135,7 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
             FSoftObjectPath Asset(Base);
             const bool BankShrub=Slot==2 && I==Expected.Num()-1;
             TestEqual(TEXT("Shrub species"),Species->GetValueFromItemKey(Entry),BankShrub ? 1 : 0);
-            if (BankShrub && Pass!=3) Asset=FSoftObjectPath(Clump);
+            if (BankShrub && Pass!=3) Asset=FSoftObjectPath(Pass>=4 ? MediumShrub : Clump);
             if (Slot==2 && Pass==4) Asset=Override;
             if (Slot==3 && Pass==2) Asset=FSoftObjectPath(Clump);
             if (Slot==3 && Pass==4) Asset=Override;

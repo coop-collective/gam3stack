@@ -273,11 +273,15 @@ terraces and gentler bank slopes. It includes the slope grass and ground-cover a
 keeps all eligible shrubs. The medium tier keeps up to two shrubs in each 8 m pocket, reuses their
 horizontal positions, yaw and scale, and seats them against the stitched terrain. The starter
 palette's optional `bankShrubModel` supplies an upright 1.2 m shrub with 384 cutout triangles and a
-ground-centred origin. When omitted, the ordinary fern mesh renders those placements.
+ground-centred origin. `mediumBankShrubModel` keeps the same planted bounds and leaves with 192
+triangles. It is used in medium cells, with the full bank shrub and then the ordinary fern as fallbacks.
+The upgrade works with existing `bank-v1` packs.
 
 Seed 42 at 4,096 m adds 8,720 fine and 3,051 medium bank shrubs. In the 512 m density probe, creek-bank
 bins containing a medium shrub increased from 4.3% to 29.1%. The value measures the occupancy of
 4 m sample bins by plant centres.
+In the same fixed Three.js medium bank view, the simplified shrub retained approximately 17,200
+visible shrub pixels and reduced submitted triangles from 358,159 to 298,831 at 59 draws.
 
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,

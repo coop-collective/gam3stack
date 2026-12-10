@@ -296,6 +296,8 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_mesh_palette"), &Gam3RavineWorld::get_mesh_palette);
     ClassDB::bind_method(D_METHOD("set_bank_shrub_mesh", "mesh"), &Gam3RavineWorld::set_bank_shrub_mesh);
     ClassDB::bind_method(D_METHOD("get_bank_shrub_mesh"), &Gam3RavineWorld::get_bank_shrub_mesh);
+    ClassDB::bind_method(D_METHOD("set_medium_bank_shrub_mesh", "mesh"), &Gam3RavineWorld::set_medium_bank_shrub_mesh);
+    ClassDB::bind_method(D_METHOD("get_medium_bank_shrub_mesh"), &Gam3RavineWorld::get_medium_bank_shrub_mesh);
     ClassDB::bind_method(D_METHOD("set_medium_ground_mesh", "mesh"), &Gam3RavineWorld::set_medium_ground_mesh);
     ClassDB::bind_method(D_METHOD("set_slope_ground_mesh", "mesh"), &Gam3RavineWorld::set_slope_ground_mesh);
     ClassDB::bind_method(D_METHOD("get_slope_ground_mesh"), &Gam3RavineWorld::get_slope_ground_mesh);
@@ -327,6 +329,8 @@ void Gam3RavineWorld::_bind_methods() {
                  "set_mesh_palette", "get_mesh_palette");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "bank_shrub_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
                  "set_bank_shrub_mesh", "get_bank_shrub_mesh");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "medium_bank_shrub_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
+                 "set_medium_bank_shrub_mesh", "get_medium_bank_shrub_mesh");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "slope_ground_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
                  "set_slope_ground_mesh", "get_slope_ground_mesh");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "medium_ground_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
@@ -641,12 +645,14 @@ bool Gam3RavineWorld::load_palette(const String &path) {
         (data.has("closeModels") && !import_mesh_palette(data["closeModels"], directory, "closeModels", close))) {
         return false;
     }
-    Ref<Mesh> medium_ground, slope_ground, bank_shrub;
+    Ref<Mesh> medium_ground, slope_ground, bank_shrub, medium_bank_shrub;
     if (!import_optional_model(data, directory, "mediumGroundModel", medium_ground) ||
         !import_optional_model(data, directory, "slopeGroundModel", slope_ground) ||
-        !import_optional_model(data, directory, "bankShrubModel", bank_shrub)) {
+        !import_optional_model(data, directory, "bankShrubModel", bank_shrub) ||
+        !import_optional_model(data, directory, "mediumBankShrubModel", medium_bank_shrub)) {
         return false;
     }
+    medium_bank_shrub_mesh_ = medium_bank_shrub;
     bank_shrub_mesh_ = bank_shrub;
     medium_ground_mesh_ = medium_ground;
     slope_ground_mesh_ = slope_ground;
@@ -953,7 +959,17 @@ Dictionary Gam3RavineWorld::get_stats() const {
     return result;
 }
 
-Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t slot, Tier tier) {
+Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t batch_id, Tier tier) {
+    auto slot = batch_id;
+    if (batch_id == gam3::ravine::bank_shrub_batch) {
+        if (tier == Tier::Cover && medium_bank_shrub_mesh_.is_valid()) {
+            return medium_bank_shrub_mesh_;
+        }
+        if (bank_shrub_mesh_.is_valid()) {
+            return bank_shrub_mesh_;
+        }
+        slot = 2;
+    }
     if (tier == Tier::Cover && slot == 3) {
         if (slope_ground_ && slope_ground_mesh_.is_valid()) {
             return slope_ground_mesh_;
@@ -1034,7 +1050,7 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Ti
         }
         const bool bank_shrub = batch_id == gam3::ravine::bank_shrub_batch;
         const auto slot = bank_shrub ? 2u : batch_id;
-        const Ref<Mesh> mesh = bank_shrub && bank_shrub_mesh_.is_valid() ? bank_shrub_mesh_ : mesh_for(slot, tier);
+        const Ref<Mesh> mesh = mesh_for(batch_id, tier);
         const AABB mesh_bounds = mesh->get_aabb();
         Ref<MultiMesh> multi;
         multi.instantiate();

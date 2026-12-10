@@ -35,6 +35,7 @@ namespace Gam3.Ravine
         public PaletteEntry MediumGround;
         public PaletteEntry SlopeGround;
         public PaletteEntry BankShrub;
+        public PaletteEntry MediumBankShrub;
         [Min(0)] public int FineRadius = 2;
         [Min(0)] public int ProxyRadius = 8;
         [Min(1)] public int MaxReads = 4;
@@ -153,7 +154,11 @@ namespace Gam3.Ravine
                     manifest.cells == null || manifest.cells.Length == 0)
                     throw new InvalidDataException("Ravine manifest has an invalid format, grid or empty cell list.");
                 if (UsesSlopedGround) ValidateOptionalEntry(SlopeGround, "Ravine sloped ground cover");
-                if (UsesBankShrubs) ValidateOptionalEntry(BankShrub, "Ravine bank shrub");
+                if (UsesBankShrubs)
+                {
+                    ValidateOptionalEntry(BankShrub, "Ravine bank shrub");
+                    ValidateOptionalEntry(MediumBankShrub, "Ravine medium bank shrub");
+                }
 
                 dampBand = new Vector2(.14f, .36f);
                 if (RiverbedFollowsWater && RavineWire.Finite(manifest.waterM))
@@ -442,7 +447,11 @@ namespace Gam3.Ravine
 
         private PaletteEntry EntryForBatch(int slot, bool fine)
         {
-            if (slot == Palette.Length) return BankShrub?.Mesh != null ? BankShrub : Palette[ShrubSlot];
+            if (slot == Palette.Length)
+            {
+                if (!fine && MediumBankShrub?.Mesh != null) return MediumBankShrub;
+                return BankShrub?.Mesh != null ? BankShrub : Palette[ShrubSlot];
+            }
             if (fine || slot != GroundCoverSlot) return Palette[slot];
             if (UsesSlopedGround && SlopeGround?.Mesh != null) return SlopeGround;
             return MediumGround?.Mesh != null ? MediumGround : Palette[slot];

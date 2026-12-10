@@ -41,6 +41,8 @@ public:
     godot::Array get_mesh_palette() const { return mesh_palette_; }
     void set_bank_shrub_mesh(const godot::Ref<godot::Mesh> &mesh) { bank_shrub_mesh_ = mesh; }
     godot::Ref<godot::Mesh> get_bank_shrub_mesh() const { return bank_shrub_mesh_; }
+    void set_medium_bank_shrub_mesh(const godot::Ref<godot::Mesh> &mesh) { medium_bank_shrub_mesh_ = mesh; }
+    godot::Ref<godot::Mesh> get_medium_bank_shrub_mesh() const { return medium_bank_shrub_mesh_; }
     void set_slope_ground_mesh(const godot::Ref<godot::Mesh> &mesh) { slope_ground_mesh_ = mesh; }
     godot::Ref<godot::Mesh> get_slope_ground_mesh() const { return slope_ground_mesh_; }
     void set_medium_ground_mesh(const godot::Ref<godot::Mesh> &mesh) { medium_ground_mesh_ = mesh; }
@@ -163,7 +165,7 @@ private:
     void update_close_foliage(const godot::Vector3 &local);
     bool set_close_card_visible(const CloseIdentity &identity, bool visible);
     void update_close_batch(Key key, std::size_t slot, const std::vector<CloseIdentity> &selected);
-    godot::Ref<godot::Mesh> mesh_for(std::size_t slot, Tier tier);
+    godot::Ref<godot::Mesh> mesh_for(std::size_t batch_id, Tier tier);
     godot::Ref<godot::Material> ground_surface_material();
     godot::Ref<godot::Material> water_surface_material();
     void add_terrain(godot::Node3D *root, const std::vector<float> &heights, Key key,
@@ -177,6 +179,7 @@ private:
     godot::Ref<godot::Mesh> medium_ground_mesh_;
     godot::Ref<godot::Mesh> slope_ground_mesh_;
     godot::Ref<godot::Mesh> bank_shrub_mesh_;
+    godot::Ref<godot::Mesh> medium_bank_shrub_mesh_;
     godot::Array views_;
     godot::Dictionary ground_cover_;
     godot::Ref<godot::Material> ground_material_;
