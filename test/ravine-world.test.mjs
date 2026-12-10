@@ -472,6 +472,76 @@ test('bank shrub batches split at the same absolute elevation in both tiers', ()
   }
 });
 
+test('wall ivy keeps planted fine anchors and its bounded medium subset', (t) => {
+  const result = buildPack(t, 512, '--wall-ivy');
+  if (!result) return;
+  const { directory, manifest } = result;
+  assert.equal(manifest.vineVariants, 'ivy-v1');
+  const bytes = file => exactBuffer(fs.readFileSync(path.join(directory, file)));
+  const roots = (x, y, z, yaw, scale) => [
+    x + scale * (.015*Math.cos(yaw) - .744*Math.sin(yaw)),
+    y + 1.81*scale,
+    z - scale * (.015*Math.sin(yaw) + .744*Math.cos(yaw)),
+  ];
+  let fineCount = 0, mediumCount = 0, mediumVines = 0;
+  for (const cell of manifest.cells) {
+    const { groups: fine, ivy } = readFinePlacements(bytes(cell.objects), manifest);
+    const { groups: medium, ivy: proxies } = readMediumPlacements(bytes(cell.proxy), manifest);
+    const tile = readHeight(bytes(cell.height), manifest);
+    assert.equal(cell.counts[5], (fine[5].length + ivy.length) / 5);
+    const anchors = new Set(), pockets = new Set();
+    for (let i = 0; i < ivy.length; i += 5) {
+      const record = ivy.subarray(i, i + 5);
+      const [x, y, z] = roots(...record);
+      const label = `seed 42 in cell ${cell.x},${cell.z}, root ${x},${y},${z}`;
+      anchors.add(record.join(','));
+      assert.ok(y >= manifest.waterM + 10 - .001, label);
+      const height = surfaceHeight(tile, manifest, x, z);
+      if (Math.abs(y - height) < .002) continue;
+      let seated = false;
+      for (let j = 0; j < medium[4].length; j += 5) {
+        const [rx, ry, rz, yaw, s] = medium[4].subarray(j, j + 5);
+        for (const [sx, sy, sz] of rockRim) {
+          if (Math.abs(x - rx - s*(sx*Math.cos(yaw) + sz*Math.sin(yaw))) < .002 &&
+              Math.abs(z - rz - s*(sz*Math.cos(yaw) - sx*Math.sin(yaw))) < .002 &&
+              Math.abs(y - ry - s*sy) < .002) seated = true;
+        }
+      }
+      assert.ok(seated, `${label}: expected terrain or a retained rock socket`);
+    }
+    for (let i = 0; i < proxies.length; i += 5) {
+      const record = proxies.subarray(i, i + 5);
+      const [x,,z] = roots(...record);
+      const pocket = `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
+      assert.ok(anchors.has(record.join(',')), 'medium ivy lost the fine placement');
+      assert.ok(!pockets.has(pocket), 'medium ivy exceeds the 8 m patch budget');
+      pockets.add(pocket);
+    }
+    fineCount += ivy.length / 5;
+    mediumCount += proxies.length / 5;
+    mediumVines += (medium[5].length + proxies.length) / 5;
+  }
+  assert.ok(fineCount >= 60 && mediumCount >= 35, `seed 42: found ${fineCount} fine and ${mediumCount} medium ivy`);
+  const measure = fileURLToPath(new URL('../skills/vast-world-generation/scripts/measure-ravine.mjs', import.meta.url));
+  const { reports: [density] } = JSON.parse(execFileSync(process.execPath, [measure, directory], { encoding: 'utf8' }));
+  assert.equal(density.mediumCliff.vine, mediumVines);
+
+  const record = new ArrayBuffer(24);
+  const view = new DataView(record);
+  view.setFloat32(16, 1, true);
+  view.setUint32(20, 0x0105, true);
+  for (const read of [readFinePlacements, readMediumPlacements]) {
+    assert.equal(read(record, manifest).ivy.length, 5);
+    assert.throws(() => read(record, { ...manifest, vineVariants: 'Ivy-v1' }), /Unknown ravine palette/);
+    assert.throws(() => read(record, { ...manifest, vineVariants: undefined }), /Unknown ravine palette/);
+  }
+  for (const word of [0x0205, 0x010105, 0x0104]) {
+    view.setUint32(20, word, true);
+    assert.throws(() => readFinePlacements(record, manifest), /Unknown ravine palette/);
+    assert.throws(() => readMediumPlacements(record, manifest), /Unknown ravine palette/);
+  }
+});
+
 function supportingRockScale(rocks, rootX, rootY, rootZ, sockets = rockRim) {
   for (let i = 0; i < rocks.length; i += 5) {
     const [x, y, z, yaw, scale] = rocks.subarray(i, i + 5);

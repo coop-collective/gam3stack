@@ -10,6 +10,9 @@ provides a `depth` attribute in metres for a shoreline shader. The tile streamer
 
 Keep the authored horizontal origin on vine meshes in slot 5. The preview scales them to a 2 m base
 height and preserves the offset between the lowest tip and the uphill root.
+Packs built with `--wall-ivy` can supply a separate `ivyModel` in the preview palette or `ivyParts`
+to `openRavine`. Both tiers fall back to the ordinary vine. Ivy is excluded from adaptive
+refinement because the exporter fits it against the existing terrain.
 
 The streamer bounds asynchronous tile reads and commits. Each tile groups transforms by palette into
 `InstancedMesh` batches. The coarse terrain and vegetation remain available through fine preparation and eviction.

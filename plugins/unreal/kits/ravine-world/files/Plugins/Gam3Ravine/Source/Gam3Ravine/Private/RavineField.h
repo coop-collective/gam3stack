@@ -7,13 +7,19 @@ namespace Gam3RavineField
 {
 constexpr int32 BankShrubGroup=7;
 constexpr int32 HighBankShrubGroup=8;
-constexpr int32 PlacementGroups=HighBankShrubGroup+1;
+constexpr int32 IvyGroup=9;
+constexpr int32 PlacementGroups=IvyGroup+1;
 
 // The high group changes instance bounds. Both groups share the bank mesh and its preview bit.
 inline int32 MeshGroupFor(int32 Group) { return Group==HighBankShrubGroup ? BankShrubGroup : Group; }
-inline int32 SlotForGroup(int32 Group) { return MeshGroupFor(Group)==BankShrubGroup ? 2 : Group; }
+inline int32 SlotForGroup(int32 Group)
+{
+    if (Group==IvyGroup) return 5;
+    return MeshGroupFor(Group)==BankShrubGroup ? 2 : Group;
+}
 inline int32 GroupFor(const Gam3RavineWire::Record& R, TOptional<double> SplitM)
 {
+    if (R.Ivy) return IvyGroup;
     if (!R.BankShrub) return int32(R.Palette);
     return SplitM.IsSet() && R.Y>=SplitM.GetValue() ? HighBankShrubGroup : BankShrubGroup;
 }
@@ -42,7 +48,7 @@ struct FRavineField
 {
     double CellM = 0, MinM = 0, MaxM = 0;
     int32 Grid = 0;
-    bool AdaptiveMedium = false, SlopeGround = false, BankShrubs = false;
+    bool AdaptiveMedium = false, SlopeGround = false, BankShrubs = false, IvyVines = false;
     TOptional<double> WaterCm, BankShrubSplitM;
     TOptional<FGroundCoverAtlas> GroundCover;
     TMap<FIntPoint, FCellFiles> Cells;
@@ -54,8 +60,8 @@ bool RelativePath(const FString& Path);
 bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon = false);
 bool ReadBytes(const FString& Path, int32 Stride, int32 MaxCount, bool Exact, TArray<uint8>& Bytes);
 TArray<uint8> DownsampleGroundCover(TConstArrayView<uint8> Source,int32 Size);
-FTransform PlacementTransform(const Gam3RavineWire::Record& Record,uint8 PreviewMask);
-bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit, bool SlopeGround, bool BankShrubs,
+FTransform PlacementTransform(const Gam3RavineWire::Record& Record,uint16 PreviewMask);
+bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit, bool SlopeGround, bool BankShrubs, bool IvyVines,
                      TFunctionRef<void(const Gam3RavineWire::Record&)> Visit);
-bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8 PreviewMask, TArray<FTransform> (&Groups)[PlacementGroups], bool SlopeGround=false, bool BankShrubs=false, TOptional<double> BankShrubSplitM={});
+bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint16 PreviewMask, TArray<FTransform> (&Groups)[PlacementGroups], bool SlopeGround=false, bool BankShrubs=false, TOptional<double> BankShrubSplitM={}, bool IvyVines=false);
 }

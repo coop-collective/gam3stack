@@ -28,8 +28,12 @@ public:
     UPROPERTY(EditAnywhere, Category="Ravine")
     TObjectPtr<UStaticMesh> MediumBankShrubMesh;
 
-    UStaticMesh* MeshForBand(int32 Slot, bool Medium, bool SlopeGround=false, bool BankShrub=false) const
+    UPROPERTY(EditAnywhere, Category="Ravine")
+    TObjectPtr<UStaticMesh> IvyMesh;
+
+    UStaticMesh* MeshForBand(int32 Slot, bool Medium, bool SlopeGround=false, bool BankShrub=false, bool Ivy=false) const
     {
+        if (Slot==5 && Ivy && IvyMesh) return IvyMesh.Get();
         if (Slot==2 && BankShrub)
         {
             if (Medium && MediumBankShrubMesh) return MediumBankShrubMesh.Get();

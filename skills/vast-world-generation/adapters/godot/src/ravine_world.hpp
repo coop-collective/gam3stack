@@ -43,6 +43,8 @@ public:
     godot::Ref<godot::Mesh> get_bank_shrub_mesh() const { return bank_shrub_mesh_; }
     void set_medium_bank_shrub_mesh(const godot::Ref<godot::Mesh> &mesh) { medium_bank_shrub_mesh_ = mesh; }
     godot::Ref<godot::Mesh> get_medium_bank_shrub_mesh() const { return medium_bank_shrub_mesh_; }
+    void set_ivy_mesh(const godot::Ref<godot::Mesh> &mesh) { ivy_mesh_ = mesh; }
+    godot::Ref<godot::Mesh> get_ivy_mesh() const { return ivy_mesh_; }
     void set_slope_ground_mesh(const godot::Ref<godot::Mesh> &mesh) { slope_ground_mesh_ = mesh; }
     godot::Ref<godot::Mesh> get_slope_ground_mesh() const { return slope_ground_mesh_; }
     void set_medium_ground_mesh(const godot::Ref<godot::Mesh> &mesh) { medium_ground_mesh_ = mesh; }
@@ -144,7 +146,7 @@ private:
 
     static bool parse_horizon(const godot::Variant &value, const godot::String &directory, float cell_size,
                               const std::map<Key, Source> &sources, HorizonLayout &layout);
-    void read_cell(godot::String height, godot::String objects, bool slope_ground, bool bank_shrubs, double bank_shrub_split);
+    void read_cell(godot::String height, godot::String objects, bool slope_ground, bool bank_shrubs, double bank_shrub_split, bool ivy_vines);
     void schedule(Key key, bool fine);
     void read_horizon(godot::String path, godot::Vector2i coordinate);
     void schedule_horizon(Key key);
@@ -180,6 +182,7 @@ private:
     godot::Ref<godot::Mesh> slope_ground_mesh_;
     godot::Ref<godot::Mesh> bank_shrub_mesh_;
     godot::Ref<godot::Mesh> medium_bank_shrub_mesh_;
+    godot::Ref<godot::Mesh> ivy_mesh_;
     godot::Array views_;
     godot::Dictionary ground_cover_;
     godot::Ref<godot::Material> ground_material_;
@@ -194,6 +197,7 @@ private:
     bool adaptive_medium_ = false;
     bool slope_ground_ = false;
     bool bank_shrubs_ = false;
+    bool ivy_vines_ = false;
     double bank_shrub_split_ = gam3::ravine::no_bank_shrub_split;
     bool settled_ = false;
     bool close_foliage_enabled_ = true;

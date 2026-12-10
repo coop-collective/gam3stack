@@ -121,11 +121,13 @@ def bake(positions, colors, layers, pixels, rasterize):
     return np.asarray(vertices, "<f4"), np.asarray(uvs, "<f4"), np.asarray(indices, "<u2"), atlas
 
 
-def write_glb(path, mesh, height, slot, cutoff, source_name, *, normals=None, double_sided=True):
+def write_glb(path, mesh, height, slot, cutoff, source_name, *, normals=None, double_sided=True, keep_xz=False):
     positions, uvs, indices, atlas = mesh
     lower, upper = positions.min(axis=0), positions.max(axis=0)
     pivot = (lower + upper) * .5
     pivot[1] = lower[1]
+    if keep_xz:
+        pivot[0] = pivot[2] = 0
     positions = np.asarray((positions - pivot) * (height / (upper[1] - lower[1])), "<f4")
     # Continuous crown normals give the cards a common lighting direction.
     if normals is None:
@@ -259,6 +261,10 @@ def bake_ground_clump(source, destination, *, slope=False):
     return True
 
 
+PERIWINKLE_LEAVES = (((103, 76), (191, 88), 24), ((298, 44), (386, 63), 21),
+                     ((389, 148), (290, 167), 26), ((279, 366), (383, 357), 27))
+
+
 def bake_bank_shrub(source, destination, *, medium=False):
     """Build an upright shrub from six stems with photographed leaves."""
     scan = cutout_atlas(source, "periwinkle_plant")
@@ -267,8 +273,6 @@ def bake_bank_shrub(source, destination, *, medium=False):
     atlas = np.array(scan.resize((512, 512), Image.Resampling.LANCZOS))
     atlas[:16, :16] = (83, 70, 46, 255)
     # Petiole, tip and half-width of registered leaves in the scan.
-    samples = (((103, 76), (191, 88), 24), ((298, 44), (386, 63), 21),
-               ((389, 148), (290, 167), 26), ((279, 366), (383, 357), 27))
     positions, uvs, indices, normals = [], [], [], []
 
     def strip(rows, pixels, normal):
@@ -306,7 +310,7 @@ def bake_bank_shrub(source, destination, *, medium=False):
             roll = .45 if (leaf + branch) % 2 else -.48
             normal = up - lift * direction - roll * lateral
             normal /= np.linalg.norm(normal)
-            start, tip, width = samples[(branch + leaf) % len(samples)]
+            start, tip, width = PERIWINKLE_LEAVES[(branch + leaf) % len(PERIWINKLE_LEAVES)]
             start, tip = np.asarray(start), np.asarray(tip)
             uv_axis = tip - start
             uv_across = np.asarray((-uv_axis[1], uv_axis[0])) * (width / np.linalg.norm(uv_axis))
@@ -320,6 +324,62 @@ def bake_bank_shrub(source, destination, *, medium=False):
     mesh = (np.asarray(positions, "<f4"), np.asarray(uvs, "<f4"), np.asarray(indices, "<u2"), atlas)
     write_glb(destination, mesh, 1.2, 2, .35, "periwinkle_plant",
               normals=np.asarray(normals, "<f4"), double_sided=False)
+    return True
+
+
+def bake_wall_ivy(source, destination):
+    """Grow interleaved leaves over five uneven runners from the stock vine root."""
+    scan = cutout_atlas(source, "periwinkle_plant")
+    if scan is None:
+        return False
+    atlas = np.array(scan.resize((512, 512), Image.Resampling.LANCZOS))
+    atlas[:, :, :3] = np.rint(atlas[:, :, :3] * np.asarray((.78, .89, .77))).astype(np.uint8)
+    atlas[:16, :16] = (74, 66, 43, 255)
+    positions, uvs, normals, indices = [], [], [], []
+
+    def quad(points, pixels, normal):
+        first = len(positions)
+        positions.extend(points)
+        uvs.extend(np.asarray(pixels) / 512)
+        normals.extend([normal / np.linalg.norm(normal)] * 4)
+        indices.extend(first + i for i in (0, 1, 2, 0, 2, 3))
+
+    root = np.asarray((.015, 1.782, -.744))
+    crown = np.asarray((-.09, 2, -.50))
+    stems = ((-.47, .32, 8), (-.29, .09, 12), (.0, 0., 12), (.26, .19, 11), (.46, .58, 7))
+    for strand, (spread, end, count) in enumerate(stems):
+        shoulder = np.asarray((spread * .35, 1.84 - .04 * (strand % 3), -.40))
+
+        def runner(t):
+            return np.asarray((spread * math.sin(t * 1.55) + .044 * math.sin(8 * t + strand),
+                               shoulder[1] * (1 - t) + end * t,
+                               .06 - .46 * (1 - t)**2))
+
+        path = [root, crown if strand == 2 else shoulder, *(runner(t) for t in (0., .25, .60, 1.))]
+        for a, b in zip(path, path[1:]):
+            offset = np.asarray((.012, 0, 0))
+            quad((a - offset, b - offset, b + offset, a + offset), [(8, 8)] * 4, np.asarray((0., 0.3, 1.)))
+        for i in range(count):
+            t = .055 + .83 * (i / (count - 1)) ** 1.12
+            side = -1 if (strand + i) % 2 else 1
+            foot = runner(t)
+            # A finite taper preserves individual silhouettes and open space between the dangling tips.
+            size = (.23 + .042 * math.sin(strand + i * 2.2)) * (1 - .34 * t)
+            axis = np.asarray((.84 * side, -.51 + .17 * math.sin(i + strand), .18 * math.cos(i * 3)))
+            lateral = np.asarray((-axis[1], axis[0], .23 * math.sin(i + strand)))
+            lateral /= np.linalg.norm(lateral)
+            end_point = foot + size * axis
+            width = size * .34
+            a, b, half_width = PERIWINKLE_LEAVES[(strand + i) % len(PERIWINKLE_LEAVES)]
+            a, b = np.asarray(a), np.asarray(b)
+            direction = b - a
+            uv_side = np.asarray((-direction[1], direction[0])) * (half_width / np.linalg.norm(direction))
+            quad((foot - lateral * width, end_point - lateral * width, end_point + lateral * width, foot + lateral * width),
+                 (a - uv_side, b - uv_side, b + uv_side, a + uv_side), np.asarray((side * .27, .35, 1.)))
+
+    mesh = (np.asarray(positions, "<f4"), np.asarray(uvs, "<f4"), np.asarray(indices, "<u2"), atlas)
+    write_glb(destination, mesh, 2, 5, .35, "periwinkle_plant",
+              normals=np.asarray(normals, "<f4"), double_sided=False, keep_xz=True)
     return True
 
 
@@ -398,6 +458,8 @@ def main():
             palette["bankShrubModel"] = "shrub-bank.glb"
             if bake_bank_shrub(staging / models[5], staging / "shrub-bank-medium.glb", medium=True):
                 palette["mediumBankShrubModel"] = "shrub-bank-medium.glb"
+        if models[5] and bake_wall_ivy(staging / models[5], staging / "ivy.glb"):
+            palette["ivyModel"] = "ivy.glb"
         if (surfaces := copy_surfaces(args.sources, staging)) is not None:
             palette["surfaces"] = surfaces
         (staging / "palette.json").write_text(json.dumps(palette, indent=2) + "\n")

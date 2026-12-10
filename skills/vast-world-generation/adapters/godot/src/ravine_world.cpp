@@ -298,6 +298,8 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_bank_shrub_mesh"), &Gam3RavineWorld::get_bank_shrub_mesh);
     ClassDB::bind_method(D_METHOD("set_medium_bank_shrub_mesh", "mesh"), &Gam3RavineWorld::set_medium_bank_shrub_mesh);
     ClassDB::bind_method(D_METHOD("get_medium_bank_shrub_mesh"), &Gam3RavineWorld::get_medium_bank_shrub_mesh);
+    ClassDB::bind_method(D_METHOD("set_ivy_mesh", "mesh"), &Gam3RavineWorld::set_ivy_mesh);
+    ClassDB::bind_method(D_METHOD("get_ivy_mesh"), &Gam3RavineWorld::get_ivy_mesh);
     ClassDB::bind_method(D_METHOD("set_medium_ground_mesh", "mesh"), &Gam3RavineWorld::set_medium_ground_mesh);
     ClassDB::bind_method(D_METHOD("set_slope_ground_mesh", "mesh"), &Gam3RavineWorld::set_slope_ground_mesh);
     ClassDB::bind_method(D_METHOD("get_slope_ground_mesh"), &Gam3RavineWorld::get_slope_ground_mesh);
@@ -331,6 +333,8 @@ void Gam3RavineWorld::_bind_methods() {
                  "set_bank_shrub_mesh", "get_bank_shrub_mesh");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "medium_bank_shrub_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
                  "set_medium_bank_shrub_mesh", "get_medium_bank_shrub_mesh");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "ivy_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
+                 "set_ivy_mesh", "get_ivy_mesh");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "slope_ground_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
                  "set_slope_ground_mesh", "get_slope_ground_mesh");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "medium_ground_mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"),
@@ -552,6 +556,7 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     manifest_path_ = path;
     cell_size_ = cell_size;
     resolution_ = resolution;
+    ivy_vines_ = data.get("vineVariants", Variant()) == String("ivy-v1");
     bank_shrubs_ = data.get("shrubVariants", Variant()) == String("bank-v1");
     const Variant split = data.get("bankShrubSplitM", Variant());
     bank_shrub_split_ = bank_shrubs_ && numeric(split) && std::isfinite(static_cast<double>(split))
@@ -648,13 +653,15 @@ bool Gam3RavineWorld::load_palette(const String &path) {
         (data.has("closeModels") && !import_mesh_palette(data["closeModels"], directory, "closeModels", close))) {
         return false;
     }
-    Ref<Mesh> medium_ground, slope_ground, bank_shrub, medium_bank_shrub;
+    Ref<Mesh> medium_ground, slope_ground, bank_shrub, medium_bank_shrub, ivy;
     if (!import_optional_model(data, directory, "mediumGroundModel", medium_ground) ||
         !import_optional_model(data, directory, "slopeGroundModel", slope_ground) ||
         !import_optional_model(data, directory, "bankShrubModel", bank_shrub) ||
-        !import_optional_model(data, directory, "mediumBankShrubModel", medium_bank_shrub)) {
+        !import_optional_model(data, directory, "mediumBankShrubModel", medium_bank_shrub) ||
+        !import_optional_model(data, directory, "ivyModel", ivy)) {
         return false;
     }
+    ivy_mesh_ = ivy;
     medium_bank_shrub_mesh_ = medium_bank_shrub;
     bank_shrub_mesh_ = bank_shrub;
     medium_ground_mesh_ = medium_ground;
@@ -791,7 +798,8 @@ void Gam3RavineWorld::update_stream(const Vector3 &world_position) {
     }
 }
 
-void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground, bool bank_shrubs, double bank_shrub_split) {
+void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground, bool bank_shrubs,
+                               double bank_shrub_split, bool ivy_vines) {
     Decoded decoded;
     if (!height.is_empty()) {
         const Ref<FileAccess> file = FileAccess::open(height, FileAccess::READ);
@@ -818,7 +826,7 @@ void Gam3RavineWorld::read_cell(String height, String objects, bool slope_ground
             const auto size = static_cast<std::size_t>(raw.size());
             auto *pitch = slope_ground ? &decoded.ground_pitch : nullptr;
             if (size != length || !gam3::ravine::decode_placements(raw.ptr(), size, cell_size_, decoded.batches,
-                                                                   pitch, bank_shrubs, bank_shrub_split)) {
+                                                                   pitch, bank_shrubs, bank_shrub_split, ivy_vines)) {
                 decoded.error = String("Cannot decode ravine placements: ") + objects;
             }
         }
@@ -831,7 +839,7 @@ void Gam3RavineWorld::schedule(Key key, bool fine) {
     const Source &source = sources_.at(key);
     const Callable task = callable_mp(this, &Gam3RavineWorld::read_cell).bind(
         fine ? String() : source.height, fine ? source.objects : source.proxy,
-        !fine && slope_ground_, bank_shrubs_, bank_shrub_split_);
+        !fine && slope_ground_, bank_shrubs_, bank_shrub_split_, ivy_vines_);
     const int64_t id = WorkerThreadPool::get_singleton()->add_task(task, false, "Read ravine cell");
     pending_ = Pending{id, key, fine ? Tier::Fine : Tier::Cover};
     prefer_horizon_ = true;
@@ -965,15 +973,17 @@ Dictionary Gam3RavineWorld::get_stats() const {
 }
 
 Ref<Mesh> Gam3RavineWorld::mesh_for(std::size_t batch_id, Tier tier) {
-    auto slot = batch_id;
-    if (batch_id >= gam3::ravine::bank_shrub_batch) {
+    const auto slot = gam3::ravine::palette_slot(batch_id);
+    if (batch_id == gam3::ravine::ivy_batch && ivy_mesh_.is_valid()) {
+        return ivy_mesh_;
+    }
+    if (slot == 2 && batch_id != slot) {
         if (tier == Tier::Cover && medium_bank_shrub_mesh_.is_valid()) {
             return medium_bank_shrub_mesh_;
         }
         if (bank_shrub_mesh_.is_valid()) {
             return bank_shrub_mesh_;
         }
-        slot = 2;
     }
     if (tier == Tier::Cover && slot == 3) {
         if (slope_ground_ && slope_ground_mesh_.is_valid()) {
@@ -1053,8 +1063,7 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Ti
         if (placements.empty()) {
             continue;
         }
-        const bool bank_shrub = batch_id >= gam3::ravine::bank_shrub_batch;
-        const auto slot = bank_shrub ? 2u : batch_id;
+        const auto slot = gam3::ravine::palette_slot(batch_id);
         const Ref<Mesh> mesh = mesh_for(batch_id, tier);
         const AABB mesh_bounds = mesh->get_aabb();
         Ref<MultiMesh> multi;
@@ -1084,7 +1093,9 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count, Ti
         multi->set_buffer(buffer);
         multi->set_custom_aabb(bounds.grow(.65f));
         MultiMeshInstance3D *batch = memnew(MultiMeshInstance3D);
-        if (bank_shrub) {
+        if (batch_id == gam3::ravine::ivy_batch) {
+            batch->set_name("Layer_5_Ivy");
+        } else if (slot == 2 && batch_id != slot) {
             batch->set_name(batch_id == gam3::ravine::high_bank_shrub_batch ? "Layer_2_Bank_High" : "Layer_2_Bank");
         } else {
             batch->set_name(String("Layer_") + String::num_int64(slot));
@@ -1139,6 +1150,7 @@ void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &height
         if (water_) {
             topology.mark_shore([&](int x, int z) { return at(x, z) <= *water_; });
         }
+        // Ivy was fitted to the stitched mesh formed by the original rocks and vines.
         for (unsigned slot : {4u, 5u}) {
             for (const auto &p : (*medium)[slot]) {
                 topology.mark_landmark(p.x, p.z, p.scale, slot);

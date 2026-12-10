@@ -45,7 +45,8 @@ namespace Gam3.Ravine
             bool[,] patches = null;
             foreach (var p in placements)
             {
-                if (p.Palette != 4 && p.Palette != 5) continue;
+                // Ivy is fitted against the existing medium surface and does not refine it.
+                if (p.IvyVine || (p.Palette != 4 && p.Palette != RavineWire.VineSlot)) continue;
                 double radius = (p.Palette == 4 ? 3.25 : 0.85) * p.Scale;
                 int x0 = Index(p.X - radius), x1 = Index(p.X + radius);
                 int z0 = Index(p.Z - radius), z1 = Index(p.Z + radius);

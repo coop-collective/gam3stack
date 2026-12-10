@@ -32,7 +32,7 @@ pack has 204 of these rooted on rock rims. The longest planted runner extends 9.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
-node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --cliff-thickets
+node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --wall-ivy
 ```
 
 Run the command from the skill directory. In a project with the Unreal or Unity kit installed, use
@@ -301,6 +301,17 @@ If you replace the stock rock, update its rock-root contacts and regenerate the 
 columns with `node scripts/rock-planting-columns.mjs ART_DIR/rock.glb > source/rock-planting-columns.hpp`.
 The stock column baker expects the prepared closed mesh and covers the raw and normalized model poses.
 
+`--wall-ivy` includes the cliff thickets and adds wider cascading leaf clusters. Roots use exposed
+rock sockets, terrain lips and selected steep patches. The exporter tests the ivy's centre and sides
+against the face. Medium keeps at most one compatible patch per 8 m pocket, with the original
+transform. The ivy follows the existing adaptive terrain, leaving the terrain and its other planted
+layers intact. The optional `ivyModel` uses the same two-metre scale and authored horizontal origin
+as slot 5. Its 300 cutout triangles support five overlapping runners.
+
+Seed 42 at 4,096 m adds 681 fine and 355 medium ivy placements. Use the authored cliff and a fixed
+close lip view to compare how much bare rock the new leaves cover and where the projecting rock
+faces remain visible.
+
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
 the fitted medium tier showed 3,550 subcanopy and 8,217 shrub pixels. The fine tier showed 11,767
@@ -433,6 +444,10 @@ records still use the canopy slot alone.
 broadleaf roots at or above that absolute elevation separately from lower roots in each cell and tier.
 Both batches still use slot 2 and the tier's bank shrub asset. Packs without a numeric cutoff use
 one broadleaf batch. Unreal's native PCG node exposes the optional `BankShrubHigh` point attribute.
+
+`--wall-ivy` sets `vineVariants` to `"ivy-v1"`. This enables the exact word `0x00000105` in
+fine and medium placements. It counts under slot 5 and selects `ivyModel` when supplied.
+The ordinary vine is the fallback. Only ordinary vines participate in adaptive terrain refinement.
 
 The optional `groundCover` object names one raw `file`, its square `size` in texels, its lower X/Z edge
 as `originM`, and its metre spacing as `texelM`. The unsigned bytes store linear weights in z-major rows

@@ -61,6 +61,8 @@ With `"shrubVariants": "bank-v1"`, fine and medium cells can mix ordinary slot 2
 
 With a finite numeric `bankShrubSplitM`, the streamer places riparian shrubs whose packed elevation meets or exceeds that height in a second batch with its own culling bounds. Both riparian batches use the same mesh for their tier.
 
+With `"vineVariants": "ivy-v1"`, fine and medium cells can draw wall ivy from the optional `ivyModel` palette path or the `ivy_mesh` property. It shares the slot 5 vine pivot and fallback mesh. The exporter fits ivy to the existing stitched medium surface. Only ordinary vines and rocks request terrain refinement.
+
 The optional `closeModels` array uses the same seven slots. Put full tree models in the canopy and subcanopy slots with the same pivot and scale as the corresponding cards. Use `null` where a slot has no close model, or set `close_mesh_palette` with Godot mesh resources before streaming. The closest eligible trees enter within 18 m and stay eligible until 23 m, measured against each tree's scaled vertical span. `close_foliage_limit` defaults to 24 across the observer's fine cells. The native adapter groups full models by cell and slot and hides the corresponding card instances. `close_instances` is included in the fine instance total. Use `--close-foliage off` to capture the same view with cards.
 
 Use model families and silhouette variation appropriate to a dense ravine. The generated placements control distribution, while tree and cliff materials, textures, canopy structure, and lighting establish the final visual quality. Check both a creek-level and an overlook view before comparing the pack with a visual reference. In packaged games, keep the manifest and raw payloads in a readable external folder or include their file types in the project export filters.
@@ -143,6 +145,14 @@ The mixed-shrub fixture checks ordinary and riparian mesh selection, tagged gras
 cp tests/bank_shrubs.gd /tmp/gam3-ravine-godot/
 fixture_dir=$(mktemp -d)
 godot --headless --path /tmp/gam3-ravine-godot --script res://bank_shrubs.gd -- "$fixture_dir"
+```
+
+The wall-ivy fixture checks the dedicated mesh and fallback across fine promotion and demotion, exact variant decoding, and the stitched terrain beside tagged ivy.
+
+```sh
+cp tests/wall_ivy.gd /tmp/gam3-ravine-godot/
+fixture_dir=$(mktemp -d)
+godot --headless --path /tmp/gam3-ravine-godot --script res://wall_ivy.gd -- "$fixture_dir"
 ```
 
 The route smoke runs the preview against a small isolated pack and checks same-cell camera changes, outside eviction, return residency, sample counts, and error exits.

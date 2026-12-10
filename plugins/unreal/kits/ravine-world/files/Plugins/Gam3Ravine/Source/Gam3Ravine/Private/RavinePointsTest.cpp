@@ -24,13 +24,14 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     if (!IFileManager::Get().MakeDirectory(*Folder,true)) return false;
     ON_SCOPE_EXIT { IFileManager::Get().DeleteDirectory(*Folder,false,true); };
 
-    const TCHAR* Manifest = TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"mediumGround":"slope-v2","shrubVariants":"bank-v1","bankShrubSplitM":-2.5,"terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":-1,"z":2,"height":"field.r16","objects":"fine","proxy":"coarse"}]})");
+    const TCHAR* Manifest = TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"mediumGround":"slope-v2","vineVariants":"ivy-v1","shrubVariants":"bank-v1","bankShrubSplitM":-2.5,"terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":-1,"z":2,"height":"field.r16","objects":"fine","proxy":"coarse"}]})");
     TArray<uint8> Record = {0,0,160,63,0,0,32,192,0,0,128,66,0,0,128,63,0,0,0,63,4,0,0,0};
     TArray<uint8> Fine=Record;
     Record[20]=3;
     Fine.Append(Record);
     Record[20]=2; Record[21]=1;
     Fine.Append(Record);
+    Record[20]=5; Fine.Append(Record);
     Record[21]=0;
     if (!FFileHelper::SaveStringToFile(Manifest,*(Folder/TEXT("world.json"))) ||
         !FFileHelper::SaveArrayToFile(Fine,*(Folder/TEXT("fine")))) return false;
@@ -52,6 +53,8 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     }
     Record[20]=2; Record[21]=1;
     Medium.Append(Record);
+    Record[20]=5; Medium.Append(Record);
+    Record[20]=2;
     TestFalse(TEXT("Legacy fine rejects shrub species"),Gam3RavineWire::ReadRecord(Record.GetData(),128,false,Decoded,true));
     TestFalse(TEXT("Horizon rejects shrub species"),Gam3RavineWire::ReadHorizonCrown(Record.GetData(),128,Decoded));
     Record[21]=2;
@@ -67,15 +70,15 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     const FString MediumPath=Folder/TEXT("coarse");
     if (!FFileHelper::SaveArrayToFile(Medium,*MediumPath)) return false;
     TArray<FTransform> Groups[Gam3RavineField::PlacementGroups];
-    if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,7,0,Groups,true,true))) return false;
-    for (int32 Slot : {1,2,3,4,5,6,7}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
+    if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,8,0,Groups,true,true,{},true))) return false;
+    for (int32 Slot : {1,2,3,4,5,6,7,9}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
 
     // The fixture root is exactly -2.5 m. Test both sides and equality in each payload.
     for (bool FineBand : {false,true}) for (double SplitM : {-3.,-2.5,-2.})
     {
         TArray<FTransform> Split[Gam3RavineField::PlacementGroups];
         const bool Valid=Gam3RavineField::ReadGroups(FineBand ? Folder/TEXT("fine") : MediumPath,
-            FineBand,128,7,0,Split,true,true,SplitM);
+            FineBand,128,8,0,Split,true,true,SplitM,true);
         if (!TestTrue(TEXT("Split records"),Valid)) return false;
         const int32 High=SplitM<=-2.5 ? 1 : 0;
         TestEqual(TEXT("Bank roots at or above cutoff"),Split[Gam3RavineField::HighBankShrubGroup].Num(),High);
@@ -115,11 +118,13 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         if (Pass==5) Palette->SlopeGroundMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
         if (Pass!=3) Palette->BankShrubMesh=Clump;
         if (Pass==0 || Pass>=4) Palette->MediumBankShrubMesh=MediumShrub;
+        if (Pass!=3) Palette->IvyMesh=Clump;
         Settings->AuthoredPalette=Palette;
         if (Pass==4) Settings->MeshPalette[3]=TSoftObjectPtr<UStaticMesh>(Override);
         if (Pass==4) Settings->MeshPalette[2]=TSoftObjectPtr<UStaticMesh>(Override);
-        const TArray<int32> Expected=Pass==0 ? TArray<int32>{3,4,2} :
-                                    Pass==1 ? TArray<int32>{6} : TArray<int32>{1,2,3,4,5,6,2};
+        if (Pass==4) Settings->MeshPalette[5]=TSoftObjectPtr<UStaticMesh>(Override);
+        const TArray<int32> Expected=Pass==0 ? TArray<int32>{3,4,2,5} :
+                                    Pass==1 ? TArray<int32>{6} : TArray<int32>{1,2,3,4,5,6,2,5};
 
         FPCGDataCollection Input;
         Input.TaggedData.Emplace_GetRef().Data = Settings;
@@ -139,13 +144,18 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         const auto* High = Points->Metadata->GetConstTypedAttribute<bool>(FName(TEXT("BankShrubHigh")));
         const auto* Species = Points->Metadata->GetConstTypedAttribute<int32>(FName(TEXT("ShrubVariant")));
         const auto* Mesh = Points->Metadata->GetConstTypedAttribute<FSoftObjectPath>(FName(TEXT("Mesh")));
-        if (!TestNotNull(TEXT("Bank height metadata"),High) || !TestNotNull(TEXT("Shrub species metadata"),Species) || !TestNotNull(TEXT("Palette metadata"),Layer) || !TestNotNull(TEXT("Mesh path metadata"),Mesh)) return false;
+        const auto* VineSpecies=Points->Metadata->GetConstTypedAttribute<int32>(TEXT("VineVariant"));
+        if (!TestNotNull(TEXT("Vine species metadata"),VineSpecies) || !TestNotNull(TEXT("Bank height metadata"),High) || !TestNotNull(TEXT("Shrub species metadata"),Species) || !TestNotNull(TEXT("Palette metadata"),Layer) || !TestNotNull(TEXT("Mesh path metadata"),Mesh)) return false;
         for (int32 I=0; I<Expected.Num(); ++I)
         {
             const auto Entry=Points->GetConstMetadataEntryValueRange()[I];
             const int32 Slot=Expected[I];
             FSoftObjectPath Asset(Base);
-            const bool BankShrub=Slot==2 && I==Expected.Num()-1;
+            const bool Ivy=Slot==5 && I==Expected.Num()-1;
+            TestEqual(TEXT("Vine species"),VineSpecies->GetValueFromItemKey(Entry),Ivy ? 1 : 0);
+            if (Ivy && Pass!=3) Asset=FSoftObjectPath(Clump);
+            if (Slot==5 && Pass==4) Asset=Override;
+            const bool BankShrub=Slot==2 && I==Expected.Num()-2;
             TestEqual(TEXT("Upper bank band"),High->GetValueFromItemKey(Entry),BankShrub);
             TestEqual(TEXT("Shrub species"),Species->GetValueFromItemKey(Entry),BankShrub ? 1 : 0);
             if (BankShrub && Pass!=3) Asset=FSoftObjectPath(Pass>=4 ? MediumShrub : Clump);

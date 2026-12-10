@@ -46,7 +46,7 @@ bool ResolveInput(const FString& Base,const FString& Relative,const TCHAR* Exten
         (!Extension || FPaths::GetExtension(File).Equals(Extension,ESearchCase::IgnoreCase)) && FPaths::FileExists(File);
 }
 
-bool ReadPalette(const FString& Filename,FString (&Meshes)[7],FString (&Close)[7],FString (&Alternates)[4],FRavineSurface (&Surfaces)[3],bool& HasSurfaces)
+bool ReadPalette(const FString& Filename,FString (&Meshes)[7],FString (&Close)[7],FString (&Alternates)[5],FRavineSurface (&Surfaces)[3],bool& HasSurfaces)
 {
     const auto Json=ReadJson(Filename);
     const TArray<TSharedPtr<FJsonValue>>* Models=nullptr;
@@ -69,7 +69,7 @@ bool ReadPalette(const FString& Filename,FString (&Meshes)[7],FString (&Close)[7
             if (!Entry->TryGetString(Path) || !ResolveInput(Base,Path,TEXT("glb"),Close[I])) return false;
         }
     }
-    const TCHAR* AlternateFields[]={TEXT("mediumGroundModel"),TEXT("slopeGroundModel"),TEXT("bankShrubModel"),TEXT("mediumBankShrubModel")};
+    const TCHAR* AlternateFields[]={TEXT("mediumGroundModel"),TEXT("slopeGroundModel"),TEXT("bankShrubModel"),TEXT("mediumBankShrubModel"),TEXT("ivyModel")};
     for (int32 I=0; I<UE_ARRAY_COUNT(AlternateFields); ++I)
     {
         const auto Model=Json->TryGetField(AlternateFields[I]);
@@ -198,6 +198,7 @@ bool ValidateCell(const FString& WorldDirectory,UGam3RavinePalette* Palette)
         auto* Layer=Points->Metadata->GetConstTypedAttribute<int32>(TEXT("PaletteIndex"));
         auto* Mesh=Points->Metadata->GetConstTypedAttribute<FSoftObjectPath>(TEXT("Mesh"));
         auto* Variant=Points->Metadata->GetConstTypedAttribute<int32>(TEXT("ShrubVariant"));
+        const auto* VineVariant=Points->Metadata->GetConstTypedAttribute<int32>(TEXT("VineVariant"));
         if (!Layer || !Mesh || !Variant) return false;
         const auto Entries=Points->GetConstMetadataEntryValueRange();
         for (int32 I=0; I<Points->GetNumPoints(); ++I)
@@ -205,8 +206,9 @@ bool ValidateCell(const FString& WorldDirectory,UGam3RavinePalette* Palette)
             const auto Entry=Entries[I];
             int32 Slot=Layer->GetValueFromItemKey(Entry);
             const int32 Species=Variant->GetValueFromItemKey(Entry);
-            if ((Species!=0 && !(Slot==2 && Species==1)) || Slot<0 || Slot>6 || (Pass==0 && Slot==6) || (Pass==1 && Slot!=6) || (Pass==2 && Slot==0) ||
-                Mesh->GetValueFromItemKey(Entry)!=FSoftObjectPath(Palette->MeshForBand(Slot,Pass!=0,SlopeGround,Species==1))) return false;
+            const int32 Vine=VineVariant ? VineVariant->GetValueFromItemKey(Entry) : 0;
+            if ((Vine!=0 && !(Slot==5 && Vine==1)) || (Species!=0 && !(Slot==2 && Species==1)) || Slot<0 || Slot>6 || (Pass==0 && Slot==6) || (Pass==1 && Slot!=6) || (Pass==2 && Slot==0) ||
+                Mesh->GetValueFromItemKey(Entry)!=FSoftObjectPath(Palette->MeshForBand(Slot,Pass!=0,SlopeGround,Species==1,Vine==1))) return false;
             ++Seen[Slot];
         }
         UE_LOG(LogTemp,Display,TEXT("Ravine PCG cell (%d,%d) %s: %d points"),Key.X,Key.Y,Pass==0 ? TEXT("fine") : Pass==1 ? TEXT("canopy") : TEXT("medium"),Points->GetNumPoints());
@@ -245,7 +247,7 @@ int32 UGam3RavineImportCommandlet::Main(const FString& Params)
     if (!Destination.StartsWith(TEXT("/Game/")) || !FPackageName::IsValidLongPackageName(Destination) ||
         IFileManager::Get().DirectoryExists(*FPackageName::LongPackageNameToFilename(Destination)))
         return Fail(TEXT("Destination must be a new project content folder under /Game/."));
-    FString Models[7],CloseModels[7],Alternates[4];
+    FString Models[7],CloseModels[7],Alternates[5];
     FRavineSurface Surfaces[3];
     bool HasSurfaces=false;
     if (!ReadPalette(Source,Models,CloseModels,Alternates,Surfaces,HasSurfaces)) return Fail(FString(TEXT("Invalid models or surface maps in "))+Source);
@@ -268,18 +270,20 @@ int32 UGam3RavineImportCommandlet::Main(const FString& Params)
         }
         Palette->CloseMeshes.Add(Close);
     }
-    const TCHAR* AlternateFolders[]={TEXT("MediumModels/Ground"),TEXT("MediumModels/SlopeGround"),TEXT("Models/BankShrub"),TEXT("MediumModels/BankShrub")};
+    const int32 AlternateSlots[]={3,3,2,2,5};
+    const TCHAR* AlternateFolders[]={TEXT("MediumModels/Ground"),TEXT("MediumModels/SlopeGround"),TEXT("Models/BankShrub"),TEXT("MediumModels/BankShrub"),TEXT("Models/Ivy")};
     for (int32 I=0; I<UE_ARRAY_COUNT(AlternateFolders); ++I)
     {
         if (Alternates[I].IsEmpty()) continue;
         auto* Mesh=ImportOne<UStaticMesh>(Alternates[I],Destination/AlternateFolders[I]);
         if (!Mesh) return Fail(FString(TEXT("Expected one alternate mesh in "))+Alternates[I]);
         FAssetCompilingManager::Get().FinishAllCompilation();
-        if (!NormalizeMesh(Mesh,I<2 ? 3 : 2)) return Fail(FString(TEXT("Invalid alternate geometry: "))+Alternates[I]);
+        if (!NormalizeMesh(Mesh,AlternateSlots[I])) return Fail(FString(TEXT("Invalid alternate geometry: "))+Alternates[I]);
         if (I==0) Palette->MediumGroundMesh=Mesh;
         else if (I==1) Palette->SlopeGroundMesh=Mesh;
         else if (I==2) Palette->BankShrubMesh=Mesh;
-        else Palette->MediumBankShrubMesh=Mesh;
+        else if (I==3) Palette->MediumBankShrubMesh=Mesh;
+        else Palette->IvyMesh=Mesh;
     }
     if (HasSurfaces)
     {

@@ -49,6 +49,10 @@ function waterMesh(water, material) {
   return mesh;
 }
 
+const bankBatch = paletteHeights.length;
+const highBankBatch = bankBatch + 1;
+const ivyBatch = highBankBatch + 1;
+
 function batches(groups, palette, changingSlots, groundPitch) {
   const result = new THREE.Group();
   const transform = new THREE.Matrix4();
@@ -60,15 +64,16 @@ function batches(groups, palette, changingSlots, groundPitch) {
   const up = new THREE.Vector3(0, 1, 0);
   const crossSlope = new THREE.Vector3(1, 0, 0);
   for (const [paletteId, placements] of groups.entries()) {
-    if (!placements.length) continue;
+    if (!placements?.length) continue;
     for (const { geometry, material, basis, shadow } of palette[paletteId]) {
       const instances = new THREE.InstancedMesh(geometry, material, placements.length / 5);
       instances.castShadow = shadow === true;
       instances.receiveShadow = true;
-      const bankShrub = paletteId >= paletteHeights.length;
-      instances.userData.paletteIndex = bankShrub ? 2 : paletteId;
+      const bankShrub = paletteId === bankBatch || paletteId === highBankBatch;
+      instances.userData.paletteIndex = bankShrub ? 2 : paletteId === ivyBatch ? 5 : paletteId;
       if (bankShrub) instances.userData.bankShrub = true;
-      if (paletteId > paletteHeights.length) instances.userData.bankShrubHigh = true;
+      if (paletteId === highBankBatch) instances.userData.bankShrubHigh = true;
+      if (paletteId === ivyBatch) instances.userData.wallIvy = true;
       if (changingSlots?.[paletteId]) instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       for (let i = 0; i < placements.length; i += 5) {
         rotation.setFromAxisAngle(up, placements[i + 3]);
@@ -100,14 +105,14 @@ const get = async (url, signal) => {
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
   horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts,
-  mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts,
+  mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
   closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23,
   manifestSha256,
 } = {}) {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
   }
-  if ([mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts]
+  if ([mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts]
     .some(parts => parts != null && (!Array.isArray(parts) || !parts.length))) {
     throw new Error('Pass mesh parts for optional palette overrides');
   }
@@ -152,11 +157,13 @@ export async function openRavine(scene, manifestUrl, {
   const crownPalette = horizonCrownParts ? palette.map((parts, slot) => slot === 6 ? horizonCrownParts : parts) : palette;
   const groundParts = world.mediumGround === 'slope-v2' ? slopeGroundParts ?? mediumGroundParts : mediumGroundParts;
   const shrubSplit = world.shrubVariants === 'bank-v1' ? world.bankShrubSplitM : undefined;
-  const finePalette = world.shrubVariants === 'bank-v1' ? [...palette, bankShrubParts ?? palette[2]] : palette;
-  if (Number.isFinite(shrubSplit)) finePalette.push(finePalette[paletteHeights.length]);
+  const finePalette = [...palette];
+  if (world.shrubVariants === 'bank-v1') finePalette[bankBatch] = bankShrubParts ?? palette[2];
+  if (Number.isFinite(shrubSplit)) finePalette[highBankBatch] = finePalette[bankBatch];
+  if (world.vineVariants === 'ivy-v1') finePalette[ivyBatch] = ivyParts ?? palette[5];
   const mediumPalette = finePalette.map((parts, slot) => {
     if (slot === 3) return groundParts ?? parts;
-    if (slot >= paletteHeights.length) return mediumBankShrubParts ?? parts;
+    if (slot === bankBatch || slot === highBankBatch) return mediumBankShrubParts ?? parts;
     return parts;
   });
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
@@ -232,6 +239,7 @@ export async function openRavine(scene, manifestUrl, {
       if (tile.job === job) {
         const decoded = mode === 'proxy' ? readMediumPlacements(placements, world) : readFinePlacements(placements, world);
         const groups = splitBankShrubs(decoded.groups, shrubSplit);
+        if (decoded.ivy?.length) groups[ivyBatch] = decoded.ivy;
         prepared.push({ tile, job, groups, groundPitch: decoded.groundPitch, heights: heights && readHeight(heights, world) });
       }
     } catch (error) {

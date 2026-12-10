@@ -110,7 +110,7 @@ collision systems where required.
 
 Packs exported with `--medium-foliage` use `mediumTerrain: "adaptive-v1"`. The C++ worker builds the
 standard medium cell from stitched 8 m interior, 4 m shoreline and 2 m ledge patches, preserving the
-2 m tile perimeter. The worker reads ledge and vine placements for support even when PCG handles
+2 m tile perimeter. The worker reads rock and ordinary vine placements for support even when PCG handles
 vegetation. Fine terrain and collision continue to use the full height grid.
 
 `--medium-ground` adds non-colliding slot-3 clumps in medium terrain cells. The palette importer stores
@@ -128,6 +128,13 @@ The optional `mediumBankShrubModel` populates **Medium Bank Shrub Mesh** on the 
 instances and native medium PCG points prefer it before the full bank shrub.
 `--cliff-thickets` gives high shrubs independent per-cell instance bounds. Native PCG exposes
 `BankShrubHigh` on point output when the manifest defines the split.
+
+`--wall-ivy` sets `vineVariants: "ivy-v1"`. The streamer batches rooted wall ivy separately in fine
+and medium cells. Import the optional `ivyModel` GLB or assign **Ivy Mesh** on the authored palette.
+The importer preserves the slot-5 horizontal origin and normalizes its height to 2 m. Ivy falls back
+to the ordinary vine mesh and its blockout. An explicit slot-5 mesh override applies to both species.
+Native PCG exposes `PaletteIndex=5` and `VineVariant=1` on ivy points. Ordinary points receive
+`VineVariant=0` in these packs. Medium ivy uses the exporter's fit to the existing stitched terrain.
 
 `--ground-cover` adds an R8 texture derived from the fine placements. Keep `ground-cover.r8` beside
 `world.json` and stage it with the other pack data. Import the current ravine palette to generate the

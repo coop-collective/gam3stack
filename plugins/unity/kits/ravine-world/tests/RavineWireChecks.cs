@@ -94,10 +94,33 @@ internal static class RavineWireChecks
             WriteRecord(proxy, 25f, 0x00000102u);
             using (var horizon = new BinaryReader(File.OpenRead(proxy)))
                 Reject<InvalidDataException>(() => RavineWire.ReadInstances(horizon, 1, 128, proxy, CancellationToken.None, 6));
+            var bankWithIvy = RavineWire.ReadInstances(proxy, 128, 1, CancellationToken.None, true, true, true)[0];
+            Check(bankWithIvy.BankShrub && !bankWithIvy.IvyVine && bankWithIvy.Palette == RavineWire.ShrubSlot,
+                "Enabling ivy must preserve bank shrub placement.");
             WriteRecord(proxy, 25f, 0x0000ff03u);
-            var mixedClump = RavineWire.ReadInstances(proxy, 128, 1, CancellationToken.None, true, true)[0];
-            Check(!mixedClump.BankShrub && mixedClump.Palette == 3 && mixedClump.PitchRadians == -1f / 128,
-                "Slope pitch must decode when both feature flags are enabled.");
+            var mixedClump = RavineWire.ReadInstances(proxy, 128, 1, CancellationToken.None, true, true, true)[0];
+            Check(!mixedClump.BankShrub && !mixedClump.IvyVine && mixedClump.Palette == 3 && mixedClump.PitchRadians == -1f / 128,
+                "Slope pitch must decode when all placement features are enabled.");
+
+            foreach (string vines in new[] { positions, proxy })
+            {
+                WriteRecord(vines, 25f, 0x00000105u);
+                var ivy = RavineWire.ReadInstances(vines, 128, 1, CancellationToken.None, ivyVines: true)[0];
+                Check(ivy.IvyVine && !ivy.BankShrub && ivy.Palette == RavineWire.VineSlot && ivy.PitchRadians == 0 &&
+                    ivy.X == 25f && ivy.Y == -4.25f && ivy.Z == 3 && ivy.YawRadians == 1.75f && ivy.Scale == 0.5f,
+                    "Tagged ivy must retain canonical slot 5 and its original placement.");
+                Reject<InvalidDataException>(() => RavineWire.ReadInstances(vines, 128, 1, CancellationToken.None, true, true));
+                using (var horizon = new BinaryReader(File.OpenRead(vines)))
+                    Reject<InvalidDataException>(() => RavineWire.ReadInstances(horizon, 1, 128, vines, CancellationToken.None, 6));
+                foreach (uint word in new[] { 0x00000205u, 0x00010105u, 0x00000106u })
+                {
+                    WriteRecord(vines, 25f, word);
+                    Reject<InvalidDataException>(() => RavineWire.ReadInstances(vines, 128, 1, CancellationToken.None, true, true, true));
+                }
+                WriteRecord(vines, 25f, 5);
+                var vine = RavineWire.ReadInstances(vines, 128, 1, CancellationToken.None, ivyVines: true)[0];
+                Check(!vine.IvyVine && vine.Palette == RavineWire.VineSlot, "Ordinary vines must retain their base mesh slot.");
+            }
 
             foreach (string json in new[] { "{}", "{\"nested\":{\"bankShrubSplitM\":11.2}}", "{\"bankShrubSplitM\":null}",
                 "{\"bankShrubSplitM\":\"11.2\"}", "{\"bankShrubSplitM\":true}", "{\"bankShrubSplitM\":[11.2]}",

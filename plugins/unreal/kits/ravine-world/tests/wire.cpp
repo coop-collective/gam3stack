@@ -32,6 +32,19 @@ int main(int argc, char** argv)
     assert(ReadHorizonCrown(bytes.data(),128,r));
     bytes[16]=bytes[17]=bytes[18]=bytes[19]=0;
     assert(!ReadRecord(bytes.data(),128,true,r));
+    bytes[19]=63; // restore scale 0.5
+    bytes[20]=5; bytes[21]=1;
+    for (bool medium : {false,true})
+    {
+        assert(!ReadRecord(bytes.data(),128,medium,r,true,true));
+        assert(ReadRecord(bytes.data(),128,medium,r,true,true,true));
+        assert(r.Ivy && !r.BankShrub && r.Palette==5 && r.Pitch==0);
+    }
+    assert(!ReadHorizonCrown(bytes.data(),128,r));
+    bytes[21]=2;
+    assert(!ReadRecord(bytes.data(),128,true,r,true,true,true));
+    bytes[21]=1; bytes[22]=1;
+    assert(!ReadRecord(bytes.data(),128,true,r,true,true,true));
 
     std::array<unsigned long long,7> counts{};
     std::array<unsigned long long,7> medium{};

@@ -410,6 +410,7 @@ struct Instance {
   std::uint32_t palette;
   int pitchUnits = 0;
   ShrubSite shrubSite = ShrubSite::ordinary;
+  bool wallIvy = false;
 };
 
 struct RavineAnchor {
@@ -1021,8 +1022,103 @@ void placeShelfShrubs(const Surface& surface, PackCell& data, std::uint32_t seed
   visitTerrainEdges(edge);
 }
 
+template <class HeightAt>
+bool ivyClearsFace(const Instance& vine, HeightAt heightAt, bool ledge) {
+  // Sample the core of each tier and the shoulders of the widening runners.
+  constexpr std::array<PlantRoot, 4> rows{{
+    {.31, 1.57, -.25}, {.47, 1.20, -.14}, {.47, .78, -.06}, {.27, .36, .04}
+  }};
+  int visible = 0;
+  for (const auto& row : rows) {
+    for (int side : {-1, 0, 1}) {
+      const auto [x, y, z] = onRock(vine, {side * row.x, row.y, row.z});
+      if (std::min(x, z) < 0 || std::max(x, z) >= kFineCellM) return false;
+      const double gap = (y - heightAt(x, z)) / vine.scale;
+      if (gap >= -.055) ++visible;
+      if (!side && (gap < -.08 || (!ledge && gap > 2.0))) return false;
+    }
+  }
+  return visible >= 9;
+}
+
+void placeWallIvy(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell, CliffRockLookup& rocks) {
+  if (!surface.hasCragPlanting) return;
+  constexpr int pocketM = 4, side = kFineCellM / pocketM;
+  std::array<bool, side * side> occupied{};
+  const auto fine = [&](double x, double z) { return surface.at(x, z).y; };
+  const auto place = [&](PlantRoot root, double yaw, double scale, const Instance* rock) {
+    if (root.y < kWaterM + 10 || std::min(root.x, root.z) < 0 || std::max(root.x, root.z) >= kFineCellM) return false;
+    const auto bin = (static_cast<int>(root.z) / pocketM) * side + static_cast<int>(root.x) / pocketM;
+    if (occupied[bin] || rocks.blocks(cell, root.x, root.z, root.y, .25, rock)) return false;
+    for (double size : {scale, .78 * scale}) {
+      auto vine = fitVine(surface, root.x, root.y, root.z, yaw, size, true);
+      if (!vine || !ivyClearsFace(*vine, fine, rock != nullptr)) continue;
+      vine->wallIvy = true;
+      addVine(data, vine);
+      occupied[bin] = true;
+      return true;
+    }
+    return false;
+  };
+
+  for (const auto& ledge : data.ledges) {
+    const Instance rock = data.detail[ledge.rock];
+    const Coord key{cell.x * kFineCellM + static_cast<int>(rock.x), cell.z * kFineCellM + static_cast<int>(rock.z)};
+    int placed = 0;
+    for (int socket : {2, 5, 4, 0, 6}) {
+      const auto root = onRock(rock, kRockRim[socket]);
+      if (surface.at(root.x, root.z).y > root.y) continue;
+      const double span = std::min(4.2, rock.scale * between(1.55, 2.0, unit(seed, key, 252 + socket)));
+      if (place(root, rock.yaw, span, &rock) && ++placed == 2) break;
+    }
+  }
+
+  visitTerrainEdges([&](double x, double z, double nx, double nz) {
+    constexpr double probe = .29;
+    const auto a = surface.at(x - probe * nx, z - probe * nz);
+    const auto b = surface.at(x + probe * nx, z + probe * nz);
+    const bool positive = a.slope() < b.slope();
+    const auto& shelf = positive ? a : b;
+    const auto& face = positive ? b : a;
+    const double direction = positive ? 1.0 : -1.0;
+    if (shelf.y < kWaterM + 10 || shelf.slope() > 1.38 || face.slope() < 2.35 ||
+        std::max(std::abs(shelf.planting), std::abs(face.planting)) < .115 ||
+        -direction * (face.dx*nx + face.dz*nz) < 1.12) return;
+    const Coord key{cell.x * kFineCellM + static_cast<int>(x), cell.z * kFineCellM + static_cast<int>(z)};
+    const double patch = band(.18, .66, noise(seed, key.x, key.z, 15.0, 261));
+    if (unit(seed, key, 262) > patch * .92) return;
+    const double yaw = std::atan2(-face.dx, -face.dz) + between(-.20, .20, unit(seed, key, 263));
+    const double scale = between(1.75, 4.15, .55 * patch + .45 * unit(seed, key, 264));
+    for (double shift : {0.0, .63, -.63}) {
+      const double px = x - direction * probe * nx - shift * nz;
+      const double pz = z - direction * probe * nz + shift * nx;
+      const auto root = surface.at(px, pz);
+      if (root.slope() < 1.42 && place({px, root.y, pz}, yaw, scale, nullptr)) return;
+    }
+  });
+
+  // Creepers also start on the face itself where wetter patches form narrow strips.
+  // Each candidate still has to clear the measured rock and fit the downhill triangles.
+  for (int iz = 0; iz < side; ++iz) {
+    for (int ix = 0; ix < side; ++ix) {
+      if (occupied[iz * side + ix]) continue;
+      const Coord key{cell.x * side + ix, cell.z * side + iz};
+      const double x = ix * pocketM + between(.35, 3.65, unit(seed, key, 265));
+      const double z = iz * pocketM + between(.35, 3.65, unit(seed, key, 266));
+      const auto root = surface.at(x, z);
+      if (root.y < kWaterM + 14.0 || root.planting > -.16 || root.slope() < 2.55) continue;
+      const double drift = 4.8 * noise(seed, x, z, 12.0, 267);
+      const double seep = band(.4, .75, noise(seed, x + drift, z * .40, 7.0, 268));
+      if (unit(seed, key, 269) >= seep) continue;
+      const double yaw = std::atan2(-root.dx, -root.dz);
+      const double scale = between(1.6, 3.45, .65 * seep + .35 * unit(seed, key, 270));
+      place({x, root.y, z}, yaw, scale, nullptr);
+    }
+  }
+}
+
 PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell, const Surface& surface,
-                 bool bankThickets, CliffRockLookup* cliffRocks) {
+                 bool bankThickets, CliffRockLookup* cliffRocks, bool wallIvy) {
   PackCell data;
   CanopyGroups crownGroups;
   const double originX = cell.x * kFineCellM;
@@ -1142,6 +1238,7 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
   placeRockLedges(profile.seed, cell, surface, data);
   placeCliffVines(surface, data, profile.seed, cell, cliffRocks);
   if (cliffRocks) placeShelfShrubs(surface, data, profile.seed, cell, *cliffRocks);
+  if (wallIvy && cliffRocks) placeWallIvy(surface, data, profile.seed, cell, *cliffRocks);
 
   for (const auto& group : crownGroups) {
     if (group.empty()) continue;
@@ -1360,6 +1457,24 @@ void addMediumBankShrubs(const MediumGround& ground, PackCell& data, Coord cell,
   }
 }
 
+void addMediumWallIvy(const MediumGround& ground, PackCell& data) {
+  constexpr int pocketM = 8, side = kFineCellM / pocketM;
+  std::array<const Instance*, side * side> patches{};
+  const auto medium = [&](double x, double z) { return ground.at(x, z); };
+  for (const auto& vine : data.detail) {
+    if (!vine.wallIvy) continue;
+    const auto root = plantedRoot(vine);
+    const double original = ground.fine.at(root.x, root.z).y;
+    const bool rock = root.y > original + .12;
+    const double height = medium(root.x, root.z);
+    if (rock ? height > root.y : (height < root.y - .01 || std::abs(height - original) > .13)) continue;
+    if (!ivyClearsFace(vine, medium, rock)) continue;
+    const auto bin = (static_cast<int>(root.z) / pocketM) * side + static_cast<int>(root.x) / pocketM;
+    if (!patches[bin] || patches[bin]->scale < vine.scale) patches[bin] = &vine;
+  }
+  for (const auto* fit : patches) if (fit) data.proxy.push_back(*fit);
+}
+
 std::optional<Instance> fitGroundClump(const MediumGround& ground, const Instance& plant, double scale, double angle) {
   constexpr double acrossM = 1.95, alongM = .38;
   const double px = plant.x, pz = plant.z, y = ground.at(px, pz);
@@ -1498,7 +1613,7 @@ std::ofstream openOutput(const fs::path& file) {
 void writeInstance(std::ostream& output, const Instance& instance) {
   for (float value : {instance.x, instance.y, instance.z, instance.yaw, instance.scale}) writeFloat(output, value);
   const auto pitch = static_cast<std::uint32_t>(static_cast<std::uint8_t>(instance.pitchUnits));
-  const auto variant = instance.shrubSite != ShrubSite::ordinary ? 1U : pitch;
+  const auto variant = instance.shrubSite != ShrubSite::ordinary || instance.wallIvy ? 1U : pitch;
   writeUnsigned(output, instance.palette | (variant << 8), 4);
 }
 
@@ -1712,7 +1827,7 @@ struct GroundCoverAtlas {
 };
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
-              bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets) {
+              bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed};
@@ -1754,7 +1869,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
         for (int x = minX; x < maxX; ++x) {
           const Coord cell{x, z};
           const Surface surface(profile, cell);
-          PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, shelfRocks);
+          PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, shelfRocks, wallIvy);
           if (cover) cover->add(cell, objects.detail);
           const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy) : std::vector<Instance>{};
           if (mediumFoliage) {
@@ -1766,6 +1881,11 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
             addMediumUnderstory(surface, ground, objects, seed, cell);
             if (bankThickets) addMediumBankShrubs(ground, objects, cell, shelfRocks);
             understoryTotal += objects.proxy.size() - count;
+            if (wallIvy) {
+              const auto prior = objects.proxy.size();
+              addMediumWallIvy(ground, objects);
+              ledgeTotal += objects.proxy.size() - prior;
+            }
             if (mediumGround) {
               const auto prior = objects.proxy.size();
               addMediumGround(ground, objects, seed, cell, slopeGround);
@@ -1808,6 +1928,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (mediumGround) manifest << ",\n  \"mediumGround\":\"" << (slopeGround ? "slope-v2" : "clumps-v1") << '"';
   if (bankThickets) manifest << ",\n  \"shrubVariants\":\"bank-v1\"";
   if (cliffThickets) manifest << ",\n  \"bankShrubSplitM\":" << kWaterM + 12.0;
+  if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
   if (cover) {
     manifest << ",\n  \"groundCover\":{\"file\":\"ground-cover.r8\",\"size\":" << cover->size
              << ",\"originM\":[" << cover->originM << ',' << cover->originM << "],\"texelM\":" << cover->texelM << '}';
@@ -1891,12 +2012,12 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
-    bool cliffThickets = false;
+    bool cliffThickets = false, wallIvy = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -1923,6 +2044,10 @@ int main(int argc, char** argv) {
         cliffThickets = true;
         continue;
       }
+      if (flag == "--wall-ivy") {
+        wallIvy = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -1931,12 +2056,13 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
+    cliffThickets |= wallIvy;
     bankThickets |= cliffThickets;
     slopeGround |= bankThickets;
     groundCover |= slopeGround;
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround;
-    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets);
+    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets, wallIvy);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

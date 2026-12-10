@@ -70,7 +70,7 @@ struct FRequest
 {
     FIntPoint Key;
     bool Fine = false;
-    uint8 PreviewMask = 0;
+    uint16 PreviewMask = 0;
     TFuture<FPrepared> Future;
     TOptional<FPrepared> Data;
     FRepresentation Stage;
@@ -102,17 +102,18 @@ struct FGam3RavineStream
     TUniquePtr<FRequest> Request;
     FVector2D LastView = FVector2D(1e20,1e20);
     uint8 PreviewMask = 0;
-    TStrongObjectPtr<UStaticMesh> MediumGround, BankShrub, MediumBankShrub;
+    TStrongObjectPtr<UStaticMesh> MediumGround, BankShrub, MediumBankShrub, Ivy;
     TStrongObjectPtr<UMaterialInstanceDynamic> CoverMaterial;
     bool HasCloseTrees=false,CloseDirty=true;
     int32 LastCloseBudget=-1;
     FVector LastCloseView=FVector(1.e20);
 
-    uint8 PreviewForBand(bool Fine) const
+    uint16 PreviewForBand(bool Fine) const
     {
-        uint8 Mask=PreviewMask;
+        uint16 Mask=PreviewMask;
         if ((Mask & (1u<<2)) && !(Fine ? BankShrub.IsValid() : MediumBankShrub.IsValid()))
             Mask |= uint8(1u<<BankShrubGroup);
+        if ((Mask & (1u<<5)) && !Ivy.IsValid()) Mask |= uint16(1u<<IvyGroup);
         if (!Fine && MediumGround.IsValid()) Mask &= ~uint8(1u<<3);
         return Mask;
     }
@@ -279,6 +280,8 @@ void AGam3RavineWorld::BeginPlay()
             Stream->BankShrub.Reset(AuthoredPalette->MeshForBand(2,false,false,true));
             Stream->MediumBankShrub.Reset(AuthoredPalette->MeshForBand(2,true,false,true));
         }
+        if (!Palette[5] || Palette[5] == AuthoredPalette->MeshForBand(5,false))
+            Stream->Ivy.Reset(AuthoredPalette->IvyMesh.Get());
         if (!Palette[3] || Palette[3] == AuthoredPalette->MeshForBand(3,false))
             Stream->MediumGround.Reset(AuthoredPalette->MeshForBand(3,true,Stream->Field.SlopeGround));
         for (int32 Slot=0; Slot<7; ++Slot)
@@ -415,9 +418,9 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
             R.Future = Async(EAsyncExecution::ThreadPool, [Files=S.Field.Cells[R.Key], Fine=R.Fine,
                 Grid=S.Field.Grid, CellM=Size, MinM=S.Field.MinM, MaxM=S.Field.MaxM,
                 Limit=FMath::Clamp(MaxRecordsPerCell,1,1000000), Mask=R.PreviewMask, Vegetation=bRenderPackedVegetation, Water=S.Field.WaterCm,
-                Adaptive=S.Field.AdaptiveMedium, SlopeGround=S.Field.SlopeGround, BankShrubs=S.Field.BankShrubs, SplitM=S.Field.BankShrubSplitM]()
+                Adaptive=S.Field.AdaptiveMedium, SlopeGround=S.Field.SlopeGround, BankShrubs=S.Field.BankShrubs, SplitM=S.Field.BankShrubSplitM, IvyVines=S.Field.IvyVines]()
             {
-                return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive,SlopeGround,BankShrubs,SplitM);
+                return PrepareCell(Files,Fine,Grid,CellM,MinM,MaxM,Limit,Mask,Vegetation,Water,Adaptive,SlopeGround,BankShrubs,SplitM,IvyVines);
             });
         }
         return;
@@ -471,6 +474,7 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         const int32 MeshGroup=MeshGroupFor(R.Group);
         UStaticMesh* Mesh = !R.Fine && R.Group == 3 ? S.MediumGround.Get() : nullptr;
         if (MeshGroup==BankShrubGroup) Mesh=R.Fine ? S.BankShrub.Get() : S.MediumBankShrub.Get();
+        if (MeshGroup==IvyGroup) Mesh=S.Ivy.Get();
         const bool Preview = (R.PreviewMask & (1u<<MeshGroup)) != 0;
         if (!Mesh) Mesh = Preview ? PreviewMeshes[Slot].Get() : Palette[Slot].Get();
         Batch->SetStaticMesh(Mesh);

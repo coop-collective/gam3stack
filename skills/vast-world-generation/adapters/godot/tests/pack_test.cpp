@@ -96,6 +96,25 @@ int main() {
         }
     }
 
+    std::uint8_t ivy[sizeof(record)];
+    std::copy_n(record, sizeof(record), ivy);
+    ivy[20] = 5;
+    ivy[21] = 1;
+    Batches vines;
+    if (decode_placements(ivy, sizeof(ivy), 128, vines, &ground_pitch, true) ||
+        !decode_placements(ivy, sizeof(ivy), 128, vines, nullptr, false, no_bank_shrub_split, true) ||
+        vines[ivy_batch].size() != 1 || !vines[5].empty()) {
+        return 17;
+    }
+    for (const std::uint32_t bad : {0x205u, 0x10105u, 0x1000105u}) {
+        for (int byte = 0; byte < 4; ++byte) {
+            ivy[20 + byte] = static_cast<std::uint8_t>(bad >> (byte * 8));
+        }
+        if (decode_placements(ivy, sizeof(ivy), 128, vines, &ground_pitch, true, no_bank_shrub_split, true)) {
+            return 18;
+        }
+    }
+
     std::vector<std::uint8_t> page{
         'G', '3', 'H', '1', 1, 0, 0, 0,
         255, 255, 255, 255, 252, 255, 255, 255, 1, 0, 0, 0,
@@ -118,6 +137,10 @@ int main() {
     page[page.size() - 3] = 1;
     if (decode_horizon(page.data(), page.size(), 3, {-1, -1}, 128, -24, 192, horizon)) {
         return 11;
+    }
+    page[page.size() - 4] = 5;
+    if (decode_horizon(page.data(), page.size(), 3, {-1, -1}, 128, -24, 192, horizon)) {
+        return 19;
     }
     page[page.size() - 4] = 2;
     if (decode_horizon(page.data(), page.size(), 3, {-1, -1}, 128, -24, 192, horizon)) {

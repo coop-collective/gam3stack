@@ -137,6 +137,11 @@ Set `mediumBankShrubModel` in the palette or assign **Medium Bank Shrub** for li
 The medium batch falls back to **Bank Shrub**, then to the regular slot 2 mesh.
 `--cliff-thickets` uses separate draw bounds for low and high shrubs in each cell and tier.
 
+Packs declaring `vineVariants: "ivy-v1"` use a separate ivy batch in fine and medium cells.
+The FBX tool converts the optional `ivyModel` for the preview's **Ivy** entry. Custom scenes can assign
+that entry with the same planted local origin as slot 5. The regular vine mesh is the fallback.
+Medium ivy follows the existing terrain triangles. Regular vines still select nearby terrain refinements.
+
 Include `ground-cover.r8` when copying a pack generated with `--ground-cover` into StreamingAssets.
 The stock medium and horizon terrain materials sample this texture in metres. The preview also builds
 a fine terrain paint layer for a stock terrain palette. A custom terrain shader can bind the atlas using

@@ -118,6 +118,9 @@ bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
         }
         Field.GroundCover.Emplace(MoveTemp(Atlas));
     }
+    FString VineMode;
+    Field.IvyVines = Root->HasTypedField<EJson::String>(TEXT("vineVariants")) &&
+        Root->TryGetStringField(TEXT("vineVariants"),VineMode) && VineMode.Equals(TEXT("ivy-v1"),ESearchCase::CaseSensitive);
     FString ShrubMode;
     Field.BankShrubs = Root->HasTypedField<EJson::String>(TEXT("shrubVariants")) &&
         Root->TryGetStringField(TEXT("shrubVariants"),ShrubMode) && ShrubMode.Equals(TEXT("bank-v1"),ESearchCase::CaseSensitive);
@@ -197,21 +200,21 @@ TArray<uint8> DownsampleGroundCover(TConstArrayView<uint8> Source,int32 Size)
 
 // Engine basic shapes have a 1 m extent and a centered pivot. Project meshes use their native dimensions and pivot.
 const FVector PreviewSizeM[] = {{6,6,12}, {3.2,3.2,4}, {1.7,1.7,1.2}, {.55,.55,.35}, {5,3.8,6}, {.3,.3,2}, {13,13,10}};
-FTransform PlacementTransform(const Gam3RavineWire::Record& R,uint8 PreviewMask)
+FTransform PlacementTransform(const Gam3RavineWire::Record& R,uint16 PreviewMask)
 {
     FVector Scale(R.Scale);
     FVector Pos(R.X*100., R.Z*100., R.Y*100.);
     FQuat Rotation = FRotator(0,-FMath::RadiansToDegrees(double(R.Yaw)),0).Quaternion();
     // Pack local +Z is Unreal +Y. Tilt it uphill about the unchanged local +X axis.
     if (R.Pitch!=0) Rotation = Rotation*FQuat(FVector::ForwardVector,double(R.Pitch));
-    if (PreviewMask & (1u<<(R.BankShrub ? BankShrubGroup : R.Palette)))
+    if (PreviewMask & (1u<<GroupFor(R,{})))
     {
         Scale *= PreviewSizeM[R.Palette];
         Pos += Rotation.GetAxisZ()*(Scale.Z*50.);
     }
     return FTransform(Rotation, Pos, Scale);
 }
-bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit, bool SlopeGround, bool BankShrubs,
+bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit, bool SlopeGround, bool BankShrubs, bool IvyVines,
                      TFunctionRef<void(const Gam3RavineWire::Record&)> Visit)
 {
     TArray<uint8> Records;
@@ -219,14 +222,14 @@ bool VisitPlacements(const FString& Path, bool Fine, double CellM, int32 Limit, 
     for (int32 Offset=0; Offset<Records.Num(); Offset+=Gam3RavineWire::RecordBytes)
     {
         Gam3RavineWire::Record R;
-        if (!Gam3RavineWire::ReadRecord(&Records[Offset],CellM,!Fine,R,SlopeGround,BankShrubs)) return false;
+        if (!Gam3RavineWire::ReadRecord(&Records[Offset],CellM,!Fine,R,SlopeGround,BankShrubs,IvyVines)) return false;
         Visit(R);
     }
     return true;
 }
-bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8 PreviewMask, TArray<FTransform> (&Groups)[PlacementGroups],bool SlopeGround,bool BankShrubs,TOptional<double> BankShrubSplitM)
+bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint16 PreviewMask, TArray<FTransform> (&Groups)[PlacementGroups],bool SlopeGround,bool BankShrubs,TOptional<double> BankShrubSplitM,bool IvyVines)
 {
-    return VisitPlacements(Path,Fine,CellM,Limit,SlopeGround,BankShrubs,[&](const Gam3RavineWire::Record& R)
+    return VisitPlacements(Path,Fine,CellM,Limit,SlopeGround,BankShrubs,IvyVines,[&](const Gam3RavineWire::Record& R)
     {
         Groups[GroupFor(R,BankShrubSplitM)].Add(PlacementTransform(R,PreviewMask));
     });

@@ -102,12 +102,13 @@ async function analyse(directory, bounds, groundRadiusM) {
         if (hasWater && height[i]<=waterM) paint(ox+x,oz+z,16,nearWater);
       }
     }
-    const { groups: fine } = readFinePlacements(await bytes(cell.objects), world);
-    const { groups: mid } = readMediumPlacements(await bytes(cell.proxy), world);
+    const { groups: fine, ivy: fineIvy } = readFinePlacements(await bytes(cell.objects), world);
+    const { groups: mid, ivy: mediumIvy } = readMediumPlacements(await bytes(cell.proxy), world);
     const bankBatch = paletteHeights.length;
     if (fine[6].length || mid[0].length) throw new Error('Unexpected placement tier');
     const actualCounts = fine.slice(0, bankBatch).map((poses, slot) => (slot === 6 ? mid[6] : poses).length / 5);
     actualCounts[2] += (fine[bankBatch]?.length ?? 0) / 5;
+    actualCounts[5] += (fineIvy?.length ?? 0) / 5;
     if (cell.counts && (cell.counts.length!==bankBatch || cell.counts.some((v,p)=>v!==actualCounts[p])))
       throw new Error(`Placement counts differ from manifest for cell ${cell.x},${cell.z}`);
     for (const batch of [1, 2, 3, bankBatch]) {
@@ -121,13 +122,12 @@ async function analyse(directory, bounds, groundRadiusM) {
         if (!outside(x,z)) bins[Math.floor((x-x0)/binM)+Math.floor((z-z0)/binM)*w]++;
       }
     }
-    for (const slot of [4, 5]) {
-      const group = mid[slot];
+    for (const [slot, group] of [[4, mid[4]], [5, mid[5]], [5, mediumIvy ?? []]]) {
       for (let j=0; j<group.length; j+=5) {
         if (!outside(ox + group[j], oz + group[j+2])) mediumCliff[layers[slot]]++;
       }
     }
-    for (const [batch, poses] of fine.entries()) {
+    for (const [batch, poses] of [...fine.entries(), [5, fineIvy ?? []]]) {
       const p = batch === bankBatch ? 2 : batch;
       const group = p===6 ? mid[6] : poses;
       for (let j=0; j<group.length; j+=5) {

@@ -74,11 +74,12 @@ export function readPlacements(buffer, cellSizeM) {
 }
 
 export function readMediumPlacements(buffer, world) {
-  return decodePlacements(buffer, world.cellSizeM, world.mediumGround === 'slope-v2', world.shrubVariants === 'bank-v1');
+  return decodePlacements(buffer, world.cellSizeM, world.mediumGround === 'slope-v2',
+    world.shrubVariants === 'bank-v1', world.vineVariants === 'ivy-v1');
 }
 
 export function readFinePlacements(buffer, world) {
-  return decodePlacements(buffer, world.cellSizeM, false, world.shrubVariants === 'bank-v1');
+  return decodePlacements(buffer, world.cellSizeM, false, world.shrubVariants === 'bank-v1', world.vineVariants === 'ivy-v1');
 }
 
 export function splitBankShrubs(groups, cutoff) {
@@ -101,16 +102,19 @@ export function splitBankShrubs(groups, cutoff) {
   return [...groups.slice(0, bank), low, upper];
 }
 
-function decodePlacements(buffer, cellSizeM, sloped, bankThickets) {
+function decodePlacements(buffer, cellSizeM, sloped, bankThickets, wallIvy) {
   const stride = 24;
   if (buffer.byteLength % stride !== 0) throw new Error('Truncated ravine placement file');
   const data = new DataView(buffer);
   const counts = paletteHeights.map(() => 0);
   const bankBatch = counts.length;
   if (bankThickets) counts.push(0);
+  const ivyBatch = counts.length;
+  if (wallIvy) counts.push(0);
   const slot = offset => {
     const word = data.getUint32(offset + 20, true);
     if (bankThickets && word === 0x0102) return bankBatch;
+    if (wallIvy && word === 0x0105) return ivyBatch;
     if (sloped && (word & 0xffff00ff) === 3) return 3;
     if (word >= bankBatch) throw new Error(`Unknown ravine palette ${word}`);
     return word;
@@ -136,7 +140,8 @@ function decodePlacements(buffer, cellSizeM, sloped, bankThickets) {
     groups[palette].set([x, y, z, yaw, scale], offsets[palette]);
     offsets[palette] += 5;
   }
-  return { groups, groundPitch };
+  const ivy = wallIvy ? groups.pop() : undefined;
+  return { groups, groundPitch, ivy };
 }
 
 export function readHorizonPage(buffer, world, page) {

@@ -56,7 +56,7 @@ async function loadArt(url, multisampled) {
   const source = new URL(url, location.href);
   const reply = await fetch(source);
   if (!reply.ok) throw new Error(`Palette load failed (${reply.status})`);
-  const { models, closeModels, mediumGroundModel, slopeGroundModel, bankShrubModel, mediumBankShrubModel,
+  const { models, closeModels, mediumGroundModel, slopeGroundModel, bankShrubModel, mediumBankShrubModel, ivyModel,
     surfaces, attribution } = await reply.json();
   if (!Array.isArray(models) || models.length !== paletteHeights.length) throw new Error('Palette needs seven model entries');
   const loader = new GLTFLoader();
@@ -86,8 +86,8 @@ async function loadArt(url, multisampled) {
   for (const [index, entry] of models.entries()) {
     if (entry) palette[index] = await loadModel(entry, index);
   }
-  const alternates = [[mediumGroundModel, 3], [slopeGroundModel, 3], [bankShrubModel, 2], [mediumBankShrubModel, 2]];
-  const [mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts] =
+  const alternates = [[mediumGroundModel, 3], [slopeGroundModel, 3], [bankShrubModel, 2], [mediumBankShrubModel, 2], [ivyModel, 5]];
+  const [mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts] =
     await Promise.all(alternates.map(([entry, slot]) => {
       if (entry == null) return undefined;
       if (typeof entry !== 'string' || !entry.trim()) throw new Error('Palette overrides must be model paths');
@@ -104,7 +104,7 @@ async function loadArt(url, multisampled) {
     }
   }
   if (attribution === 'Poly Haven') document.getElementById('credits').hidden = false;
-  return { palette, closePalette, mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts,
+  return { palette, closePalette, mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
     surfaces: await loadSurfaces(surfaces, source) };
 }
 
@@ -145,7 +145,7 @@ try {
     sun.shadow.bias = -.0002;
   }
   const camera = new THREE.PerspectiveCamera(55, canvas.width / canvas.height, 0.12, 900);
-  const { palette, closePalette, mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, surfaces } =
+  const { palette, closePalette, mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts, surfaces } =
     await loadArt(params.get('art'), renderer?.getContext().getContextAttributes()?.antialias);
   const horizonAtlas = params.has('horizonAtlas') ? await loadHorizonAtlas(params.get('horizonAtlas'), {
     renderer, samples: Number(params.get('horizonSamples') ?? 3),
@@ -160,7 +160,7 @@ try {
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel, groundCover), waterMaterial,
     horizonMaterial: makeTerrainMaterial(null, waterLevel, groundCover), horizonCrownParts: horizonAtlas?.parts,
-    mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts,
+    mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
     nearRadius, manifestSha256: route?.manifestSha256,
   });
   if (stream.groundCoverTexture) {

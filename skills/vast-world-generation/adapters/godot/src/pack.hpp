@@ -34,8 +34,15 @@ struct Placement {
 // Bank shrubs share wire slot 2 and can use separate low and high render bounds.
 constexpr std::size_t bank_shrub_batch = palette_size;
 constexpr std::size_t high_bank_shrub_batch = bank_shrub_batch + 1;
+constexpr std::size_t ivy_batch = high_bank_shrub_batch + 1;
 constexpr double no_bank_shrub_split = std::numeric_limits<double>::infinity();
-using Batches = std::array<std::vector<Placement>, high_bank_shrub_batch + 1>;
+using Batches = std::array<std::vector<Placement>, ivy_batch + 1>;
+
+constexpr std::size_t palette_slot(std::size_t batch) {
+    if (batch == ivy_batch) return 5;
+    if (batch == bank_shrub_batch || batch == high_bank_shrub_batch) return 2;
+    return batch;
+}
 
 inline std::uint16_t read_u16(const std::uint8_t *p) {
     return static_cast<std::uint16_t>(p[0] | (static_cast<std::uint16_t>(p[1]) << 8));
@@ -73,7 +80,7 @@ inline bool decode_heights(const std::uint8_t *bytes, std::size_t size, int reso
 
 inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float cell_size, Batches &batches,
                               std::vector<std::int8_t> *ground_pitch = nullptr, bool bank_shrubs = false,
-                              double bank_shrub_split = no_bank_shrub_split) {
+                              double bank_shrub_split = no_bank_shrub_split, bool ivy_vines = false) {
     if (size % record_size != 0) {
         return false;
     }
@@ -85,7 +92,8 @@ inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float
         // Only slope-v2 medium ground accepts a pitch byte in bits 8..15.
         const bool pitched_ground = ground_pitch && (word & 0xffff00ffu) == 3u;
         const bool bank_shrub = bank_shrubs && word == 0x00000102u;
-        const auto id = bank_shrub || pitched_ground ? record[20] : word;
+        const bool ivy = ivy_vines && word == 0x00000105u;
+        const auto id = bank_shrub || ivy || pitched_ground ? record[20] : word;
         if (id >= palette_size || !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
             !std::isfinite(p.yaw) || !std::isfinite(p.scale) || p.scale <= 0 ||
             p.x < 0 || p.x > cell_size || p.z < 0 || p.z > cell_size) {
@@ -98,6 +106,8 @@ inline bool decode_placements(const std::uint8_t *bytes, std::size_t size, float
         auto batch = static_cast<std::size_t>(id);
         if (bank_shrub) {
             batch = p.y >= bank_shrub_split ? high_bank_shrub_batch : bank_shrub_batch;
+        } else if (ivy) {
+            batch = ivy_batch;
         }
         batches[batch].push_back(p);
     }

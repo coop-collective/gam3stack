@@ -15,17 +15,21 @@ namespace Gam3.Ravine
         internal const int PaletteCount = 7;
         internal const int ShrubSlot = 2;
         internal const int GroundCoverSlot = 3;
+        internal const int VineSlot = 5;
         internal const string BankShrubFormat = "bank-v1";
         internal const string SlopeGroundFormat = "slope-v2";
+        internal const string IvyVineFormat = "ivy-v1";
         private const uint BankShrubTag = 0x00000102u;
+        private const uint IvyVineTag = 0x00000105u;
 
         internal readonly struct Instance
         {
             public readonly float X, Y, Z, YawRadians, PitchRadians, Scale;
             public readonly int Palette;
-            public readonly bool BankShrub;
+            public readonly bool BankShrub, IvyVine;
 
-            public Instance(float x, float y, float z, float yawRadians, float pitchRadians, float scale, int palette, bool bankShrub)
+            public Instance(float x, float y, float z, float yawRadians, float pitchRadians, float scale, int palette,
+                bool bankShrub, bool ivyVine = false)
             {
                 X = x;
                 Y = y;
@@ -35,6 +39,7 @@ namespace Gam3.Ravine
                 Scale = scale;
                 Palette = palette;
                 BankShrub = bankShrub;
+                IvyVine = ivyVine;
             }
         }
 
@@ -55,22 +60,22 @@ namespace Gam3.Ravine
         }
 
         internal static Instance[] ReadInstances(string path, float size, int limit, CancellationToken cancellation,
-            bool slopeGround = false, bool bankShrubs = false)
+            bool slopeGround = false, bool bankShrubs = false, bool ivyVines = false)
         {
             using var file = File.OpenRead(path);
             if (file.Length % RecordBytes != 0 || file.Length / RecordBytes > limit)
                 throw new InvalidDataException($"Invalid or over-budget placement count in {path}");
 
             using var reader = new BinaryReader(file);
-            return ReadInstances(reader, (int)(file.Length / RecordBytes), size, path, cancellation, -1, slopeGround, bankShrubs);
+            return ReadInstances(reader, (int)(file.Length / RecordBytes), size, path, cancellation, -1, slopeGround, bankShrubs, ivyVines);
         }
 
         internal static Instance[] ReadInstances(BinaryReader reader, int count, float size, string path,
             CancellationToken cancellation, int requiredPalette = -1) =>
-            ReadInstances(reader, count, size, path, cancellation, requiredPalette, false, false);
+            ReadInstances(reader, count, size, path, cancellation, requiredPalette, false, false, false);
 
         private static Instance[] ReadInstances(BinaryReader reader, int count, float size, string path,
-            CancellationToken cancellation, int requiredPalette, bool slopeGround, bool bankShrubs)
+            CancellationToken cancellation, int requiredPalette, bool slopeGround, bool bankShrubs, bool ivyVines)
         {
             var instances = new Instance[count];
             for (int i = 0; i < instances.Length; i++)
@@ -83,8 +88,10 @@ namespace Gam3.Ravine
                 float scale = reader.ReadSingle();
                 uint palette = reader.ReadUInt32();
                 bool bankShrub = bankShrubs && palette == BankShrubTag;
+                bool ivyVine = ivyVines && palette == IvyVineTag;
                 float pitch = 0;
                 if (bankShrub) palette = ShrubSlot;
+                else if (ivyVine) palette = VineSlot;
                 else if (slopeGround && (palette & 0xffff00ffu) == GroundCoverSlot)
                 {
                     pitch = unchecked((sbyte)(palette >> 8)) / 128f;
@@ -94,7 +101,7 @@ namespace Gam3.Ravine
                     x < 0 || x >= size || z < 0 || z >= size || scale <= 0 || palette >= PaletteCount ||
                     (requiredPalette >= 0 && palette != (uint)requiredPalette))
                     throw new InvalidDataException($"Invalid placement {i} in {path}");
-                instances[i] = new Instance(x, y, z, yaw, pitch, scale, (int)palette, bankShrub);
+                instances[i] = new Instance(x, y, z, yaw, pitch, scale, (int)palette, bankShrub, ivyVine);
             }
             return instances;
         }

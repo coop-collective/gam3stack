@@ -81,7 +81,7 @@ protected:
         if (!Files) return true;
         TArray<FTransform> Groups[PlacementGroups];
         const bool Fine = !Settings->bCanopyProxy && !Settings->bAllMediumPlacements;
-        if (!ReadGroups(Fine ? Files->Objects : Files->Proxy,Fine,Index->CellM,150000,0,Groups,Index->SlopeGround,Index->BankShrubs,Index->BankShrubSplitM))
+        if (!ReadGroups(Fine ? Files->Objects : Files->Proxy,Fine,Index->CellM,150000,0,Groups,Index->SlopeGround,Index->BankShrubs,Index->BankShrubSplitM,Index->IvyVines))
         {
             PCGE_LOG(Error,GraphAndLog,NSLOCTEXT("Gam3Ravine","BadCell","Invalid ravine instance payload or cell exceeds 150,000 records."));
             return true;
@@ -112,6 +112,8 @@ protected:
         auto Entries = Points->GetMetadataEntryValueRange(false);
         auto* Layer = Points->Metadata->CreateAttribute<int32>(FName(TEXT("PaletteIndex")),0,false,false);
         auto* Species = Points->Metadata->CreateAttribute<int32>(FName(TEXT("ShrubVariant")),0,false,false);
+        auto* VineSpecies=Index->IvyVines
+            ? Points->Metadata->CreateAttribute<int32>(FName(TEXT("VineVariant")),0,false,false) : nullptr;
         auto* High=Index->BankShrubSplitM.IsSet()
             ? Points->Metadata->CreateAttribute<bool>(FName(TEXT("BankShrubHigh")),false,false,false) : nullptr;
         auto* Mesh = Points->Metadata->CreateAttribute<FSoftObjectPath>(FName(TEXT("Mesh")),FSoftObjectPath(),false,false);
@@ -126,7 +128,7 @@ protected:
             if (const auto* Palette = Settings->AuthoredPalette.Get())
             {
                 if (Asset.IsNull() || Asset == FSoftObjectPath(Palette->MeshForBand(Slot,false)))
-                    Asset = FSoftObjectPath(Palette->MeshForBand(Slot,!Fine,Index->SlopeGround,BankShrub));
+                    Asset = FSoftObjectPath(Palette->MeshForBand(Slot,!Fine,Index->SlopeGround,BankShrub,GroupIndex==IvyGroup));
             }
             if (Asset.IsNull())
             {
@@ -140,6 +142,7 @@ protected:
                 Entries[I] = Points->Metadata->AddEntry();
                 Layer->SetValue(Entries[I],Slot);
                 if (BankShrub) Species->SetValue(Entries[I],1);
+                if (VineSpecies && GroupIndex==IvyGroup) VineSpecies->SetValue(Entries[I],1);
                 if (High && GroupIndex==HighBankShrubGroup) High->SetValue(Entries[I],true);
                 Mesh->SetValue(Entries[I],Asset);
                 ++I;
