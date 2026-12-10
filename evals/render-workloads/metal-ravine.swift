@@ -13,6 +13,7 @@ struct Fixture: Decodable {
     }
     struct Batches: Decodable {
         let children: Int
+        let detailCells: Int?
         let instanceCount: Int
         let indices: String
         let instances: String
@@ -25,6 +26,7 @@ struct Fixture: Decodable {
         let all: Batches
         let culled: Batches
         let subcells: Batches?
+        let roi: [Int]?
     }
     let width: Int
     let height: Int
@@ -32,6 +34,7 @@ struct Fixture: Decodable {
     let near: Float
     let far: Float
     let meshBounds: Bounds
+    let densityViewsSha256: String?
     let workload: String
     let inputSha256: String
     let vertices: String
@@ -81,6 +84,7 @@ struct Impostor: Decodable {
     let center: [Float]
     let image: String
     let alphaCutoff: Float
+    let sourceSha256: String?
     let hemispheres: Int?
 }
 
@@ -88,13 +92,13 @@ struct MeshPart {
     let vertices: MTLBuffer?
     let indices: MTLBuffer
     let atlas: MTLTexture
-    let cutoff: Float
+    var cutoff: Float
     let doubleSided: Bool
     let textureRepeat: Bool
 }
 
 struct Geometry {
-    let parts: [MeshPart]
+    var parts: [MeshPart]
     let sha256: String
     let impostor: Impostor?
     let samples: UInt32
@@ -470,16 +474,68 @@ func capture(_ pixels: [UInt32], _ file: URL) throws {
 }
 
 let urls = args.dropFirst(4).map { URL(fileURLWithPath: $0) }
-let inputs = try urls.flatMap { url -> [(Geometry, String)] in
+var inputs = try urls.flatMap { url -> [(Geometry, String)] in
     if url.pathExtension == "json" {
         return try impostors(url).map { ($0, "\(url.lastPathComponent)-\($0.samples)sample") }
     }
     return [(try foliage(url), url.lastPathComponent)]
 }
-let models = inputs.map { $0.0 }
 let captures = ProcessInfo.processInfo.environment["GAM3_METAL_CAPTURES"].map { URL(fileURLWithPath: $0) }
 let source = try ProcessInfo.processInfo.environment["GAM3_METAL_REFERENCE"].map { file in
     try foliage(URL(fileURLWithPath: file), reference: true)
+}
+
+let densityMatch = fixture.densityViewsSha256 != nil
+if densityMatch {
+    guard let source, fixture.scenes.count == 2 else { throw BenchError("Density comparison requires a source GLB and two views") }
+    let training = fixture.scenes[0]
+    let draws = try batch(training.culled), camera = try projection(training)
+    func coverage(_ mesh: Geometry) throws -> Int {
+        _ = try draw(mesh, draws, camera, training.eye)
+        return pixels().reduce(0) { $0 + ($1 >> 24 == 0 ? 0 : 1) }
+    }
+    let target = try coverage(source)
+    guard target > 0 else { throw BenchError("No source silhouette on the calibration camera") }
+    for i in inputs.indices {
+        var mesh = inputs[i].0
+        guard mesh.parts.count == 1 else { throw BenchError("Density candidates must have one cutout material") }
+        var low: Float = 0.001, high: Float = 1
+        var best = mesh.parts[0].cutoff, error = abs(try coverage(mesh) - target)
+        func evaluate(_ cutoff: Float) throws -> Int {
+            mesh.parts[0].cutoff = cutoff
+            let area = try coverage(mesh), difference = abs(area - target)
+            if difference < error { error = difference; best = cutoff }
+            return area
+        }
+        // Include both bounds when the target area is outside the candidate's achievable range.
+        _ = try evaluate(low)
+        _ = try evaluate(high)
+        for _ in 0..<14 {
+            let mid = (low + high) / 2
+            if try evaluate(mid) > target { low = mid } else { high = mid }
+        }
+        inputs[i].0.parts[0].cutoff = best
+    }
+    inputs.append((source, "source-10m"))
+    inputs.append((Geometry(parts: [], sha256: "none", impostor: nil, samples: 0), "terrain-only"))
+}
+let models = inputs.map { $0.0 }
+
+func roiCoverage(_ source: [Bool], _ test: [Bool], _ roi: [Int]) throws -> [String: Any] {
+    guard roi.count == 4, roi[0] >= 0, roi[1] >= 0, roi[2] > 0, roi[3] > 0,
+          roi[0] <= fixture.width - roi[2], roi[1] <= fixture.height - roi[3] else { throw BenchError("Invalid camera ROI") }
+    var sourcePixels = 0, testPixels = 0, shared = 0
+    for y in roi[1]..<roi[1] + roi[3] {
+        for x in roi[0]..<roi[0] + roi[2] {
+            let i = y * fixture.width + x
+            if source[i] { sourcePixels += 1 }
+            if test[i] { testPixels += 1 }
+            if source[i] && test[i] { shared += 1 }
+        }
+    }
+    let union = sourcePixels + testPixels - shared
+    return ["sourcePixels": sourcePixels, "testPixels": testPixels, "intersection": shared,
+            "iou": union == 0 ? 1 : Double(shared) / Double(union)]
 }
 
 func overlap(_ a: [Bool], _ b: [Bool]) -> Double {
@@ -498,7 +554,8 @@ for (sceneIndex, scene) in fixture.scenes.enumerated() {
     var batches = try [batch(scene.all), batch(scene.culled)]
     if let subcells = scene.subcells { batches.append(try batch(subcells)) }
     let cullingModes = ["none", "cell", "subcell"]
-    let cases = models.indices.flatMap { model in batches.indices.map { (model, $0) } }
+    let timedBatches = densityMatch ? Array(batches.indices.dropFirst()) : Array(batches.indices)
+    let cases = models.indices.flatMap { model in timedBatches.map { (model, $0) } }
     var observations = Array(repeating: [Double](), count: cases.count)
     for repetition in 0..<repeatCount {
         for offset in cases.indices {
@@ -539,15 +596,15 @@ for (sceneIndex, scene) in fixture.scenes.enumerated() {
         }
         let mask = all.map { $0 >> 24 != 0 }
         let foliagePixels = mask.filter { $0 }.count
-        guard foliagePixels > 0 || scene.subcells != nil else {
+        guard densityMatch || foliagePixels > 0 || scene.subcells != nil else {
             throw BenchError("No foliage coverage in \(scene.name)")
         }
         if model == 0 { referenceMask = mask }
         let coverage = overlap(referenceMask, mask)
         let sourceCoverage = sourceMask.map { overlap($0, mask) }
-        for index in batches.indices {
+        for (position, index) in timedBatches.enumerated() {
             let batch = batches[index]
-            let samples = observations[model * batches.count + index]
+            let samples = observations[model * timedBatches.count + position]
             let times = samples.sorted()
             let median = (times[(times.count - 1) / 2] + times[times.count / 2]) / 2
             let p95 = times[Int(ceil(Double(times.count) * 0.95)) - 1]
@@ -561,6 +618,19 @@ for (sceneIndex, scene) in fixture.scenes.enumerated() {
                 result["culling"] = cullingModes[index]
                 result["foliageDraws"] = batch.draws.count * models[model].parts.count
             }
+            if densityMatch, let roi = scene.roi, let sourceMask {
+                let parts = models[model].parts
+                result["roiCoverage"] = try roiCoverage(sourceMask, mask, roi)
+                result["alphaCutoffs"] = parts.map { $0.cutoff }
+                result["meshBufferBytes"] = parts.reduce(0) { $0 + ($1.vertices?.allocatedSize ?? 0) + $1.indices.allocatedSize }
+                if let atlasSource = models[model].impostor?.sourceSha256 { result["atlasSourceSha256"] = atlasSource }
+                result["textureBytes"] = parts.reduce(0) { $0 + $1.atlas.allocatedSize }
+                result["renderTargetBytes"] = color.allocatedSize + depth.allocatedSize
+                result["terrainVertexBytes"] = terrainVertices.allocatedSize
+                result["terrainIndexBytes"] = batch.indices.allocatedSize
+                result["instanceBufferBytes"] = batch.crowns?.allocatedSize ?? 0
+                result["detailCells"] = batch.metadata.detailCells
+            }
             if let sourceCoverage { result["sourceCoverageIoU"] = sourceCoverage }
             if fixture.workload == "horizon" {
                 result["canopyPixels"] = foliagePixels
@@ -571,13 +641,28 @@ for (sceneIndex, scene) in fixture.scenes.enumerated() {
         }
     }
     var sceneReport: [String: Any] = ["name": scene.name, "cases": outputs]
+    if densityMatch {
+        sceneReport["role"] = sceneIndex == 0 ? "calibration" : "held-out"
+        sceneReport["eye"] = scene.eye
+        sceneReport["target"] = scene.target
+        sceneReport["roi"] = scene.roi
+        sceneReport["ownedHorizonCells"] = scene.all.children
+        sceneReport["ownedHorizonCrowns"] = scene.all.instanceCount
+        sceneReport["ownedDetailCells"] = scene.all.detailCells
+    }
     if let sourceMask { sceneReport["sourceFoliagePixels"] = sourceMask.filter { $0 }.count }
     scenes.append(sceneReport)
 }
 
 var report: [String: Any] = ["device": device.name, "size": [fixture.width, fixture.height], "workload": fixture.workload,
     "inputSha256": fixture.inputSha256, "cullingPixelsChanged": 0, "scenes": scenes]
-if fixture.workload == "horizon" { report["horizonInputSha256"] = fixture.inputSha256 }
+if let hash = fixture.densityViewsSha256 {
+    report["workload"] = "density-matched-horizon"
+    report["densityViewsSha256"] = hash
+    report["fovY"] = fixture.fovY
+    report["near"] = fixture.near
+    report["far"] = fixture.far
+} else if fixture.workload == "horizon" { report["horizonInputSha256"] = fixture.inputSha256 }
 if let source {
     report["sourceMeshSha256"] = source.sha256
     report["sourceMeshTriangles"] = source.triangles

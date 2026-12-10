@@ -3,14 +3,15 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { readFinePlacements, readHeight, readHorizonPage, readManifest } from '../../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { readFinePlacements, readMediumPlacements, readHeight, readHorizonPage, readManifest } from '../../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { adaptiveTerrain, supportsAdaptiveTerrain } from '../../skills/vast-world-generation/adapters/threejs/adaptive-terrain.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true,
-  options: { ground: { type: 'boolean' }, 'ground-subcells': { type: 'boolean' } } });
+  options: { ground: { type: 'boolean' }, 'ground-subcells': { type: 'boolean' }, 'density-views': { type: 'string' } } });
 const subcells = values['ground-subcells'];
 const ground = values.ground || subcells;
 const [pack, output, ...models] = positionals;
-if (!pack || !output) throw new Error('Usage: node prepare-metal-ravine.mjs [--ground | --ground-subcells] PACK NEW_DIRECTORY [GLB_OR_ATLAS_JSON ...]');
+if (!pack || !output) throw new Error('Usage: node prepare-metal-ravine.mjs [--ground | --ground-subcells | --density-views CAMERAS.json] PACK NEW_DIRECTORY [GLB_OR_ATLAS_JSON ...]');
 const manifestBytes = await readFile(path.join(pack, 'world.json'));
 const world = readManifest(JSON.parse(manifestBytes));
 const { horizon, cellSizeM } = world;
@@ -32,11 +33,33 @@ for (const file of atlases) {
   meshBounds.minimumY = Math.min(meshBounds.minimumY, center[1] - half - .001);
   meshBounds.maximumY = Math.max(meshBounds.maximumY, center[1] + half + .001);
 }
-const width = 960, height = 540, fovY = 55, near = 0.12, far = 4300;
+const cameraBytes = values['density-views'] ? await readFile(values['density-views']) : null;
+const cameras = cameraBytes ? JSON.parse(cameraBytes) : null;
+const { width = 960, height = 540, fovY = 55, near = .12, far = 4300 } = cameras ?? {};
 const selectedView = process.env.GAM3_METAL_VIEW;
-const shots = world.views?.filter(({ name }) => selectedView ? name === selectedView : ground ?
+const shots = cameraBytes ? cameras?.views : world.views?.filter(({ name }) => selectedView ? name === selectedView : ground ?
   name === 'Creek and understory' || name === 'Ravine overlook' : name.startsWith('Horizon '));
-if (shots?.length !== (selectedView ? 1 : 2)) {
+if (cameraBytes) {
+  if (ground || !Array.isArray(shots) || shots.length !== 2 ||
+      ![width, height].every(n => Number.isSafeInteger(n) && n > 0) ||
+      ![near, far, fovY].every(Number.isFinite) || !(near > 0 && far > near && fovY > 0 && fovY < 180)) {
+    throw new Error('Density matching needs two horizon views and a valid perspective viewport');
+  }
+  for (const shot of shots) {
+    const { name, eye, target, roi } = shot ?? {};
+    if (typeof name !== 'string' || !name.length ||
+        ![eye, target].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) ||
+        (target[0] === eye[0] && target[2] === eye[2]) ||
+        !Array.isArray(roi) || roi.length !== 4 || !roi.every(Number.isSafeInteger) ||
+        roi[0] < 0 || roi[1] < 0 || roi[2] < 1 || roi[3] < 1 || roi[0] + roi[2] > width || roi[1] + roi[3] > height) {
+      throw new Error('Each density view needs a name, eye, nonvertical target and in-frame ROI [x,y,width,height]');
+    }
+  }
+  if (shots[0].name === shots[1].name ||
+      (shots[0].eye.every((v, i) => v === shots[1].eye[i]) && shots[0].target.every((v, i) => v === shots[1].target[i]))) {
+    throw new Error('Use distinct calibration and held-out cameras');
+  }
+} else if (shots?.length !== (selectedView ? 1 : 2)) {
   throw new Error(selectedView ? `Expected one authored view named "${selectedView}"` :
     'Expected the two authored views for the selected workload');
 }
@@ -145,16 +168,20 @@ async function save(name, array) {
   return name;
 }
 
-async function terrainBatch(name, visible) {
-  const indices = new Uint32Array(visible.length * topology.indices.length);
+async function terrainBatch(name, visible, detail = []) {
+  let offset = visible.length * topology.indices.length;
+  const indices = new Uint32Array(offset + detail.reduce((sum, tile) => sum + tile.indices.length, 0));
   for (const [index, child] of visible.entries()) {
     const start = index * topology.indices.length;
     for (const [local, value] of topology.indices.entries()) indices[start + local] = child.vertexBase + value;
   }
-  return { children: visible.length, indices: await save(`${name}-indices.u32`, indices) };
+  for (const tile of detail) {
+    for (const index of tile.indices) indices[offset++] = tile.vertexBase + index;
+  }
+  return { children: visible.length, ...(cameraBytes && { detailCells: detail.length }), indices: await save(`${name}-indices.u32`, indices) };
 }
 
-async function batches(name, visible) {
+async function batches(name, visible, detail) {
   const instanceCount = visible.reduce((sum, child) => sum + child.instances.length / 5, 0);
   const instances = new Float32Array(instanceCount * 5);
   let instanceOffset = 0;
@@ -162,7 +189,7 @@ async function batches(name, visible) {
     instances.set(child.instances, instanceOffset);
     instanceOffset += child.instances.length;
   }
-  const terrain = await terrainBatch(name, visible);
+  const terrain = await terrainBatch(name, visible, detail);
   return { ...terrain, instanceCount, instances: await save(`${name}-instances.f32`, instances) };
 }
 
@@ -196,22 +223,68 @@ async function grassBatches(name, visible, terrain, inside, split) {
   return { ...terrain, drawCounts, instanceCount, instances: await save(`${name}-instances.f32`, instances) };
 }
 
+// A cold, settled camera owns one fine cell, four medium rings and six 512 m horizon page rings.
+const detailVertices = [];
+const full = cameraBytes ? fineTopology() : null;
+async function detailedTerrain([cx, cz]) {
+  const tiles = [];
+  for (const cell of world.cells) {
+    const ring = Math.max(Math.abs(cell.x - cx), Math.abs(cell.z - cz));
+    if (ring > 4) continue;
+    const heights = readHeight(await payload(cell.height), world);
+    const x = cell.x * cellSizeM, z = cell.z * cellSizeM;
+    const vertexBase = (vertices.length + detailVertices.length) / 3;
+    let indices = full.indices;
+    if (ring && supportsAdaptiveTerrain(world)) {
+      const { groups } = readMediumPlacements(await payload(cell.proxy), world);
+      const mesh = adaptiveTerrain(heights, world, groups, cell.mediumRefinement);
+      for (let i = 0; i < mesh.positions.length; i += 3) {
+        detailVertices.push(x + mesh.positions[i], mesh.positions[i + 1], z + mesh.positions[i + 2]);
+      }
+      indices = mesh.faces;
+    } else {
+      for (const [i, [dx, dz]] of full.vertices.entries()) detailVertices.push(x + dx, heights[i], z + dz);
+    }
+    tiles.push({ vertexBase, indices, bounds: {
+      minimum: [x, Math.min(...heights), z], maximum: [x + cellSizeM, Math.max(...heights), z + cellSizeM],
+    } });
+  }
+  return tiles;
+}
+
 const scenes = [];
-const horizonBatches = ground ? null : await batches('all', children);
+const horizonBatches = ground || cameraBytes ? null : await batches('all', children);
 for (const [i, shot] of shots.entries()) {
-  const selected = ground ? children.filter(child => insideFineWindow(focusCells[i], child)) : children;
+  const [cx, cz] = focusCells[i];
+  let selected = ground ? children.filter(child => insideFineWindow(focusCells[i], child)) : children;
   const inside = frustum(shot);
-  const all = horizonBatches ?? await batches(`view-${i}-all`, selected);
+  let detail = [];
+  if (cameraBytes) {
+    if (!world.cells.some(cell => cell.x === cx && cell.z === cz)) throw new Error(`Camera outside the pack: ${shot.name}`);
+    const page = n => Math.floor(n / horizon.pageCells);
+    const px = page(cx), pz = page(cz);
+    selected = children.filter(c => Math.max(Math.abs(page(c.x) - px), Math.abs(page(c.z) - pz)) <= 6 &&
+      Math.max(Math.abs(c.x - cx), Math.abs(c.z - cz)) > 4);
+    detail = await detailedTerrain(focusCells[i]);
+  }
+  const all = horizonBatches ?? await batches(`view-${i}-all`, selected, detail);
   const visible = selected.filter(child => inside(child.bounds));
   if (subcells) {
     const terrain = await terrainBatch(`view-${i}`, visible);
     scenes.push({ ...shot, all, culled: await grassBatches(`view-${i}-cells`, visible, terrain, inside, false),
       subcells: await grassBatches(`view-${i}-subcells`, visible, terrain, inside, true) });
   } else {
-    scenes.push({ ...shot, all, culled: await batches(`view-${i}`, visible) });
+    scenes.push({ ...shot, all, culled: await batches(`view-${i}`, visible, detail.filter(c => inside(c.bounds))) });
   }
+}
+let terrainVertices = vertices;
+if (cameraBytes) {
+  terrainVertices = new Float32Array(vertices.length + detailVertices.length);
+  terrainVertices.set(vertices);
+  terrainVertices.set(detailVertices, vertices.length);
 }
 const inputSha256 = digest.digest('hex');
 const workload = { width, height, fovY, near, far, meshBounds, inputSha256,
-  workload: ground ? 'ground' : 'horizon', vertices: await save('terrain.f32', vertices), scenes };
+  ...(cameraBytes && { densityViewsSha256: createHash('sha256').update(cameraBytes).digest('hex') }),
+  workload: ground ? 'ground' : 'horizon', vertices: await save('terrain.f32', terrainVertices), scenes };
 await writeFile(path.join(output, 'workload.json'), JSON.stringify(workload, null, 2) + '\n');

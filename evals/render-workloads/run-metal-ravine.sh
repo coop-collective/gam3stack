@@ -1,8 +1,18 @@
 #!/bin/sh
 set -eu
 
+density_views=
 ground_mode=
 case "${1:-}" in
+  --match-density)
+    if [ "$#" -lt 5 ]; then
+      >&2 printf '%s\n' 'Usage: sh run-metal-ravine.sh --match-density CAMERAS.json SOURCE.glb PACK GLB_OR_ATLAS_JSON [...]'
+      exit 1
+    fi
+    density_views=$2
+    export GAM3_METAL_REFERENCE="$3"
+    shift 3
+    ;;
   --ground|--ground-subcells)
     ground_mode=$1
     shift
@@ -21,7 +31,11 @@ shift
 
 metal_tools=$(dirname "$(xcrun --sdk macosx --find metal)")
 gpu_arch=$("$metal_tools/metal-arch" --default)
-node "$source_dir/prepare-metal-ravine.mjs" $ground_mode -- "$pack" "$scratch/fixture" "$@"
+if [ -n "$density_views" ]; then
+  node "$source_dir/prepare-metal-ravine.mjs" --density-views "$density_views" -- "$pack" "$scratch/fixture" "$@"
+else
+  node "$source_dir/prepare-metal-ravine.mjs" $ground_mode -- "$pack" "$scratch/fixture" "$@"
+fi
 "$metal_tools/metal" -c "$source_dir/ravine-horizon.metal" -o "$scratch/ravine-horizon.air"
 "$metal_tools/metallib" "$scratch/ravine-horizon.air" -o "$scratch/ravine-horizon.metallib"
 cp "$source_dir/ravine-horizon.mtlp-json" "$scratch/"

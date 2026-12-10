@@ -233,3 +233,50 @@ cutoff is fixed during the bake. In the same 4 km Metal comparison, `--alpha-cut
 full-atlas overlap from 0.805 to 0.823 at the ridge and from 0.828 to 0.834 at the creek horizon.
 Compare cutoffs along the full route before selecting one. High cutoffs can remove distant foliage
 as the renderer samples smaller mips.
+
+### Match canopy density on one camera and evaluate a second view
+
+The opt-in Metal comparison fits each candidate's alpha cutoff to the detailed tree's visible
+pixel count on the first camera. It uses the same cutoff on the second camera. The output includes
+whole-frame and region-of-interest silhouette overlap against the source, plus GPU time for the
+source, each candidate, and terrain alone.
+
+Save the following 8 km seed-42 checkpoints as `cameras.json`. Each ROI is a top-left pixel
+rectangle `[x, y, width, height]`. Both cameras share the viewport and vertical perspective.
+
+```json
+{
+  "width": 768, "height": 432, "fovY": 18, "near": 0.12, "far": 11929.237502960395,
+  "views": [
+    {"name": "crown", "eye": [2402.2106642446206,157.78248596191406,1278.5462411804597],
+     "target": [2967.6100006103516,123.78248596191406,1656.333999633789], "roi": [333,210,77,80]},
+    {"name": "ridge-crown", "eye": [416.10169219970703,251.96070098876953,-1171.7223281860352],
+     "target": [-263.89830780029297,217.96070098876953,-1171.7223281860352], "roi": [357,210,41,43]}
+  ]
+}
+```
+
+Use `canopy-close.glb` and `canopy-proxy.glb` from the standard palette. Bake the atlas from the
+same close mesh using the full-sphere command above. This example records five independent runs.
+
+```sh
+for run in 1 2 3 4 5; do
+  sh evals/render-workloads/run-metal-ravine.sh --match-density cameras.json \
+    /path/to/art/canopy-close.glb /path/to/pack /path/to/art/canopy-proxy.glb \
+    /path/to/new-full-atlas/canopy-octa.json > "matched-${run}.json"
+done
+```
+
+The fixture starts each camera with a settled owner set of one fine cell, four medium-cell rings,
+and six horizon-page rings. Fine and medium terrain depth-test the horizon crowns. Every candidate
+uses the same transforms and terrain. The renderer checks full-frame color readback against the
+unculled control and times the frustum-culled submission for 30 rotated rounds after six warmups.
+`gpuMs` includes terrain and crown draws. `textureBytes` and `meshBufferBytes` are Metal allocations
+for one representation. The one- and three-frame variants share the same atlas. The report also
+identifies the camera file, measured pack data and rendered assets by SHA-256.
+
+Read `foliagePixels`, `sourceFoliagePixels`, `sourceCoverageIoU` and `roiCoverage` together. The ROI
+reports source, candidate and intersecting pixels plus intersection over union. Two empty ROI masks
+have IoU 1. A whole-frame fit can leave one individual tree sparse or shift its silhouette. The
+fixture measures unlit static crowns and terrain. Fine and medium vegetation, skyline stands, water,
+shadows, camera motion and streaming publication are outside this pass.
