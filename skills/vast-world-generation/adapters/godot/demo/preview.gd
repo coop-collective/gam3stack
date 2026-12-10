@@ -33,7 +33,7 @@ func _ready() -> void:
 		_select_view(_argument(args, "--view", "0").to_int())
 	var stats: Dictionary = await world.stream_settled
 	print("GAM3_GODOT_RAVINE ", JSON.stringify(stats))
-	if int(stats["terrain_cells"]) == 0 or int(stats["failed_cells"]) != 0:
+	if int(stats["terrain_cells"]) == 0 or int(stats["failed_cells"]) != 0 or int(stats["failed_horizon_pages"]) != 0:
 		get_tree().quit(1)
 		return
 	if not capture.is_empty():
@@ -48,6 +48,8 @@ func _configure_surfaces(manifest: String, palette: String, animated: bool) -> v
 	var terrain := ShaderMaterial.new()
 	terrain.shader = TERRAIN_SHADER
 	var world_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest))
+	if world_data.get("horizon") is Dictionary:
+		camera.far = 4300.0
 	var water_height: Variant = world_data.get("waterM")
 	if (water_height is float or water_height is int) and is_finite(float(water_height)):
 		terrain.set_shader_parameter("has_water", true)

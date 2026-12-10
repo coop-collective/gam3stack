@@ -5,11 +5,26 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { readHeight, readManifest, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
-import { waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
+import { readHeight, readHorizonPage, readManifest, readPlacements } from '../skills/vast-world-generation/adapters/threejs/format.mjs';
+import { horizonWaterVertices, waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
 
 const exporter = fileURLToPath(new URL('../skills/vast-world-generation/scripts/build-ravine.mjs', import.meta.url));
 const exactBuffer = buffer => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+
+function buildPack(t, sizeM) {
+  const candidates = process.env.CXX ? [process.env.CXX] : ['clang++', 'g++', 'c++'];
+  if (!candidates.some(name => spawnSync(name, ['--version']).status === 0)) {
+    if (process.env.CXX) assert.fail(`CXX could not be run: ${process.env.CXX}`);
+    return t.skip('requires a C++17 compiler; set CXX to its executable');
+  }
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-verify-ravine-'));
+  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  const directory = path.join(scratch, 'StreamingAssets', 'pack');
+  execFileSync(process.execPath, [exporter, directory, '--seed', '42', '--size-m', String(sizeM)], {
+    cwd: scratch, encoding: 'utf8',
+  });
+  return { directory, manifest: readManifest(JSON.parse(fs.readFileSync(path.join(directory, 'world.json'), 'utf8'))) };
+}
 
 function surfaceHeight(tile, manifest, x, z) {
   const n = manifest.heightGridSize;
@@ -26,18 +41,12 @@ function surfaceHeight(tile, manifest, x, z) {
 }
 
 test('portable ravine produces seam-safe terrain and the shared vegetation and proxy layers', (t) => {
-  const candidates = process.env.CXX ? [process.env.CXX] : ['clang++', 'g++', 'c++'];
-  if (!candidates.some(name => spawnSync(name, ['--version']).status === 0)) {
-    if (process.env.CXX) assert.fail(`CXX could not be run: ${process.env.CXX}`);
-    return t.skip('requires a C++17 compiler; set CXX to its executable');
-  }
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-verify-ravine-'));
-  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
-  const directory = path.join(scratch, 'StreamingAssets', 'pack');
-  execFileSync(process.execPath, [exporter, directory, '--seed', '42'], { cwd: scratch, encoding: 'utf8' });
-  const manifest = readManifest(JSON.parse(fs.readFileSync(path.join(directory, 'world.json'), 'utf8')));
+  const result = buildPack(t, 512);
+  if (!result) return;
+  const { directory, manifest } = result;
   assert.equal(manifest.views.length, 3);
   assert.equal(manifest.cells.length, 16);
+  assert.equal(manifest.horizon, undefined);
   const counts = Array(7).fill(0);
   const shorelinePlants = [0, 0];
   const shapes = new Map();
@@ -93,6 +102,77 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
     `seed 42: preserve a mix of low shrubs and ground cover along the creek, got ${shorelinePlants}`);
 });
 
+test('horizon pages cover signed children and retain every medium border sample', (t) => {
+  const result = buildPack(t, 768);
+  if (!result) return;
+  const { directory, manifest } = result;
+  const { vertices, indices, pages, pageCells } = manifest.horizon;
+  assert.equal(pageCells, 4);
+  assert.equal(pages.length, 4);
+  assert.equal(manifest.views[3].name, 'Horizon ridge');
+  assert.equal(manifest.views[4].name, 'Horizon along the creek');
+  const n = manifest.heightGridSize;
+  const size = manifest.cellSizeM;
+  assert.ok(vertices.length < n ** 2 / 6);
+  assert.ok(indices.length / 3 < 2 * (n - 1) ** 2 / 8);
+  const edges = new Map();
+  let twiceArea = 0;
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = indices.slice(i, i + 3);
+    const [ax, az] = vertices[a];
+    const [bx, bz] = vertices[b];
+    const [cx, cz] = vertices[c];
+    const area = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+    assert.ok(area > 0, `seed 42: invalid horizon triangle ${i / 3}`);
+    twiceArea += area;
+    for (const [first, second] of [[a, b], [b, c], [c, a]]) {
+      const key = first < second ? `${first},${second}` : `${second},${first}`;
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    }
+  }
+  assert.equal(twiceArea, 2 * size ** 2);
+  let outerEdges = 0;
+  for (const [key, useCount] of edges) {
+    if (useCount === 2) continue;
+    assert.equal(useCount, 1);
+    const [[ax, az], [bx, bz]] = key.split(',').map(index => vertices[Number(index)]);
+    const horizontal = az === bz && (az === 0 || az === size) && Math.abs(bx - ax) === 2;
+    const vertical = ax === bx && (ax === 0 || ax === size) && Math.abs(bz - az) === 2;
+    assert.ok(horizontal || vertical, `seed 42: missing triangle at edge ${key}`);
+    outerEdges++;
+  }
+  assert.equal(outerEdges, 4 * (n - 1));
+
+  const records = new Map(manifest.cells.map(cell => [`${cell.x},${cell.z}`, cell]));
+  const seen = new Set();
+  const buckets = instances => {
+    const result = new Set();
+    for (let i = 0; i < instances.length; i += 5) {
+      result.add(`${Math.floor(instances[i] / 32)},${Math.floor(instances[i + 2] / 32)}`);
+    }
+    return result;
+  };
+  for (const page of pages) {
+    const bytes = exactBuffer(fs.readFileSync(path.join(directory, page.data)));
+    const children = readHorizonPage(bytes, manifest, page);
+    assert.equal(children.length, 9);
+    for (const child of children) {
+      assert.ok(!seen.has(child.key));
+      seen.add(child.key);
+      const cell = records.get(child.key);
+      const terrain = readHeight(exactBuffer(fs.readFileSync(path.join(directory, cell.height))), manifest);
+      for (const [i, [x, z]] of vertices.entries()) assert.equal(child.heights[i], terrain[z / 2 * n + x / 2]);
+      const medium = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), size)[6];
+      const horizonBuckets = buckets(child.crowns);
+      assert.equal(horizonBuckets.size, child.crowns.length / 5);
+      assert.deepEqual(horizonBuckets, buckets(medium));
+    }
+    assert.throws(() => readHorizonPage(bytes.slice(0, -1), manifest, page), /horizon/i);
+    assert.throws(() => readHorizonPage(bytes, manifest, { ...page, x: page.x + 1 }), /Invalid horizon child/);
+  }
+  assert.deepEqual(seen, new Set(records.keys()));
+});
+
 test('Three.js decoder rejects escaping paths, truncated records and invalid positions', () => {
   const manifest = { format: 'gam3-ravine-v1', cellSizeM: 128, heightGridSize: 2, terrainMinM: -24, terrainMaxM: 192,
     cells: [{ x: -1, z: 0, height: '../secret', objects: 'good.instances', proxy: 'good.proxy' }] };
@@ -121,6 +201,8 @@ test('Three.js water follows the shared terrain edge and clips dry ground', () =
   };
   assert.deepEqual(edge(left, 2), ['0,3', '1.5,0']);
   assert.deepEqual(edge(left, 2), edge(right, 0));
+  const horizon = { vertices: [[0, 0], [2, 0], [0, 2], [2, 2]], indices: [0, 2, 1, 2, 3, 1] };
+  assert.deepEqual(left, horizonWaterVertices([-1, -2, 2, 2], { ...world, horizon }, 0, 0));
   for (const mesh of [left, right, waterVertices([1, 0, 2, 1], world)]) {
     assert.ok(mesh.depths.every(depth => depth >= 0));
     for (let i = 0; i < mesh.positions.length; i += 9) {

@@ -101,6 +101,36 @@ collision systems where required.
 The actor owns the lifespan of its runtime components. World Partition streams the rest of the map, and
 OFPA packages the native level actor for editing.
 
+## Stream the horizon
+
+Packs with a `horizon` index add a third representation. **Horizon Radius M** defaults to 2,048 m
+and **Max Resident Horizon Pages** to 96. Set either to zero for the two-tier presentation. With 128 m
+cells, a complete page covers 512 × 512 m and owns up to 16 signed child coordinates. The page cap and
+distance use the nearest point on each page footprint. At the edge of the window a whole page can extend
+past the requested radius. A smaller cap can shorten visible range.
+
+A second worker reads one page at a time. It reconstructs terrain from the shared triangulation and
+height samples, computes area-weighted normals, and decodes slot-6 crowns. The 8 m interior and exact
+2 m cell border are supplied by the reference exporter. A page uses one native procedural component
+for land and water, plus one optional crown ISM. The horizon has no collision, shadows or ray-tracing
+visibility. **Render Packed Vegetation** also controls the horizon crowns when a graph owns foliage.
+
+The page draws each child until the mid or fine cell actually publishes. A published child is removed
+from the page's render indices and crown transforms. Eviction restores its coarse representation. If
+its desired page is still loading, the actor temporarily holds the previous cell. The renderer keeps
+page vertex pools and the child index ranges in memory. Each mixed-page handoff rebuilds the page's
+visible index sets and crown instance buffer. Unreal's procedural component recreates its render proxy
+and can upload its vertex buffers again. Profile this handoff and whole-page arrival on the target
+device. Each update can retire one old page and publish one new page, independently of the near-cell
+budget.
+
+The native **Gam3.Ravine.HorizonMask** automation test covers partial and full child occlusion and
+restoration of terrain and water. From the repository root,
+`python3 plugins/unreal/kits/ravine-world/tests/check-horizon.py /path/to/pack` runs corrupt-input
+fixtures, decodes every signed page and verifies each coarse sample against its full-resolution cell.
+Use a traverse over the 4,096 m pack for performance measurements. Include a teleport, a mid-tier
+eviction, water edges and a turn across the 2 km skyline.
+
 ## Generate through a native PCG graph
 
 The kit also supplies **Ravine Cell Points** (`UGam3RavinePointsSettings` and `IPCGElement`).

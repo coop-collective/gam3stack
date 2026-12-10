@@ -15,20 +15,43 @@ export function readManifest(manifest) {
     }
     keys.add(key);
   }
+  if (manifest.horizon != null) checkHorizon(manifest.horizon, cellSizeM, heightGridSize);
   return manifest;
 }
 
 const safePath = (value) => typeof value === 'string' && value.split('/').every(segment => /^[-a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*$/.test(segment));
 
+function checkHorizon(horizon, cellSizeM, heightGridSize) {
+  const { pageCells, vertices, indices, pages } = horizon ?? {};
+  if (pageCells !== 4 || cellSizeM !== 128 || heightGridSize !== 65 ||
+      !Array.isArray(vertices) || vertices.length < 3 || vertices.length > heightGridSize ** 2 ||
+      vertices.some(point => !Array.isArray(point) || point.length !== 2 ||
+        point.some(value => !Number.isInteger(value) || value < 0 || value > cellSizeM || value % 2 !== 0)) ||
+      !Array.isArray(indices) || !indices.length || indices.length % 3 !== 0 ||
+      indices.length > 6 * heightGridSize ** 2 ||
+      indices.some(value => !Number.isInteger(value) || value < 0 || value >= vertices.length) ||
+      !Array.isArray(pages) || !pages.length) throw new Error('Invalid ravine horizon topology');
+  const seen = new Set();
+  for (const page of pages) {
+    const { x, z, data } = page ?? {};
+    const key = `${x},${z}`;
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(z) || !safePath(data) || seen.has(key)) {
+      throw new Error(`Invalid or repeated ravine horizon page ${key}`);
+    }
+    seen.add(key);
+  }
+}
+
+function decodeR16(data, offset, count, min, max) {
+  const result = new Float32Array(count);
+  for (let i = 0; i < count; i++) result[i] = min + data.getUint16(offset + i * 2, true) * (max - min) / 65535;
+  return result;
+}
+
 export function readHeight(buffer, { heightGridSize, terrainMinM, terrainMaxM }) {
   const count = heightGridSize ** 2;
   if (buffer.byteLength !== count * 2) throw new Error('Height tile size does not match its manifest');
-  const data = new DataView(buffer);
-  const result = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    result[i] = terrainMinM + data.getUint16(i * 2, true) * (terrainMaxM - terrainMinM) / 65535;
-  }
-  return result;
+  return decodeR16(new DataView(buffer), 0, count, terrainMinM, terrainMaxM);
 }
 
 export function readPlacements(buffer, cellSizeM) {
@@ -57,4 +80,38 @@ export function readPlacements(buffer, cellSizeM) {
     offsets[palette] += 5;
   }
   return groups;
+}
+
+export function readHorizonPage(buffer, world, page) {
+  const { horizon, terrainMinM, terrainMaxM, cellSizeM } = world;
+  const data = new DataView(buffer);
+  if (buffer.byteLength < 8 || data.getUint32(0, true) !== 0x31483347) throw new Error('Invalid G3H1 header');
+  const count = data.getUint32(4, true);
+  if (!count || count > horizon.pageCells ** 2 || (page.expected && count !== page.expected.size)) {
+    throw new Error('Invalid horizon page child count');
+  }
+  const children = [];
+  const seen = new Set();
+  let at = 8;
+  for (let i = 0; i < count; i++) {
+    const heightCount = horizon.vertices.length;
+    if (at + 12 + heightCount * 2 > buffer.byteLength) throw new Error('Truncated horizon terrain');
+    const x = data.getInt32(at, true);
+    const z = data.getInt32(at + 4, true);
+    const crowns = data.getUint32(at + 8, true);
+    const key = `${x},${z}`;
+    if (Math.floor(x / horizon.pageCells) !== page.x || Math.floor(z / horizon.pageCells) !== page.z ||
+        seen.has(key) || (page.expected && !page.expected.has(key))) throw new Error(`Invalid horizon child ${key}`);
+    seen.add(key);
+    at += 12;
+    const heights = decodeR16(data, at, heightCount, terrainMinM, terrainMaxM);
+    at += heightCount * 2;
+    if (crowns > (cellSizeM / 32) ** 2 || at + 24 * crowns > buffer.byteLength) throw new Error('Invalid horizon crowns');
+    const groups = readPlacements(buffer.slice(at, at + 24 * crowns), cellSizeM);
+    if (groups[6].length !== crowns * 5) throw new Error('Horizon uses palette slot 6');
+    children.push({ key, x, z, heights, crowns: groups[6] });
+    at += 24 * crowns;
+  }
+  if (at !== buffer.byteLength) throw new Error('Trailing bytes in horizon page');
+  return children;
 }

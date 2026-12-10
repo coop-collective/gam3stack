@@ -71,6 +71,30 @@ int64_t distance(Key a, Key b) {
     return std::max(std::abs(static_cast<int64_t>(a.x) - b.x), std::abs(static_cast<int64_t>(a.z) - b.z));
 }
 
+template <typename T>
+void select_keys(const std::map<Key, T> &sources, Key focus, int radius, std::vector<Key> &wanted) {
+    constexpr int32_t minimum = std::numeric_limits<int32_t>::min();
+    constexpr int32_t maximum = std::numeric_limits<int32_t>::max();
+    const auto lower_x = static_cast<int32_t>(std::max<int64_t>(minimum, static_cast<int64_t>(focus.x) - radius));
+    const auto lower_z = static_cast<int32_t>(std::max<int64_t>(minimum, static_cast<int64_t>(focus.z) - radius));
+    const auto upper_x = static_cast<int32_t>(std::min<int64_t>(maximum, static_cast<int64_t>(focus.x) + radius));
+    const auto upper_z = static_cast<int32_t>(std::min<int64_t>(maximum, static_cast<int64_t>(focus.z) + radius));
+    wanted.clear();
+    auto row = sources.lower_bound({lower_x, minimum});
+    while (row != sources.end() && row->first.x <= upper_x) {
+        const int32_t x = row->first.x;
+        const auto begin = sources.lower_bound({x, lower_z});
+        const auto end = sources.upper_bound({x, upper_z});
+        for (auto at = begin; at != end; ++at) {
+            wanted.push_back(at->first);
+        }
+        row = sources.upper_bound({x, maximum});
+    }
+    std::sort(wanted.begin(), wanted.end(), [focus](Key a, Key b) {
+        return std::make_tuple(distance(a, focus), a) < std::make_tuple(distance(b, focus), b);
+    });
+}
+
 Ref<StandardMaterial3D> material(const Color &color, float roughness = 0.90f) {
     Ref<StandardMaterial3D> result;
     result.instantiate();
@@ -235,6 +259,8 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_fine_radius"), &Gam3RavineWorld::get_fine_radius);
     ClassDB::bind_method(D_METHOD("set_view_radius", "radius"), &Gam3RavineWorld::set_view_radius);
     ClassDB::bind_method(D_METHOD("get_view_radius"), &Gam3RavineWorld::get_view_radius);
+    ClassDB::bind_method(D_METHOD("set_horizon_radius", "radius"), &Gam3RavineWorld::set_horizon_radius);
+    ClassDB::bind_method(D_METHOD("get_horizon_radius"), &Gam3RavineWorld::get_horizon_radius);
     ClassDB::bind_method(D_METHOD("set_ground_collision", "enabled"), &Gam3RavineWorld::set_ground_collision);
     ClassDB::bind_method(D_METHOD("get_ground_collision"), &Gam3RavineWorld::get_ground_collision);
 
@@ -252,6 +278,8 @@ void Gam3RavineWorld::_bind_methods() {
                  "set_fine_radius", "get_fine_radius");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "view_radius", PROPERTY_HINT_RANGE, "0,16,1,or_greater"),
                  "set_view_radius", "get_view_radius");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "horizon_radius", PROPERTY_HINT_RANGE, "0,8,1"),
+                 "set_horizon_radius", "get_horizon_radius");
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, "ground_collision"), "set_ground_collision", "get_ground_collision");
     ADD_SIGNAL(MethodInfo("cell_changed", PropertyInfo(Variant::VECTOR2I, "cell"), PropertyInfo(Variant::BOOL, "fine")));
     ADD_SIGNAL(MethodInfo("stream_settled", PropertyInfo(Variant::DICTIONARY, "stats")));
@@ -265,6 +293,93 @@ void Gam3RavineWorld::set_fine_radius(int radius) {
 void Gam3RavineWorld::set_view_radius(int radius) {
     view_radius_ = std::max(0, radius);
     focus_.reset();
+}
+
+void Gam3RavineWorld::set_horizon_radius(int radius) {
+    horizon_radius_ = std::clamp(radius, 0, 8);
+    focus_.reset();
+}
+
+bool Gam3RavineWorld::parse_horizon(const Variant &value, const String &directory, float cell_size,
+                                   const std::map<Key, Source> &sources, HorizonLayout &layout) {
+    if (value.get_type() == Variant::NIL) {
+        return true;
+    }
+    if (value.get_type() != Variant::DICTIONARY) {
+        return false;
+    }
+    const Dictionary descriptor = value;
+    const Variant vertices = descriptor.get("vertices", Variant());
+    const Variant indices = descriptor.get("indices", Variant());
+    const Variant pages = descriptor.get("pages", Variant());
+    int32_t page_cells;
+    if (!int32_field(descriptor.get("pageCells", Variant()), page_cells) || page_cells != gam3::ravine::horizon_page_cells ||
+        vertices.get_type() != Variant::ARRAY || indices.get_type() != Variant::ARRAY ||
+        pages.get_type() != Variant::ARRAY) {
+        return false;
+    }
+    const Array positions = vertices;
+    const Array triangles = indices;
+    if (positions.size() < 3 || positions.size() > 65536 || triangles.is_empty() || triangles.size() % 3 != 0 ||
+        triangles.size() > positions.size() * 6 || Array(pages).is_empty()) {
+        return false;
+    }
+    for (const Variant &position : positions) {
+        if (position.get_type() != Variant::ARRAY) {
+            return false;
+        }
+        const Array point = position;
+        if (point.size() != 2 || !numeric(point[0]) || !numeric(point[1])) {
+            return false;
+        }
+        const float x = static_cast<float>(point[0]);
+        const float z = static_cast<float>(point[1]);
+        if (!std::isfinite(x) || x < 0 || x > cell_size || !std::isfinite(z) || z < 0 || z > cell_size) {
+            return false;
+        }
+        layout.vertices.emplace_back(x, z);
+    }
+    for (const Variant &index : triangles) {
+        int32_t vertex;
+        if (!int32_field(index, vertex) || vertex < 0 || vertex >= positions.size()) {
+            return false;
+        }
+        layout.indices.push_back(vertex);
+    }
+    for (std::size_t i = 0; i < layout.indices.size(); i += 3) {
+        const Vector2 a = layout.vertices[layout.indices[i]];
+        const Vector2 b = layout.vertices[layout.indices[i + 1]];
+        const Vector2 c = layout.vertices[layout.indices[i + 2]];
+        const real_t area = (b - a).cross(c - a);
+        if (area == 0) {
+            return false;
+        }
+        // Godot renders clockwise triangles, so clockwise top faces have positive X/Z area.
+        if (area < 0) {
+            std::swap(layout.indices[i + 1], layout.indices[i + 2]);
+        }
+    }
+    for (const Variant &value_page : Array(pages)) {
+        if (value_page.get_type() != Variant::DICTIONARY) {
+            return false;
+        }
+        const Dictionary page = value_page;
+        Key key;
+        HorizonSource source;
+        if (!int32_field(page.get("x", Variant()), key.x) || !int32_field(page.get("z", Variant()), key.z) ||
+            !pack_path(page.get("data", Variant()), source.path, directory) || !layout.pages.emplace(key, source).second) {
+            return false;
+        }
+    }
+    for (const auto &[key, source] : sources) {
+        const auto page = layout.pages.find(gam3::ravine::horizon_key(key));
+        if (page != layout.pages.end()) {
+            ++page->second.children;
+        }
+    }
+    return std::all_of(layout.pages.begin(), layout.pages.end(), [](const auto &page) {
+        return page.second.children > 0;
+    });
 }
 
 bool Gam3RavineWorld::load_manifest(const String &path) {
@@ -329,6 +444,11 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
         UtilityFunctions::push_error("Ravine manifest has no cells: ", path);
         return false;
     }
+    HorizonLayout horizon;
+    if (!parse_horizon(data.get("horizon", Variant()), directory, cell_size, sources, horizon)) {
+        UtilityFunctions::push_error("Ravine manifest has invalid horizon topology or page paths: ", path);
+        return false;
+    }
 
     focus_.reset();
     finish_pending(true);
@@ -336,6 +456,15 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
         remove_child(chunk.root);
         chunk.root->queue_free();
     }
+    for (const auto &[key, page] : horizon_resident_) {
+        remove_child(page.root);
+        page.root->queue_free();
+    }
+    horizon_resident_.clear();
+    wanted_horizon_.clear();
+    failed_horizon_.clear();
+    horizon_ = std::move(horizon);
+    prefer_horizon_ = false;
     resident_.clear();
     wanted_.clear();
     failed_cover_.clear();
@@ -433,26 +562,8 @@ void Gam3RavineWorld::_process(double) {
 void Gam3RavineWorld::rebuild_wanted(Key focus) {
     focus_ = focus;
     settled_ = false;
-    wanted_.clear();
-    const int64_t minimum = std::numeric_limits<int32_t>::min();
-    const int64_t maximum = std::numeric_limits<int32_t>::max();
-    const auto lower_x = static_cast<int32_t>(std::max(minimum, static_cast<int64_t>(focus.x) - view_radius_));
-    const auto lower_z = static_cast<int32_t>(std::max(minimum, static_cast<int64_t>(focus.z) - view_radius_));
-    const auto upper_x = static_cast<int32_t>(std::min(maximum, static_cast<int64_t>(focus.x) + view_radius_));
-    const auto upper_z = static_cast<int32_t>(std::min(maximum, static_cast<int64_t>(focus.z) + view_radius_));
-    auto row = sources_.lower_bound({lower_x, static_cast<int32_t>(minimum)});
-    while (row != sources_.end() && row->first.x <= upper_x) {
-        const int32_t x = row->first.x;
-        const auto begin = sources_.lower_bound({x, lower_z});
-        const auto end = sources_.upper_bound({x, upper_z});
-        for (auto at = begin; at != end; ++at) {
-            wanted_.push_back(at->first);
-        }
-        row = sources_.upper_bound({x, static_cast<int32_t>(maximum)});
-    }
-    std::sort(wanted_.begin(), wanted_.end(), [focus](Key a, Key b) {
-        return std::make_tuple(distance(a, focus), a) < std::make_tuple(distance(b, focus), b);
-    });
+    select_keys(sources_, focus, view_radius_, wanted_);
+    select_keys(horizon_.pages, gam3::ravine::horizon_key(focus), horizon_radius_, wanted_horizon_);
 }
 
 bool Gam3RavineWorld::evict_one(Key focus) {
@@ -461,9 +572,17 @@ bool Gam3RavineWorld::evict_one(Key focus) {
         Resident &chunk = it->second;
         const int64_t rings = distance(it->first, focus);
         if (rings > static_cast<int64_t>(view_radius_) + 1) {
-            remove_child(chunk.root);
-            chunk.root->queue_free();
+            const Key page = gam3::ravine::horizon_key(it->first);
+            if (distance(page, gam3::ravine::horizon_key(focus)) <= horizon_radius_ && horizon_.pages.count(page) &&
+                !horizon_resident_.count(page) && !failed_horizon_.count(page)) {
+                schedule_horizon(page);
+                return true;
+            }
+            Node3D *old = chunk.root;
             resident_.erase(it);
+            rebuild_horizon_page(page);
+            remove_child(old);
+            old->queue_free();
             return true;
         }
         if (chunk.fine && rings > fine_radius + 1) {
@@ -472,6 +591,19 @@ bool Gam3RavineWorld::evict_one(Key focus) {
             chunk.fine->queue_free();
             chunk.fine = nullptr;
             chunk.fine_count = 0;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Gam3RavineWorld::evict_horizon(Key center) {
+    const Key page_focus = gam3::ravine::horizon_key(center);
+    for (auto it = horizon_resident_.begin(); it != horizon_resident_.end(); ++it) {
+        if (distance(it->first, page_focus) > static_cast<int64_t>(horizon_radius_) + 1) {
+            remove_child(it->second.root);
+            it->second.root->queue_free();
+            horizon_resident_.erase(it);
             return true;
         }
     }
@@ -498,7 +630,10 @@ void Gam3RavineWorld::update_stream(const Vector3 &world_position) {
         finish_pending(false);
         return;
     }
-    if (evict_one(focus)) {
+    if (evict_one(focus) || evict_horizon(focus)) {
+        return;
+    }
+    if (prefer_horizon_ && schedule_horizon()) {
         return;
     }
 
@@ -514,6 +649,9 @@ void Gam3RavineWorld::update_stream(const Vector3 &world_position) {
             schedule(key, true);
             return;
         }
+    }
+    if (schedule_horizon()) {
+        return;
     }
     if (!settled_) {
         settled_ = true;
@@ -560,7 +698,8 @@ void Gam3RavineWorld::schedule(Key key, bool fine) {
     const Callable task = callable_mp(this, &Gam3RavineWorld::read_cell)
                               .bind(fine ? String() : source.height, fine ? source.objects : source.proxy);
     const int64_t id = WorkerThreadPool::get_singleton()->add_task(task, false, "Read ravine cell");
-    pending_ = Pending{id, key, fine};
+    pending_ = Pending{id, key, fine ? Tier::Fine : Tier::Cover};
+    prefer_horizon_ = true;
 }
 
 void Gam3RavineWorld::finish_pending(bool wait) {
@@ -579,20 +718,34 @@ void Gam3RavineWorld::finish_pending(bool wait) {
         const std::lock_guard<std::mutex> lock(mailbox_mutex_);
         decoded.swap(mailbox_);
     }
-    const int radius = request.fine ? std::min(fine_radius_, view_radius_) : view_radius_;
+    if (request.tier == Tier::Horizon) {
+        if (!focus_ || distance(request.key, gam3::ravine::horizon_key(*focus_)) > horizon_radius_) {
+            return;
+        }
+        if (!decoded || !decoded->error.is_empty()) {
+            UtilityFunctions::push_error(decoded ? decoded->error : String("Ravine worker did not return a horizon page"));
+            failed_horizon_.insert(request.key);
+        } else {
+            activate_horizon(request.key, std::move(decoded->horizon));
+        }
+        return;
+    }
+    const bool fine = request.tier == Tier::Fine;
+    const int radius = fine ? std::min(fine_radius_, view_radius_) : view_radius_;
     if (!focus_ || distance(request.key, *focus_) > radius) {
         return;
     }
     if (!decoded || !decoded->error.is_empty()) {
         UtilityFunctions::push_error(decoded ? decoded->error : String("Ravine worker did not return a cell"));
-        (request.fine ? failed_fine_ : failed_cover_).insert(request.key);
+        (fine ? failed_fine_ : failed_cover_).insert(request.key);
         return;
     }
     activate(request, std::move(*decoded));
 }
 
 void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
-    if (request.fine) {
+    const bool is_fine = request.tier == Tier::Fine;
+    if (is_fine) {
         const auto it = resident_.find(request.key);
         if (it == resident_.end()) {
             return;
@@ -620,8 +773,9 @@ void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
         add_child(root);
         Resident chunk{root, cover, nullptr, std::move(decoded.heights), count, 0};
         resident_.emplace(request.key, std::move(chunk));
+        rebuild_horizon_page(gam3::ravine::horizon_key(request.key));
     }
-    emit_signal("cell_changed", Vector2i(request.key.x, request.key.z), request.fine);
+    emit_signal("cell_changed", Vector2i(request.key.x, request.key.z), is_fine);
 }
 
 Dictionary Gam3RavineWorld::get_stats() const {
@@ -647,6 +801,19 @@ Dictionary Gam3RavineWorld::get_stats() const {
     result["resident_proxy_instances"] = resident_proxy_instances;
     result["pending"] = pending_.has_value();
     result["failed_cells"] = static_cast<int64_t>(failed_cover_.size() + failed_fine_.size());
+    int64_t horizon_cells = 0;
+    int64_t horizon_crowns = 0;
+    int64_t horizon_resident_cells = 0;
+    for (const auto &[key, page] : horizon_resident_) {
+        horizon_cells += page.visible_cells;
+        horizon_crowns += page.visible_crowns;
+        horizon_resident_cells += static_cast<int64_t>(page.children.size());
+    }
+    result["horizon_pages"] = static_cast<int64_t>(horizon_resident_.size());
+    result["horizon_resident_cells"] = horizon_resident_cells;
+    result["horizon_visible_cells"] = horizon_cells;
+    result["horizon_instances"] = horizon_crowns;
+    result["failed_horizon_pages"] = static_cast<int64_t>(failed_horizon_.size());
     return result;
 }
 
@@ -749,6 +916,28 @@ Node3D *Gam3RavineWorld::make_batches(const Batches &batches, int64_t &count) {
     return node;
 }
 
+Ref<Material> Gam3RavineWorld::ground_surface_material() {
+    if (ground_material_.is_valid()) {
+        return ground_material_;
+    }
+    if (fallback_ground_.is_null()) {
+        Ref<StandardMaterial3D> native = material(Color(1, 1, 1));
+        native->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
+        fallback_ground_ = native;
+    }
+    return fallback_ground_;
+}
+
+Ref<Material> Gam3RavineWorld::water_surface_material() {
+    if (water_material_.is_valid()) {
+        return water_material_;
+    }
+    if (fallback_water_.is_null()) {
+        fallback_water_ = material(Color(.063f, .18f, .19f), .22f);
+    }
+    return fallback_water_;
+}
+
 void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &heights, Key key) {
     const int n = resolution_;
     const int64_t total = static_cast<int64_t>(n) * n;
@@ -808,12 +997,7 @@ void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &height
     MeshInstance3D *surface = memnew(MeshInstance3D);
     surface->set_name("Terrain");
     surface->set_mesh(mesh);
-    if (fallback_ground_.is_null()) {
-        Ref<StandardMaterial3D> native = material(Color(1, 1, 1));
-        native->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
-        fallback_ground_ = native;
-    }
-    surface->set_material_override(ground_material_.is_valid() ? ground_material_ : fallback_ground_);
+    surface->set_material_override(ground_surface_material());
     root->add_child(surface);
 
     if (water_ && std::any_of(heights.begin(), heights.end(), [this](float h) { return h < *water_; })) {
@@ -824,10 +1008,7 @@ void Gam3RavineWorld::add_terrain(Node3D *root, const std::vector<float> &height
         water->set_name("Water");
         water->set_mesh(plane);
         water->set_position(Vector3(cell_size_ * .5f, *water_, cell_size_ * .5f));
-        if (water_material_.is_null() && fallback_water_.is_null()) {
-            fallback_water_ = material(Color(.063f, .18f, .19f), .22f);
-        }
-        water->set_material_override(water_material_.is_valid() ? water_material_ : fallback_water_);
+        water->set_material_override(water_surface_material());
         water->set_cast_shadows_setting(GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
         root->add_child(water);
     }

@@ -9,9 +9,10 @@ using UnityEngine.Rendering;
 namespace Gam3.Ravine
 {
     [DisallowMultipleComponent]
-    public sealed class RavineWorld : MonoBehaviour
+    public sealed partial class RavineWorld : MonoBehaviour
     {
         private static readonly int ProxyControlId = Shader.PropertyToID("_RavineControl");
+        private const int InstanceBatchLimit = 511;
 
         [Serializable]
         public sealed class PaletteEntry
@@ -123,8 +124,9 @@ namespace Gam3.Ravine
                 if (View == null && Camera.main != null) View = Camera.main.transform;
                 if (View == null) throw new InvalidOperationException("Assign the ravine view transform or tag a MainCamera.");
                 string directory = RavineWire.Inside(Application.streamingAssetsPath, PackDirectory);
+                string json = File.ReadAllText(Path.Combine(directory, "world.json"));
                 manifest = new Manifest();
-                JsonUtility.FromJsonOverwrite(File.ReadAllText(Path.Combine(directory, "world.json")), manifest);
+                JsonUtility.FromJsonOverwrite(json, manifest);
                 if (manifest.format != RavineWire.Format || !ValidGrid(manifest) ||
                     manifest.cells == null || manifest.cells.Length == 0)
                     throw new InvalidDataException("Ravine manifest has an invalid format, grid or empty cell list.");
@@ -147,6 +149,8 @@ namespace Gam3.Ravine
                     index.Add(coordinate, entry);
                 }
 
+                if (json.IndexOf("\"horizon\"", StringComparison.Ordinal) >= 0)
+                    ConfigureHorizon(json, directory);
                 worldOrigin = transform.position;
                 cancellation = new CancellationTokenSource();
             }
@@ -197,12 +201,15 @@ namespace Gam3.Ravine
             {
                 center = coordinate;
                 SelectCells(coordinate);
+                SelectHorizon(coordinate);
             }
 
             ApplyCompleted();
             FillReads();
+            AdvanceHorizon();
             if (neighborsDirty) RefreshNeighbors();
             Submit();
+            SubmitHorizon();
         }
 
         private void SelectCells(Vector2Int coordinate)
@@ -455,24 +462,28 @@ namespace Gam3.Ravine
 
         private void DrawInstances(DrawBatch[] batches)
         {
-            const int batchLimit = 511;
             foreach (DrawBatch batch in batches)
+                DrawInstanceRange(batch.Entry, batch.Matrices, batch.Bounds, 0, batch.Matrices.Length,
+                    batch.Entry.CastShadows, true);
+        }
+
+        private void DrawInstanceRange(PaletteEntry entry, Matrix4x4[] matrices, Bounds bounds, int first, int count,
+            bool castShadows, bool receiveShadows)
+        {
+            int limit = first + count;
+            SubmittedInstanceCount += count;
+            for (int sub = 0; sub < entry.Materials.Length; sub++)
             {
-                SubmittedInstanceCount += batch.Matrices.Length;
-                PaletteEntry entry = batch.Entry;
-                for (int sub = 0; sub < entry.Materials.Length; sub++)
+                var material = new RenderParams(entry.Materials[sub])
                 {
-                    var material = new RenderParams(entry.Materials[sub])
-                    {
-                        layer = gameObject.layer,
-                        worldBounds = batch.Bounds,
-                        receiveShadows = true,
-                        shadowCastingMode = entry.CastShadows ? ShadowCastingMode.On : ShadowCastingMode.Off
-                    };
-                    for (int start = 0; start < batch.Matrices.Length; start += batchLimit)
-                        Graphics.RenderMeshInstanced(material, entry.Mesh, sub, batch.Matrices,
-                            Mathf.Min(batchLimit, batch.Matrices.Length - start), start);
-                }
+                    layer = gameObject.layer,
+                    worldBounds = bounds,
+                    receiveShadows = receiveShadows,
+                    shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off
+                };
+                for (int start = first; start < limit; start += InstanceBatchLimit)
+                    Graphics.RenderMeshInstanced(material, entry.Mesh, sub, matrices,
+                        Mathf.Min(InstanceBatchLimit, limit - start), start);
             }
         }
 
@@ -520,6 +531,7 @@ namespace Gam3.Ravine
             live.Clear();
             nearest.Clear();
             index.Clear();
+            DisableHorizon();
             center = null;
             manifest = null;
             FineCellCount = ProxyCellCount = SubmittedInstanceCount = 0;

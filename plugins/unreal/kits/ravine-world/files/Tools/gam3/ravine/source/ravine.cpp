@@ -259,12 +259,14 @@ std::ofstream openOutput(const fs::path& file) {
   return output;
 }
 
+void writeInstance(std::ostream& output, const Instance& instance) {
+  for (float value : {instance.x, instance.y, instance.z, instance.yaw, instance.scale}) writeFloat(output, value);
+  writeUnsigned(output, instance.palette, 4);
+}
+
 void writeInstances(const fs::path& file, const std::vector<Instance>& source) {
   auto output = openOutput(file);
-  for (const auto& instance : source) {
-    for (float value : {instance.x, instance.y, instance.z, instance.yaw, instance.scale}) writeFloat(output, value);
-    writeUnsigned(output, instance.palette, 4);
-  }
+  for (const auto& instance : source) writeInstance(output, instance);
   output.close();
 }
 
@@ -272,6 +274,86 @@ void writeCounts(std::ostream& output, const LayerCounts& counts) {
   output << '[';
   for (std::size_t i = 0; i < counts.size(); ++i) output << (i == 0 ? "" : ",") << counts[i];
   output << ']';
+}
+
+struct HorizonTopology {
+  std::vector<Coord> vertices;
+  std::vector<std::uint16_t> indices;
+};
+
+HorizonTopology makeHorizonTopology() {
+  constexpr int last = kGrid - 1;
+  constexpr int stride = 4;
+  constexpr auto missing = std::numeric_limits<std::uint16_t>::max();
+  static_assert(kGrid * kGrid < missing && last % stride == 0);
+  std::array<std::uint16_t, kGrid * kGrid> ids;
+  ids.fill(missing);
+  HorizonTopology result;
+  const auto vertex = [&](int x, int z) {
+    auto& id = ids[z * kGrid + x];
+    if (id == missing) {
+      id = static_cast<std::uint16_t>(result.vertices.size());
+      result.vertices.push_back({x, z});
+    }
+    return id;
+  };
+
+  for (int z = 0; z < last; z += stride) {
+    for (int x = 0; x < last; x += stride) {
+      const bool west = x == 0;
+      const bool east = x + stride == last;
+      const bool north = z == 0;
+      const bool south = z + stride == last;
+      if (!(west || east || north || south)) {
+        const auto a = vertex(x, z), b = vertex(x + stride, z);
+        const auto c = vertex(x, z + stride), d = vertex(x + stride, z + stride);
+        result.indices.insert(result.indices.end(), {a, c, b, c, d, b});
+        continue;
+      }
+      // Densify only the outer edge. Each border retains every original height and triangle edge.
+      std::vector<std::uint16_t> boundary;
+      for (int i = 0; i < stride; i += west ? 1 : stride) boundary.push_back(vertex(x, z + i));
+      for (int i = 0; i < stride; i += south ? 1 : stride) boundary.push_back(vertex(x + i, z + stride));
+      for (int i = 0; i < stride; i += east ? 1 : stride) boundary.push_back(vertex(x + stride, z + stride - i));
+      for (int i = 0; i < stride; i += north ? 1 : stride) boundary.push_back(vertex(x + stride - i, z));
+      const auto center = vertex(x + stride / 2, z + stride / 2);
+      for (std::size_t i = 0; i < boundary.size(); ++i) {
+        result.indices.insert(result.indices.end(), {center, boundary[i], boundary[(i + 1) % boundary.size()]});
+      }
+    }
+  }
+  return result;
+}
+
+std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<Instance>& proxies) {
+  constexpr int groupM = 32;
+  constexpr int columns = kFineCellM / groupM;
+  struct Group {
+    double x = 0, z = 0, cover = 0;
+    const Instance* top = nullptr;
+  };
+  std::array<Group, columns * columns> groups{};
+  for (const auto& proxy : proxies) {
+    auto& group = groups[(static_cast<int>(proxy.z) / groupM) * columns + static_cast<int>(proxy.x) / groupM];
+    const double cover = proxy.scale * proxy.scale;
+    group.x += proxy.x * cover;
+    group.z += proxy.z * cover;
+    group.cover += cover;
+    if (!group.top || proxy.y + 10 * proxy.scale > group.top->y + 10 * group.top->scale) group.top = &proxy;
+  }
+  std::vector<Instance> result;
+  for (const auto& group : groups) {
+    if (!group.top) continue;
+    const auto& top = *group.top;
+    const double x = between(group.x / group.cover, top.x, 0.25);
+    const double z = between(group.z / group.cover, top.z, 0.25);
+    const double scale = std::clamp(std::sqrt(group.cover), 0.45, 4.2);
+    // Preserve crown height when merging more horizontal coverage, and keep the stem in the ground.
+    const double y = std::min(surface.at(x, z), top.y + 10 * top.scale - 10 * scale);
+    result.push_back({static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), top.yaw,
+                      static_cast<float>(scale), 6});
+  }
+  return result;
 }
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM) {
@@ -282,24 +364,60 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM) {
   const HabitatField habitat(seed, (radius + kFinePerStand - 1) / kFinePerStand);
   LayerCounts totals{};
   std::vector<std::string> manifestCells;
-  for (int z = -radius; z < radius; ++z) {
-    for (int x = -radius; x < radius; ++x) {
-      const Coord cell{x, z};
-      const Surface surface(profile, cell);
-      const PackCell objects = scatter(profile, habitat, cell, surface);
-      const auto name = std::string("cells/") + std::to_string(x) + "_" + std::to_string(z);
-      auto height = openOutput(output / (name + ".r16"));
-      for (const auto value : surface.height) writeUnsigned(height, value, 2);
-      height.close();
-      writeInstances(output / (name + ".instances"), objects.detail);
-      writeInstances(output / (name + ".proxy"), objects.proxy);
-      for (std::size_t i = 0; i < totals.size(); ++i) totals[i] += objects.counts[i];
-      std::ostringstream entry;
-      entry << "    {\"x\":" << x << ",\"z\":" << z << ",\"height\":\"" << name
-            << ".r16\",\"objects\":\"" << name << ".instances\",\"proxy\":\"" << name << ".proxy\",\"counts\":";
-      writeCounts(entry, objects.counts);
-      entry << '}';
-      manifestCells.push_back(entry.str());
+  std::vector<std::string> manifestPages;
+  const bool useHorizon = sizeM > 512;
+  const auto topology = useHorizon ? makeHorizonTopology() : HorizonTopology{};
+  // Align pages on the signed world grid. Keeping one output page open bounds exporter memory.
+  const int pageCells = useHorizon ? kFinePerStand : 1;
+  const int firstPage = floorDivide(-radius, pageCells);
+  const int lastPage = floorDivide(radius - 1, pageCells);
+  std::uint64_t horizonTotal = 0;
+  if (useHorizon) fs::create_directory(output / "horizon");
+  for (int pageZ = firstPage; pageZ <= lastPage; ++pageZ) {
+    for (int pageX = firstPage; pageX <= lastPage; ++pageX) {
+      const int minX = std::max(-radius, pageX * pageCells);
+      const int minZ = std::max(-radius, pageZ * pageCells);
+      const int maxX = std::min(radius, (pageX + 1) * pageCells);
+      const int maxZ = std::min(radius, (pageZ + 1) * pageCells);
+      std::ofstream page;
+      if (useHorizon) {
+        const auto filename = "horizon/" + std::to_string(pageX) + "_" + std::to_string(pageZ) + ".bin";
+        page = openOutput(output / filename);
+        page.write("G3H1", 4);
+        writeUnsigned(page, (maxX - minX) * (maxZ - minZ), 4);
+        std::ostringstream entry;
+        entry << "      {\"x\":" << pageX << ",\"z\":" << pageZ << ",\"data\":\"" << filename << "\"}";
+        manifestPages.push_back(entry.str());
+      }
+      for (int z = minZ; z < maxZ; ++z) {
+        for (int x = minX; x < maxX; ++x) {
+          const Coord cell{x, z};
+          const Surface surface(profile, cell);
+          const PackCell objects = scatter(profile, habitat, cell, surface);
+          const auto name = "cells/" + std::to_string(x) + "_" + std::to_string(z);
+          auto height = openOutput(output / (name + ".r16"));
+          for (const auto value : surface.height) writeUnsigned(height, value, 2);
+          height.close();
+          writeInstances(output / (name + ".instances"), objects.detail);
+          writeInstances(output / (name + ".proxy"), objects.proxy);
+          for (std::size_t i = 0; i < totals.size(); ++i) totals[i] += objects.counts[i];
+          std::ostringstream entry;
+          entry << "    {\"x\":" << x << ",\"z\":" << z << ",\"height\":\"" << name
+                << ".r16\",\"objects\":\"" << name << ".instances\",\"proxy\":\"" << name << ".proxy\",\"counts\":";
+          writeCounts(entry, objects.counts);
+          entry << '}';
+          manifestCells.push_back(entry.str());
+          if (!useHorizon) continue;
+          const auto crowns = horizonCrowns(surface, objects.proxy);
+          writeUnsigned(page, static_cast<std::uint32_t>(x), 4);
+          writeUnsigned(page, static_cast<std::uint32_t>(z), 4);
+          writeUnsigned(page, static_cast<std::uint32_t>(crowns.size()), 4);
+          for (const auto at : topology.vertices) writeUnsigned(page, surface.height[at.z * kGrid + at.x], 2);
+          for (const auto& crown : crowns) writeInstance(page, crown);
+          horizonTotal += crowns.size();
+        }
+      }
+      if (useHorizon) page.close();
     }
   }
   auto manifest = openOutput(output / "world.json");
@@ -318,15 +436,42 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM) {
   view("Rock ledge", profile.channel(-24) + 50, -24, 23.3, profile.channel(72) - 63, 72, 12);
   manifest << ',';
   view("Ravine overlook", profile.channel(-184) + 76, -184, 56, profile.channel(70), 70, 36);
+  if (useHorizon) {
+    manifest << ',';
+    view("Horizon ridge", profile.channel(-sizeM * .30) + sizeM * .10, -sizeM * .30, 120,
+         profile.channel(sizeM * .26), sizeM * .26, 74);
+    manifest << ',';
+    view("Horizon along the creek", profile.channel(-sizeM * .30) + std::min(102.0, sizeM * .10), -sizeM * .30, 59,
+         profile.channel(sizeM * .26), sizeM * .26, 58.6);
+  }
   manifest << "],\n  \"cells\":[\n";
   for (std::size_t index = 0; index < manifestCells.size(); ++index) {
     manifest << manifestCells[index] << (index + 1 == manifestCells.size() ? "\n" : ",\n");
   }
-  manifest << "  ]\n}\n";
+  manifest << "  ]";
+  if (useHorizon) {
+    manifest << ",\n  \"horizon\":{\n    \"pageCells\":" << pageCells << ",\n    \"vertices\":[";
+    for (std::size_t i = 0; i < topology.vertices.size(); ++i) {
+      const auto at = topology.vertices[i];
+      manifest << (i == 0 ? "" : ",") << '[' << at.x * kStep << ',' << at.z * kStep << ']';
+    }
+    manifest << "],\n    \"indices\":[";
+    for (std::size_t i = 0; i < topology.indices.size(); ++i) {
+      manifest << (i == 0 ? "" : ",") << topology.indices[i];
+    }
+    manifest << "],\n    \"pages\":[\n";
+    for (std::size_t i = 0; i < manifestPages.size(); ++i) {
+      manifest << manifestPages[i] << (i + 1 == manifestPages.size() ? "\n" : ",\n");
+    }
+    manifest << "    ]\n  }";
+  }
+  manifest << "\n}\n";
   manifest.close();
   const auto fine = std::accumulate(totals.begin(), totals.begin() + 6, std::uint64_t{0});
   std::cout << "GAM3RAVINE: " << manifestCells.size() << " cells, " << fine << " detailed instances, "
-            << totals[6] << " coarse instances, " << (output / "world.json") << '\n';
+            << totals[6] << " coarse instances, ";
+  if (useHorizon) std::cout << manifestPages.size() << " horizon pages, " << horizonTotal << " horizon crowns, ";
+  std::cout << (output / "world.json") << '\n';
 }
 
 template <typename Value>

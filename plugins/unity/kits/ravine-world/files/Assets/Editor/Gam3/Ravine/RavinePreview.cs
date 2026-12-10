@@ -22,10 +22,12 @@ namespace Gam3.Ravine
             public float cellSizeM = 0, waterM = float.NaN;
             public Cell[] cells = null;
             public Shot[] views = null;
+            public HorizonInfo horizon = null;
         }
 
         [Serializable] private sealed class Cell { public int x = 0, z = 0; }
         [Serializable] private sealed class Shot { public float[] eye = null, target = null; }
+        [Serializable] private sealed class HorizonInfo { public int pageCells = 0; }
 
         [Serializable] private sealed class Art
         {
@@ -103,13 +105,16 @@ namespace Gam3.Ravine
                     if (art?.surfaces != null)
                         Debug.LogWarning("GAM3RAVINE: supply coarseTerrain for textured distant tiles in this Scriptable Render Pipeline.");
                 }
+                bool hasHorizon = meta.horizon != null && meta.horizon.pageCells > 0;
+                if (hasHorizon)
+                    world.HorizonTerrainMaterial = SaveMaterial(generated, "HorizonTerrain", new Color(.27f, .33f, .21f), false);
 
                 var cameraObject = new GameObject("Ravine Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
                 var camera = cameraObject.GetComponent<Camera>();
                 camera.nearClipPlane = .15f;
-                camera.farClipPlane = 2400;
                 camera.fieldOfView = 59;
                 PlaceCamera(camera.transform, meta, viewIndex);
+                camera.farClipPlane = hasHorizon ? HorizonFarClip(meta, camera.transform.position) : 2400;
                 world.View = camera.transform;
 
                 var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
@@ -123,12 +128,12 @@ namespace Gam3.Ravine
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.ExponentialSquared;
                 RenderSettings.fogColor = new Color(.61f, .70f, .72f);
-                RenderSettings.fogDensity = .0014f;
+                RenderSettings.fogDensity = hasHorizon ? Mathf.Min(.0014f, 1.35f / camera.farClipPlane) : .0014f;
                 AddWater(meta, generated, art?.water);
                 AssetDatabase.SaveAssets();
                 if (!EditorSceneManager.SaveScene(preview, scenePath)) throw new IOException($"Could not save {scenePath}.");
                 saved = true;
-                Debug.Log($"GAM3RAVINE: preview={scenePath} pack={pack} cells={meta.cells.Length} view={viewIndex} art={(art == null ? "diagnostic" : "project")} textures={(art?.surfaces == null ? "project-or-default" : "shared")}");
+                Debug.Log($"GAM3RAVINE: preview={scenePath} pack={pack} cells={meta.cells.Length} view={viewIndex} art={(art == null ? "diagnostic" : "project")} textures={(art?.surfaces == null ? "project-or-default" : "shared")} horizon={hasHorizon}");
             }
             catch (Exception error)
             {
@@ -159,6 +164,19 @@ namespace Gam3.Ravine
         }
 
         static Vector3 ToVector(float[] values) => new Vector3(values[0], values[1], values[2]);
+
+        static float HorizonFarClip(Meta meta, Vector3 eye)
+        {
+            float farthest = 0;
+            foreach (Cell cell in meta.cells)
+            {
+                float left = cell.x * meta.cellSizeM - eye.x, bottom = cell.z * meta.cellSizeM - eye.z;
+                float dx = Mathf.Max(Mathf.Abs(left), Mathf.Abs(left + meta.cellSizeM));
+                float dz = Mathf.Max(Mathf.Abs(bottom), Mathf.Abs(bottom + meta.cellSizeM));
+                farthest = Mathf.Max(farthest, dx * dx + dz * dz);
+            }
+            return Mathf.Max(2400, Mathf.Sqrt(farthest) + 512);
+        }
 
         static Art LoadArt(string path)
         {

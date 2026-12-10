@@ -1,5 +1,5 @@
 #include "RavineField.h"
-#include "RavineWire.h"
+#include "RavineHorizonWire.h"
 #include "Dom/JsonObject.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -24,7 +24,60 @@ bool Integer(const FJsonObject& Obj, const TCHAR* Name, int32& Out)
     Out = int32(N);
     return true;
 }
-bool LoadField(const FString& Folder, FRavineField& Field)
+bool LoadHorizon(const FString& Folder,const FJsonObject& Horizon,FRavineField& Field)
+{
+    const TArray<TSharedPtr<FJsonValue>> *Vertices,*Indices,*Pages;
+    int32 Width=0;
+    if (!Integer(Horizon,TEXT("pageCells"),Width) || Width!=Gam3RavineWire::PageWidth ||
+        !Horizon.TryGetArrayField(TEXT("vertices"),Vertices) || Vertices->Num()<3 || Vertices->Num()>Gam3RavineWire::MaxHorizonVertices ||
+        !Horizon.TryGetArrayField(TEXT("indices"),Indices) || Indices->IsEmpty() || Indices->Num()%3 || Indices->Num()>6*Vertices->Num() ||
+        !Horizon.TryGetArrayField(TEXT("pages"),Pages) || Pages->IsEmpty() || Pages->Num()>Field.Cells.Num()) return false;
+    auto Layout=MakeShared<FHorizonLayout>();
+    for (const auto& Vertex:*Vertices)
+    {
+        const TArray<TSharedPtr<FJsonValue>>* XY;
+        double X,Y;
+        if (!Vertex->TryGetArray(XY) || XY->Num()!=2 || !(*XY)[0]->TryGetNumber(X) || !(*XY)[1]->TryGetNumber(Y) ||
+            !FMath::IsFinite(X) || !FMath::IsFinite(Y) || X<0 || Y<0 || X>Field.CellM || Y>Field.CellM) return false;
+        Layout->Vertices.Emplace(X,Y);
+    }
+    for (const auto& Value:*Indices)
+    {
+        double I;
+        if (!Value->TryGetNumber(I) || !FMath::IsFinite(I) || I<0 || I>=Vertices->Num() || std::floor(I)!=I) return false;
+        Layout->Indices.Add(int32(I));
+    }
+    for (int32 I=0; I<Layout->Indices.Num(); I+=3)
+    {
+        auto& T=Layout->Indices;
+        const auto A=Layout->Vertices[T[I]],B=Layout->Vertices[T[I+1]],C=Layout->Vertices[T[I+2]];
+        const double Cross=FVector2D::CrossProduct(B-A,C-A);
+        if (FMath::IsNearlyZero(Cross)) return false;
+        // UE's upward-facing procedural section winds clockwise in the XY plane.
+        if (Cross>0) Swap(T[I+1],T[I+2]);
+    }
+    TMap<FIntPoint,FHorizonPageFile> Files;
+    for (const auto& Page:*Pages)
+    {
+        const TSharedPtr<FJsonObject>* Object;
+        FIntPoint P;
+        FString Rel;
+        if (!Page->TryGetObject(Object) || !Object->IsValid() || !Integer(**Object,TEXT("x"),P.X) ||
+            !Integer(**Object,TEXT("z"),P.Y) || Files.Contains(P) || !(*Object)->TryGetStringField(TEXT("data"),Rel) || !RelativePath(Rel)) return false;
+        Files.Add(P,{Folder/Rel,0});
+    }
+    for (const auto& Cell:Field.Cells)
+    {
+        auto* Page=Files.Find({Gam3RavineWire::PageCoordinate(Cell.Key.X),Gam3RavineWire::PageCoordinate(Cell.Key.Y)});
+        if (Page) Page->ChildMask|=uint16(1u<<((uint32(Cell.Key.X)&3u)+4*(uint32(Cell.Key.Y)&3u)));
+    }
+    for (const auto& Page:Files) if (!Page.Value.ChildMask) return false;
+    Field.HorizonLayout=MoveTemp(Layout);
+    Field.HorizonPages=MoveTemp(Files);
+    return true;
+}
+
+bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
 {
     FString Json, Format;
     TSharedPtr<FJsonObject> Root;
@@ -54,6 +107,12 @@ bool LoadField(const FString& Folder, FRavineField& Field)
         Files.Proxy = Folder / Files.Proxy;
         Field.Cells.Add(Key, MoveTemp(Files));
     }
+    if (IncludeHorizon && Root->HasField(TEXT("horizon")))
+    {
+        const TSharedPtr<FJsonObject>* Horizon;
+        if (!Root->TryGetObjectField(TEXT("horizon"),Horizon) || !LoadHorizon(Folder,**Horizon,Field))
+            UE_LOG(LogTemp,Warning,TEXT("Gam3Ravine: invalid horizon index. Fine and proxy cells remain available."));
+    }
     return true;
 }
 bool ReadBytes(const FString& Path, int32 Stride, int32 MaxCount, bool Exact, TArray<uint8>& Bytes)
@@ -69,6 +128,17 @@ bool ReadBytes(const FString& Path, int32 Stride, int32 MaxCount, bool Exact, TA
 
 // Engine basic shapes have a 1 m extent and a centered pivot. Project meshes use their native dimensions and pivot.
 const FVector PreviewSizeM[] = {{6,6,12}, {3.2,3.2,4}, {1.7,1.7,1.2}, {.55,.55,.35}, {5,3.8,6}, {.3,.3,2}, {13,13,10}};
+FTransform PlacementTransform(const Gam3RavineWire::Record& R,uint8 PreviewMask)
+{
+    FVector Scale(R.Scale);
+    FVector Pos(R.X*100., R.Z*100., R.Y*100.);
+    if (PreviewMask & (1u<<R.Palette))
+    {
+        Scale *= PreviewSizeM[R.Palette];
+        Pos.Z += Scale.Z*50.;
+    }
+    return FTransform(FRotator(0,-FMath::RadiansToDegrees(double(R.Yaw)),0), Pos, Scale);
+}
 bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8 PreviewMask, TArray<FTransform> (&Groups)[7])
 {
     TArray<uint8> Records;
@@ -77,14 +147,7 @@ bool ReadGroups(const FString& Path, bool Fine, double CellM, int32 Limit, uint8
     {
         Gam3RavineWire::Record R;
         if (!Gam3RavineWire::ReadRecord(&Records[Offset],CellM,!Fine,R)) return false;
-        FVector Scale(R.Scale);
-        FVector Pos(R.X*100., R.Z*100., R.Y*100.);
-        if (PreviewMask & (1u<<R.Palette))
-        {
-            Scale *= PreviewSizeM[R.Palette];
-            Pos.Z += Scale.Z*50.;
-        }
-        Groups[R.Palette].Emplace(FRotator(0,-FMath::RadiansToDegrees(double(R.Yaw)),0), Pos, Scale);
+        Groups[R.Palette].Add(PlacementTransform(R,PreviewMask));
     }
     return true;
 }

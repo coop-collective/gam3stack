@@ -52,6 +52,13 @@ public:
     UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="0"))
     float ProxyRadiusM = 640.f;
 
+    // Optional macro pages stay visible under unpublished mid/fine cells.
+    UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="0"))
+    float HorizonRadiusM = 2048.f;
+
+    UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="0", ClampMax="256"))
+    int32 MaxResidentHorizonPages = 96;
+
     UPROPERTY(EditAnywhere, Category="Ravine|Streaming", meta=(ClampMin="1", ClampMax="512"))
     int32 MaxResidentCells = 100;
 

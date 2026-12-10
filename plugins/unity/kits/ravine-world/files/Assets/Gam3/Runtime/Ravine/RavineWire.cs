@@ -49,7 +49,13 @@ namespace Gam3.Ravine
                 throw new InvalidDataException($"Invalid or over-budget placement count in {path}");
 
             using var reader = new BinaryReader(file);
-            var instances = new Instance[(int)(file.Length / RecordBytes)];
+            return ReadInstances(reader, (int)(file.Length / RecordBytes), size, path, cancellation);
+        }
+
+        internal static Instance[] ReadInstances(BinaryReader reader, int count, float size, string path,
+            CancellationToken cancellation, int requiredPalette = -1)
+        {
+            var instances = new Instance[count];
             for (int i = 0; i < instances.Length; i++)
             {
                 if ((i & 511) == 0) cancellation.ThrowIfCancellationRequested();
@@ -60,7 +66,8 @@ namespace Gam3.Ravine
                 float scale = reader.ReadSingle();
                 uint palette = reader.ReadUInt32();
                 if (!Finite(x) || !Finite(y) || !Finite(z) || !Finite(yaw) || !Finite(scale) ||
-                    x < 0 || x >= size || z < 0 || z >= size || scale <= 0 || palette >= PaletteCount)
+                    x < 0 || x >= size || z < 0 || z >= size || scale <= 0 || palette >= PaletteCount ||
+                    (requiredPalette >= 0 && palette != (uint)requiredPalette))
                     throw new InvalidDataException($"Invalid placement {i} in {path}");
                 instances[i] = new Instance(x, y, z, yaw, scale, (int)palette);
             }

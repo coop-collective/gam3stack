@@ -1,6 +1,7 @@
 #include "Gam3RavineWorld.h"
 #include "Gam3RavinePalette.h"
 #include "RavineField.h"
+#include "RavineHorizon.h"
 #include "RavineWire.h"
 
 #include "Async/Async.h"
@@ -105,6 +106,7 @@ template<class T> T* CellComponent(AGam3RavineWorld& Owner, const FVector& Origi
 struct FGam3RavineStream
 {
     FRavineField Field;
+    FHorizonStream Horizon;
     TMap<FIntPoint, FRepresentation> Resident;
     TArray<FDesired> Desired;
     TMap<FIntPoint, bool> Demand;
@@ -136,7 +138,7 @@ void AGam3RavineWorld::BeginPlay()
 {
     Super::BeginPlay();
     Stream = MakePimpl<FGam3RavineStream>();
-    if (!RelativePath(WorldDirectory) || !LoadField(FPaths::ProjectContentDir()/WorldDirectory, Stream->Field))
+    if (!RelativePath(WorldDirectory) || !LoadField(FPaths::ProjectContentDir()/WorldDirectory, Stream->Field,true))
     {
         UE_LOG(LogTemp, Error, TEXT("Gam3Ravine: invalid or missing manifest in Content/%s"), *WorldDirectory);
         SetActorTickEnabled(false);
@@ -185,6 +187,7 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
     if (FVector2D::DistSquared(View,S.LastView) >= 1.)
     {
         S.LastView = View;
+        S.Horizon.UpdateDemand(S.Field,View,HorizonRadiusM,MaxResidentHorizonPages);
         S.Desired.Reset();
         S.Demand.Reset();
         // Limit index lookups independently of the size of the manifest.
@@ -213,10 +216,16 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
         S.Desired.SetNum(FMath::Min(S.Desired.Num(),FMath::Clamp(MaxResidentCells,1,512)));
         for (const auto& D : S.Desired) S.Demand.Add(D.Key,D.Fine);
     }
+    const bool PreviewCrown=(S.PreviewMask & (1u<<6))!=0;
+    S.Horizon.Tick(*this,S.Field,[&](FIntPoint Key){return S.Resident.Contains(Key);},
+        bRenderPackedVegetation ? (PreviewCrown ? PreviewMeshes[6].Get() : Palette[6].Get()) : nullptr,
+        PreviewCrown ? PreviewMaterials[6].Get() : nullptr,TerrainMaterial ? TerrainMaterial.Get() : PreviewMaterials[7].Get(),
+        WaterMaterial ? WaterMaterial.Get() : PreviewMaterials[8].Get(),S.PreviewMask);
     // A teleport may evict the entire old window. Retire at most one cell this frame.
     for (auto It=S.Resident.CreateIterator(); It; ++It)
     {
-        if (S.Demand.Contains(It.Key())) continue;
+        if (S.Demand.Contains(It.Key()) || S.Horizon.WaitingForReplacement(It.Key())) continue;
+        S.Horizon.SetCovered(It.Key(),false);
         It.Value().Destroy();
         It.RemoveCurrent();
         break;
@@ -267,7 +276,7 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
     const FVector Origin(R.Key.X*Size*100.,R.Key.Y*Size*100.,0);
     if (!R.Data.IsSet())
     {
-        R.Data.Emplace(R.Future.Get());
+        R.Data.Emplace(R.Future.Consume());
         if (!R.Data->Valid)
         {
             UE_LOG(LogTemp,Error,TEXT("Gam3Ravine: invalid %s cell %d,%d or record limit exceeded"),
@@ -324,6 +333,7 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
     }
     if (auto* Old = S.Resident.Find(R.Key)) Old->Destroy();
     S.Resident.Add(R.Key,MoveTemp(R.Stage));
+    S.Horizon.SetCovered(R.Key,true);
     UE_LOG(LogTemp,Verbose,TEXT("Gam3Ravine: activated %s %d,%d (%d resident)"),
         R.Fine ? TEXT("fine") : TEXT("proxy"),R.Key.X,R.Key.Y,S.Resident.Num());
     S.Request.Reset();
@@ -346,6 +356,7 @@ void AGam3RavineWorld::EndPlay(const EEndPlayReason::Type Reason)
             Stream->Request->Stage.Destroy();
             if (Stream->Request->Future.IsValid()) Stream->Request->Future.Wait();
         }
+        Stream->Horizon.Clear();
         for (auto& Entry : Stream->Resident) Entry.Value.Destroy();
         Stream.Reset();
     }

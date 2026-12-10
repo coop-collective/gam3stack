@@ -10,6 +10,7 @@ set(GODOTCPP_BUILD_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/godot_api.json" CACHE FI
 add_subdirectory("${GODOT_CPP_DIR}" godot-cpp)
 
 add_library(gam3_ravine SHARED
+    src/ravine_horizon.cpp
     src/register_types.cpp
     src/ravine_world.cpp
 )

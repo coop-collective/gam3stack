@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { paletteHeights, readHeight, readManifest, readPlacements } from './format.mjs';
 import { waterVertices } from './water.mjs';
+import { createHorizon } from './horizon.mjs';
 
 function terrainMesh(heights, world, material) {
   const size = world.heightGridSize;
@@ -71,18 +72,31 @@ const get = async (url, signal) => {
 
 export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
+  horizonRadius = 6, horizonMaterial = terrainMaterial,
 } = {}) {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
     throw new Error('Pass seven ordered palette entries, each containing one or more mesh parts');
   }
   if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isSafeInteger) ||
       nearRadius < 0 || farRadius < nearRadius || maxLoads < 1 || commitsPerFrame < 1) throw new Error('Invalid ravine stream settings');
+  if (!Number.isSafeInteger(horizonRadius) || horizonRadius < 0 || horizonRadius > 16) throw new Error('Invalid horizon range');
   const file = new URL(manifestUrl, location.href);
   const world = readManifest(await (await get(file)).json());
   const tiles = new Map(world.cells.map(cell => [`${cell.x},${cell.z}`, { cell, distance: Infinity }]));
   const active = new Set();
   const sceneRoot = new THREE.Group();
   sceneRoot.name = 'gam3 ravine';
+  const horizon = world.horizon && createHorizon(sceneRoot, world, {
+    radius: horizonRadius,
+    material: horizonMaterial ?? terrainMaterial,
+    waterMaterial,
+    read: async (name, signal) => (await get(new URL(name, file), signal)).arrayBuffer(),
+    buildCrowns(poses) {
+      const groups = palette.map(() => []);
+      groups[6] = poses;
+      return batches(groups, palette);
+    },
+  });
   scene.add(sceneRoot);
   const prepared = [];
   let pending = 0;
@@ -105,6 +119,7 @@ export async function openRavine(scene, manifestUrl, {
     dropFine(tile);
     dropBatches(tile.proxy);
     if (tile.root) {
+      horizon?.cover(tile.cell.x, tile.cell.z, false);
       tile.root.removeFromParent();
       tile.terrain.geometry.dispose();
       tile.water?.geometry.dispose();
@@ -156,6 +171,7 @@ export async function openRavine(scene, manifestUrl, {
         tile.root.add(tile.water);
       }
       sceneRoot.add(tile.root);
+      horizon?.cover(tile.cell.x, tile.cell.z, true);
     } else {
       tile.fine = group;
       tile.root.add(tile.fine);
@@ -214,10 +230,15 @@ export async function openRavine(scene, manifestUrl, {
         else if (tile.proxy) coarse++;
         if (tile.error) problems.push(`${tile.cell.x},${tile.cell.z}: ${tile.error}`);
       }
-      return { fine, coarse, pending, prepared: prepared.length, problems };
+      const far = horizon?.update(x, z);
+      return far ? {
+        ...far, fine, coarse, pending: pending + far.pending, prepared: prepared.length + far.prepared,
+        problems: [...problems, ...far.problems],
+      } : { fine, coarse, pending, prepared: prepared.length, problems };
     },
     dispose() {
       for (const tile of active) evict(tile);
+      horizon?.dispose();
       sceneRoot.removeFromParent();
       prepared.length = 0;
     },

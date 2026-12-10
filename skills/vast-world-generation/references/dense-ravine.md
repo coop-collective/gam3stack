@@ -96,10 +96,18 @@ reference and a timed repeated route as separate artifacts. A render using fallb
 adapter and composition inputs. The production palette and local rendering determine visual fidelity.
 
 For a larger streaming check, change `--size-m` to `4096`. Seed 42 produced 1,024 cells with 11.4 million
-detailed placements. Godot and Three.js headless runs each held 49 terrain cells resident near the creek.
-The Godot smoke checked collision and eviction, and Three.js moved between opposite corners, released
-the previous creek meshes, unloaded all cells outside the map, then restored the creek view. Use a
-target-device frame capture and route before signing off visual quality and render budgets for this size.
+detailed placements and a third representation in 64 horizon pages. At this size the horizon data is
+about 1.5 MB before compression. It contains 16,361 crowns. The **Horizon ridge** and **Horizon along the
+creek** cameras show the transition from active medium and fine tiles to the distant forest. Horizon terrain shares every 2 m
+border sample with the medium tier and uses 8 m interior spacing, with 824 triangles per cell. The
+horizon batches load by 512 m page. Hide a child only when its medium terrain publishes and restore
+the page geometry before dropping that tile. Keep collision and shadows in the nearer tiers.
+
+In the 4.096 km check, Godot rendered all 1,024 cells with 49 medium and fine cells. In a deliberately
+smaller horizon radius, Three.js kept 49 medium and fine cells, plus another 351 horizon children near
+the creek. The Three.js check verified exclusive terrain ownership on every update, moved between
+opposite corners, released pages outside the map, and restored the creek view. Check materials, crown
+coverage and frame times on the target renderer before signing off this size.
 
 ## Wire format
 
@@ -111,3 +119,12 @@ between `(1,0)` and `(0,1)` in each quad. Adjacent tile edges are bit-identical.
 24-byte little-endian records `float32 x,y,z,yawRadians,scale; uint32 palette`. X and Z are tile-local
 metres, Y is absolute elevation in metres, and positive Z is the second ground axis. Placement coordinates
 add `x * cellSizeM` and `z * cellSizeM` only to the horizontal axes.
+
+Packs larger than 512 m add `horizon` to the same manifest. Its `vertices` and `indices` define one shared
+128 m child mesh in local `[x,z]` metres. Indices are grouped into upward-facing triangles. Its `pages`
+array maps signed coordinates to binary `data` paths. Use floor division by `pageCells` (4) for page
+ownership so child `(-1,-1)` belongs to page `(-1,-1)`. A file contains ASCII `G3H1`, a little-endian
+uint32 child count, and one record for each present child. A child begins with two int32 coordinates and
+a uint32 crown count, followed by one little-endian uint16 height sample per shared vertex. It ends with
+that child's regular 24-byte placement records, all in slot 6. Its heights use the same terrain range as
+the medium and fine tiles. Partial pages contain only their in-bounds children.

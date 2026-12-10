@@ -1,7 +1,4 @@
-// Clip the same triangles as the rendered terrain so shorelines meet the ground at tile borders.
-export function waterVertices(heights, { waterM, cellSizeM, heightGridSize: size }) {
-  if (!Number.isFinite(waterM) || !heights.some(height => height < waterM)) return null;
-  const step = cellSizeM / (size - 1);
+function clipWater(waterM, visit) {
   const positions = [];
   const depths = [];
 
@@ -31,16 +28,35 @@ export function waterVertices(heights, { waterM, cellSizeM, heightGridSize: size
     }
   }
 
-  for (let z = 0; z + 1 < size; z++) {
-    for (let x = 0; x + 1 < size; x++) {
-      const i = z * size + x;
-      const a = [x * step, heights[i], z * step];
-      const b = [(x + 1) * step, heights[i + 1], z * step];
-      const c = [x * step, heights[i + size], (z + 1) * step];
-      const d = [(x + 1) * step, heights[i + size + 1], (z + 1) * step];
-      triangle(a, c, b);
-      triangle(c, d, b);
-    }
-  }
+  visit(triangle);
   return { positions: new Float32Array(positions), depths: new Float32Array(depths) };
+}
+
+// Clip the same triangles as the rendered terrain so shorelines meet the ground at tile borders.
+export function waterVertices(heights, { waterM, cellSizeM, heightGridSize: size }) {
+  if (!Number.isFinite(waterM) || !heights.some(height => height < waterM)) return null;
+  const step = cellSizeM / (size - 1);
+  return clipWater(waterM, triangle => {
+    for (let z = 0; z + 1 < size; z++) {
+      for (let x = 0; x + 1 < size; x++) {
+        const i = z * size + x;
+        const a = [x * step, heights[i], z * step];
+        const b = [(x + 1) * step, heights[i + 1], z * step];
+        const c = [x * step, heights[i + size], (z + 1) * step];
+        const d = [(x + 1) * step, heights[i + size + 1], (z + 1) * step];
+        triangle(a, c, b);
+        triangle(c, d, b);
+      }
+    }
+  });
+}
+
+export function horizonWaterVertices(heights, { waterM, horizon: { vertices, indices } }, x, z) {
+  if (!Number.isFinite(waterM) || !heights.some(height => height < waterM)) return null;
+  const points = vertices.map(([dx, dz], i) => [x + dx, heights[i], z + dz]);
+  return clipWater(waterM, triangle => {
+    for (let i = 0; i < indices.length; i += 3) {
+      triangle(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]]);
+    }
+  });
 }

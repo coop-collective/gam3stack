@@ -1,4 +1,4 @@
-#include "../src/pack.hpp"
+#include "../src/horizon.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -39,6 +39,25 @@ int main() {
     invalid[15] = 127;
     if (decode_placements(invalid, sizeof(invalid), 128, batches)) {
         return 5;
+    }
+
+    std::vector<std::uint8_t> page{
+        'G', '3', 'H', '1', 1, 0, 0, 0,
+        255, 255, 255, 255, 252, 255, 255, 255, 1, 0, 0, 0,
+        0, 0, 255, 255, 0, 0,
+    };
+    page.insert(page.end(), std::begin(record), std::end(record));
+    std::vector<HorizonCell> horizon;
+    if (!decode_horizon(page.data(), page.size(), 3, {-1, -1}, 128, -24, 192, horizon) ||
+        horizon.size() != 1 || horizon[0].key.x != -1 || horizon[0].key.z != -4 ||
+        horizon[0].heights != std::vector<float>{-24, 192, -24} || horizon[0].crowns.size() != 1 ||
+        horizon[0].crowns[0].x != 0.5f || decode_horizon(page.data(), page.size(), 3, {0, -1}, 128, -24, 192, horizon) ||
+        decode_horizon(page.data(), page.size() - 1, 3, {-1, -1}, 128, -24, 192, horizon)) {
+        return 6;
+    }
+    page[page.size() - 4] = 5;
+    if (decode_horizon(page.data(), page.size(), 3, {-1, -1}, 128, -24, 192, horizon)) {
+        return 7;
     }
     std::cout << "Godot ravine packed-data checks passed\n";
 }

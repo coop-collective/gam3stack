@@ -208,6 +208,7 @@ seeded trees. The standalone viewer measures the four tree and grass combination
 edges, population targets and a camera-band budget. The [dense ravine pilot](skills/vast-world-generation/references/dense-ravine.md)
 adds native Unreal C++ and PCG, Unity Terrain, a Godot C++ extension and a Three.js preview. All four load
 the same seeded terrain and placement pack, with saved shots for comparing canopy, understory and rock cover.
+Larger packs add 512 m horizon pages so distant ridges keep terrain and canopy while fine tiles stream.
 
 ### Do the skills help? We measure it
 

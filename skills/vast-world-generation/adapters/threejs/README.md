@@ -11,8 +11,14 @@ provides a `depth` attribute in metres for a shoreline shader. The tile streamer
 The streamer bounds asynchronous tile reads and commits. Each tile groups transforms by palette into
 `InstancedMesh` batches. Coarse vegetation remains available through fine preparation and eviction. Shared
 terrain stays loaded at the same resolution during the swap. Add player collision and large-world terrain
-LOD through your game's own systems. The adapter indexes the pack once and checks nearby and active cells
-from one viewer on each update.
+queries through your game's own systems. The adapter indexes the pack once and checks nearby and active
+cells from one viewer on each update.
+
+For packs with a horizon index, `horizonRadius` controls the 512 m page radius. It defaults to six pages,
+with a one-page eviction margin. The horizon loader allows two queued reads and one page publication per
+update. Each page shares terrain and crown buffers across its 16 children and draws only the children whose
+medium or fine replacements are absent. `horizonMaterial` can be a cheaper world-space material shared across
+the distant pages. The update result reports `horizonPages`, `horizonCells`, and `horizonCrowns` when present.
 
 ## Run the preview
 
@@ -28,4 +34,5 @@ procedural geometry for checking cell loading. Pass a third argument to serve th
 described in the [ravine workflow](../../references/dense-ravine.md). The camera selector uses saved views
 from the pack. The optional surface maps add world-space slope and shoreline materials. Query options include
 `view=2`, `size=960x540`, `near=1` to increase fine residency, `shadows` for a local shadow map, and `flow` to
-animate the creek. Use `still` for a fixed water phase and a render after the cell queue settles.
+animate the creek. Use `view=3` for the ridge or `view=4` to look along the creek in a large pack. Use `still`
+for a fixed water phase and a render after the cell queues settle.

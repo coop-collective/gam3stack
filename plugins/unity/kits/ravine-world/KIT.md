@@ -87,7 +87,27 @@ Use a ground pivot, Y-up and metre units. The shared placements expect base heig
 
 The runtime reads desktop `StreamingAssets` with standard file I/O. Android and WebGL need a different pack reader. Individual foliage collisions, wind, authored lighting, floating-origin support and custom shadow or culling strategies belong in the consuming project.
 
+## Stream a horizon
+
+Packs over 512 m include a third tier. Each horizon page covers four by four cells, spanning 512 m with the standard cell size. Terrain uses the pack's 8 m interior and 2 m edge samples. Crown groups use the distant canopy model. Terrain and crowns are batched by page without colliders or horizon shadow casting. A child remains in the horizon until its medium or fine replacement becomes active. Evicting that replacement restores the horizon child from the resident page.
+
+```sh
+node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Horizon --seed 42 --size-m 4096
+node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- \
+  -gam3Pack Gam3Horizon -gam3View 3 -gam3Scene Assets/Gam3RavinePreview/Horizon.unity
+```
+
+The preview extends the far clip and adjusts haze for the horizon ridge camera. Horizon terrain uses a solid material by default. Assign a compatible `HorizonTerrainMaterial` for project-specific shading.
+
+`HorizonPageRadius` controls the outer window in pages and keeps at least the nearer window within that selection. `MaxHorizonReads` and `MaxHorizonPageChangesPerFrame` separately cap its pending reads and new page uploads. Use `HorizonReady` to wait for all selected horizon pages and `WindowReady` for the nearer cells. `HorizonResidentPageCount` includes selected pages still loading. `HorizonLoadedPageCount` counts published pages. The horizon cell, crown, and terrain/crown batch counters report the current handoff coverage before graphics culling, including in no-graphics Play mode.
+
 ## Verification
+
+The 4,096 m pack built and passed ten no-graphics Unity runs with 64 horizon pages. With test radii of one fine cell and two medium cells, the ridge and cross-map positions each covered all 1,024 terrain cells with 9 fine, 16 medium and 999 horizon cells. The horizon planned 74 terrain batches and 71 or 67 crown batches before culling. The route checked restored coverage as the earlier medium tiles were evicted. Copy this kit's `tests/RavineHorizonProbe.cs` into the isolated preview project's `Assets/Editor` folder and run it against `Horizon.unity`.
+
+```sh
+node Tools/gam3/unity_run.mjs exec Gam3.Tests.RavineHorizonProbe.Run --profile blind --stay --timeout 120
+```
 
 Unity 6000.6.5f1 batch mode built the natural 512 m preview with seven shared model assets converted to FBX and nine terrain textures. No-graphics Play mode used all three pack camera poses. The creek and ledge cameras loaded nine fine and seven proxy tiles. The overlook loaded six fine and ten proxy tiles. The same run checked native layer texture bindings, instance materials, and imported model scale. Graphics and frame timings remain unverified.
 

@@ -19,6 +19,14 @@ godot --path /tmp/gam3-ravine-godot -- --manifest /absolute/path/world.json --pa
 
 The demo opens the first view in the manifest. Keys 1 to 9 select the listed views. Pass `--view 2 --capture /tmp/overlook.png` after `--` to capture the third view after streams settle. A graphics backend is required for frame capture. For headless import and count checks, pass `--headless` before `--path` and `--quit-ready` after `--`. The `GAM3_GODOT_RAVINE` line reports settled cell and instance counts.
 
+## Stream the horizon tier
+
+The adapter automatically streams the optional `horizon` section. The generator writes it for worlds wider than 512 m. Each 512 m page batches active child terrain into one mesh and distant canopy into one `MultiMesh`. All edges retain 2 m samples. The page omits a child's terrain, water, and crowns after its medium cell is ready, and restores them before that cell leaves the scene. Collision stays in the fine tier.
+
+`horizon_radius` sets the loading range in square page rings. It defaults to six, accepts zero through eight, and retains an extra page ring during eviction. Horizon and nearby cells share the same bounded worker queue. The demo extends its camera range to 4,300 m for packs with horizon data. Use `--view 3` to open the generator's authored horizon ridge.
+
+The settled report includes `horizon_pages`, `horizon_resident_cells`, `horizon_visible_cells`, and `horizon_instances`. The visible counters describe ownership by the horizon tier before camera frustum culling. Existing packs retain their medium and fine tiers.
+
 ## Bind a project's vegetation
 
 Install the extension into the project's root with CMake, then add a `Gam3RavineWorld` node. Set its `manifest_path` and, optionally, a relative `observer_path` pointing to a `Node3D` or player. The viewport camera is the default stream source. Use an unscaled world node so pack metres match project metres. Tune `fine_radius`, `view_radius`, and `ground_collision` for the project. Radii are square rings in cell units.
@@ -50,7 +58,7 @@ c++ -std=c++17 -Wall -Wextra -Werror tests/pack_test.cpp -o /tmp/gam3-ravine-pac
 /tmp/gam3-ravine-pack-test
 ```
 
-The native smoke test reads a real pack and checks exact packed instance counts, terrain vertices and collision, coarse-to-fine visibility, and eviction between opposite cells. Use a pack whose first and last cells are more than one ring apart, such as the standard pilot.
+The native smoke test reads a real pack and checks exact packed instance counts, terrain vertices and collision, coarse-to-fine visibility, and eviction between opposite cells. For a horizon pack, it also checks that an evicted child's horizon mesh returns without restoring terrain collision. Use the standard pilot or a generated horizon pack at least 768 m wide.
 
 ```sh
 cp tests/smoke.gd /tmp/gam3-ravine-godot/

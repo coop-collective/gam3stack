@@ -112,9 +112,14 @@ try {
   const waterMaterial = makeWaterMaterial(surfaces);
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel), waterMaterial,
+    horizonMaterial: makeTerrainMaterial(null, waterLevel),
     nearRadius: Math.min(3, Math.max(0, Number(params.get('near') ?? 0))),
   });
   if (Number.isFinite(stream.world.waterM)) waterLevel.value = stream.world.waterM;
+  if (stream.world.horizon) {
+    camera.far = 4300;
+    camera.updateProjectionMatrix();
+  }
   const views = stream.world.views ?? [{ name: 'Origin', eye: [0, 70, -90], target: [0, 18, 0] }];
   for (const [i, shot] of views.entries()) selector.add(new Option(shot.name, String(i)));
   selector.disabled = false;
@@ -122,6 +127,7 @@ try {
     const shot = views[Number(selector.value)];
     camera.position.fromArray(shot.eye);
     camera.lookAt(...shot.target);
+    scene.fog.density = String(shot.name).startsWith('Horizon ') ? 0.00058 : 0.0020;
     sun.target.position.fromArray(shot.target).sub(camera.position).clampLength(0, 33).add(camera.position);
     sun.position.copy(sun.target.position).add(sunOffset);
   };
@@ -143,8 +149,9 @@ try {
       if (flow) waterMaterial.uniforms.waterTime.value = performance.now() / 1000;
       renderer.render(scene, camera);
     }
+    const longRange = state.horizonPages === undefined ? '' : ` · ${state.horizonCells} horizon cells`;
     status.textContent = state.problems.length ? state.problems[0] :
-      `${state.fine} fine cells · ${state.coarse} coarse cells · ${renderer.info.render.calls} draw calls`;
+      `${state.fine} fine cells · ${state.coarse} coarse cells${longRange} · ${renderer.info.render.calls} draw calls`;
     document.body.dataset.ready = loading ? 'pending' : String(state.problems.length === 0);
     if (loading || flow) schedule();
   }
