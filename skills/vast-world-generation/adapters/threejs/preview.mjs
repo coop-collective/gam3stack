@@ -161,11 +161,12 @@ try {
   const waterMaterial = makeWaterMaterial(surfaces);
   const nearRadius = Math.min(3, Math.max(0, Number(params.get('near') ?? 1)));
   const horizonRadius = Number(params.get('horizonRadius') ?? 6);
+  const fineShrubBatchM = Number(params.get('fineShrubBatchM') ?? 0);
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
     palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel, groundCover, mossCover), waterMaterial,
     horizonMaterial: makeTerrainMaterial(null, waterLevel, groundCover, mossCover), horizonCrownParts: horizonAtlas?.parts,
     mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
-    nearRadius, horizonRadius, manifestSha256: route?.manifestSha256,
+    nearRadius, horizonRadius, fineShrubBatchM, manifestSha256: route?.manifestSha256,
   });
   if (stream.groundCoverTexture) {
     const cover = stream.world.groundCover;
@@ -252,7 +253,7 @@ try {
       renderer, scene, camera, updateStream, placeCamera: at, status,
       observeTerrain: () => stream.observerTerrain(camera.position),
       settings: {
-        nearRadius, horizonRadius, farClipM: camera.far, shadows: Boolean(renderer?.shadowMap.enabled),
+        nearRadius, horizonRadius, fineShrubBatchM, farClipM: camera.far, shadows: Boolean(renderer?.shadowMap.enabled),
         closeModels: Boolean(closePalette),
         drawWhileLoading: Boolean(renderer && !still), cullHorizon,
         horizonCrowns: horizonAtlas?.settings ?? 'palette',

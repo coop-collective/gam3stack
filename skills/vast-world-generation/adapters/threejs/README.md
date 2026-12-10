@@ -36,6 +36,16 @@ both tiers can use `palette[2]` when the corresponding override is absent.
 When `bankShrubSplitM` is present in a `bank-v1` pack, the streamer gives roots at or above that
 absolute elevation a separate batch and bounds in each cell and tier.
 
+Set `fineShrubBatchM: 32` or `fineShrubBatchM: 64` in `openRavine`, or pass `fineShrubBatchM=32`
+to the preview, to subdivide dense ordinary fine shrub batches on a grid in metres. Three.js culls
+each group's bounds per camera and shadow pass. The option applies to opaque and cutout groups
+with at least 64 ordinary shrubs. `fineShrubBatchM: 0` uses the default whole-cell batches. Tagged
+shrubs, medium shrubs, and close tree selection follow their existing paths.
+
+In a matched 8 km woodland clearing view with the default fine radius, 32 m batches saved
+721,980 submitted triangles across color and shadows and added 39 draws. The color, geometry
+depth, and shadow depth captures matched exactly.
+
 A pack built with `--ground-cover` includes a linear R8 terrain atlas. The preview samples it across all
 terrain tiers. `openRavine` exposes the loaded `groundCoverTexture` for custom materials and disposes it
 with the stream. Use `world.groundCover` to map pack position into texture coordinates.

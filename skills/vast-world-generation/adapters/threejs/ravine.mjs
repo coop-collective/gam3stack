@@ -54,7 +54,25 @@ const bankBatch = paletteHeights.length;
 const highBankBatch = bankBatch + 1;
 const ivyBatch = highBankBatch + 1;
 
-function batches(groups, palette, changingSlots, groundPitch) {
+function* shrubLayers(groups, { sizeM, columns }) {
+  for (const [slot, placements] of groups.entries()) {
+    if (slot !== 2) {
+      yield [slot, placements];
+      continue;
+    }
+    const patches = new Map();
+    for (let i = 0; i < placements.length; i += 5) {
+      const column = Math.min(columns - 1, Math.floor(placements[i] / sizeM));
+      const row = Math.min(columns - 1, Math.floor(placements[i + 2] / sizeM));
+      const key = row * columns + column;
+      if (!patches.has(key)) patches.set(key, []);
+      patches.get(key).push(placements[i], placements[i + 1], placements[i + 2], placements[i + 3], placements[i + 4]);
+    }
+    for (const patch of patches.values()) yield [slot, patch];
+  }
+}
+
+function batches(groups, palette, changingSlots, groundPitch, shrubGrid) {
   const result = new THREE.Group();
   const transform = new THREE.Matrix4();
   const leafTransform = new THREE.Matrix4();
@@ -64,7 +82,9 @@ function batches(groups, palette, changingSlots, groundPitch) {
   const scale = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   const crossSlope = new THREE.Vector3(1, 0, 0);
-  for (const [paletteId, placements] of groups.entries()) {
+  // Small shrub groups cost little to submit and gain extra draws when split.
+  const layers = shrubGrid && groups[2]?.length >= 64 * 5 ? shrubLayers(groups, shrubGrid) : groups.entries();
+  for (const [paletteId, placements] of layers) {
     if (!placements?.length) continue;
     for (const { geometry, material, basis, shadow } of palette[paletteId]) {
       const instances = new THREE.InstancedMesh(geometry, material, placements.length / 5);
@@ -137,7 +157,7 @@ export async function openRavine(scene, manifestUrl, {
   palette, terrainMaterial, waterMaterial, nearRadius = 1, farRadius = 4, maxLoads = 3, commitsPerFrame = 1,
   horizonRadius = 6, horizonMaterial = terrainMaterial, horizonCrownParts,
   mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
-  closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23,
+  closePalette, closeFoliageLimit = 24, closeEnterM = 18, closeExitM = 23, fineShrubBatchM = 0,
   manifestSha256,
 } = {}) {
   if (!Array.isArray(palette) || palette.length !== paletteHeights.length || palette.some(parts => !Array.isArray(parts) || !parts.length)) {
@@ -150,6 +170,7 @@ export async function openRavine(scene, manifestUrl, {
   if (!terrainMaterial || ![nearRadius, farRadius, maxLoads, commitsPerFrame].every(Number.isSafeInteger) ||
       nearRadius < 0 || farRadius < nearRadius || maxLoads < 1 || commitsPerFrame < 1) throw new Error('Invalid ravine stream settings');
   if (!Number.isSafeInteger(horizonRadius) || horizonRadius < 0 || horizonRadius > 16) throw new Error('Invalid horizon range');
+  if (![0, 32, 64].includes(fineShrubBatchM)) throw new Error('Fine shrub batch size must be 0, 32 or 64 metres');
   if (closePalette && (!Array.isArray(closePalette) || closePalette.length !== paletteHeights.length ||
       closePalette.some((parts, slot) => parts != null && (slot > 1 || !Array.isArray(parts) || !parts.length)))) {
     throw new Error('Pass seven close palette slots with optional canopy and subcanopy parts');
@@ -196,6 +217,13 @@ export async function openRavine(scene, manifestUrl, {
   const groundParts = world.mediumGround === 'slope-v2' ? slopeGroundParts ?? mediumGroundParts : mediumGroundParts;
   const shrubSplit = world.shrubVariants === 'bank-v1' ? world.bankShrubSplitM : undefined;
   const finePalette = [...palette];
+  // Blended or depth-disabled custom art can depend on the original instance order.
+  const depthOpaque = material => material == null || (!material.transparent && material.depthTest && material.depthWrite &&
+    (material.blending === THREE.NormalBlending || material.blending === THREE.NoBlending));
+  const opaqueShrubs = finePalette[2].every(({ material }) =>
+    Array.isArray(material) ? material.every(depthOpaque) : depthOpaque(material));
+  const shrubGrid = fineShrubBatchM > 0 && world.cellSizeM > fineShrubBatchM && opaqueShrubs
+    ? { sizeM: fineShrubBatchM, columns: Math.ceil(world.cellSizeM / fineShrubBatchM) } : null;
   if (world.shrubVariants === 'bank-v1') finePalette[bankBatch] = bankShrubParts ?? palette[2];
   if (Number.isFinite(shrubSplit)) finePalette[highBankBatch] = finePalette[bankBatch];
   if (world.vineVariants === 'ivy-v1') finePalette[ivyBatch] = ivyParts ?? palette[5];
@@ -316,7 +344,7 @@ export async function openRavine(scene, manifestUrl, {
     const { tile, job, groups, groundPitch, heights } = item;
     if (tile.job !== job) return false;
     const group = job.mode === 'proxy' ? batches(groups, mediumPalette, undefined, groundPitch) :
-      batches(groups, finePalette, close ? closePalette : null);
+      batches(groups, finePalette, close ? closePalette : null, undefined, shrubGrid);
     if (job.mode === 'proxy') {
       const topology = adaptive ? adaptiveTerrain(heights, world, groups) : fullTerrain(heights, world);
       if (adaptive) tile.heights = heights;
