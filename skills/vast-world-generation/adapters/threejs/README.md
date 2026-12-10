@@ -55,9 +55,15 @@ update. Each page shares terrain and crown buffers across its 16 children and dr
 medium or fine replacements are absent. `horizonMaterial` can be a cheaper world-space material shared across
 the distant pages. The update result reports `horizonPages`, `horizonCells`, and `horizonCrowns` when present.
 For a single render view, pass its world-space `THREE.Frustum` as the second argument to `stream.update`.
-The streamer skips offscreen children while keeping their pages resident for camera turns. Supply crown
-mesh bounds that enclose any shader-driven movement. Omit the frustum when sharing a streamer across views.
+The streamer rejects whole offscreen pages before testing their children. Those pages stay resident
+for camera turns. Supply crown mesh bounds that enclose any shader-driven movement. Omit the
+frustum when sharing a streamer across views.
 `horizonDrawCells` and `horizonDrawCrowns` count children and crowns selected before renderer culling.
+Use `stream.observerTerrain(position)` to check logical terrain coverage in the camera's 3×3 neighborhood.
+
+The browser preview accepts `?horizonRadius=9` to extend the loaded page window. It reports the chosen
+radius and the camera's far clip in route settings. A wider window keeps more pages resident and
+the far clip still applies.
 
 ## Run the preview
 

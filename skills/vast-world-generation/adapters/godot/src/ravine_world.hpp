@@ -30,6 +30,7 @@ public:
     bool load_palette(const godot::String &path);
     void update_stream(const godot::Vector3 &world_position);
     godot::Dictionary get_stats() const;
+    godot::Dictionary get_observer_terrain(const godot::Vector3 &world_position) const;
     godot::Dictionary get_moss_cover() const { return moss_cover_.duplicate(); }
     godot::Dictionary get_ground_cover() const { return ground_cover_.duplicate(); }
     godot::Array get_views() const { return views_; }

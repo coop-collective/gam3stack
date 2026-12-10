@@ -49,6 +49,24 @@ namespace Gam3.Ravine
         internal bool RouteSelectionReady => center.HasValue && CellsReady && HorizonReady &&
             PendingReadCount == 0 && HorizonPendingReadCount == 0;
 
+        internal (int checkedCells, int missing) RouteObserverTerrain()
+        {
+            if (!center.HasValue) return default;
+            int checkedCells = 0, missing = 0;
+            Vector2Int focus = center.Value;
+            for (int z = -1; z <= 1; z++)
+            {
+                for (int x = -1; x <= 1; x++)
+                {
+                    var key = new Vector2Int(focus.x + x, focus.y + z);
+                    if (!index.ContainsKey(key)) continue;
+                    checkedCells++;
+                    if (!CoveredByNearerTile(key) && !HasPublishedHorizonCell(key)) missing++;
+                }
+            }
+            return (checkedCells, missing);
+        }
+
         private bool CellsReady
         {
             get
@@ -131,6 +149,7 @@ namespace Gam3.Ravine
         private Manifest manifest;
         private CancellationTokenSource cancellation;
         private Vector3 worldOrigin;
+        private int selectedFineRadius, selectedProxyRadius;
         private Vector2 dampBand;
         private bool neighborsDirty, hasGraphics, useProxyControl;
         private double? bankShrubSplitM;
@@ -242,12 +261,16 @@ namespace Gam3.Ravine
             Vector3 position = View.position - worldOrigin;
             var coordinate = new Vector2Int(Mathf.FloorToInt(position.x / manifest.cellSizeM),
                 Mathf.FloorToInt(position.z / manifest.cellSizeM));
-            if (!center.HasValue || coordinate != center.Value)
+            int fineRadius = Mathf.Max(0, FineRadius), proxyRadius = Mathf.Max(fineRadius, ProxyRadius);
+            if (!center.HasValue || coordinate != center.Value ||
+                fineRadius != selectedFineRadius || proxyRadius != selectedProxyRadius)
             {
                 center = coordinate;
-                SelectCells(coordinate);
-                SelectHorizon(coordinate);
+                selectedFineRadius = fineRadius;
+                selectedProxyRadius = proxyRadius;
+                SelectCells(coordinate, fineRadius, proxyRadius);
             }
+            SelectHorizon(coordinate, proxyRadius);
 
             ApplyCompleted();
             FillReads();
@@ -259,9 +282,8 @@ namespace Gam3.Ravine
             SubmitHorizon();
         }
 
-        private void SelectCells(Vector2Int coordinate)
+        private void SelectCells(Vector2Int coordinate, int fineRadius, int proxyRadius)
         {
-            int fineRadius = Mathf.Max(0, FineRadius), proxyRadius = Mathf.Max(fineRadius, ProxyRadius);
             retired.Clear();
             foreach (var pair in live)
             {

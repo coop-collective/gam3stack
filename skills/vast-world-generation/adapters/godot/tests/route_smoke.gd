@@ -14,9 +14,15 @@ func _run() -> void:
 	var manifest := directory.path_join("world.json")
 	var route_path := directory.path_join("route.json")
 	_write_fixture(directory, manifest)
+	var cold = ClassDB.instantiate("Gam3RavineWorld")
+	root.add_child(cold)
+	if not cold.load_manifest(manifest) or cold.get_observer_terrain(Vector3(64, 20, 64)) != {"checked": 1, "missing": 1}:
+		_fail("A manifest cell with no published terrain must register as missing")
+		return
+	cold.free()
 	var sha := FileAccess.get_sha256(manifest)
 	var creek := {"id": "creek", "eye": [64, 20, 64], "target": [64, 10, 32]}
-	var same_cell := {"id": "same-cell", "eye": [85, 20, 64], "target": [85, 10, 64]}
+	var same_cell := {"id": "same-cell", "travelFrames": 3, "eye": [85, 20, 64], "target": [85, 10, 64]}
 	var outside := {"id": "outside", "eye": [10240, 20, 64], "target": [64, 10, 64]}
 	var back := creek.duplicate()
 	back["id"] = "return"
@@ -42,9 +48,15 @@ func _run() -> void:
 		var resident := int(index != 2)
 		if stop["id"] != route["stops"][index]["id"] or stop["fine"] != resident or stop["medium"] != resident \
 				or stop["horizon"] != 0 or stop["close"] != 0 or stop["fineInstances"] != resident * 2 \
-				or stop["mediumInstances"] != resident or stop["frameMs"].size() != 8:
+				or stop["mediumInstances"] != resident or stop["frameMs"].size() != 8 \
+				or stop["observerTerrain"]["checked"] != resident or stop["observerTerrain"]["missing"] != 0:
 			_fail("Wrong settled ownership or sample count at stop %d: %s" % [index, stop])
 			return
+
+	var travel_coverage: Dictionary = stops[1]["travel"]["observerTerrain"]
+	if travel_coverage["checked"] != 3 or travel_coverage["missing"] != 0:
+		_fail("Travel must accumulate the three camera-neighborhood checks")
+		return
 
 	route["manifestSha256"] = "0".repeat(64)
 	if not _check_failure(_run_preview(manifest, route_path, route), "manifestSha256 differs"):

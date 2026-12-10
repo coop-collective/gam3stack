@@ -74,6 +74,8 @@ namespace Gam3.Ravine
         private readonly List<HorizonPage> nearestHorizon = new List<HorizonPage>();
         private readonly List<Vector2Int> retiredHorizon = new List<Vector2Int>();
         private readonly List<HorizonRead> horizonReads = new List<HorizonRead>();
+        private Vector2Int? selectedHorizonPage;
+        private int selectedHorizonRadius;
 
         private static Vector2Int HorizonPageKey(Vector2Int cell) =>
             new Vector2Int(RavineHorizonWire.PageAxis(cell.x), RavineHorizonWire.PageAxis(cell.y));
@@ -129,12 +131,12 @@ namespace Gam3.Ravine
             BindTerrainCover(horizonMaterial, ref horizonCoverProperties);
         }
 
-        private void SelectHorizon(Vector2Int cell)
+        private void SelectHorizon(Vector2Int cell, int proxyRadius)
         {
             if (!HasHorizon) return;
             Vector2Int pageKey = HorizonPageKey(cell);
-            int mediumRadius = Mathf.Max(0, Mathf.Max(ProxyRadius, FineRadius));
-            int radius = Mathf.Max(HorizonPageRadius, mediumRadius / RavineHorizonWire.PageCells + 1);
+            int radius = Mathf.Max(HorizonPageRadius, proxyRadius / RavineHorizonWire.PageCells + 1);
+            if (selectedHorizonPage == pageKey && selectedHorizonRadius == radius) return;
             retiredHorizon.Clear();
             foreach (var pair in residentHorizon)
             {
@@ -162,6 +164,8 @@ namespace Gam3.Ravine
                 int x = a.Key.x.CompareTo(b.Key.x);
                 return x != 0 ? x : a.Key.y.CompareTo(b.Key.y);
             });
+            selectedHorizonPage = pageKey;
+            selectedHorizonRadius = radius;
         }
 
         private void AdvanceHorizon()
@@ -262,6 +266,9 @@ namespace Gam3.Ravine
         private bool CoveredByNearerTile(Vector2Int key) => live.TryGetValue(key, out Cell cell) &&
             (cell.Fine != null || cell.ProxySurface != null);
 
+        private bool HasPublishedHorizonCell(Vector2Int key) =>
+            residentHorizon.TryGetValue(HorizonPageKey(key), out HorizonPage page) && page.Surface != null;
+
         private void SubmitHorizon()
         {
             HorizonLoadedPageCount = HorizonCellCount = HorizonCrownCount = HorizonTerrainBatchCount = HorizonCrownBatchCount = 0;
@@ -334,6 +341,7 @@ namespace Gam3.Ravine
             if (generatedHorizonMaterial != null) Destroy(generatedHorizonMaterial);
             generatedHorizonMaterial = horizonMaterial = null;
             horizon = null;
+            selectedHorizonPage = null;
             HorizonLoadedPageCount = HorizonCellCount = HorizonCrownCount = HorizonTerrainBatchCount = HorizonCrownBatchCount = 0;
         }
 

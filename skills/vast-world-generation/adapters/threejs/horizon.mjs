@@ -72,6 +72,7 @@ function renderPage(world, page, children, material, waterMaterial, buildCrowns)
   }
 
   let bounds, worldBounds;
+  const worldPageBounds = new THREE.Box3();
   const lastTransform = new THREE.Matrix4();
   let lastMask = -1;
   function getWorldBounds() {
@@ -100,6 +101,8 @@ function renderPage(world, page, children, material, waterMaterial, buildCrowns)
     if (!worldBounds || !lastTransform.equals(root.matrixWorld)) {
       lastTransform.copy(root.matrixWorld);
       worldBounds = bounds.map(box => box.clone().applyMatrix4(lastTransform));
+      worldPageBounds.makeEmpty();
+      for (const box of worldBounds) worldPageBounds.union(box);
     }
     return worldBounds;
   }
@@ -112,7 +115,7 @@ function renderPage(world, page, children, material, waterMaterial, buildCrowns)
     drawnCrowns: 0,
     show(covered, frustum) {
       const childBounds = frustum && getWorldBounds();
-      const mask = updateHorizonMask(children, covered, childBounds, frustum, this);
+      const mask = updateHorizonMask(children, covered, childBounds, frustum, this, worldPageBounds);
       if (mask === lastMask) return;
       lastMask = mask;
       let drawIndices = 0;
@@ -204,6 +207,11 @@ export function createHorizon(root, world, { radius, material, waterMaterial, re
   }
 
   return {
+    owns(x, z) {
+      const key = keyOf(x, z);
+      const page = pages.get(keyOf(Math.floor(x / pageCells), Math.floor(z / pageCells)));
+      return Boolean(page?.render && page.expected.has(key) && !covered.has(key));
+    },
     cover(x, z, value) {
       const key = keyOf(x, z);
       if (value === covered.has(key)) return;

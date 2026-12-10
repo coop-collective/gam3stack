@@ -34,7 +34,7 @@ for (const file of reports) {
     viewport: result.viewport ?? null,
     settings: result.settings ?? null,
     stops: result.stops.map(({ id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, drawCalls, triangles,
-      horizonDrawCells, horizonDrawCrowns, travel }) => ({
+      horizonDrawCells, horizonDrawCrowns, travel, observerTerrain, viewerCellCollision }) => ({
       id, fine, medium, horizon, close, settleMs,
       horizonDrawCells: horizonDrawCells ?? null,
       horizonDrawCrowns: horizonDrawCrowns ?? null,
@@ -43,9 +43,13 @@ for (const file of reports) {
       gpu: metric(gpuMs),
       drawCalls: drawCalls ?? null,
       triangles: triangles ?? null,
+      ...(observerTerrain && { observerTerrain }),
+      ...(viewerCellCollision !== undefined && { viewerCellCollision }),
       ...(travel && { travel: {
         frame: metric(travel.frameMs), minTerrain: travel.minTerrain,
         maxTerrain: travel.maxTerrain, pendingFrames: travel.pendingFrames,
+        ...(travel.observerTerrain && { observerTerrain: travel.observerTerrain }),
+        ...(travel.viewerCellCollisionFrames !== undefined && { viewerCellCollisionFrames: travel.viewerCellCollisionFrames }),
       } }),
     })),
   });

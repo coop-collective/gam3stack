@@ -386,6 +386,17 @@ Use the density evaluator when reviewing plant cover across revisions. Run
 wider starter grass. It reports the sampled bank and ridge area, occupancy by layer, and estimated
 footprints. Measure on the same world bounds and review the captured views alongside those estimates.
 
+For a larger stress check, use `--size-m 8192` and generate the flight with the same route tool. The
+seed-42 pack uses about 1.1 GiB on disk for 4,096 cells and 42.3 million fine placements. Its 256
+horizon pages contain 65,422 crowns. On the 1,437-frame diagonal flight, both Godot and Three.js
+reported all 12,768 sampled camera-neighborhood cells with a published terrain owner. The loaded
+total varies because the far page window moves across the world.
+
+At elevated viewpoints, the camera projection and the loaded page radius both limit the available
+skyline. An 8 km ridge audit found potential terrain crests beyond the 4,300 m clip. The creek
+camera kept its terrain skyline within the current window. Vary the far radius and compare the
+same elevated shot when choosing a page budget.
+
 ## Replay the same streaming checkpoints
 
 Generate the route from the pack under test. The file holds the camera poses, a manifest hash and a
@@ -413,6 +424,11 @@ update budget at each pose and settles at the destination. A 4,096 m pack takes 
 The `travel` summary reports frame intervals, minimum and maximum terrain cells owned before culling,
 and how many moving frames had streaming work pending. Frame intervals from a headless run measure the
 engine loop. Use a rendered run on the target device to measure the graphics budget.
+
+`observerTerrain` reports how many of the manifest cells in the camera's 3×3 neighborhood were
+checked and how many lacked a published terrain owner. The moving summary totals those checks
+across the leg. Near, medium and horizon all qualify before frustum culling. Unreal can also report
+a separate count of moving frames with a collision hit beneath the camera.
 
 In a custom route, add `travelFrames` to the destination stop to set the number of moving frames, up to
 4,096. The camera interpolates positions and uses the destination's viewing direction throughout the

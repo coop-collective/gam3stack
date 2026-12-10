@@ -296,6 +296,12 @@ void FHorizonStream::SetCovered(FIntPoint Key,bool Covered)
     if (!P->Crowns[Slot].IsEmpty()) P->UpdateCrowns();
 }
 
+bool FHorizonStream::HasVisibleChild(FIntPoint Child) const
+{
+    const auto* Page=State->Resident.Find(PageKey(Child));
+    return Page && (Page->Visible & (1u<<ChildSlot(Child)))!=0;
+}
+
 bool FHorizonStream::WaitingForReplacement(FIntPoint Child) const
 {
     const auto Page=PageKey(Child);

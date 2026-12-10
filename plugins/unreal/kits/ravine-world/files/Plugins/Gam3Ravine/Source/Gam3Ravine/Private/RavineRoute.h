@@ -11,6 +11,8 @@ class FJsonValue;
 struct FRavineRouteStatus
 {
     int32 Fine = 0, Medium = 0, Horizon = 0, Close = 0, Pages = 0;
+    int32 ObserverChecked=0, ObserverMissing=0;
+    bool ViewerCollision=false;
     bool Settled = false, Failed = false;
 };
 
@@ -41,6 +43,7 @@ private:
     FVector FlightEye = FVector::ZeroVector;
     int32 Index = 0, SampleFrames = 8;
     int32 MinTerrain = 0, MaxTerrain = 0, PendingFrames = 0;
+    int32 TravelChecked=0, TravelMissing=0, CollisionFrames=0;
     uint64 Draws = 0, PreviousDraws = 0;
     double Timeout = 300., MoveTime = 0., PreviousTime = 0., SettleMs = 0.;
     bool Active = false, Moved = false, Sampling = false, Rendered = true, AutoCamera = false;

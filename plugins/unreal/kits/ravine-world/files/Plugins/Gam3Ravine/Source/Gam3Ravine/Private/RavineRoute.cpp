@@ -154,6 +154,14 @@ void FRavineRoute::SetNextFlightPose(const FTransform& Origin, double Now)
     Moved = true;
 }
 
+static TSharedPtr<FJsonObject> ObserverTerrain(int32 Checked,int32 Missing)
+{
+    auto Object=MakeShared<FJsonObject>();
+    Object->SetNumberField(TEXT("checked"),Checked);
+    Object->SetNumberField(TEXT("missing"),Missing);
+    return Object;
+}
+
 void FRavineRoute::Tick(AGam3RavineWorld& Owner, APlayerController* PC)
 {
     if (!Active) return;
@@ -204,6 +212,9 @@ void FRavineRoute::Tick(AGam3RavineWorld& Owner, APlayerController* PC)
         MinTerrain = TravelIntervals.IsEmpty() ? Terrain : FMath::Min(MinTerrain,Terrain);
         MaxTerrain = FMath::Max(MaxTerrain,Terrain);
         if (!Status.Settled) ++PendingFrames;
+        TravelChecked+=Status.ObserverChecked;
+        TravelMissing+=Status.ObserverMissing;
+        CollisionFrames+=Status.ViewerCollision ? 1 : 0;
         RecordInterval(TravelIntervals,Now);
         if (TravelIntervals.Num() < Shot.TravelFrames)
         {
@@ -246,6 +257,8 @@ void FRavineRoute::Tick(AGam3RavineWorld& Owner, APlayerController* PC)
     if (Frames.Num()<SampleFrames) return;
     auto Result = MakeShared<FJsonObject>();
     Result->SetStringField(TEXT("id"),Shot.Id);
+    Result->SetObjectField(TEXT("observerTerrain"),ObserverTerrain(S.ObserverChecked,S.ObserverMissing));
+    Result->SetBoolField(TEXT("viewerCellCollision"),S.ViewerCollision);
     Result->SetNumberField(TEXT("fine"),S.Fine);
     Result->SetNumberField(TEXT("medium"),S.Medium);
     Result->SetNumberField(TEXT("horizon"),S.Horizon);
@@ -259,6 +272,9 @@ void FRavineRoute::Tick(AGam3RavineWorld& Owner, APlayerController* PC)
         Travel->SetNumberField(TEXT("minTerrain"),MinTerrain);
         Travel->SetNumberField(TEXT("maxTerrain"),MaxTerrain);
         Travel->SetNumberField(TEXT("pendingFrames"),PendingFrames);
+        Travel->SetObjectField(TEXT("observerTerrain"),ObserverTerrain(TravelChecked,TravelMissing));
+        Travel->SetNumberField(TEXT("viewerCellCollisionFrames"),CollisionFrames);
+        TravelChecked=TravelMissing=CollisionFrames=0;
         Result->SetObjectField(TEXT("travel"),Travel);
         MinTerrain = MaxTerrain = PendingFrames = 0;
     }

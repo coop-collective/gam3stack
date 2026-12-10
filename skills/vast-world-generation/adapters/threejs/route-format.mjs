@@ -34,10 +34,13 @@ export function readRouteResult(result, route) {
     throw new Error('Result does not describe the supplied ravine route');
   }
   for (const [index, stop] of stops.entries()) {
-    const { id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, triangles, travel } = stop ?? {};
+    const { id, fine, medium, horizon, close, settleMs, frameMs, updateMs, gpuMs, triangles, travel,
+      observerTerrain, viewerCellCollision } = stop ?? {};
     if (id !== route.stops[index].id || ![fine, medium, horizon, close].every(count) ||
         !milliseconds(settleMs) || !Array.isArray(frameMs) || frameMs.length !== route.sampleFrames ||
-        !frameMs.every(milliseconds) || (triangles != null && (!rendered || !count(triangles))) ||
+        !frameMs.every(milliseconds) || !validObserverTerrain(observerTerrain, 9) ||
+        (viewerCellCollision !== undefined && typeof viewerCellCollision !== 'boolean') ||
+        (triangles != null && (!rendered || !count(triangles))) ||
         (updateMs != null && (!Array.isArray(updateMs) || updateMs.length !== frameMs.length ||
           !updateMs.every(milliseconds))) ||
         (gpuMs != null && (!rendered || !Array.isArray(gpuMs) || gpuMs.length !== frameMs.length ||
@@ -54,8 +57,14 @@ export function readRouteResult(result, route) {
 }
 
 function validTravel(travel, frames) {
-  const { frameMs, minTerrain, maxTerrain, pendingFrames } = travel ?? {};
+  const { frameMs, minTerrain, maxTerrain, pendingFrames, observerTerrain, viewerCellCollisionFrames } = travel ?? {};
   return Array.isArray(frameMs) && frameMs.length === frames && frameMs.every(milliseconds) &&
     count(minTerrain) && count(maxTerrain) && minTerrain <= maxTerrain &&
-    count(pendingFrames) && pendingFrames <= frames;
+    count(pendingFrames) && pendingFrames <= frames && validObserverTerrain(observerTerrain, 9 * frames) &&
+    (viewerCellCollisionFrames === undefined || (count(viewerCellCollisionFrames) && viewerCellCollisionFrames <= frames));
+}
+
+function validObserverTerrain(value, limit) {
+  return value === undefined ||
+    (count(value?.checked) && count(value.missing) && value.checked <= limit && value.missing <= value.checked);
 }

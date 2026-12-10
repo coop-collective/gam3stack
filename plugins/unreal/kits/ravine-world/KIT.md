@@ -93,8 +93,9 @@ and transforms across the handoff.
 
 The renderer indexes the manifest once. Each 128 m cell owns one sampled terrain surface plus instanced
 mesh batches. Distances use the nearest point on the cell footprint. Defaults load detailed vegetation
-and terrain collision within 160 m, then terrain and canopy proxies to 640 m. The first arrival cell takes
-priority. Other newly requested cells receive coarse coverage before detailed vegetation is prepared.
+and terrain collision within 160 m, then terrain and canopy proxies to 640 m. The next available request
+prioritizes fine terrain beneath the viewer, including when a medium cell already covers that position.
+Other newly requested cells receive coarse coverage before detailed vegetation is prepared.
 The resident cap selects the nearest cells and can truncate the outer radius. The scheduler supports one
 local player camera and looks up at most 32 cell widths of radius.
 
@@ -233,6 +234,13 @@ UnrealEditor-Cmd MyGame.uproject /Game/Maps/Ravine -game -unattended -stdout -Fu
 The route takes ownership of one transient camera through the normal local PlayerController. It converts pack metres through the world actor's transform and uses a 55° vertical, 16:9 view. If the map contains no ravine actor, the opt-in launcher creates one native driver at the origin with the kit's blockout palette. Use `/Engine/Maps/Entry` for a loose-file streaming check. Use one authored actor, its palette and the project's lighting for render comparisons. `-Gam3RavineRoutePack=Ravine4096` selects a different relative Content folder when needed. To run the same stream without graphics, append `-nullrhi`. For a packaged game, stage the raw pack as UFS data and cook the chosen map.
 
 At every stop the runner checks the actual camera position and direction, the exact requested fine and medium cell tiers, completion of staged reads, page publication, completed evictions and the close-tree selection. The `outside` stop requires zero resident cells and pages. A failed stream request or per-stop timeout logs `GAM3_RAVINE_ROUTE_ERROR`. The default timeout is 300 seconds per stop. Override it with `-Gam3RavineRouteTimeout=SECONDS`. The camera restores its previous view target after completion. `-Gam3RavineRouteExit` also exits the process with success or failure status.
+
+The Unreal route also reports `observerTerrain.checked` and `observerTerrain.missing` for manifest cells
+in the camera's 3×3 neighborhood. A published fine or medium terrain cell, or a visible horizon child,
+counts as an owner. Travel sums these counts once per moving pose. Short configured streaming radii
+can produce intentional misses. At a settled stop, `viewerCellCollision` records whether a downward
+collision trace hit the published fine terrain beneath the camera. Travel reports the number of poses
+with a hit in `viewerCellCollisionFrames`.
 
 A completed run logs one `GAM3_RAVINE_ROUTE` JSON record. Fine, medium and horizon count published terrain cells. Close counts promoted trees. `settleMs` measures elapsed wall time from teleport until publication is observed. `frameMs` contains consecutive game-tick wall intervals after settling. `rendered` requires a non-null RHI and a game viewport draw observed in every sampled interval. The manifest SHA-256 is computed from the loaded bytes and checked against the route when supplied. The whole-pack SHA-256 is carried from the offline route. The result includes renderer, viewport when present, manifest path and streaming settings. Run the shared `scripts/check-ravine-route.mjs ROUTE.json GAME.log` from the vast-world-generation skill to check it.
 

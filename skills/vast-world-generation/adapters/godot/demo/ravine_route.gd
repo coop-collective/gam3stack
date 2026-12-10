@@ -97,6 +97,8 @@ static func _run_travel(world: Node3D, camera: Camera3D, from_eye: Vector3, stop
 	var min_terrain := 1 << 62
 	var max_terrain := 0
 	var pending_frames := 0
+	var checked := 0
+	var missing := 0
 	var previous_tick := Time.get_ticks_usec()
 	for frame in range(1, count + 1):
 		var eye := destination if frame == count else from_eye.lerp(destination, float(frame) / count)
@@ -109,12 +111,16 @@ static func _run_travel(world: Node3D, camera: Camera3D, from_eye: Vector3, stop
 		var stats: Dictionary = world.get_stats()
 		if stats["failed_cells"] != 0 or stats["failed_horizon_pages"] != 0:
 			return _fail("stop %s failed to stream during flight" % stop["id"])
+		var coverage: Dictionary = world.get_observer_terrain(camera.global_position)
+		checked += int(coverage["checked"])
+		missing += int(coverage["missing"])
 		var terrain: int = stats["fine_cells"] + stats["proxy_cells"] + stats["horizon_visible_cells"]
 		min_terrain = mini(min_terrain, terrain)
 		max_terrain = maxi(max_terrain, terrain)
 		if stats["pending"]:
 			pending_frames += 1
-	return {"frameMs": frame_ms, "minTerrain": min_terrain, "maxTerrain": max_terrain, "pendingFrames": pending_frames}
+	return {"frameMs": frame_ms, "minTerrain": min_terrain, "maxTerrain": max_terrain, "pendingFrames": pending_frames,
+		"observerTerrain": {"checked": checked, "missing": missing}}
 
 static func _run_stop(world: Node3D, camera: Camera3D, stop: Dictionary, sample_frames: int) -> Dictionary:
 	var tree := world.get_tree()
@@ -160,6 +166,7 @@ static func _run_stop(world: Node3D, camera: Camera3D, stop: Dictionary, sample_
 		"mediumInstances": stats["visible_proxy_instances"],
 		"horizonInstances": stats["horizon_instances"],
 		"horizonPages": stats["horizon_pages"],
+		"observerTerrain": world.get_observer_terrain(camera.global_position),
 		"settleMs": settle_usec / 1000.0,
 		"frameMs": frame_ms,
 	}

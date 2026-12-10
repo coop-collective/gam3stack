@@ -157,6 +157,8 @@ fixture_dir=$(mktemp -d)
 godot --headless --path /tmp/gam3-ravine-godot --script res://wall_ivy.gd -- "$fixture_dir"
 ```
 
+The route reports `observerTerrain.checked` and `observerTerrain.missing` for manifest cells within one tile of the camera on each horizontal axis. A fine cell, medium cell or published horizon child supplies terrain ownership. Moving legs sum the counts across their sampled frames. The diagnostic is available separately through `get_observer_terrain(world_position)`.
+
 The route smoke runs the preview against a small isolated pack and checks same-cell camera changes, outside eviction, return residency, sample counts, and error exits.
 
 ```sh

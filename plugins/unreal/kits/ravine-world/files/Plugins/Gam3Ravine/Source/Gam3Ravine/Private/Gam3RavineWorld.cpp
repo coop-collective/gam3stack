@@ -9,6 +9,7 @@
 
 #include "Async/Async.h"
 #include "Camera/PlayerCameraManager.h"
+#include "CollisionQueryParams.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
@@ -100,6 +101,7 @@ struct FGam3RavineStream
     TMap<FIntPoint, bool> Demand;
     TSet<FIntPoint> FailedFine, FailedProxy;
     TUniquePtr<FRequest> Request;
+    FIntPoint LastViewerCell = FIntPoint(MAX_int32,MAX_int32);
     FVector2D LastView = FVector2D(1e20,1e20);
     uint8 PreviewMask = 0;
     TStrongObjectPtr<UStaticMesh> MediumGround, BankShrub, MediumBankShrub, Ivy;
@@ -107,6 +109,28 @@ struct FGam3RavineStream
     bool HasCloseTrees=false,CloseDirty=true;
     int32 LastCloseBudget=-1;
     FVector LastCloseView=FVector(1.e20);
+
+    TOptional<FDesired> NextCell(FIntPoint ViewerCell) const
+    {
+        // Only a published fine cell provides collision under the viewer. Keep its proxy live while upgrading.
+        const bool* Wanted=Demand.Find(ViewerCell);
+        const auto* UnderViewer=Resident.Find(ViewerCell);
+        if (Wanted && *Wanted && (!UnderViewer || !UnderViewer->Fine) && !FailedFine.Contains(ViewerCell))
+            return FDesired{ViewerCell,0.,true};
+        if (!Desired.IsEmpty())
+        {
+            const auto& First=Desired[0];
+            if (First.Fine && !Resident.Contains(First.Key) && !FailedFine.Contains(First.Key)) return First;
+        }
+        for (const auto& D:Desired)
+            if (!Resident.Contains(D.Key) && !FailedProxy.Contains(D.Key)) return FDesired{D.Key,D.DistSq,false};
+        for (const auto& D:Desired)
+        {
+            const auto* Old=Resident.Find(D.Key);
+            if ((!Old || Old->Fine!=D.Fine) && !(D.Fine ? FailedFine : FailedProxy).Contains(D.Key)) return D;
+        }
+        return {};
+    }
 
     uint16 PreviewForBand(bool Fine) const
     {
@@ -342,22 +366,23 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
     const FVector Local = GetActorTransform().InverseTransformPosition(PC->PlayerCameraManager->GetCameraLocation())/100.;
     const FVector2D View(Local.X, Local.Y);
     const double Size = S.Field.CellM;
-    if (FVector2D::DistSquared(View,S.LastView) >= 1.)
+    const FIntPoint ViewerCell(FMath::FloorToInt(View.X/Size),FMath::FloorToInt(View.Y/Size));
+    if (S.LastViewerCell!=ViewerCell || FVector2D::DistSquared(View,S.LastView) >= 1.)
     {
         S.LastView = View;
+        S.LastViewerCell=ViewerCell;
         S.Horizon.UpdateDemand(S.Field,View,HorizonRadiusM,MaxResidentHorizonPages);
         S.Desired.Reset();
         S.Demand.Reset();
         // Limit index lookups independently of the size of the manifest.
         const double Radius = FMath::Clamp(double(ProxyRadiusM), 0., 32.*Size);
         const double Fine = FMath::Clamp(double(FineRadiusM), 0., Radius);
-        const int32 CX = FMath::FloorToInt(View.X/Size), CZ = FMath::FloorToInt(View.Y/Size);
         const int32 Span = FMath::CeilToInt(Radius/Size)+1;
         for (int32 DZ=-Span; DZ<=Span; ++DZ)
         {
             for (int32 DX=-Span; DX<=Span; ++DX)
             {
-                const FIntPoint Key(CX+DX,CZ+DZ);
+                const FIntPoint Key=ViewerCell+FIntPoint(DX,DZ);
                 if (!S.Field.Cells.Contains(Key)) continue;
                 const double MinX = double(Key.X)*Size, MinZ = double(Key.Y)*Size;
                 const FVector2D Closest(FMath::Clamp(View.X,MinX,MinX+Size),FMath::Clamp(View.Y,MinZ,MinZ+Size));
@@ -365,9 +390,10 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
                 if (D <= Radius*Radius) S.Desired.Add({Key,D,D<=Fine*Fine});
             }
         }
-        S.Desired.Sort([](const FDesired& A,const FDesired& B)
+        S.Desired.Sort([ViewerCell](const FDesired& A,const FDesired& B)
         {
             if (A.DistSq != B.DistSq) return A.DistSq < B.DistSq;
+            if ((A.Key==ViewerCell)!=(B.Key==ViewerCell)) return A.Key==ViewerCell;
             if (A.Key.X != B.Key.X) return A.Key.X < B.Key.X;
             return A.Key.Y < B.Key.Y;
         });
@@ -394,24 +420,7 @@ void AGam3RavineWorld::Tick(float DeltaSeconds)
     if (S.HasCloseTrees) UpdateCloseTrees(*this,S,Local*100.,bRenderPackedVegetation ? MaxCloseTrees : 0);
     if (!S.Request)
     {
-        TOptional<FDesired> Next;
-        // Give the arrival cell its collision first, then cover the whole view with inexpensive proxies.
-        if (!S.Desired.IsEmpty())
-        {
-            const auto& First = S.Desired[0];
-            if (First.Fine && !S.Resident.Contains(First.Key) && !S.FailedFine.Contains(First.Key)) Next = First;
-        }
-        for (const auto& D : S.Desired)
-        {
-            if (Next.IsSet()) break;
-            if (!S.Resident.Contains(D.Key) && !S.FailedProxy.Contains(D.Key)) Next = FDesired{D.Key,D.DistSq,false};
-        }
-        for (const auto& D : S.Desired)
-        {
-            if (Next.IsSet()) break;
-            auto* Old = S.Resident.Find(D.Key);
-            if ((!Old || Old->Fine != D.Fine) && !(D.Fine ? S.FailedFine : S.FailedProxy).Contains(D.Key)) Next = D;
-        }
+        const TOptional<FDesired> Next=S.NextCell(ViewerCell);
         if (Next.IsSet())
         {
             auto& R = *(S.Request = MakeUnique<FRequest>());
@@ -533,6 +542,23 @@ FRavineRouteStatus AGam3RavineWorld::GetRouteStatus(const FVector& Eye) const
     const auto& S = *Stream;
     const FVector Local = GetActorTransform().InverseTransformPosition(Eye);
     const FVector2D View(Local.X / 100., Local.Y / 100.);
+    const FIntPoint Center(FMath::FloorToInt(View.X/S.Field.CellM),FMath::FloorToInt(View.Y/S.Field.CellM));
+    for (int32 Y=-1; Y<=1; ++Y) for (int32 X=-1; X<=1; ++X)
+    {
+        const auto Key=Center+FIntPoint(X,Y);
+        if (!S.Field.Cells.Contains(Key)) continue;
+        ++Out.ObserverChecked;
+        if (!S.Resident.Contains(Key) && !S.Horizon.HasVisibleChild(Key)) ++Out.ObserverMissing;
+    }
+    if (const auto* Viewer=S.Resident.Find(Center); Viewer && Viewer->Fine)
+    {
+        const auto& Transform=GetActorTransform();
+        const FVector Top=Transform.TransformPosition({Local.X,Local.Y,(S.Field.MaxM+1.)*100.});
+        const FVector Bottom=Transform.TransformPosition({Local.X,Local.Y,(S.Field.MinM-1.)*100.});
+        auto* Surface=CastChecked<UProceduralMeshComponent>(Viewer->Components[0]);
+        FHitResult Hit;
+        Out.ViewerCollision=Surface->LineTraceComponent(Hit,Top,Bottom,FCollisionQueryParams(NAME_None,true));
+    }
     Out.Settled = FVector2D::DistSquared(View,S.LastView) < 1. && !S.Request && S.Resident.Num() == S.Demand.Num();
     if (S.HasCloseTrees) Out.Settled &= !S.CloseDirty && S.LastCloseView.Equals(Local,1.);
     for (const auto& Cell : S.Resident)
@@ -566,6 +592,35 @@ void AGam3RavineWorld::EndPlay(const EEndPlayReason::Type Reason)
 
 
 #if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRavineViewerPriorityTest,"Gam3.Ravine.ViewerCellPriority",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRavineViewerPriorityTest::RunTest(const FString& Parameters)
+{
+    FGam3RavineStream S;
+    const FIntPoint Viewer(-1,0), Neighbor(-2,0), Background(3,1);
+    S.Desired={{Neighbor,0.,true},{Viewer,0.,true},{Background,100.,false}};
+    for (const auto& D:S.Desired) S.Demand.Add(D.Key,D.Fine);
+    S.Resident.Add(Neighbor).Fine=true;
+    S.Resident.Add(Viewer).Fine=false;
+    auto Expect=[&](const TCHAR* Name,FIntPoint Key,bool Fine)
+    {
+        const auto Next=S.NextCell(Viewer);
+        TestTrue(Name,Next.IsSet() && Next->Key==Key && Next->Fine==Fine);
+    };
+    Expect(TEXT("Occupied proxy upgrades before missing background"),Viewer,true);
+    S.FailedFine.Add(Viewer);
+    Expect(TEXT("Failed viewer fine allows pending background"),Background,false);
+    S.FailedFine.Reset();
+    S.Resident.Remove(Viewer);
+    Expect(TEXT("Absent signed viewer gets fine"),Viewer,true);
+    S.Resident.Add(Viewer).Fine=true;
+    Expect(TEXT("Published fine resumes distance-ordered proxies"),Background,false);
+    S.Resident.Add(Background).Fine=false;
+    TestFalse(TEXT("No request after every demand is satisfied"),S.NextCell(Viewer).IsSet());
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRavineBankPreviewTest,"Gam3.Ravine.BankShrubPreview",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

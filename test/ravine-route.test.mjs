@@ -110,16 +110,26 @@ test('continuous travel requires one ready start and complete metrics for each m
   }
 
   const metrics = { fine: 1, medium: 0, horizon: 0, close: 0, settleMs: 1, frameMs: [2] };
-  const travel = { frameMs: [16, 18], minTerrain: 1, maxTerrain: 3, pendingFrames: 1 };
+  const travel = { frameMs: [16, 18], minTerrain: 1, maxTerrain: 3, pendingFrames: 1, viewerCellCollisionFrames: 1,
+    observerTerrain: { checked: 15, missing: 1 } };
   const result = {
     format: 'gam3-ravine-route-result-v1', engine: 'fixture', renderer: 'headless', rendered: false, packSha256,
-    stops: [{ id: start.id, ...metrics }, { id: end.id, ...metrics, travel }],
+    stops: [{ id: start.id, ...metrics, observerTerrain: { checked: 8, missing: 0 }, viewerCellCollision: true },
+      { id: end.id, ...metrics, travel }],
   };
   assert.equal(readRouteResult(result, route), result);
-  for (const bad of [null, { ...travel, frameMs: [16] }, { ...travel, minTerrain: 4 }, { ...travel, pendingFrames: 3 }]) {
+  for (const bad of [null, { ...travel, frameMs: [16] }, { ...travel, minTerrain: 4 }, { ...travel, pendingFrames: 3 },
+    { ...travel, observerTerrain: { checked: 19, missing: 0 } },
+    { ...travel, observerTerrain: { checked: 8, missing: 9 } }, { ...travel, viewerCellCollisionFrames: 3 }]) {
     assert.throws(() => readRouteResult({ ...result, stops: [result.stops[0], { ...result.stops[1], travel: bad }] }, route),
       /Invalid ravine travel metrics/);
   }
+  for (const observerTerrain of [null, { checked: 10, missing: 0 }, { checked: 3, missing: 4 }]) {
+    assert.throws(() => readRouteResult({ ...result, stops: [{ ...result.stops[0], observerTerrain }, result.stops[1]] }, route),
+      /Invalid ravine route result/);
+  }
+  assert.throws(() => readRouteResult({ ...result, stops: [{ ...result.stops[0], viewerCellCollision: 1 }, result.stops[1]] }, route),
+    /Invalid ravine route result/);
 });
 
 test('route validation rejects a repeated view, invalid samples, and bogus GPU data', () => {

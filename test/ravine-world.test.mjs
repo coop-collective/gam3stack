@@ -27,6 +27,15 @@ test('turning culls horizon submissions while preserving child ownership', () =>
   assert.deepEqual(counts, { visibleCells: 2, visibleCrowns: 8, drawnCells: 1 });
   assert.equal(updateHorizonMask(children, covered, undefined, undefined, counts), 5);
   assert.deepEqual(counts, { visibleCells: 2, visibleCrowns: 8, drawnCells: 2 });
+
+  const checks = [];
+  const rejectPage = { intersectsBox(box) { checks.push(box); return false; } };
+  assert.equal(updateHorizonMask(children, covered, boxes, rejectPage, counts, 'page'), 0);
+  assert.deepEqual(checks, ['page']);
+  assert.deepEqual(counts, { visibleCells: 2, visibleCrowns: 8, drawnCells: 0 });
+  const seeEast = { intersectsBox: box => box === 'page' || box === 'east' };
+  assert.equal(updateHorizonMask(children, covered, boxes, seeEast, counts, 'page'), 4);
+  assert.deepEqual(counts, { visibleCells: 2, visibleCrowns: 8, drawnCells: 1 });
 });
 
 test('close foliage respects planted height, the retained range and a stable cap', () => {

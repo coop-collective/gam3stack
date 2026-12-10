@@ -52,6 +52,11 @@ bool int32_field(const Variant &value, int32_t &result) {
     return true;
 }
 
+bool valid_cell(double x, double z) {
+    return x >= std::numeric_limits<int32_t>::min() && x <= std::numeric_limits<int32_t>::max() &&
+           z >= std::numeric_limits<int32_t>::min() && z <= std::numeric_limits<int32_t>::max();
+}
+
 bool pack_path(const Variant &value, String &result, const String &directory) {
     if (value.get_type() != Variant::STRING) {
         return false;
@@ -289,6 +294,7 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("load_manifest", "path"), &Gam3RavineWorld::load_manifest);
     ClassDB::bind_method(D_METHOD("load_palette", "path"), &Gam3RavineWorld::load_palette);
     ClassDB::bind_method(D_METHOD("update_stream", "world_position"), &Gam3RavineWorld::update_stream);
+    ClassDB::bind_method(D_METHOD("get_observer_terrain", "world_position"), &Gam3RavineWorld::get_observer_terrain);
     ClassDB::bind_method(D_METHOD("get_stats"), &Gam3RavineWorld::get_stats);
     ClassDB::bind_method(D_METHOD("get_moss_cover"), &Gam3RavineWorld::get_moss_cover);
     ClassDB::bind_method(D_METHOD("get_ground_cover"), &Gam3RavineWorld::get_ground_cover);
@@ -766,9 +772,7 @@ void Gam3RavineWorld::update_stream(const Vector3 &world_position) {
     const Vector3 local = to_local(world_position);
     const double x = std::floor(static_cast<double>(local.x) / cell_size_);
     const double z = std::floor(static_cast<double>(local.z) / cell_size_);
-    if (!std::isfinite(x) || !std::isfinite(z) || x < std::numeric_limits<int32_t>::min() ||
-        z < std::numeric_limits<int32_t>::min() || x > std::numeric_limits<int32_t>::max() ||
-        z > std::numeric_limits<int32_t>::max()) {
+    if (!valid_cell(x, z)) {
         return;
     }
     const Key focus{static_cast<int32_t>(x), static_cast<int32_t>(z)};
@@ -937,6 +941,41 @@ void Gam3RavineWorld::activate(Pending request, Decoded &&decoded) {
         rebuild_horizon_page(gam3::ravine::horizon_key(request.key));
     }
     emit_signal("cell_changed", Vector2i(request.key.x, request.key.z), is_fine);
+}
+
+Dictionary Gam3RavineWorld::get_observer_terrain(const Vector3 &world_position) const {
+    int checked = 0;
+    int missing = 0;
+    if (is_inside_tree() && !sources_.empty()) {
+        const Vector3 local = to_local(world_position);
+        const double cx = std::floor(static_cast<double>(local.x) / cell_size_);
+        const double cz = std::floor(static_cast<double>(local.z) / cell_size_);
+        for (int dz = -1; dz <= 1; ++dz) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                if (!valid_cell(cx + dx, cz + dz)) {
+                    continue;
+                }
+                const Key key{static_cast<int32_t>(cx + dx), static_cast<int32_t>(cz + dz)};
+                if (!sources_.count(key)) {
+                    continue;
+                }
+                ++checked;
+                if (resident_.count(key)) {
+                    continue;
+                }
+                const auto page = horizon_resident_.find(gam3::ravine::horizon_key(key));
+                if (page == horizon_resident_.end() || !page->second.draw ||
+                    std::none_of(page->second.children.begin(), page->second.children.end(),
+                                 [key](const HorizonCell &cell) { return cell.key.x == key.x && cell.key.z == key.z; })) {
+                    ++missing;
+                }
+            }
+        }
+    }
+    Dictionary result;
+    result["checked"] = checked;
+    result["missing"] = missing;
+    return result;
 }
 
 Dictionary Gam3RavineWorld::get_stats() const {

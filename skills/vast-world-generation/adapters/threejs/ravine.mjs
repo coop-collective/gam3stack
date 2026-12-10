@@ -295,6 +295,20 @@ export async function openRavine(scene, manifestUrl, {
 
   return {
     world, groundCoverTexture, mossCoverTexture,
+    observerTerrain(position) {
+      const x = Math.floor(position.x / world.cellSizeM);
+      const z = Math.floor(position.z / world.cellSizeM);
+      let checked = 0, missing = 0;
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const tile = tiles.get(`${x + dx},${z + dz}`);
+          if (!tile) continue;
+          checked++;
+          if (!tile.proxy && !horizon?.owns(x + dx, z + dz)) missing++;
+        }
+      }
+      return { checked, missing };
+    },
     update(position, frustum) {
       const x = Math.floor(position.x / world.cellSizeM);
       const z = Math.floor(position.z / world.cellSizeM);

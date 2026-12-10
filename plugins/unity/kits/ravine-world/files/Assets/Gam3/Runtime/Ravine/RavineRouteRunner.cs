@@ -51,6 +51,7 @@ namespace Gam3.Ravine
             public int fine, medium, horizon, close;
             public double settleMs;
             public double[] frameMs;
+            public ObserverTerrain observerTerrain;
             [NonSerialized] public TravelResult travel;
         }
 
@@ -58,6 +59,19 @@ namespace Gam3.Ravine
         {
             public double[] frameMs;
             public int minTerrain = int.MaxValue, maxTerrain, pendingFrames;
+            public ObserverTerrain observerTerrain = new ObserverTerrain();
+        }
+
+        [Serializable] private sealed class ObserverTerrain
+        {
+            public int @checked, missing;
+
+            public void Sample(RavineWorld world)
+            {
+                var sample = world.RouteObserverTerrain();
+                @checked += sample.checkedCells;
+                missing += sample.missing;
+            }
         }
 
         private RavineWorld world;
@@ -273,6 +287,7 @@ namespace Gam3.Ravine
                 travel.minTerrain = Math.Min(travel.minTerrain, terrain);
                 travel.maxTerrain = Math.Max(travel.maxTerrain, terrain);
                 if (!world.RouteSelectionReady) travel.pendingFrames++;
+                travel.observerTerrain.Sample(world);
                 previousFrameTime = now;
                 return;
             }
@@ -309,8 +324,11 @@ namespace Gam3.Ravine
             previousFrameTime = now;
             if (samples.Count != route.sampleFrames) return;
 
+            var observer = new ObserverTerrain();
+            observer.Sample(world);
             result.stops[stopIndex++] = new StopResult { id = stop.id, fine = counts.fine, medium = counts.medium,
-                horizon = counts.horizon, close = counts.close, settleMs = settleMs, frameMs = samples.ToArray(), travel = travel };
+                horizon = counts.horizon, close = counts.close, settleMs = settleMs, frameMs = samples.ToArray(),
+                observerTerrain = observer, travel = travel };
             if (stopIndex < route.stops.Length)
             {
                 BeginStop(now);

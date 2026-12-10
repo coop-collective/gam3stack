@@ -13,7 +13,7 @@ function nextFrame() {
   });
 }
 
-export async function runRoute(route, { renderer, scene, camera, updateStream, placeCamera, status, settings }) {
+export async function runRoute(route, { renderer, scene, camera, updateStream, observeTerrain, placeCamera, status, settings }) {
   const gl = renderer?.getContext();
   const debug = gl?.getExtension('WEBGL_debug_renderer_info');
   const device = gl ? gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) || 'WebGL 2' : 'headless';
@@ -31,6 +31,7 @@ export async function runRoute(route, { renderer, scene, camera, updateStream, p
 
   async function travelBetween(from, to, previousTime) {
     const frameMs = [];
+    const observerTerrain = observeTerrain && { checked: 0, missing: 0 };
     const direction = to.target.map((value, axis) => value - to.eye[axis]);
     let minTerrain = Infinity, maxTerrain = 0, pendingFrames = 0;
     status.textContent = `Flying · ${to.id}`;
@@ -40,6 +41,11 @@ export async function runRoute(route, { renderer, scene, camera, updateStream, p
         from.eye.map((value, axis) => value + (to.eye[axis] - value) * frame / to.travelFrames);
       placeCamera({ id: to.id, eye, target: eye.map((value, axis) => value + direction[axis]) });
       const state = update();
+      if (observerTerrain) {
+        const { checked, missing } = observeTerrain();
+        observerTerrain.checked += checked;
+        observerTerrain.missing += missing;
+      }
       const terrain = state.fine + state.coarse + (state.horizonCells ?? 0);
       minTerrain = Math.min(minTerrain, terrain);
       maxTerrain = Math.max(maxTerrain, terrain);
@@ -48,7 +54,7 @@ export async function runRoute(route, { renderer, scene, camera, updateStream, p
       previousTime = time;
       render();
     }
-    return { frameMs, minTerrain, maxTerrain, pendingFrames };
+    return { frameMs, minTerrain, maxTerrain, pendingFrames, ...(observerTerrain && { observerTerrain }) };
   }
 
   try {
@@ -97,6 +103,7 @@ export async function runRoute(route, { renderer, scene, camera, updateStream, p
         horizonDrawCells: state.horizonDrawCells ?? 0,
         horizonDrawCrowns: state.horizonDrawCrowns ?? 0,
         drawCalls: renderer?.info.render.calls ?? null, triangles: renderer?.info.render.triangles ?? null,
+        ...(observeTerrain && { observerTerrain: observeTerrain() }),
         ...(travel && { travel }),
       });
     }
