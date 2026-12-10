@@ -70,11 +70,11 @@ function buildPack(t, sizeM, ...features) {
   return { directory, manifest: readManifest(JSON.parse(fs.readFileSync(path.join(directory, 'world.json'), 'utf8'))) };
 }
 
-test('medium foliage retains planted lower layers and bounds merged canopy height', (t) => {
+test('medium foliage retains planted lower layers, cliff colonies and bounded canopy height', (t) => {
   const result = buildPack(t, 512, '--medium-foliage');
   if (!result) return;
   const { directory, manifest } = result;
-  const totals = [0, 0];
+  const totals = { 1:0, 2:0, 4:0, 5:0 };
   const placementKeys = group => {
     const keys = new Set();
     for (let i = 0; i < group.length; i += 5) keys.add(group.subarray(i, i + 5).join(','));
@@ -86,16 +86,27 @@ test('medium foliage retains planted lower layers and bounds merged canopy heigh
     const fine = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.objects))), manifest.cellSizeM);
     const medium = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), manifest.cellSizeM);
     const label = `seed 42 at ${cell.x},${cell.z}`;
-    assert.ok([0, 3, 4, 5].every(slot => medium[slot].length === 0), `${label}: unexpected medium layer`);
+    assert.ok([0, 3].every(slot => medium[slot].length === 0), `${label}: unexpected medium layer`);
     assert.deepEqual(cell.counts, fine.map((group, slot) => (slot === 6 ? medium[6] : group).length / 5));
 
-    for (const slot of [1, 2]) {
+    const rockCount = medium[4].length / 5;
+    const limits = { 1:32, 2:8, 4:6, 5:5 * rockCount };
+    for (const slot of [1, 2, 4, 5]) {
       const lower = placementKeys(medium[slot]);
       const originals = placementKeys(fine[slot]);
       const count = medium[slot].length / 5;
-      assert.ok(lower.size === count && count <= (slot === 1 ? 32 : 8), `${label}: duplicate or excessive understory`);
-      for (const placement of lower) assert.ok(originals.has(placement), `${label}: moved understory plant`);
-      totals[slot - 1] += count;
+      assert.ok(lower.size === count && count <= limits[slot], `${label}: duplicate or excessive placement`);
+      for (const placement of lower) assert.ok(originals.has(placement), `${label}: moved medium instance`);
+      totals[slot] += count;
+    }
+    for (let i = 0; i < medium[5].length; i += 5) {
+      const [x, y, z, yaw, scale] = medium[5].subarray(i, i + 5);
+      const east = Math.sin(yaw), north = Math.cos(yaw);
+      const rootX = x + scale * (.015 * north - .744 * east);
+      const rootY = y + 1.782 * scale;
+      const rootZ = z - scale * (.015 * east + .744 * north);
+      assert.ok(supportingRockScale(medium[4], rootX, rootY, rootZ, scale),
+        `${label}: medium vine must retain its supporting rock`);
     }
 
     const crowns = new Map();
@@ -114,10 +125,11 @@ test('medium foliage retains planted lower layers and bounds merged canopy heigh
     }
   }
 
-  assert.ok(totals.every(total => total > 0), 'seed 42: the medium tier should retain both lower layers');
+  assert.ok(Object.values(totals).every(total => total > 0), 'seed 42: the medium tier should retain understory and cliff colonies');
   const measure = fileURLToPath(new URL('../skills/vast-world-generation/scripts/measure-ravine.mjs', import.meta.url));
   const { reports: [density] } = JSON.parse(execFileSync(process.execPath, [measure, directory], { encoding:'utf8' }));
-  assert.deepEqual(['subcanopy', 'shrub'].map(layer => density.regions.all.mediumUnderstory[layer].placements), totals);
+  assert.deepEqual(['subcanopy', 'shrub'].map(layer => density.regions.all.mediumUnderstory[layer].placements), [totals[1], totals[2]]);
+  assert.deepEqual(density.mediumCliff, { rock:totals[4], vine:totals[5] });
 });
 
 function surfaceHeight(tile, manifest, x, z) {

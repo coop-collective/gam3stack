@@ -405,9 +405,15 @@ struct Instance {
   std::uint32_t palette;
 };
 
+struct LedgeColony {
+  std::size_t rock, rimEnd;
+  std::size_t runnersBegin = 0, runnersEnd = 0;
+};
+
 struct PackCell {
   std::vector<Instance> detail;
   std::vector<Instance> proxy;
+  std::vector<LedgeColony> ledges;
   LayerCounts counts{};
 };
 
@@ -695,15 +701,16 @@ void placeRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, Pac
       for (double x = kStep; x < kFineCellM; x += kStep) best.consider(surface, x, z, scale);
     }
     if (best.rock.scale > 0) {
+      const auto index = data.detail.size();
       data.detail.push_back(best.rock);
       ++data.counts[4];
       growLedgeVines(surface, best.rock, data, seed, key);
+      data.ledges.push_back({index, data.detail.size()});
     }
   }
 }
 
-void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell,
-                     std::size_t firstLedge) {
+void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell) {
   if (!surface.hasCragPlanting) return;
 
   // Reserve the pockets that already have a runner growing from them.
@@ -748,10 +755,9 @@ void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed,
   };
 
   // Extend the hanging growth where the stock colonies left room on the rim.
-  const auto endLedge = data.detail.size();
-  for (std::size_t index = firstLedge; index < endLedge; ++index) {
-    const Instance rock = data.detail[index];
-    if (rock.palette != 4) continue;
+  for (auto& colony : data.ledges) {
+    const Instance rock = data.detail[colony.rock];
+    colony.runnersBegin = data.detail.size();
     const Coord key{cell.x * kFineCellM + static_cast<int>(rock.x),
                     cell.z * kFineCellM + static_cast<int>(rock.z)};
     int growth = 0;
@@ -762,6 +768,7 @@ void placeCliffVines(const Surface& surface, PackCell& data, std::uint32_t seed,
       const double preferredScale = std::min(5.35, rock.scale * between(1.7, 2.4, unit(seed, key, 164 + socket)));
       if (surface.at(root.x, root.z).y <= root.y && place(root, heading, preferredScale, true) && ++growth == 2) break;
     }
+    colony.runnersEnd = data.detail.size();
   }
 
   const auto edge = [&](double x, double z, double nx, double nz) {
@@ -928,9 +935,8 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
     }
   }
 
-  const auto firstLedge = data.detail.size();
   placeRockLedges(profile.seed, cell, surface, data);
-  placeCliffVines(surface, data, profile.seed, cell, firstLedge);
+  placeCliffVines(surface, data, profile.seed, cell);
 
   for (const auto& group : crownGroups) {
     if (group.empty()) continue;
@@ -962,9 +968,9 @@ struct UnityProxySurface {
   static constexpr int columns = last / span;
 
   const Surface& fine;
-  std::array<bool, columns * columns> shore{};
+  std::array<int, columns * columns> patchSpans{};
 
-  explicit UnityProxySurface(const Surface& surface) : fine(surface) {
+  UnityProxySurface(const Surface& surface, const std::vector<Instance>& medium) : fine(surface) {
     for (int z = 0; z < columns; ++z) {
       for (int x = 0; x < columns; ++x) {
         const int sx = x * span, sz = z * span;
@@ -978,7 +984,22 @@ struct UnityProxySurface {
             }
           }
         }
-        shore[z * columns + x] = crossing;
+        patchSpans[z * columns + x] = crossing ? span / 2 : span;
+      }
+    }
+    // Match the Unity proxy builder's footprint around medium cliff assets.
+    // These patches use the fine surface beneath the ledge and runner roots.
+    constexpr double patchM = span * kStep;
+    const auto patchAt = [](double coordinate) {
+      return std::clamp(static_cast<int>(std::floor(coordinate / patchM)), 0, columns - 1);
+    };
+    for (const Instance& instance : medium) {
+      if (instance.palette != 4 && instance.palette != 5) continue;
+      const double radius = instance.scale * (instance.palette == 4 ? 3.25 : 0.85);
+      for (int z = patchAt(instance.z - radius); z <= patchAt(instance.z + radius); ++z) {
+        for (int x = patchAt(instance.x - radius); x <= patchAt(instance.x + radius); ++x) {
+          patchSpans[z * columns + x] = 1;
+        }
       }
     }
   }
@@ -987,30 +1008,27 @@ struct UnityProxySurface {
     return kTerrainMin + fine.height[z * kGrid + x] * ((kTerrainMax - kTerrainMin) / 65535.0);
   }
 
-  bool refined(int x, int z) const {
-    return x >= 0 && z >= 0 && x < columns && z < columns && shore[z * columns + x];
+  int patchSpan(int x, int z) const {
+    return x >= 0 && z >= 0 && x < columns && z < columns ? patchSpans[z * columns + x] : span;
   }
 
   double at(double x, double z) const {
     const double u = x / kStep, v = z / kStep;
-    const int col = static_cast<int>(u) / span, row = static_cast<int>(v) / span;
-    int sx = col * span, sz = row * span;
-    int side = span;
-    const bool split = refined(col, row);
-    if (split) {
-      side = span / 2;
-      if (u >= sx + side) sx += side;
-      if (v >= sz + side) sz += side;
-    }
+    const int col = std::min(static_cast<int>(u) / span, columns - 1);
+    const int row = std::min(static_cast<int>(v) / span, columns - 1);
+    const int parentX = col * span, parentZ = row * span;
+    const int side = patchSpan(col, row);
+    const int sx = parentX + side * std::min(static_cast<int>(u - parentX) / side, span / side - 1);
+    const int sz = parentZ + side * std::min(static_cast<int>(v - parentZ) / side, span / side - 1);
 
-    const auto edgeStep = [&](int edge, bool stitch) {
+    const auto edgeStep = [&](int edge, int parentEdge, int neighborX, int neighborZ) {
       if (edge == 0 || edge == last) return 1;
-      return stitch ? side / 2 : side;
+      return edge == parentEdge ? std::min(side, patchSpan(neighborX, neighborZ)) : side;
     };
-    const int west = edgeStep(sx, !split && refined(col - 1, row));
-    const int north = edgeStep(sz + side, !split && refined(col, row + 1));
-    const int east = edgeStep(sx + side, !split && refined(col + 1, row));
-    const int south = edgeStep(sz, !split && refined(col, row - 1));
+    const int west = edgeStep(sx, parentX, col - 1, row);
+    const int north = edgeStep(sz + side, parentZ + span, col, row + 1);
+    const int east = edgeStep(sx + side, parentX + span, col + 1, row);
+    const int south = edgeStep(sz, parentZ, col, row - 1);
 
     if (west == side && north == side && east == side && south == side) {
       const double fx = (u - sx) / side, fz = (v - sz) / side;
@@ -1069,10 +1087,11 @@ void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t s
   constexpr int diskColumns = kFineCellM / 2;
   std::array<bool, diskColumns * diskColumns> denseCrown{};
   for (const auto& crown : data.proxy) {
+    if (crown.palette != 6) continue;
     visitCanopyDisk(crown.x, crown.z, 6.1F * crown.scale,
                     [&](int index, bool inner) { denseCrown[index] |= inner; });
   }
-  const UnityProxySurface coarse(surface);
+  const UnityProxySurface coarse(surface, data.proxy);
   struct Choice {
     const Instance* plant = nullptr;
     double score = -1.0;
@@ -1119,6 +1138,13 @@ void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t s
   };
   append(2, 1);
   append(4, 2);
+}
+
+void addMediumLedges(PackCell& data) {
+  for (const auto& colony : data.ledges) {
+    data.proxy.insert(data.proxy.end(), data.detail.begin() + colony.rock, data.detail.begin() + colony.rimEnd);
+    data.proxy.insert(data.proxy.end(), data.detail.begin() + colony.runnersBegin, data.detail.begin() + colony.runnersEnd);
+  }
 }
 
 void writeUnsigned(std::ostream& output, std::uint32_t value, unsigned bytes) {
@@ -1335,7 +1361,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   const int pageCells = useHorizon ? kFinePerStand : 1;
   const int firstPage = floorDivide(-radius, pageCells);
   const int lastPage = floorDivide(radius - 1, pageCells);
-  std::uint64_t horizonTotal = 0, understoryTotal = 0;
+  std::uint64_t horizonTotal = 0, understoryTotal = 0, ledgeTotal = 0;
   if (useHorizon) fs::create_directory(output / "horizon");
   for (int pageZ = firstPage; pageZ <= lastPage; ++pageZ) {
     for (int pageX = firstPage; pageX <= lastPage; ++pageX) {
@@ -1361,8 +1387,11 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
           const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy) : std::vector<Instance>{};
           if (mediumFoliage) {
             limitMediumCrownHeight(objects);
+            addMediumLedges(objects);
+            ledgeTotal += objects.proxy.size() - objects.counts[6];
+            const auto count = objects.proxy.size();
             addMediumUnderstory(surface, objects, seed, cell);
-            understoryTotal += objects.proxy.size() - objects.counts[6];
+            understoryTotal += objects.proxy.size() - count;
           }
           const auto name = "cells/" + std::to_string(x) + "_" + std::to_string(z);
           auto height = openOutput(output / (name + ".r16"));
@@ -1455,8 +1484,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   manifest.close();
   const auto fine = std::accumulate(totals.begin(), totals.begin() + 6, std::uint64_t{0});
   std::cout << "GAM3RAVINE: " << manifestCells.size() << " cells, " << fine << " detailed instances, "
-            << totals[6] + understoryTotal << " coarse instances, ";
-  if (mediumFoliage) std::cout << understoryTotal << " medium understory instances, ";
+            << totals[6] + understoryTotal + ledgeTotal << " coarse instances, ";
+  if (mediumFoliage) std::cout << understoryTotal << " medium understory and " << ledgeTotal << " cliff instances, ";
   if (useHorizon) std::cout << manifestPages.size() << " horizon pages, " << horizonTotal << " horizon crowns, ";
   std::cout << (output / "world.json") << '\n';
 }

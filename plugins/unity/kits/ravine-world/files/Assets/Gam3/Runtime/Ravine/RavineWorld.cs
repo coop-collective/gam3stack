@@ -99,6 +99,7 @@ namespace Gam3.Ravine
         {
             public float[,] Heights;
             public bool[,] ShorelinePatches;
+            public bool[,] LandmarkPatches;
             public RavineWaterMesh FineWater;
             public RavineWire.Instance[] Instances;
             public Exception Error;
@@ -299,12 +300,14 @@ namespace Gam3.Ravine
                 try
                 {
                     float[,] heights = RavineWire.ReadHeights(descriptor.height, samples, token);
+                    var instances = RavineWire.ReadInstances(fine ? descriptor.objects : descriptor.proxy, size, limit, token);
                     return new Decoded
                     {
                         Heights = heights,
                         ShorelinePatches = fine ? null : RavineSurface.FindShorelinePatches(heights, waterHeight, token),
+                        LandmarkPatches = fine ? null : RavineSurface.FindLandmarkPatches(instances, samples, size),
                         FineWater = clipFineWater ? RavineWaterMesh.ClipHeightfield(heights, size, range, localWater, token) : null,
-                        Instances = RavineWire.ReadInstances(fine ? descriptor.objects : descriptor.proxy, size, limit, token)
+                        Instances = instances
                     };
                 }
                 catch (Exception error) { return new Decoded { Error = error }; }
@@ -367,7 +370,7 @@ namespace Gam3.Ravine
                     }
                     else
                     {
-                        ApplyProxySurface(cell, data.Heights, data.ShorelinePatches);
+                        ApplyProxySurface(cell, data.Heights, data.ShorelinePatches, data.LandmarkPatches);
                         cell.ProxyBatches = batches;
                     }
                 }
@@ -380,7 +383,7 @@ namespace Gam3.Ravine
             }
         }
 
-        private void ApplyProxySurface(Cell cell, float[,] heights, bool[,] shoreline)
+        private void ApplyProxySurface(Cell cell, float[,] heights, bool[,] shoreline, bool[,] landmarks)
         {
             float range = manifest.terrainMaxM - manifest.terrainMinM;
             Mesh surface = null, water = null;
@@ -388,7 +391,7 @@ namespace Gam3.Ravine
             try
             {
                 var clipped = streamWater ? new RavineWaterMesh(waterLevel) : null;
-                surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range, shoreline, clipped);
+                surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range, shoreline, clipped, landmarks);
                 water = BuildCellWater(cell, clipped, "proxy");
                 if (useProxyControl)
                 {

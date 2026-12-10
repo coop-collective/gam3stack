@@ -33,11 +33,11 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
         Record[20]=uint8(Slot);
         TestEqual(TEXT("Fine wire palette"),Gam3RavineWire::ReadRecord(Record.GetData(),128,false,Decoded),Slot<6);
         TestEqual(TEXT("Medium wire palette"),Gam3RavineWire::ReadRecord(Record.GetData(),128,true,Decoded),
-            Slot==1 || Slot==2 || Slot==6);
+            Slot==1 || Slot==2 || Slot==4 || Slot==5 || Slot==6);
         TestEqual(TEXT("Horizon wire palette"),Gam3RavineWire::ReadHorizonCrown(Record.GetData(),128,Decoded),Slot==6);
     }
     TArray<uint8> Medium;
-    for (int32 Slot : {1,2,6})
+    for (int32 Slot : {1,2,4,5,6})
     {
         Record[20] = uint8(Slot);
         Medium.Append(Record);
@@ -45,8 +45,8 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     const FString MediumPath=Folder/TEXT("coarse");
     if (!FFileHelper::SaveArrayToFile(Medium,*MediumPath)) return false;
     TArray<FTransform> Groups[7];
-    if (!TestTrue(TEXT("Medium runtime accepts mixed foliage"),Gam3RavineField::ReadGroups(MediumPath,false,128,3,0,Groups))) return false;
-    for (int32 Slot : {1,2,6}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
+    if (!TestTrue(TEXT("Medium runtime accepts mixed placements"),Gam3RavineField::ReadGroups(MediumPath,false,128,5,0,Groups))) return false;
+    for (int32 Slot : {1,2,4,5,6}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
 
     const FSoftObjectPath Asset(TEXT("/Engine/BasicShapes/Cube.Cube"));
     for (int32 Pass = 0; Pass < 2; ++Pass)

@@ -60,6 +60,7 @@ async function analyse(directory, bounds, groundRadiusM) {
   const height = new Float32Array(n).fill(NaN), slope = new Float32Array(n);
   const counts = layers.map(() => new Uint32Array(n));
   let mediumCounts;
+  const mediumCliff = { rock: 0, vine: 0 };
   const disks = [new Uint8Array(n), new Uint8Array(n), world.horizon ? new Uint8Array(n) : null];
   const horizonAvailable = world.horizon ? new Uint8Array(n) : null;
   const innerDisks = disks.map(mask => mask ? new Uint8Array(n) : null);
@@ -102,7 +103,7 @@ async function analyse(directory, bounds, groundRadiusM) {
     }
     const fine = readPlacements(await bytes(cell.objects), cellM);
     const mid = readPlacements(await bytes(cell.proxy), cellM);
-    if (fine[6].length || [0, 3, 4, 5].some(p => mid[p].length)) throw new Error('Unexpected placement tier');
+    if (fine[6].length || mid[0].length || mid[3].length) throw new Error('Unexpected placement tier');
     if (cell.counts && (cell.counts.length!==7 || cell.counts.some((v,p)=>v!==(p===6 ? mid[6] : fine[p]).length/5)))
       throw new Error(`Placement counts differ from manifest for cell ${cell.x},${cell.z}`);
     if (mid[1].length || mid[2].length) {
@@ -113,6 +114,12 @@ async function analyse(directory, bounds, groundRadiusM) {
           const x=ox+group[j], z=oz+group[j+2];
           if (!outside(x,z)) mediumCounts[slot-1][Math.floor((x-x0)/binM)+Math.floor((z-z0)/binM)*w]++;
         }
+      }
+    }
+    for (const slot of [4, 5]) {
+      const group = mid[slot];
+      for (let j=0; j<group.length; j+=5) {
+        if (!outside(ox + group[j], oz + group[j+2])) mediumCliff[layers[slot]]++;
       }
     }
     for (let p=0; p<7; p++) {
@@ -288,6 +295,7 @@ async function analyse(directory, bounds, groundRadiusM) {
     return [name,{mean:patches ? round(mean) : null, coefficientOfVariation:ratio(sd,mean), ...quantiles(vals)}];
   }));
   return {pack:directory, sampledInputSha256:hash.digest('hex'), herbRadiusM, seed:world.seed??null, boundsM:[x0,z0,x1,z1], waterM:waterM??null,
+    ...(mediumCliff.rock || mediumCliff.vine ? { mediumCliff } : {}),
     terrain:{ areaM2:all.bins*binM**2, elevationM:quantiles(elevations), slopeDegrees:quantiles(slopes),
       slope45OrMoreFraction:ratio(slope45,all.bins), slope65OrMoreFraction:ratio(slope65,all.bins),
       relief32m:{areaM2:reliefs.length*binM**2,...quantiles(reliefs)}, ridgeTestAreaM2:ridgeEligible*binM**2 },

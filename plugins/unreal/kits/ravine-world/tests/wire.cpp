@@ -21,12 +21,12 @@ int main(int argc, char** argv)
     assert(ReadRecord(bytes.data(),128,false,r));
     assert(r.X==1.25f && r.Y==-2.5f && r.Z==64.f && r.Yaw==1.f && r.Scale==.5f && r.Palette==4);
     assert(!ReadRecord(bytes.data(),64,false,r));
-    assert(!ReadRecord(bytes.data(),128,true,r));
-    for (std::uint8_t slot : {1, 2})
+    for (std::uint8_t slot = 0; slot <= 7; ++slot)
     {
         bytes[20]=slot;
-        assert(ReadRecord(bytes.data(),128,true,r));
-        assert(!ReadHorizonCrown(bytes.data(),128,r));
+        assert(ReadRecord(bytes.data(),128,false,r) == (slot < 6));
+        assert(ReadRecord(bytes.data(),128,true,r) == (slot == 1 || slot == 2 || slot == 4 || slot == 5 || slot == 6));
+        assert(ReadHorizonCrown(bytes.data(),128,r) == (slot == 6));
     }
     bytes[20]=6;
     assert(ReadHorizonCrown(bytes.data(),128,r));
@@ -34,7 +34,7 @@ int main(int argc, char** argv)
     assert(!ReadRecord(bytes.data(),128,true,r));
 
     std::array<unsigned long long,7> counts{};
-    std::array<unsigned long long,2> mediumUnderstory{};
+    std::array<unsigned long long,7> medium{};
     for (int i=1; i<argc; ++i)
     {
         const std::string path=argv[i];
@@ -44,14 +44,15 @@ int main(int argc, char** argv)
         while (input.read(reinterpret_cast<char*>(bytes.data()),bytes.size()))
         {
             if (!ReadRecord(bytes.data(),128,proxy,r)) return 2;
-            if (proxy && r.Palette!=6) ++mediumUnderstory[r.Palette-1];
+            if (proxy && r.Palette!=6) ++medium[r.Palette];
             else ++counts[r.Palette];
         }
         if (!input.eof() || input.gcount()!=0) return 3;
     }
     for (auto count: counts) std::cout << count << ' ';
     std::cout << '\n';
-    if (mediumUnderstory[0] || mediumUnderstory[1])
-        std::cout << "Medium understory " << mediumUnderstory[0] << " subcanopy, "
-                  << mediumUnderstory[1] << " shrubs\n";
+    if (medium[1] || medium[2])
+        std::cout << "Medium understory " << medium[1] << " subcanopy, " << medium[2] << " shrubs\n";
+    if (medium[4] || medium[5])
+        std::cout << "Medium cliff " << medium[4] << " rocks, " << medium[5] << " vines\n";
 }

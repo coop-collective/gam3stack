@@ -121,6 +121,10 @@ The runtime reads desktop `StreamingAssets` with standard file I/O. Android and 
 
 Packs over 512 m include a third tier. Each horizon page covers four by four cells, spanning 512 m with the standard cell size. Terrain uses the pack's 8 m interior and 2 m edge samples. Crown groups use the distant canopy model. Terrain and crowns are batched by page without colliders or horizon shadow casting. A child remains in the horizon until its medium or fine replacement becomes active. Evicting that replacement restores the horizon child from the resident page.
 
+For packs generated with `--medium-foliage`, medium rocks and vines select nearby 2 m terrain
+patches so their ledges and roots use the same support surface as fine. The medium mesh stitches
+these patches to the surrounding coarse terrain and clips water against the resulting triangles.
+
 ```sh
 node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Horizon --seed 42 --size-m 4096
 node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind -- \

@@ -37,8 +37,28 @@ namespace Gam3.Ravine
             return patches;
         }
 
+        internal static bool[,] FindLandmarkPatches(RavineWire.Instance[] placements, int samples, float size)
+        {
+            int last = samples - 1, side = last / ProxyStride(last);
+            double patchSize = (double)size / side;
+            int Index(double position) => (int)Math.Max(0, Math.Min(side - 1, Math.Floor(position / patchSize)));
+            bool[,] patches = null;
+            foreach (var p in placements)
+            {
+                if (p.Palette != 4 && p.Palette != 5) continue;
+                double radius = (p.Palette == 4 ? 3.25 : 0.85) * p.Scale;
+                int x0 = Index(p.X - radius), x1 = Index(p.X + radius);
+                int z0 = Index(p.Z - radius), z1 = Index(p.Z + radius);
+                if (patches == null) patches = new bool[side, side];
+                for (int z = z0; z <= z1; z++)
+                    for (int x = x0; x <= x1; x++)
+                        patches[z, x] = true;
+            }
+            return patches;
+        }
+
         internal static Mesh BuildProxy(float[,] heights, float size, float heightRange, bool[,] shoreline = null,
-            RavineWaterMesh water = null)
+            RavineWaterMesh water = null, bool[,] landmarks = null)
         {
             int last = heights.GetLength(0) - 1;
             int stride = ProxyStride(last), side = last / stride;
@@ -62,16 +82,8 @@ namespace Gam3.Ravine
             }
 
             var boundary = new List<int>();
-            int EdgeStep(int coordinate, int span, bool stitch)
+            void Patch(int x, int z, int span, int left, int top, int right, int bottom)
             {
-                if (coordinate == 0 || coordinate == last) return 1;
-                return stitch ? span / 2 : span;
-            }
-
-            void Patch(int x, int z, int span, bool west = false, bool north = false, bool east = false, bool south = false)
-            {
-                int left = EdgeStep(x, span, west), top = EdgeStep(z + span, span, north);
-                int right = EdgeStep(x + span, span, east), bottom = EdgeStep(z, span, south);
                 if (left == span && top == span && right == span && bottom == span)
                 {
                     int a = Vertex(x, z), b = Vertex(x, z + span);
@@ -96,21 +108,23 @@ namespace Gam3.Ravine
                 }
             }
 
-            bool Refined(int x, int z) => shoreline != null && x >= 0 && x < side && z >= 0 && z < side && shoreline[z, x];
+            int Span(int x, int z)
+            {
+                if (x < 0 || z < 0 || x >= side || z >= side || (landmarks != null && landmarks[z, x])) return 1;
+                return shoreline != null && shoreline[z, x] ? stride / 2 : stride;
+            }
             for (int z = 0; z < side; z++)
             {
                 for (int x = 0; x < side; x++)
                 {
                     int sx = x * stride, sz = z * stride;
-                    if (Refined(x, z))
-                    {
-                        int half = stride / 2;
-                        Patch(sx, sz, half);
-                        Patch(sx + half, sz, half);
-                        Patch(sx, sz + half, half);
-                        Patch(sx + half, sz + half, half);
-                    }
-                    else Patch(sx, sz, stride, Refined(x - 1, z), Refined(x, z + 1), Refined(x + 1, z), Refined(x, z - 1));
+                    int span = Span(x, z);
+                    int west = Math.Min(span, Span(x - 1, z)), north = Math.Min(span, Span(x, z + 1));
+                    int east = Math.Min(span, Span(x + 1, z)), south = Math.Min(span, Span(x, z - 1));
+                    for (int dz = 0; dz < stride; dz += span)
+                        for (int dx = 0; dx < stride; dx += span)
+                            Patch(sx + dx, sz + dz, span, dx == 0 ? west : span, dz + span == stride ? north : span,
+                                dx + span == stride ? east : span, dz == 0 ? south : span);
                 }
             }
 
@@ -119,6 +133,7 @@ namespace Gam3.Ravine
                     water.Clip(vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]]);
 
             var mesh = new Mesh { name = "Ravine terrain proxy" };
+            if (vertices.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, texcoords);
             mesh.SetNormals(normals);

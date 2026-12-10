@@ -60,7 +60,7 @@ mesh to the slot height above. The vine keeps its authored horizontal origin at 
 other slots use ground-centre pivots. With `-WorldDirectory`, it executes the native
 PCG source for both bands of the first manifest cell. It checks every point's mesh path and compares
 the fine counts and slot-6 canopy count with that cell's `counts` array before saving. The PCG
-canopy output selects slot 6. The direct renderer also submits any medium saplings and shrubs from
+canopy output selects slot 6. The direct renderer also submits medium saplings, shrubs, ledges and vines from
 `--medium-foliage` packs. Omit the world directory to import art independently of a generated pack. A graphics-capable Editor
 with `-AllowCommandletRendering` compiles the material. A `-nullrhi` run can save the graph and verify
 PCG data before the target cook compiles its shaders.
@@ -210,6 +210,6 @@ A completed run logs one `GAM3_RAVINE_ROUTE` JSON record. Fine, medium and horiz
 - From the repository root, compile the kit's shared decoder probe with
   `c++ -std=c++17 plugins/unreal/kits/ravine-world/tests/wire.cpp -o /tmp/ravine-wire`. Run
   `/tmp/ravine-wire path/to/pilot/cells/*.instances path/to/pilot/cells/*.proxy`. Its seven totals should
-  match the top-level manifest counts. The probe prints optional medium understory totals on a second
-  line. It covers the 128 m reference contract, field decoding,
+  match the top-level manifest counts. The probe also prints optional medium understory and cliff
+  totals. It covers the 128 m reference contract, field decoding,
   signed heights, invalid bounds, scales, representation tags and truncated payloads.

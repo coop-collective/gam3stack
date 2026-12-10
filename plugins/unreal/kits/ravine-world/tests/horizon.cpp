@@ -22,7 +22,10 @@ int main(int argc,char** argv)
     for (unsigned i=0;i<fixture.size();++i) assert(!check(std::vector<std::uint8_t>(fixture.begin(),fixture.begin()+i),0x8000));
     auto bad=fixture; bad.push_back(0); assert(!check(bad,0x8000));
     bad=fixture; bad[0]='X'; assert(!check(bad,0x8000));
-    bad=fixture; bad[46]=0; assert(!check(bad,0x8000));
+    for (std::uint8_t slot : {0,1,2,3,4,5,7})
+    {
+        bad=fixture; bad[46]=slot; assert(!check(bad,0x8000));
+    }
     bad=fixture; bad[8]=0; assert(!check(bad,0x8000));
     bad=fixture; bad[16]=255; assert(!check(bad,0x8000));
     bad=fixture; bad[4]=2; bad.insert(bad.end(),fixture.begin()+8,fixture.end()); assert(!check(bad,0x8000));
