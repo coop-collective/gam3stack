@@ -34,6 +34,8 @@ constexpr int kHorizonStride = 4;
 constexpr double kButtressReach = 60.0;
 constexpr double kCragSpacing = 224.0;
 constexpr double kCragReach = 64.0;
+constexpr double kRidgeSpacing = 416.0;
+constexpr double kRidgeReach = 300.0;
 using LayerCounts = std::array<std::uint64_t, 7>;
 
 double unit(std::uint32_t seed, Coord coord, std::uint32_t channel) {
@@ -156,11 +158,50 @@ struct Crag {
   }
 };
 
+struct Ridge {
+  double x, z, halfLength, halfWidth, height, cs, sn, bend;
+
+  double rise(double atX, double atZ) const {
+    const double dx = atX - x, dz = atZ - z;
+    if (std::max(std::abs(dx), std::abs(dz)) > kRidgeReach) return 0.0;
+    const double u = cs * dx + sn * dz;
+    const double v = -sn * dx + cs * dz;
+    const double length = u / halfLength;
+    const double a = std::abs(u) - halfLength;
+    const double b = std::abs(v - bend * length * length) - halfWidth;
+    // Clip the corners of each bed and leave two setbacks that can carry trees.
+    const double edge = std::max({a, b, .707 * (a + b + .6 * halfWidth)});
+    return height * (.24 * (1.0 - band(2.0, 36.0, edge)) +
+                     .34 * (1.0 - band(-17.0, -6.0, edge)) +
+                     .42 * (1.0 - band(-35.0, -24.0, edge)));
+  }
+};
+
 struct Ravine {
   std::uint32_t seed;
   bool escarpments = false;
 
-  double plateau(double x, double z) const {
+  std::vector<Ridge> ridges(double minX, double minZ, double maxX, double maxZ) const {
+    std::vector<Ridge> values;
+    if (!escarpments) return values;
+    const auto index = [](double metres) { return static_cast<int>(std::floor(metres / kRidgeSpacing)); };
+    for (int z = index(minZ - kRidgeReach); z <= index(maxZ + kRidgeReach); ++z) {
+      for (int x = index(minX - kRidgeReach); x <= index(maxX + kRidgeReach); ++x) {
+        const Coord key{x, z};
+        const double cx = (x + between(.19, .81, unit(seed, key, 186))) * kRidgeSpacing;
+        const double cz = (z + between(.19, .81, unit(seed, key, 187))) * kRidgeSpacing;
+        if (cx < minX - kRidgeReach || cx > maxX + kRidgeReach ||
+            cz < minZ - kRidgeReach || cz > maxZ + kRidgeReach || unit(seed, key, 188) < .16) continue;
+        const double heading = between(.23, .88, unit(seed, key, 189));
+        values.push_back({cx, cz, between(124.0, 190.0, unit(seed, key, 190)),
+                         between(72.0, 104.0, unit(seed, key, 191)), between(119.0, 161.0, unit(seed, key, 192)),
+                         std::cos(heading), std::sin(heading), between(-18.0, 18.0, unit(seed, key, 193))});
+      }
+    }
+    return values;
+  }
+
+  double plateau(double x, double z, double dx, double dz, const std::vector<Ridge>& ridges) const {
     // Rotate the strata away from the world grid and break the faces with
     // smaller joints. Continuous fields keep the same shelves across cells.
     const double u = .87 * x + .49 * z + 110.0 * (noise(seed, x, z, 290.0, 181) - .5);
@@ -168,8 +209,11 @@ struct Ravine {
     const double mass = .74 * noise(seed, u, v * 1.55, 724.0, 183) +
                         .26 * noise(seed, u, v, 212.0, 184) +
                         .044 * (noise(seed, x, z, 28.0, 185) - .5);
-    return -18.0 + 44.0 * band(.25, .36, mass) + 87.0 * band(.43, .52, mass) +
-                    70.0 * band(.60, .68, mass);
+    const double foundation = -18.0 + 33.0 * band(.25, .36, mass) + 54.0 * band(.43, .52, mass) +
+                                       45.0 * band(.60, .68, mass);
+    double crest = 0.0;
+    for (const auto& ridge : ridges) crest = std::max(crest, ridge.rise(x + dx * 2.4, z + dz * 2.4));
+    return foundation + std::max(0.0, crest - .68 * std::max(0.0, foundation));
   }
 
   double channel(double z) const {
@@ -291,7 +335,8 @@ struct Ravine {
           const double anchorX = x + side * (across + crag.offset(along / length));
           const double anchorZ = z + along;
           const auto towers = buttresses(anchorX - 3.0, anchorZ - 3.0, anchorX + 3.0, anchorZ + 3.0);
-          const double foundation = relief(anchorX, anchorZ, towers, {crag}, false).height;
+          const auto terraces = ridges(anchorX - 7.0, anchorZ - 7.0, anchorX + 7.0, anchorZ + 7.0);
+          const double foundation = relief(anchorX, anchorZ, towers, {crag}, terraces, false).height;
           crag.stacks[i] = {across, along, halfWidth, halfLength, rise,
                             between(-0.40, 0.40, unit(seed, joint, 104)), foundation};
         }
@@ -306,7 +351,7 @@ struct Ravine {
   };
 
   Relief relief(double x, double z, const std::vector<Buttress>& towers, const std::vector<Crag>& cragChain,
-                bool includeStacks = true) const {
+                const std::vector<Ridge>& terraces, bool includeStacks = true) const {
     const double across = x - channel(z);
     const double distance = std::abs(across);
     const double bank = across < 0.0 ? -49.0 : 49.0;
@@ -341,7 +386,7 @@ struct Ravine {
       const double uplandBlend = band(65.0, 160.0, distance);
       // Preserve the water and its banks. Away from the central ravine,
       // replace most isolated rises with connected upland strata.
-      ground += uplandBlend * (plateau(x, z) - upland - .65 * reliefBand * rock - .30 * wall);
+      ground += uplandBlend * (plateau(x, z, dx, dz, terraces) - upland - .65 * reliefBand * rock - .30 * wall);
     }
     if (exposed && includeStacks) {
       ground = between(ground, exposed->stackSurface(x + dx * 0.65, z + dz * 0.65, ground), reliefBand);
@@ -370,10 +415,12 @@ struct Surface {
                                             originX + kFineCellM + 3.0, originZ + kFineCellM + 3.0);
     const auto crags = profile.crags(originX - 3.0, originZ - 3.0,
                                      originX + kFineCellM + 3.0, originZ + kFineCellM + 3.0);
+    const auto ridges = profile.ridges(originX - 7.0, originZ - 7.0,
+                                      originX + kFineCellM + 7.0, originZ + kFineCellM + 7.0);
     hasCragPlanting = !crags.empty();
     for (int z = 0; z < kGrid; ++z) {
       for (int x = 0; x < kGrid; ++x) {
-        const auto point = profile.relief(originX + x * kStep, originZ + z * kStep, towers, crags);
+        const auto point = profile.relief(originX + x * kStep, originZ + z * kStep, towers, crags, ridges);
         const int i = z * kGrid + x;
         height[i] = static_cast<std::uint16_t>(std::lround((point.height - kTerrainMin) * 65535.0 / (kTerrainMax - kTerrainMin)));
         planting[i] = static_cast<float>(point.planting);
@@ -2097,7 +2144,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (bankThickets) manifest << ",\n  \"shrubVariants\":\"bank-v1\"";
   if (cliffThickets) manifest << ",\n  \"bankShrubSplitM\":" << kWaterM + 12.0;
   if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
-  if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v1\"";
+  if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v2\"";
   if (cover) cover->describe(manifest, "groundCover", "ground-cover.r8");
   if (moss) moss->describe(manifest, "mossCover", "moss-cover.r8");
   if (skyline && useHorizon) manifest << ",\n  \"skyline\":{\"data\":\"skyline.bin\"}";
@@ -2105,7 +2152,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   const auto cameraGround = [&](double x, double z) {
     const auto towers = profile.buttresses(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
     const auto crags = profile.crags(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
-    return profile.relief(x, z, towers, crags).height;
+    const auto ridges = profile.ridges(x - 7.0, z - 7.0, x + 7.0, z + 7.0);
+    return profile.relief(x, z, towers, crags, ridges).height;
   };
   const auto view = [&](std::string_view name, double x, double z, double eyeOffset, double tx, double tz, double ty) {
     manifest << "{\"name\":\"" << name << "\",\"eye\":[" << x << ',' << std::max(kWaterM, cameraGround(x, z)) + eyeOffset << ',' << z

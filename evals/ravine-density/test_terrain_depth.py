@@ -1,0 +1,103 @@
+"""End-to-end controls for the fixed-camera depth evaluator."""
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+CLI = Path(__file__).resolve().parents[2] / "skills/vast-world-generation/scripts/measure-ravine-depth.py"
+
+
+class TerrainDepthTest(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.pose = {"name": "Across the ridges", "eye": [0, 100, 0], "target": [0, 100, 768]}
+
+    def make_pack(self, name, layered):
+        pack = self.root / name
+        pack.mkdir()
+        cells = []
+        for z in range(8):
+            heights = []
+            for row in range(65):
+                distance = z * 128 + row * 2
+                metres = max(0, 100 - abs(distance - 192), 245 - abs(distance - 768)) if layered else 0
+                heights.extend([round(metres * 65535 / 256)] * 65)
+            # This control is translationally invariant across X.
+            filename = f"strip {z}.r16"
+            (pack / filename).write_bytes(struct.pack("<4225H", *heights))
+            cells.extend({"x": x, "z": z, "height": filename} for x in range(-6, 6))
+        world = {"format": "gam3-ravine-v1", "cellSizeM": 128, "heightGridSize": 65,
+                 "terrainMinM": 0, "terrainMaxM": 256, "cells": cells, "views": [self.pose]}
+        (pack / "world.json").write_text(json.dumps(world))
+        return pack
+
+    def invoke(self, pack, *args):
+        return subprocess.run([sys.executable, str(CLI), str(pack), *map(str, args)],
+                              text=True, capture_output=True)
+
+    def test_flat_and_layered_geometry(self):
+        flat = self.make_pack("flat", False)
+        ridges = self.make_pack("ridges", True)
+        named = self.root / "cameras.json"
+        named.write_text(json.dumps({"ridge": self.pose}))
+        for pack, name, camera_args in [
+            (flat, self.pose["name"], ["--views-from", flat / "world.json"]),
+            (ridges, "ridge", ["--cameras", named]),
+        ]:
+            with self.subTest(pack=pack.name):
+                out = self.root / f"report-{pack.name}"
+                run = self.invoke(pack, *camera_args, "--view", name, "--output", out)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                metrics = json.loads((out / "metrics.json").read_text())["results"][name]
+                self.assertEqual((out / metrics["image"]).read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(metrics["visibleSkylineColumnsPct"], 100)
+                if pack == flat:
+                    self.assertEqual(metrics["columnsWithCrestPct"], 0)
+                    self.assertIsNone(metrics["medianFirstNearDepthM"])
+                else:
+                    self.assertEqual(metrics["columnsWithCrestPct"], 100)
+                    self.assertEqual(metrics["columnsWith2CrestsPct"], 0)
+                    self.assertAlmostEqual(metrics["medianFirstNearDepthM"], 192, delta=2)
+                    self.assertAlmostEqual(metrics["medianFirstFarDepthM"], 623, delta=2)
+                    self.assertAlmostEqual(metrics["medianSkyToFirstCrestPx"], 73, delta=2)
+
+    def test_invalid_inputs(self):
+        pack = self.make_pack("input", False)
+        manifest = pack / "world.json"
+        original = manifest.read_text()
+        out = self.root / "report"
+        def invoke():
+            return self.invoke(pack, "--views-from", manifest, "--view", self.pose["name"], "--output", out)
+
+        for field, bad, error in [
+            ("cellSizeM", 256, "128 m"), ("heightGridSize", 64, "65 x 65"),
+            ("views", [{**self.pose, "target": [0, 150, 0]}], "world up"),
+            ("views", [{**self.pose, "size": "800x600"}], "dimensions"),
+        ]:
+            with self.subTest(field=field, error=error):
+                world = json.loads(original)
+                world[field] = bad
+                manifest.write_text(json.dumps(world))
+                run = invoke()
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(error, run.stderr)
+        manifest.write_text(original)
+        tile = pack / "strip 0.r16"
+        tile.write_bytes(b"\0" * 10)
+        self.assertIn("8450 R16 bytes", invoke().stderr)
+        outside = self.root / "outside"
+        outside.write_bytes(b"\0" * 8450)
+        world = json.loads(original)
+        world["cells"][0]["height"] = "../outside"
+        manifest.write_text(json.dumps(world))
+        self.assertIn("outside pack", invoke().stderr)
+        self.assertFalse((out / "metrics.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

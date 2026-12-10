@@ -24,6 +24,24 @@ Bounds are signed metres in `minX,minZ,maxX,maxZ` order with exclusive maxima. A
 - **Spatial variation.** Globally aligned, complete 32 × 32 m patches report the count distribution and population coefficient of variation for every layer. `coLocatedThreeStrataFraction` measures bins containing canopy, subcanopy and at least one shrub or ground centre together.
 - **Foreground sectors.** Each manifest camera gets a horizontal ground sector extending 2–32 m ahead, with a 70° included angle. The report gives its actual sampled area and eye height above the nearest terrain sample. A high lookout can see ground much farther away. Use the nearest sector of a walking-height camera for foreground structure and the rendered view for perspective, occlusion, lighting, alpha coverage and water.
 
+## Fixed-camera terrain depth
+
+Use Python 3 and a C++17 compiler to compare visible ridges across packs. Run both exports with the same camera source. The CLI compiles its rasterizer in a private temporary directory. `CXX` can select the compiler executable.
+
+```sh
+python3 skills/vast-world-generation/scripts/measure-ravine-depth.py path/to/baseline \
+  --views-from path/to/baseline/world.json --view 'Horizon ridge' --output results/baseline
+python3 skills/vast-world-generation/scripts/measure-ravine-depth.py path/to/candidate \
+  --views-from path/to/baseline/world.json --view 'Horizon ridge' --output results/candidate
+python3 evals/ravine-density/test_terrain_depth.py
+```
+
+For a saved camera, substitute `--cameras poses.json --view ridge`. The JSON object maps each selected name to a pose such as `{"ridge":{"eye":[0,120,0],"target":[0,80,1000],"fov":55}}`. Repeat `--view` for more views. The Y-up perspective frame uses 640 × 400 pixels and defaults to a vertical field of view of 55°. Each output directory receives `metrics.json` and one numbered depth PNG per view.
+
+The raster uses every 65 × 65 little-endian R16 grid in its 128 m cell, the full mesh's triangle diagonals, a 0.12 m near plane and perspective-correct depth at pixel centers. Dark terrain is nearer, pale terrain is farther and blue is sky. An orange crest marks a step from the current pixel to terrain at least 200 m and 25% farther in the pixel above. The step must be at least four times the larger local depth slope measured across two pixels on either side. Edges begin five pixels below the skyline or top of frame, and successive edges need five pixels between them.
+
+Compare the percentage of all columns with one or two crests, the depth step at the first crest below the skyline, and the percentage with a crest at least 16 or 32 pixels below sky. The skyline row percentiles show vertical variation across the frame. Columns whose skyline lies outside the image still contribute visible crest counts. Only visible skyline columns contribute skyline distances, row percentiles and sky-to-crest separations. These thresholds measure terrain occlusion. Engine captures show the additional effects of streamed meshes, vegetation, fog and lighting.
+
 ## Seed 42 measurements
 
 The [numeric reports](measurements.json) include the v2 pilot, the v3 horizon pack and the final v4 packs at 512 m and 4,096 m. Reproduce the snapshot from the repository root with the corresponding exports in place.

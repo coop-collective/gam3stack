@@ -415,25 +415,30 @@ Use `--escarpments` to generate broad stepped uplands around the ravine.
 node scripts/build-ravine.mjs /tmp/gam3-escarpments --seed 42 --size-m 8192 --skyline --escarpments
 ```
 
-The generator blends in the new field away from the creek. Rotated strata form wide crests and
-lower saddles, with smaller joints breaking the faces. The existing slope and height rules plant
-the new terrain. All four engines use the same pack formats and stream the same layouts of
-terrain cells, horizon pages and skyline pages. The variant records its profile as `relief` in
-the manifest.
+The generator blends in the new field away from the creek. Rotated strata form the foundation
+of staggered ridges, with setbacks on the faces for planted shelves. The existing slope and height
+rules plant the new terrain. All four engines stream it through the same terrain cell, horizon and
+skyline layouts. The manifest records the profile in `relief`.
 
-In the seed-42 8 km pair, every underwater terrain sample matched. Canopy and subcanopy placements
-rose from 3.52 to 3.89 million, and fine ground cover rose from 35.25 to 37.98 million patches.
-At the baseline pack's authored ridge pose, the 640 × 400 silhouette's 5th-to-95th percentile
-height span grew from 4 to 34 pixels. The frame still showed one dominant crest. With the same
-streaming radii and palette, the Three.js capture submitted 3.45 million triangles, up from
-1.74 million. Fine grass in the higher foreground accounted for 982,000 of those triangles.
+The seed-42 8 km pack kept the base creek elevations, with 3.86 million canopy and subcanopy
+placements and 37.81 million fine ground-cover patches. At the fixed base-pack ridge pose, the
+[terrain depth check](../../../evals/ravine-density/README.md) found two or more visible crest edges in
+72.2% of columns. The first escarpment profile showed two edges in 20.0% of columns because a nearer
+plateau blocked much of the view. Median skyline depth went from 1.57 km to 4.33 km. The base relief
+showed 73.4% at 5.42 km. The depth check samples terrain geometry alone. Check a rendered frame
+as well to assess tree and rock silhouettes, lighting, and the visible understory.
+
+Run the depth check with Python 3 and a C++17 compiler. Use the same camera source for each
+candidate. The output contains a depth image with detected edges marked and a JSON report.
+
+```sh
+python3 scripts/measure-ravine-depth.py /tmp/gam3-escarpments \
+  --views-from /path/to/baseline/world.json --view 'Horizon ridge' --output /tmp/gam3-depth
+```
+
 Godot and Three.js each passed 12,768 near-camera terrain ownership checks over the 1,437-frame
-flight.
-
-On the new terrain, switching just the fine grass to the existing `--compact-grass` mesh brought
-the ridge shot down to 2.98 million submitted triangles. Its grass mask still covered 319 pixels.
-At creek level, submissions fell from 2.69 to 2.44 million triangles and visible grass from
-4,112 to 3,712 pixels. Use both heights when choosing art for the target camera.
+flight. Keep the camera pose, foliage palette and tier settings fixed when comparing a new relief
+profile against the base pack.
 
 ## Replay the same streaming checkpoints
 

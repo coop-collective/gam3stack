@@ -170,7 +170,7 @@ test('escarpments at seed 42 add broad relief while preserving creek and terrain
   if (!base) return;
   const changed = buildPack(t, 768, '--skyline', '--escarpments');
   const { manifest } = changed;
-  assert.equal(manifest.relief, 'escarpments-v1');
+  assert.equal(manifest.relief, 'escarpments-v2');
   assert.deepEqual(manifest.horizon, base.manifest.horizon);
   const size = manifest.heightGridSize;
   const readTiles = ({ directory, manifest: world }) => new Map(world.cells.map(({ x, z, height }) => [
