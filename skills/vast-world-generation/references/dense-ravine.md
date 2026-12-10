@@ -216,6 +216,20 @@ its height, scale, and yaw and checks that the new position still sits against t
 [canopy agreement report](../../../evals/ravine-density/README.md) measures gaps and extra cover at both
 transitions while the route verifies the rendered silhouette.
 
+Add `--medium-foliage` when generating a pack to try a medium tier with lower vegetation. It caps
+each merged canopy's height against the tallest tree in its fine group, with a 4.5 m minimum proxy
+height. It keeps up to 32 actual subcanopy instances and eight shrubs in each 128 m medium cell.
+Their original transforms carry through the handoff. Selection favours creek banks, slopes and
+canopy gaps, with ground contact checked against Unity's coarser terrain topology. Use the current
+Unreal kit to read both additional slots. The reference fine and horizon payloads keep their
+original placements.
+
+In a matched 512 m Godot test at **Ravine overlook**, the fine, stock medium and fitted medium
+canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
+the fitted medium tier showed 3,550 subcanopy and 8,217 shrub pixels. The fine tier showed 11,767
+and 23,407. The medium test used 48 active foliage batches across 16 cells, up from 16. Measure
+streaming settlement, shadow passes and device frame times with the same route when choosing a budget.
+
 For a larger streaming check, change `--size-m` to `4096`. Seed 42 produced 1,024 cells with 10.5 million
 detailed placements and a third representation in 64 horizon pages. At this size the horizon data is
 about 1.5 MB before compression. It contains 16,361 crowns. The **Horizon ridge** and **Horizon along the
@@ -296,6 +310,9 @@ between `(1,0)` and `(0,1)` in each quad. Adjacent tile edges are bit-identical.
 24-byte little-endian records `float32 x,y,z,yawRadians,scale; uint32 palette`. X and Z are tile-local
 metres, Y is absolute elevation in metres, and positive Z is the second ground axis. Placement coordinates
 add `x * cellSizeM` and `z * cellSizeM` only to the horizontal axes.
+`objects` uses fine slots 0–5. `proxy` uses slot 6 and may include slots 1 and 2 for medium
+subcanopy and shrubs. The manifest's seven counts describe fine slots 0–5 and medium canopy
+slot 6. The density evaluator reports medium understory separately.
 
 Packs larger than 512 m add `horizon` to the same manifest. Its `vertices` and `indices` define one shared
 128 m child mesh in local `[x,z]` metres. Indices are grouped into upward-facing triangles. Its `pages`

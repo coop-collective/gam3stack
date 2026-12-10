@@ -99,7 +99,7 @@ FPageGeometry ReadPage(FIntPoint Page,const FHorizonPageFile& File,const FHorizo
                 for (uint32 J=0; J<Child.CrownCount; ++J)
                 {
                     Gam3RavineWire::Record Crown;
-                    Gam3RavineWire::ReadRecord(Child.Crowns+J*Gam3RavineWire::RecordBytes,CellM,true,Crown);
+                    Gam3RavineWire::ReadHorizonCrown(Child.Crowns+J*Gam3RavineWire::RecordBytes,CellM,Crown);
                     FTransform Pose=PlacementTransform(Crown,PreviewMask);
                     Pose.AddToTranslation(FVector(Origin.X*100.,Origin.Y*100.,0));
                     Section.Crowns.Add(Pose);

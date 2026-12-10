@@ -954,6 +954,173 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
   return data;
 }
 
+// Match Unity's RavineSurface.BuildProxy when checking ground contact. The
+// proxy uses 8 m patches, 4 m shoreline patches and stitched tile borders.
+struct UnityProxySurface {
+  static constexpr int span = kHorizonStride;
+  static constexpr int last = kGrid - 1;
+  static constexpr int columns = last / span;
+
+  const Surface& fine;
+  std::array<bool, columns * columns> shore{};
+
+  explicit UnityProxySurface(const Surface& surface) : fine(surface) {
+    for (int z = 0; z < columns; ++z) {
+      for (int x = 0; x < columns; ++x) {
+        const int sx = x * span, sz = z * span;
+        const bool wet = vertex(sx, sz) <= kWaterM;
+        bool crossing = false;
+        for (int row = 0; row <= span && !crossing; ++row) {
+          for (int col = 0; col <= span; ++col) {
+            if ((vertex(sx + col, sz + row) <= kWaterM) != wet) {
+              crossing = true;
+              break;
+            }
+          }
+        }
+        shore[z * columns + x] = crossing;
+      }
+    }
+  }
+
+  double vertex(int x, int z) const {
+    return kTerrainMin + fine.height[z * kGrid + x] * ((kTerrainMax - kTerrainMin) / 65535.0);
+  }
+
+  bool refined(int x, int z) const {
+    return x >= 0 && z >= 0 && x < columns && z < columns && shore[z * columns + x];
+  }
+
+  double at(double x, double z) const {
+    const double u = x / kStep, v = z / kStep;
+    const int col = static_cast<int>(u) / span, row = static_cast<int>(v) / span;
+    int sx = col * span, sz = row * span;
+    int side = span;
+    const bool split = refined(col, row);
+    if (split) {
+      side = span / 2;
+      if (u >= sx + side) sx += side;
+      if (v >= sz + side) sz += side;
+    }
+
+    const auto edgeStep = [&](int edge, bool stitch) {
+      if (edge == 0 || edge == last) return 1;
+      return stitch ? side / 2 : side;
+    };
+    const int west = edgeStep(sx, !split && refined(col - 1, row));
+    const int north = edgeStep(sz + side, !split && refined(col, row + 1));
+    const int east = edgeStep(sx + side, !split && refined(col + 1, row));
+    const int south = edgeStep(sz, !split && refined(col, row - 1));
+
+    if (west == side && north == side && east == side && south == side) {
+      const double fx = (u - sx) / side, fz = (v - sz) / side;
+      const double a = vertex(sx, sz), b = vertex(sx + side, sz);
+      const double c = vertex(sx, sz + side), d = vertex(sx + side, sz + side);
+      return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz
+                          : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
+    }
+
+    // Choose the boundary segment reached by a ray from the patch centre.
+    // The point is then a linear interpolation between the centre and edge.
+    const int half = side / 2;
+    const int cx = sx + half, cz = sz + half;
+    const double dx = u - cx, dz = v - cz;
+    const double distance = std::max(std::abs(dx), std::abs(dz));
+    const double centre = vertex(cx, cz);
+    if (distance == 0) return centre;
+
+    const double fraction = distance / half;
+    if (std::abs(dx) >= std::abs(dz)) {
+      const int edge = dx < 0 ? sx : sx + side;
+      const int step = dx < 0 ? west : east;
+      const double along = std::clamp(cz + dz / fraction - sz, 0.0, static_cast<double>(side));
+      const int first = std::min(static_cast<int>(along) / step * step, side - step);
+      return between(centre, between(vertex(edge, sz + first), vertex(edge, sz + first + step),
+                                    (along - first) / step), fraction);
+    }
+    const int edge = dz < 0 ? sz : sz + side;
+    const int step = dz < 0 ? south : north;
+    const double along = std::clamp(cx + dx / fraction - sx, 0.0, static_cast<double>(side));
+    const int first = std::min(static_cast<int>(along) / step * step, side - step);
+    return between(centre, between(vertex(sx + first, edge), vertex(sx + first + step, edge),
+                                  (along - first) / step), fraction);
+  }
+};
+
+void limitMediumCrownHeight(PackCell& cell) {
+  std::array<float, kMediumGroupsPerSide * kMediumGroupsPerSide> top{};
+  top.fill(-std::numeric_limits<float>::infinity());
+  const auto group = [](const Instance& plant) {
+    return static_cast<int>(plant.z) / kMediumGroupM * kMediumGroupsPerSide +
+           static_cast<int>(plant.x) / kMediumGroupM;
+  };
+  for (const auto& plant : cell.detail) {
+    if (plant.palette != 0) continue;
+    auto& height = top[group(plant)];
+    height = std::max(height, plant.y + 12.0F * plant.scale);
+  }
+  for (auto& crown : cell.proxy) {
+    const float highestBranch = top[group(crown)];
+    crown.scale = std::clamp((highestBranch - crown.y) * 0.10F, 0.45F, crown.scale);
+  }
+}
+
+void addMediumUnderstory(const Surface& surface, PackCell& data, std::uint32_t seed, Coord cell) {
+  constexpr int diskColumns = kFineCellM / 2;
+  std::array<bool, diskColumns * diskColumns> denseCrown{};
+  for (const auto& crown : data.proxy) {
+    visitCanopyDisk(crown.x, crown.z, 6.1F * crown.scale,
+                    [&](int index, bool inner) { denseCrown[index] |= inner; });
+  }
+  const UnityProxySurface coarse(surface);
+  struct Choice {
+    const Instance* plant = nullptr;
+    double score = -1.0;
+  };
+  std::array<std::array<Choice, 2>, kMediumGroupsPerSide * kMediumGroupsPerSide> choices{};
+  for (const auto& plant : data.detail) {
+    if (plant.palette != 1 && plant.palette != 2) continue;
+    const int x = static_cast<int>(plant.x), z = static_cast<int>(plant.z);
+    const double height = (plant.palette == 1 ? 4.0 : 1.2) * plant.scale;
+    const double burial = coarse.at(plant.x, plant.z) - plant.y;
+    if (burial < -0.13 * height || burial > 0.22 * height) continue;
+
+    const Coord key{cell.x * kFineCellM + x, cell.z * kFineCellM + z};
+    const bool gap = !denseCrown[(z / 2) * diskColumns + (x / 2)];
+    const double lowBank = 1.0 - band(3.0, 8.0, plant.y - kWaterM);
+    const double grade = surface.at(plant.x, plant.z).slope();
+    const double shoulder = band(0.52, 1.0, grade);
+    const double score = plant.scale * (1.0 + 0.55 * lowBank + 0.23 * shoulder + (gap ? 0.38 : 0.0))
+                       + unit(seed, key, 178 + plant.palette) * 0.08;
+    Choice& best = choices[(z / kMediumGroupM) * kMediumGroupsPerSide + (x / kMediumGroupM)][plant.palette - 1];
+    if (score > best.score) best = {&plant, score};
+  }
+
+  // Preserve distinct 16 m pockets. Each 32 m patch can contribute two
+  // saplings, and each 64 m patch can contribute two shrubs.
+  const auto append = [&](int side, int slot) {
+    for (int z = 0; z < kMediumGroupsPerSide; z += side) {
+      for (int x = 0; x < kMediumGroupsPerSide; x += side) {
+        std::array<Choice, 2> best{};
+        for (int dz = 0; dz < side; ++dz) {
+          for (int dx = 0; dx < side; ++dx) {
+            const auto choice = choices[(z + dz) * kMediumGroupsPerSide + x + dx][slot - 1];
+            if (choice.score > best[0].score) {
+              best[1] = best[0];
+              best[0] = choice;
+            } else if (choice.score > best[1].score) {
+              best[1] = choice;
+            }
+          }
+        }
+        for (const auto choice : best) if (choice.plant) data.proxy.push_back(*choice.plant);
+      }
+    }
+  };
+  append(2, 1);
+  append(4, 2);
+}
+
 void writeUnsigned(std::ostream& output, std::uint32_t value, unsigned bytes) {
   for (unsigned i = 0; i < bytes; ++i) output.put(static_cast<char>((value >> (i * 8U)) & 0xffU));
 }
@@ -1153,7 +1320,7 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
   return result;
 }
 
-void generate(const fs::path& output, std::uint32_t seed, int sizeM) {
+void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed};
@@ -1168,7 +1335,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM) {
   const int pageCells = useHorizon ? kFinePerStand : 1;
   const int firstPage = floorDivide(-radius, pageCells);
   const int lastPage = floorDivide(radius - 1, pageCells);
-  std::uint64_t horizonTotal = 0;
+  std::uint64_t horizonTotal = 0, understoryTotal = 0;
   if (useHorizon) fs::create_directory(output / "horizon");
   for (int pageZ = firstPage; pageZ <= lastPage; ++pageZ) {
     for (int pageX = firstPage; pageX <= lastPage; ++pageX) {
@@ -1190,7 +1357,13 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM) {
         for (int x = minX; x < maxX; ++x) {
           const Coord cell{x, z};
           const Surface surface(profile, cell);
-          const PackCell objects = scatter(profile, habitat, cell, surface);
+          PackCell objects = scatter(profile, habitat, cell, surface);
+          const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy) : std::vector<Instance>{};
+          if (mediumFoliage) {
+            limitMediumCrownHeight(objects);
+            addMediumUnderstory(surface, objects, seed, cell);
+            understoryTotal += objects.proxy.size() - objects.counts[6];
+          }
           const auto name = "cells/" + std::to_string(x) + "_" + std::to_string(z);
           auto height = openOutput(output / (name + ".r16"));
           for (const auto value : surface.height) writeUnsigned(height, value, 2);
@@ -1205,7 +1378,6 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM) {
           entry << '}';
           manifestCells.push_back(entry.str());
           if (!useHorizon) continue;
-          const auto crowns = horizonCrowns(surface, objects.proxy);
           writeUnsigned(page, static_cast<std::uint32_t>(x), 4);
           writeUnsigned(page, static_cast<std::uint32_t>(z), 4);
           writeUnsigned(page, static_cast<std::uint32_t>(crowns.size()), 4);
@@ -1283,7 +1455,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM) {
   manifest.close();
   const auto fine = std::accumulate(totals.begin(), totals.begin() + 6, std::uint64_t{0});
   std::cout << "GAM3RAVINE: " << manifestCells.size() << " cells, " << fine << " detailed instances, "
-            << totals[6] << " coarse instances, ";
+            << totals[6] + understoryTotal << " coarse instances, ";
+  if (mediumFoliage) std::cout << understoryTotal << " medium understory instances, ";
   if (useHorizon) std::cout << manifestPages.size() << " horizon pages, " << horizonTotal << " horizon crowns, ";
   std::cout << (output / "world.json") << '\n';
 }
@@ -1300,12 +1473,17 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
+    bool mediumFoliage = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
+      if (flag == "--medium-foliage") {
+        mediumFoliage = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -1314,7 +1492,7 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
-    generate(argv[1], seed, sizeM);
+    generate(argv[1], seed, sizeM, mediumFoliage);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

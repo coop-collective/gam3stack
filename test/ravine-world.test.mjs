@@ -55,7 +55,7 @@ test('compacting card matrices leaves one representation for each selected tree'
   assert.deepEqual(active, original);
 });
 
-function buildPack(t, sizeM) {
+function buildPack(t, sizeM, ...features) {
   const candidates = process.env.CXX ? [process.env.CXX] : ['clang++', 'g++', 'c++'];
   if (!candidates.some(name => spawnSync(name, ['--version']).status === 0)) {
     if (process.env.CXX) assert.fail(`CXX could not be run: ${process.env.CXX}`);
@@ -64,11 +64,61 @@ function buildPack(t, sizeM) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-verify-ravine-'));
   t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
   const directory = path.join(scratch, 'StreamingAssets', 'pack');
-  execFileSync(process.execPath, [exporter, directory, '--seed', '42', '--size-m', String(sizeM)], {
+  execFileSync(process.execPath, [exporter, directory, '--seed', '42', '--size-m', String(sizeM), ...features], {
     cwd: scratch, encoding: 'utf8',
   });
   return { directory, manifest: readManifest(JSON.parse(fs.readFileSync(path.join(directory, 'world.json'), 'utf8'))) };
 }
+
+test('medium foliage retains planted lower layers and bounds merged canopy height', (t) => {
+  const result = buildPack(t, 512, '--medium-foliage');
+  if (!result) return;
+  const { directory, manifest } = result;
+  const totals = [0, 0];
+  const placementKeys = group => {
+    const keys = new Set();
+    for (let i = 0; i < group.length; i += 5) keys.add(group.subarray(i, i + 5).join(','));
+    return keys;
+  };
+  const groupKey = (x, z) => `${Math.floor(x / 16)},${Math.floor(z / 16)}`;
+
+  for (const cell of manifest.cells) {
+    const fine = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.objects))), manifest.cellSizeM);
+    const medium = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), manifest.cellSizeM);
+    const label = `seed 42 at ${cell.x},${cell.z}`;
+    assert.ok([0, 3, 4, 5].every(slot => medium[slot].length === 0), `${label}: unexpected medium layer`);
+    assert.deepEqual(cell.counts, fine.map((group, slot) => (slot === 6 ? medium[6] : group).length / 5));
+
+    for (const slot of [1, 2]) {
+      const lower = placementKeys(medium[slot]);
+      const originals = placementKeys(fine[slot]);
+      const count = medium[slot].length / 5;
+      assert.ok(lower.size === count && count <= (slot === 1 ? 32 : 8), `${label}: duplicate or excessive understory`);
+      for (const placement of lower) assert.ok(originals.has(placement), `${label}: moved understory plant`);
+      totals[slot - 1] += count;
+    }
+
+    const crowns = new Map();
+    for (let i = 0; i < fine[0].length; i += 5) {
+      const [x, y, z, , scale] = fine[0].subarray(i, i + 5);
+      const key = groupKey(x, z);
+      crowns.set(key, Math.max(crowns.get(key) ?? -Infinity, y + 12 * scale));
+    }
+    for (let i = 0; i < medium[6].length; i += 5) {
+      const [x, y, z, , scale] = medium[6].subarray(i, i + 5);
+      const sourceTop = crowns.get(groupKey(x, z));
+      // A minimum-sized proxy is 4.5 m tall. Allow float rounding of the
+      // planted position and scale when comparing against the source top.
+      assert.ok(Number.isFinite(sourceTop) && y + 10 * scale <= Math.max(sourceTop, y + 4.5) + .002,
+        `${label}: medium canopy rises above its source group`);
+    }
+  }
+
+  assert.ok(totals.every(total => total > 0), 'seed 42: the medium tier should retain both lower layers');
+  const measure = fileURLToPath(new URL('../skills/vast-world-generation/scripts/measure-ravine.mjs', import.meta.url));
+  const { reports: [density] } = JSON.parse(execFileSync(process.execPath, [measure, directory], { encoding:'utf8' }));
+  assert.deepEqual(['subcanopy', 'shrub'].map(layer => density.regions.all.mediumUnderstory[layer].placements), totals);
+});
 
 function surfaceHeight(tile, manifest, x, z) {
   const n = manifest.heightGridSize;

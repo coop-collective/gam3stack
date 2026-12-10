@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Gam3RavinePoints.h"
+#include "RavineField.h"
 #include "PCGContext.h"
 #include "PCGElement.h"
 #include "Data/PCGBasePointData.h"
@@ -26,8 +27,26 @@ bool FRavineCellPointsTest::RunTest(const FString& Parameters)
     TArray<uint8> Record = {0,0,160,63,0,0,32,192,0,0,128,66,0,0,128,63,0,0,0,63,4,0,0,0};
     if (!FFileHelper::SaveStringToFile(Manifest,*(Folder/TEXT("world.json"))) ||
         !FFileHelper::SaveArrayToFile(Record,*(Folder/TEXT("fine")))) return false;
-    Record[20] = 6;
-    if (!FFileHelper::SaveArrayToFile(Record,*(Folder/TEXT("coarse")))) return false;
+    Gam3RavineWire::Record Decoded;
+    for (int32 Slot=0; Slot<8; ++Slot)
+    {
+        Record[20]=uint8(Slot);
+        TestEqual(TEXT("Fine wire palette"),Gam3RavineWire::ReadRecord(Record.GetData(),128,false,Decoded),Slot<6);
+        TestEqual(TEXT("Medium wire palette"),Gam3RavineWire::ReadRecord(Record.GetData(),128,true,Decoded),
+            Slot==1 || Slot==2 || Slot==6);
+        TestEqual(TEXT("Horizon wire palette"),Gam3RavineWire::ReadHorizonCrown(Record.GetData(),128,Decoded),Slot==6);
+    }
+    TArray<uint8> Medium;
+    for (int32 Slot : {1,2,6})
+    {
+        Record[20] = uint8(Slot);
+        Medium.Append(Record);
+    }
+    const FString MediumPath=Folder/TEXT("coarse");
+    if (!FFileHelper::SaveArrayToFile(Medium,*MediumPath)) return false;
+    TArray<FTransform> Groups[7];
+    if (!TestTrue(TEXT("Medium runtime accepts mixed foliage"),Gam3RavineField::ReadGroups(MediumPath,false,128,3,0,Groups))) return false;
+    for (int32 Slot : {1,2,6}) TestEqual(TEXT("Medium runtime keeps each layer"),Groups[Slot].Num(),1);
 
     const FSoftObjectPath Asset(TEXT("/Engine/BasicShapes/Cube.Cube"));
     for (int32 Pass = 0; Pass < 2; ++Pass)

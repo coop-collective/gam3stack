@@ -54,7 +54,7 @@ bool ReadHorizonPage(const std::uint8_t* Bytes, std::size_t Size, int PX, int PZ
         for (unsigned J=0; J<Child.CrownCount; ++J)
         {
             Record Crown;
-            if (!ReadRecord(Child.Crowns+J*RecordBytes,CellM,true,Crown)) return false;
+            if (!ReadHorizonCrown(Child.Crowns+J*RecordBytes,CellM,Crown)) return false;
         }
         Visit(Child);
         Offset+=Length;

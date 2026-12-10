@@ -24,6 +24,7 @@ public:
     UPROPERTY(EditAnywhere, Category="Ravine", meta=(EditCondition="!bUseExecutionCell"))
     FIntPoint Cell = FIntPoint::ZeroValue;
 
+    // Emit only the slot-6 canopy crowns from the medium payload.
     UPROPERTY(EditAnywhere, Category="Ravine")
     bool bCanopyProxy = false;
 

@@ -88,9 +88,13 @@ protected:
         }
 
         const FVector Origin(Key.X*Width,Key.Y*Width,0);
+        // The canopy-only PCG output omits the optional understory used by the medium renderer.
+        const int32 FirstSlot = Fine ? 0 : 6;
+        const int32 EndSlot = Fine ? 6 : 7;
         int32 Count = 0;
-        for (auto& Group : Groups)
+        for (int32 Slot=FirstSlot; Slot<EndSlot; ++Slot)
         {
+            auto& Group = Groups[Slot];
             if (Clip.IsValid)
             {
                 Group.RemoveAll([&](const FTransform& T)
@@ -110,7 +114,7 @@ protected:
         auto* Layer = Points->Metadata->CreateAttribute<int32>(FName(TEXT("PaletteIndex")),0,false,false);
         auto* Mesh = Points->Metadata->CreateAttribute<FSoftObjectPath>(FName(TEXT("Mesh")),FSoftObjectPath(),false,false);
         int32 I = 0;
-        for (int32 Slot = 0; Slot < 7; ++Slot)
+        for (int32 Slot=FirstSlot; Slot<EndSlot; ++Slot)
         {
             FSoftObjectPath Asset = Settings->MeshPalette.IsValidIndex(Slot)
                 ? Settings->MeshPalette[Slot].ToSoftObjectPath() : FSoftObjectPath();

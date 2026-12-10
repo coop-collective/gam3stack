@@ -22,12 +22,19 @@ int main(int argc, char** argv)
     assert(r.X==1.25f && r.Y==-2.5f && r.Z==64.f && r.Yaw==1.f && r.Scale==.5f && r.Palette==4);
     assert(!ReadRecord(bytes.data(),64,false,r));
     assert(!ReadRecord(bytes.data(),128,true,r));
+    for (std::uint8_t slot : {1, 2})
+    {
+        bytes[20]=slot;
+        assert(ReadRecord(bytes.data(),128,true,r));
+        assert(!ReadHorizonCrown(bytes.data(),128,r));
+    }
     bytes[20]=6;
-    assert(ReadRecord(bytes.data(),128,true,r));
+    assert(ReadHorizonCrown(bytes.data(),128,r));
     bytes[16]=bytes[17]=bytes[18]=bytes[19]=0;
     assert(!ReadRecord(bytes.data(),128,true,r));
 
     std::array<unsigned long long,7> counts{};
+    std::array<unsigned long long,2> mediumUnderstory{};
     for (int i=1; i<argc; ++i)
     {
         const std::string path=argv[i];
@@ -37,10 +44,14 @@ int main(int argc, char** argv)
         while (input.read(reinterpret_cast<char*>(bytes.data()),bytes.size()))
         {
             if (!ReadRecord(bytes.data(),128,proxy,r)) return 2;
-            ++counts[r.Palette];
+            if (proxy && r.Palette!=6) ++mediumUnderstory[r.Palette-1];
+            else ++counts[r.Palette];
         }
         if (!input.eof() || input.gcount()!=0) return 3;
     }
     for (auto count: counts) std::cout << count << ' ';
     std::cout << '\n';
+    if (mediumUnderstory[0] || mediumUnderstory[1])
+        std::cout << "Medium understory " << mediumUnderstory[0] << " subcanopy, "
+                  << mediumUnderstory[1] << " shrubs\n";
 }

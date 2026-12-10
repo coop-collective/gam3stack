@@ -159,9 +159,9 @@ bool ValidateCell(const FString& WorldDirectory,UGam3RavinePalette* Palette)
     FIntPoint Key;
     if (!(*Cell)->TryGetNumberField(TEXT("x"),Key.X) || !(*Cell)->TryGetNumberField(TEXT("z"),Key.Y) ||
         !(*Cell)->TryGetArrayField(TEXT("counts"),Counts) || Counts->Num()!=7) return false;
-    int32 Seen[7]{};
     for (int32 Pass=0; Pass<2; ++Pass)
     {
+        int32 Seen[7]{};
         TStrongObjectPtr<UGam3RavinePointsSettings> S(NewObject<UGam3RavinePointsSettings>());
         S->bUseExecutionCell=false;
         S->Cell=Key;
@@ -191,11 +191,14 @@ bool ValidateCell(const FString& WorldDirectory,UGam3RavinePalette* Palette)
             ++Seen[Slot];
         }
         UE_LOG(LogTemp,Display,TEXT("Ravine PCG cell (%d,%d) %s: %d points"),Key.X,Key.Y,Pass ? TEXT("proxy"):TEXT("fine"),Points->GetNumPoints());
-    }
-    for (int32 I=0; I<7; ++I)
-    {
-        int32 Expected;
-        if (!(*Counts)[I]->TryGetNumber(Expected) || Seen[I]!=Expected) return false;
+        // Cell counts describe fine slots 0–5 and canopy slot 6, even when runtime medium foliage includes other layers.
+        const int32 FirstSlot=Pass==1 ? 6 : 0;
+        const int32 EndSlot=Pass==1 ? 7 : 6;
+        for (int32 Slot=FirstSlot; Slot<EndSlot; ++Slot)
+        {
+            int32 Expected;
+            if (!(*Counts)[Slot]->TryGetNumber(Expected) || Seen[Slot]!=Expected) return false;
+        }
     }
     return true;
 }
