@@ -76,9 +76,18 @@ const coveredAlbedo = /* glsl */ `
   }
 `;
 
-export function makeTerrainMaterial(surfaces, waterLevel, cover) {
+const mossAlbedo = /* glsl */ `
+  if (mossInvSpan > 0.0) {
+    float mossSlope = smoothstep(.35, .72, 1.0 - worldNormal.y);
+    float mask = texture2D(mossTexture, (p.xz - mossOrigin) * mossInvSpan).r;
+    vec3 moss = diffuseColor.rgb * vec3(.39, .60, .26) + vec3(.018, .035, .008);
+    diffuseColor.rgb = mix(diffuseColor.rgb, moss, .85 * mossSlope * mask);
+  }
+`;
+
+export function makeTerrainMaterial(surfaces, waterLevel, cover, moss) {
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .90 });
-  material.customProgramCacheKey = () => `ravine-${surfaces ? 'pbr' : 'fallback'}-terrain${cover ? '-cover' : ''}`;
+  material.customProgramCacheKey = () => `ravine-${surfaces ? 'pbr' : 'fallback'}-terrain${cover ? '-cover' : ''}${moss ? '-moss' : ''}`;
   material.onBeforeCompile = shader => {
     shader.uniforms.ravineWater = waterLevel;
     let declarations = 'uniform float ravineWater;\nvarying vec3 ravineWorld;\nvarying vec3 ravineNormal;\n';
@@ -86,6 +95,10 @@ export function makeTerrainMaterial(surfaces, waterLevel, cover) {
       Object.assign(shader.uniforms, cover);
       declarations += 'uniform sampler2D coverTexture;\nuniform vec2 coverOrigin;\n' +
         'uniform float coverInvSpan;\nuniform bool coverHasWater;\n';
+    }
+    if (moss) {
+      Object.assign(shader.uniforms, moss);
+      declarations += 'uniform sampler2D mossTexture;\nuniform vec2 mossOrigin;\nuniform float mossInvSpan;\n';
     }
     if (surfaces) {
       for (const [name, textures] of Object.entries(surfaces)) {
@@ -110,7 +123,8 @@ export function makeTerrainMaterial(surfaces, waterLevel, cover) {
         vec3 stone = mix(vec3(.20, .17, .132), vec3(.39, .34, .275), .5 + .5 * brokenRock);
         diffuseColor.rgb *= macroColor * mix(mix(earth, gravel, dampWeight), stone, cliffWeight);`
       }
-      ${cover ? coveredAlbedo : ''}`);
+      ${cover ? coveredAlbedo : ''}
+      ${moss ? mossAlbedo : ''}`);
     if (surfaces) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = ravineOrm.g;')

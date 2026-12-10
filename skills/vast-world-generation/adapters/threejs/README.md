@@ -39,6 +39,9 @@ absolute elevation a separate batch and bounds in each cell and tier.
 A pack built with `--ground-cover` includes a linear R8 terrain atlas. The preview samples it across all
 terrain tiers. `openRavine` exposes the loaded `groundCoverTexture` for custom materials and disposes it
 with the stream. Use `world.groundCover` to map pack position into texture coordinates.
+`--moss-cliffs` supplies an independent `mossCover` atlas with the same coordinate rule. The
+preview samples it on steep terrain in all three tiers. Custom materials can use
+`stream.mossCoverTexture` and `world.mossCover`. The stream owns both atlas textures.
 
 Pass an optional `closePalette` of seven entries with mesh parts for slots 0 and 1 and empty entries
 elsewhere. Close meshes use the same metres and ground pivots as the card meshes. The active fine cells

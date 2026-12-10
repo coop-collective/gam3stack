@@ -146,6 +146,9 @@ Include `ground-cover.r8` when copying a pack generated with `--ground-cover` in
 The stock medium and horizon terrain materials sample this texture in metres. The preview also builds
 a fine terrain paint layer for a stock terrain palette. A custom terrain shader can bind the atlas using
 `_RavineGroundCover` and `_RavineGroundCoverMapping`.
+Include `moss-cover.r8` when the pack declares `mossCover`. Built-in previews shade moss on steep terrain
+in the medium and horizon meshes and paint the tinted cliff layer in fine cells. Custom materials can
+receive the moss mask and metre mapping through `_RavineMossCover` and `_RavineMossCoverMapping`.
 
 ```sh
 node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Horizon --seed 42 --size-m 4096 --medium-foliage

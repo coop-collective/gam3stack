@@ -22,6 +22,10 @@ uniform bool has_cover = false;
 uniform sampler2D cover_map : filter_linear_mipmap, repeat_disable;
 uniform vec2 cover_origin_m;
 uniform float cover_extent_m = 1.0;
+uniform bool has_moss_cover = false;
+uniform sampler2D moss_cover_map : filter_linear_mipmap, repeat_disable;
+uniform vec2 moss_cover_origin_m;
+uniform float moss_cover_extent_m = 1.0;
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -130,6 +134,17 @@ void fragment() {
 			float detail = clamp(dot(base, vec3(0.2126, 0.7152, 0.0722)) / 0.19, 0.53, 1.5);
 			vec3 meadow = mix(vec3(0.052, 0.105, 0.027), vec3(0.13, 0.20, 0.067), grain);
 			vec3 covered = mix(base, meadow * detail, weight);
+			ALBEDO = OUTPUT_IS_SRGB ? cover_srgb(covered) : covered;
+		}
+	}
+	if (has_moss_cover) {
+		vec2 moss_uv = clamp((UV * 4.0 - moss_cover_origin_m) / moss_cover_extent_m, vec2(0.0), vec2(1.0));
+		float slope = 1.0 - n.y;
+		float weight = 0.85 * texture(moss_cover_map, moss_uv).r * smoothstep(0.35, 0.72, slope);
+		if (weight > 0.0) {
+			vec3 base = OUTPUT_IS_SRGB ? cover_linear(ALBEDO) : ALBEDO;
+			vec3 tinted = base * vec3(0.39, 0.60, 0.26) + vec3(0.018, 0.035, 0.008);
+			vec3 covered = mix(base, tinted, weight);
 			ALBEDO = OUTPUT_IS_SRGB ? cover_srgb(covered) : covered;
 		}
 	}

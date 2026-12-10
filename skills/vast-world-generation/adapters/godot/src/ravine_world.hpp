@@ -30,6 +30,7 @@ public:
     bool load_palette(const godot::String &path);
     void update_stream(const godot::Vector3 &world_position);
     godot::Dictionary get_stats() const;
+    godot::Dictionary get_moss_cover() const { return moss_cover_.duplicate(); }
     godot::Dictionary get_ground_cover() const { return ground_cover_.duplicate(); }
     godot::Array get_views() const { return views_; }
 
@@ -185,6 +186,7 @@ private:
     godot::Ref<godot::Mesh> ivy_mesh_;
     godot::Array views_;
     godot::Dictionary ground_cover_;
+    godot::Dictionary moss_cover_;
     godot::Ref<godot::Material> ground_material_;
     godot::Ref<godot::Material> water_material_;
     godot::Ref<godot::Material> fallback_ground_;

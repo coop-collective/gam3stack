@@ -32,7 +32,7 @@ pack has 204 of these rooted on rock rims. The longest planted runner extends 9.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
-node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --wall-ivy
+node scripts/build-ravine.mjs /tmp/gam3-ravine --seed 42 --size-m 512 --moss-cliffs
 ```
 
 Run the command from the skill directory. In a project with the Unreal or Unity kit installed, use
@@ -312,6 +312,16 @@ Seed 42 at 4,096 m adds 681 fine and 355 medium ivy placements. Use the authored
 close lip view to compare how much bare rock the new leaves cover and where the projecting rock
 faces remain visible.
 
+`--moss-cliffs` includes wall ivy and adds a terrain moss mask on steep, exposed crags. The generator
+combines the cliff field, slope and seeded variations along the face into patches. Stock terrain
+materials tint the existing rock shading between ivy colonies. The same mask serves fine, medium
+and horizon, and the stock projecting rock models keep their own materials.
+
+At 4,096 m, the 2 m atlas is 4 MiB before mipmaps. The seed-42 pack has 4,720 nonzero texels. The
+matched Three.js cliff view used the same 50 draws in both runs. The raster and its descriptor
+are the only new pack data. Unity's Built-in fine terrain adds the painted layer only to cells
+that sample a nonzero mask.
+
 In a matched 512 m Godot test of the understory at **Ravine overlook**, the fine, stock medium and fitted medium
 canopies covered about 265,000, 324,000 and 277,000 pixels. In the **Creek and understory** bank crop,
 the fitted medium tier showed 3,550 subcanopy and 8,217 shrub pixels. The fine tier showed 11,767
@@ -453,6 +463,8 @@ The optional `groundCover` object names one raw `file`, its square `size` in tex
 as `originM`, and its metre spacing as `texelM`. The unsigned bytes store linear weights in z-major rows
 of x texels. A sample's centre is `originM + (index + 0.5) * texelM` along each axis. Sample with
 clamped, filtered UVs `(packXZ - originM) / (size * texelM)`. The route digest includes the texture.
+The optional `mossCover` uses that same descriptor and R8 layout with separate bytes and metre
+spacing. It is included in the route digest when present.
 
 Packs larger than 512 m add `horizon` to the same manifest. Its `vertices` and `indices` define one shared
 128 m child mesh in local `[x,z]` metres. Indices are grouped into upward-facing triangles. Its `pages`

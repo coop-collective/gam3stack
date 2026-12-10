@@ -33,13 +33,14 @@ for (const { x, z, height, objects, proxy } of cells) {
   for (const file of [height, objects, proxy]) files.add(file);
 }
 for (const page of world.horizon?.pages ?? []) files.add(page.data);
-if (world.groundCover) files.add(world.groundCover.file);
+const terrainCovers = [world.groundCover, world.mossCover].filter(Boolean);
+for (const cover of terrainCovers) files.add(cover.file);
 
 // Hash the complete pack outside the timed engine run. Binary data can change with the same manifest.
 const digest = createHash('sha256');
 for (const file of [...files].sort()) {
   const bytes = file === 'world.json' ? manifest : await readFile(path.join(directory, file));
-  if (file === world.groundCover?.file) readGroundCover(bytes, world.groundCover);
+  for (const cover of terrainCovers) if (file === cover.file) readGroundCover(bytes, cover);
   digest.update(`${file}\0${bytes.length}\0`).update(bytes);
 }
 

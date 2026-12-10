@@ -216,6 +216,42 @@ function surfaceHeight(tile, manifest, x, z) {
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 
+test('cliff moss atlas maps to high sloping terrain independently of the meadow atlas', (t) => {
+  const result = buildPack(t, 512, '--moss-cliffs');
+  if (!result) return;
+  const { manifest, directory } = result;
+  const moss = manifest.mossCover;
+  assert.deepEqual(moss, { file: 'moss-cover.r8', size: 256, originM: [-256,-256], texelM: 2 });
+  assert.equal(manifest.groundCover.texelM, 4);
+  const bytes = file => exactBuffer(fs.readFileSync(path.join(directory, file)));
+  const cover = readGroundCover(bytes(moss.file), moss);
+  let occupied = 0, dense = 0;
+  for (const cell of manifest.cells) {
+    const grid = readHeight(bytes(cell.height), manifest);
+    const tileX = (cell.x * manifest.cellSizeM - moss.originM[0]) / moss.texelM;
+    const tileZ = (cell.z * manifest.cellSizeM - moss.originM[1]) / moss.texelM;
+    const steps = manifest.heightGridSize - 1;
+    for (let row = 0; row < steps; row++) {
+      for (let col = 0; col < steps; col++) {
+        const value = cover[(tileZ + row) * moss.size + tileX + col];
+        if (!value) continue;
+        const label = `seed 42, cell ${cell.x},${cell.z}, texel ${col},${row}`;
+        const k = row * manifest.heightGridSize + col;
+        const slope = Math.hypot(grid[k+1] - grid[k], grid[k+manifest.heightGridSize] - grid[k]) / 2;
+        const height = surfaceHeight(grid, manifest, 2*col + 1, 2*row + 1);
+        assert.ok(slope >= .819 && height > manifest.waterM + 3.999, label);
+        occupied++;
+        if (value >= 128) dense++;
+      }
+    }
+  }
+  assert.ok(occupied >= 300 && dense >= 120, `seed 42: found ${occupied} populated and ${dense} dense moss texels`);
+  assert.ok(cover.includes(0) && cover.includes(255));
+  for (const invalid of [null, { ...moss, file: '../moss-cover.r8' }, { ...moss, size: 2049 }]) {
+    assert.throws(() => readManifest({ ...manifest, mossCover: invalid }), /Invalid ravine moss-cover atlas/);
+  }
+});
+
 test('medium ground clumps reuse dry fine anchors and enforce the per-patch budget', (t) => {
   const result = buildPack(t, 512, '--ground-cover');
   if (!result) return;

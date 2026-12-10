@@ -9,6 +9,8 @@ Shader "Gam3/Ravine Coarse Terrain"
         [HideInInspector] [NoScaleOffset] _RavineGroundCover ("Ground-cover atlas", 2D) = "black" {}
         [HideInInspector] _RavineGroundCoverMapping ("Ground-cover mapping", Vector) = (0, 0, 0, 0)
         [HideInInspector] _RavineGroundCoverWater ("Ground-cover water level", Vector) = (0, 0, 0, 0)
+        [HideInInspector] [NoScaleOffset] _RavineMossCover ("Moss atlas", 2D) = "black" {}
+        [HideInInspector] _RavineMossCoverMapping ("Moss mapping", Vector) = (0, 0, 0, 0)
         [HideInInspector] _RavineFlatTerrain ("Flat terrain base", Float) = 0
         [HideInInspector] _RavineTerrainColor ("Flat terrain color", Color) = (.27, .33, .21, 1)
     }
@@ -21,9 +23,9 @@ Shader "Gam3/Ravine Coarse Terrain"
         #pragma target 3.0
 
         sampler2D _RavineControl, _ForestColor, _CliffColor, _RiverColor;
-        sampler2D _RavineGroundCover;
+        sampler2D _RavineGroundCover, _RavineMossCover;
         float4 _ForestColor_ST, _CliffColor_ST, _RiverColor_ST, _RavineControl_TexelSize;
-        float4 _RavineGroundCoverMapping, _RavineGroundCoverWater;
+        float4 _RavineGroundCoverMapping, _RavineGroundCoverWater, _RavineMossCoverMapping;
         half _RavineFlatTerrain;
         half4 _RavineTerrainColor;
 
@@ -72,6 +74,24 @@ Shader "Gam3/Ravine Coarse Terrain"
                     half3 leaf = lerp(half3(.052, .105, .027), half3(.13, .20, .067), grain);
                     leaf *= clamp(dot(albedo, half3(.2126, .7152, .0722)) / .19, .53, 1.5);
                     albedo = lerp(albedo, leaf, blend);
+                    #ifdef UNITY_COLORSPACE_GAMMA
+                        albedo = LinearToGammaSpace(albedo);
+                    #endif
+                }
+            }
+            if (_RavineMossCoverMapping.w > 0)
+            {
+                float2 mossUV = saturate((input.worldPos.xz - _RavineMossCoverMapping.xy) * _RavineMossCoverMapping.z);
+                half moss = tex2D(_RavineMossCover, mossUV).r;
+                float slope = 1.0f - normalize(input.worldNormal).y;
+                half blend = .85f * moss * smoothstep(.35f, .72f, slope);
+                if (blend > 0)
+                {
+                    #ifdef UNITY_COLORSPACE_GAMMA
+                        albedo = GammaToLinearSpace(albedo);
+                    #endif
+                    half3 mossColor = albedo * half3(.39, .60, .26) + half3(.018, .035, .008);
+                    albedo = lerp(albedo, mossColor, blend);
                     #ifdef UNITY_COLORSPACE_GAMMA
                         albedo = LinearToGammaSpace(albedo);
                     #endif

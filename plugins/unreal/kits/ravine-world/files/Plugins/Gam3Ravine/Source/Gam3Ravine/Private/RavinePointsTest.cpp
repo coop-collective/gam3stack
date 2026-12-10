@@ -14,6 +14,31 @@
 #include "Misc/Paths.h"
 #include "Misc/ScopeExit.h"
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRavineCoverAtlasTest, "Gam3.Ravine.CoverAtlases",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRavineCoverAtlasTest::RunTest(const FString& Parameters)
+{
+    const FString Folder=FPaths::ProjectSavedDir()/FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    if (!IFileManager::Get().MakeDirectory(*Folder,true)) return false;
+    ON_SCOPE_EXIT { IFileManager::Get().DeleteDirectory(*Folder,false,true); };
+    TArray<uint8> Bytes={0,4,100,255};
+    if (!FFileHelper::SaveArrayToFile(Bytes,*(Folder/TEXT("moss.r8")))) return false;
+    const TCHAR* Header=TEXT(R"({"format":"gam3-ravine-v1","cellSizeM":128,"heightGridSize":65,"terrainMinM":-24,"terrainMaxM":192,"cells":[{"x":0,"z":0,"height":"h","objects":"o","proxy":"p"}])");
+    const TCHAR* Moss=TEXT(R"(,"mossCover":{"file":"moss.r8","size":2,"originM":[-17,31],"texelM":2})");
+    if (!FFileHelper::SaveStringToFile(FString(Header)+Moss+TEXT("}"),*(Folder/TEXT("world.json")))) return false;
+    Gam3RavineField::FRavineField Field;
+    if (!TestTrue(TEXT("Moss without ground cover"),Gam3RavineField::LoadField(Folder,Field) && Field.MossCover.IsSet() && !Field.GroundCover.IsSet())) return false;
+    const auto& Atlas=Field.MossCover.GetValue();
+    TestTrue(TEXT("Moss has its own mapping"),Atlas.OriginM==FVector2D(-17,31) && Atlas.Size==2 && Atlas.TexelM==2);
+    Bytes.Pop();
+    if (!FFileHelper::SaveArrayToFile(Bytes,*(Folder/TEXT("moss.r8")))) return false;
+    AddExpectedError(TEXT("invalid mossCover metadata or R8 payload"),EAutomationExpectedErrorFlags::Contains,1);
+    Gam3RavineField::FRavineField Broken;
+    TestFalse(TEXT("Truncated moss rejects the pack"),Gam3RavineField::LoadField(Folder,Broken));
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRavineCellPointsTest, "Gam3.Ravine.CellPoints",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

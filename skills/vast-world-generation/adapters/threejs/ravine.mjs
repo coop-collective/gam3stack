@@ -144,16 +144,20 @@ export async function openRavine(scene, manifestUrl, {
   if (horizonCrownParts && (!world.horizon || !Array.isArray(horizonCrownParts) || !horizonCrownParts.length)) {
     throw new Error('Horizon crown parts require a ravine pack with horizon pages');
   }
-  let groundCoverTexture;
-  if (world.groundCover) {
-    const cover = world.groundCover;
+  const covers = await Promise.all([world.groundCover, world.mossCover].map(async cover => {
+    if (!cover) return null;
     const bytes = await (await get(new URL(cover.file, file))).arrayBuffer();
-    groundCoverTexture = new THREE.DataTexture(readGroundCover(bytes, cover), cover.size, cover.size, THREE.RedFormat);
-    groundCoverTexture.magFilter = THREE.LinearFilter;
-    groundCoverTexture.minFilter = THREE.LinearMipmapLinearFilter;
-    groundCoverTexture.generateMipmaps = true;
-    groundCoverTexture.needsUpdate = true;
-  }
+    return { data: readGroundCover(bytes, cover), size: cover.size };
+  }));
+  const [groundCoverTexture, mossCoverTexture] = covers.map(cover => {
+    if (!cover) return undefined;
+    const texture = new THREE.DataTexture(cover.data, cover.size, cover.size, THREE.RedFormat);
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
+  });
   const crownPalette = horizonCrownParts ? palette.map((parts, slot) => slot === 6 ? horizonCrownParts : parts) : palette;
   const groundParts = world.mediumGround === 'slope-v2' ? slopeGroundParts ?? mediumGroundParts : mediumGroundParts;
   const shrubSplit = world.shrubVariants === 'bank-v1' ? world.bankShrubSplitM : undefined;
@@ -290,7 +294,7 @@ export async function openRavine(scene, manifestUrl, {
   }
 
   return {
-    world, groundCoverTexture,
+    world, groundCoverTexture, mossCoverTexture,
     update(position, frustum) {
       const x = Math.floor(position.x / world.cellSizeM);
       const z = Math.floor(position.z / world.cellSizeM);
@@ -350,6 +354,7 @@ export async function openRavine(scene, manifestUrl, {
       for (const tile of active) evict(tile);
       horizon?.dispose();
       groundCoverTexture?.dispose();
+      mossCoverTexture?.dispose();
       sceneRoot.removeFromParent();
       prepared.length = 0;
     },

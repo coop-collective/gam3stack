@@ -155,11 +155,14 @@ try {
     coverTexture: { value: null }, coverOrigin: { value: new THREE.Vector2() },
     coverInvSpan: { value: 0 }, coverHasWater: { value: false },
   };
+  const mossCover = {
+    mossTexture: { value: null }, mossOrigin: { value: new THREE.Vector2() }, mossInvSpan: { value: 0 },
+  };
   const waterMaterial = makeWaterMaterial(surfaces);
   const nearRadius = Math.min(3, Math.max(0, Number(params.get('near') ?? 1)));
   const stream = await openRavine(scene, params.get('pack') ?? '/pack/world.json', {
-    palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel, groundCover), waterMaterial,
-    horizonMaterial: makeTerrainMaterial(null, waterLevel, groundCover), horizonCrownParts: horizonAtlas?.parts,
+    palette, closePalette, terrainMaterial: makeTerrainMaterial(surfaces, waterLevel, groundCover, mossCover), waterMaterial,
+    horizonMaterial: makeTerrainMaterial(null, waterLevel, groundCover, mossCover), horizonCrownParts: horizonAtlas?.parts,
     mediumGroundParts, slopeGroundParts, bankShrubParts, mediumBankShrubParts, ivyParts,
     nearRadius, manifestSha256: route?.manifestSha256,
   });
@@ -169,6 +172,12 @@ try {
     groundCover.coverOrigin.value.fromArray(cover.originM);
     groundCover.coverInvSpan.value = 1 / (cover.size * cover.texelM);
     groundCover.coverHasWater.value = Number.isFinite(stream.world.waterM);
+  }
+  if (stream.mossCoverTexture) {
+    const moss = stream.world.mossCover;
+    mossCover.mossTexture.value = stream.mossCoverTexture;
+    mossCover.mossOrigin.value.fromArray(moss.originM);
+    mossCover.mossInvSpan.value = 1 / (moss.size * moss.texelM);
   }
   const cullHorizon = Boolean(stream.world.horizon) &&
     (renderer ? params.get('horizonCull') !== 'off' : params.get('horizonCull') === 'on');

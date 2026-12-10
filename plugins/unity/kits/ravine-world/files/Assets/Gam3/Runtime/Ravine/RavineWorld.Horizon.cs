@@ -106,9 +106,9 @@ namespace Gam3.Ravine
 
             horizonMaterial = HorizonTerrainMaterial;
             if (horizonMaterial == null || (horizonMaterial.HasProperty(ProxyControlId) &&
-                (groundCover == null || !SupportsGroundCover(horizonMaterial))))
+                !HasTerrainCover(horizonMaterial)))
             {
-                Shader coverShader = groundCover != null && GraphicsSettings.currentRenderPipeline == null ?
+                Shader coverShader = (groundCover != null || mossCover != null) && GraphicsSettings.currentRenderPipeline == null ?
                     Shader.Find("Gam3/Ravine Coarse Terrain") : null;
                 if (coverShader != null)
                 {
@@ -126,7 +126,7 @@ namespace Gam3.Ravine
                     horizonMaterial = generatedHorizonMaterial;
                 }
             }
-            BindGroundCover(horizonMaterial, ref horizonGroundCoverProperties);
+            BindTerrainCover(horizonMaterial, ref horizonCoverProperties);
         }
 
         private void SelectHorizon(Vector2Int cell)
@@ -319,7 +319,7 @@ namespace Gam3.Ravine
             Bounds bounds = page.Ranges[range];
             bounds.center += origin;
             var material = new RenderParams(horizonMaterial) { layer = gameObject.layer, worldBounds = bounds,
-                matProps = horizonGroundCoverProperties,
+                matProps = horizonCoverProperties,
                 receiveShadows = false, shadowCastingMode = ShadowCastingMode.Off };
             Graphics.RenderMesh(material, page.Surface, range, Matrix4x4.Translate(origin));
         }

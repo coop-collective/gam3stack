@@ -87,12 +87,8 @@ func _ready() -> void:
 func _configure_surfaces(manifest: String, palette: String, animated: bool) -> void:
 	var terrain := ShaderMaterial.new()
 	terrain.shader = TERRAIN_SHADER
-	var cover: Dictionary = world.get_ground_cover()
-	if not cover.is_empty():
-		terrain.set_shader_parameter("cover_map", ImageTexture.create_from_image(cover["image"]))
-		terrain.set_shader_parameter("cover_origin_m", cover["originM"])
-		terrain.set_shader_parameter("cover_extent_m", cover["extentM"])
-		terrain.set_shader_parameter("has_cover", true)
+	_bind_cover(terrain, world.get_ground_cover(), "cover")
+	_bind_cover(terrain, world.get_moss_cover(), "moss_cover")
 	var world_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest))
 	if world_data.get("horizon") is Dictionary:
 		camera.far = 4300.0
@@ -116,6 +112,13 @@ func _configure_surfaces(manifest: String, palette: String, animated: bool) -> v
 	creek.shader = CREEK_SHADER
 	creek.set_shader_parameter("flow", animated)
 	world.set_water_material(creek)
+
+func _bind_cover(material: ShaderMaterial, cover: Dictionary, prefix: String) -> void:
+	if not cover.is_empty():
+		material.set_shader_parameter(prefix + "_map", ImageTexture.create_from_image(cover["image"]))
+		material.set_shader_parameter(prefix + "_origin_m", cover["originM"])
+		material.set_shader_parameter(prefix + "_extent_m", cover["extentM"])
+		material.set_shader_parameter("has_" + prefix, true)
 
 func _bind_surface(material: ShaderMaterial, directory: String, source: Variant, slot: String, default_tile: float) -> bool:
 	if source == null:

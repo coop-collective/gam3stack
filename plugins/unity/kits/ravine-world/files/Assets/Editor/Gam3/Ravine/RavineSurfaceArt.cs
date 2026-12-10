@@ -94,9 +94,22 @@ namespace Gam3.Ravine
             return material;
         }
 
-        internal static TerrainLayer CreateGroundCoverLayer(TerrainLayer soil, string folder)
+        internal static TerrainLayer CreateGroundCoverLayer(TerrainLayer soil, string folder) =>
+            CreateTintedLayer(soil, folder, "GroundCover", source =>
+            {
+                float luma = .2126f * source.r + .7152f * source.g + .0722f * source.b;
+                var dark = new Color(.052f, .105f, .027f);
+                var bright = new Color(.13f, .20f, .067f);
+                return Color.Lerp(dark, bright, Mathf.InverseLerp(.04f, .36f, luma)) * Mathf.Clamp(luma / .19f, .53f, 1.5f);
+            });
+
+        internal static TerrainLayer CreateMossCoverLayer(TerrainLayer cliff, string folder) =>
+            CreateTintedLayer(cliff, folder, "MossCover",
+                source => new Color(source.r * .39f + .018f, source.g * .60f + .035f, source.b * .26f + .008f));
+
+        private static TerrainLayer CreateTintedLayer(TerrainLayer sourceLayer, string folder, string name, Func<Color, Color> tint)
         {
-            Texture2D source = soil?.diffuseTexture;
+            Texture2D source = sourceLayer?.diffuseTexture;
             if (source == null) return null;
             Texture2D readable = source, decoded = null;
             try
@@ -117,8 +130,6 @@ namespace Gam3.Ravine
                 int width = Mathf.Min(256, readable.width), height = Mathf.Min(256, readable.height);
                 var tinted = new Color32[width * height];
                 Color32[] pixels = readable.GetPixels32();
-                var dark = new Color(.052f, .105f, .027f);
-                var bright = new Color(.13f, .20f, .067f);
                 for (int z = 0; z < height; z++)
                 {
                     int row = ((2 * z + 1) * readable.height / (2 * height)) * readable.width;
@@ -127,26 +138,24 @@ namespace Gam3.Ravine
                         Color32 raw = pixels[row + (2 * x + 1) * readable.width / (2 * width)];
                         Color encoded = raw;
                         Color sourceColor = sourceIsSrgb ? encoded.linear : encoded;
-                        float luma = .2126f * sourceColor.r + .7152f * sourceColor.g + .0722f * sourceColor.b;
-                        Color leaf = Color.Lerp(dark, bright, Mathf.InverseLerp(.04f, .36f, luma)) * Mathf.Clamp(luma / .19f, .53f, 1.5f);
-                        Color32 result = leaf.gamma;
+                        Color32 result = tint(sourceColor).gamma;
                         result.a = useAlpha ? raw.a : (byte)255;
                         tinted[z * width + x] = result;
                     }
                 }
                 var variant = new Texture2D(width, height, TextureFormat.RGBA32, true, false)
                 {
-                    name = "Ravine ground cover diffuse",
+                    name = $"Ravine {name} diffuse",
                     filterMode = source.filterMode,
                     anisoLevel = source.anisoLevel,
                     wrapMode = source.wrapMode
                 };
                 variant.SetPixels32(tinted);
                 variant.Apply(true, true);
-                AssetDatabase.CreateAsset(variant, $"{folder}/GroundCover-color.asset");
-                TerrainLayer layer = UnityEngine.Object.Instantiate(soil);
+                AssetDatabase.CreateAsset(variant, $"{folder}/{name}-color.asset");
+                TerrainLayer layer = UnityEngine.Object.Instantiate(sourceLayer);
                 layer.diffuseTexture = variant;
-                AssetDatabase.CreateAsset(layer, $"{folder}/GroundCover.terrainlayer");
+                AssetDatabase.CreateAsset(layer, $"{folder}/{name}.terrainlayer");
                 return layer;
             }
             finally

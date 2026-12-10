@@ -142,6 +142,12 @@ terrain material with the ground-cover parameters. The native renderer supplies 
 the fine, medium and horizon terrain. Custom materials can use the parameters in
 `Gam3RavineMaterialParameters.h`.
 
+`--moss-cliffs` adds `moss-cover.r8` and its `mossCover` descriptor. Stage this file with the pack.
+Regenerate the authored terrain material or expose `RavineMossCover` and `RavineMossCoverMapping` on
+a custom material to use it. This independently mapped, linear R8 mask tints steep terrain in all
+three tiers. The mapping vector contains the pack X/Z origin in metres, inverse atlas width in metres,
+and water elevation in metres. The moss tint uses the first three components.
+
 Water is clipped against each tier's native terrain triangles during worker decode. Water materials can
 read the depth below the waterline in metres from `UV1.x`. The native **Gam3.Ravine.WaterClip** test
 checks dry triangles, water depth and consistent intersections on shared edges.

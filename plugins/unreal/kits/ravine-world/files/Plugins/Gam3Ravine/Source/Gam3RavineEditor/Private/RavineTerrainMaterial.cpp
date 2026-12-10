@@ -109,13 +109,18 @@ UMaterial* CreateRavineTerrainMaterial(const FString& Destination,const FRavineS
             Code,CMOT_Float3,{{TEXT("F"),Samples[K][0]},{TEXT("A"),Samples[K][1]},{TEXT("B"),Samples[K][2]},
                 {TEXT("R"),Samples[K][3]},{TEXT("W"),Weights},{TEXT("Grad"),UV[2]}},-450,K*450);
     }
-    auto* Cover=Node<UMaterialExpressionTextureObjectParameter>(M,-850,-800);
-    Cover->ParameterName=Gam3RavineMaterial::CoverTexture;
-    Cover->Texture=Surfaces[0].Maps[2]; // Linear fallback; the zero mapping disables coverage.
-    Cover->SamplerType=SAMPLERTYPE_Masks;
-    auto* Mapping=Node<UMaterialExpressionVectorParameter>(M,-850,-600);
-    Mapping->ParameterName=Gam3RavineMaterial::CoverMapping;
-    Mapping->DefaultValue=FLinearColor::Transparent;
+    auto AtlasParameters=[&](const TCHAR* TextureName,const TCHAR* MappingName,int32 Y)
+    {
+        auto* Texture=Node<UMaterialExpressionTextureObjectParameter>(M,-850,Y);
+        Texture->ParameterName=TextureName;
+        Texture->Texture=Surfaces[0].Maps[2]; // Linear fallback. A zero inverse width disables the layer.
+        Texture->SamplerType=SAMPLERTYPE_Masks;
+        auto* Map=Node<UMaterialExpressionVectorParameter>(M,-850,Y+190);
+        Map->ParameterName=MappingName;
+        Map->DefaultValue=FLinearColor::Transparent;
+        return TPair<UMaterialExpressionTextureObjectParameter*,UMaterialExpressionVectorParameter*>{Texture,Map};
+    };
+    const auto [Cover,Mapping]=AtlasParameters(Gam3RavineMaterial::CoverTexture,Gam3RavineMaterial::CoverMapping,-800);
     auto* Turf=Formula(M,TEXT("Ground-cover atlas"),TEXT(R"(
         [branch] if (Map.z <= 0.0) return Base;
         float2 uv = saturate((XY-Map.xy)*Map.z);
@@ -139,7 +144,16 @@ UMaterial* CreateRavineTerrainMaterial(const FString& Destination,const FRavineS
                     {TEXT("Grad"),UV[2]},{TEXT("Cover"),Cover},{TEXT("Map"),Mapping}},-180,-220);
     // Output 5 carries RGBA: pack-space origin, inverse width and water elevation.
     Turf->Inputs.Last().Input.Connect(5,Mapping);
-    if (!UMaterialEditingLibrary::ConnectMaterialProperty(Turf,TEXT(""),MP_BaseColor)) return nullptr;
+    const auto [MossAtlas,MossMap]=AtlasParameters(Gam3RavineMaterial::MossTexture,Gam3RavineMaterial::MossMapping,-1270);
+    auto* Moss=Formula(M,TEXT("Moss-cover atlas"),TEXT(R"(
+        [branch] if (Map.z <= 0.0) return Base;
+        float2 uv=saturate((XY-Map.xy)*Map.z);
+        float slope=1.0-rsqrt(1.0+dot(Grad,Grad));
+        float weight=0.85*Texture2DSample(Cover,CoverSampler,uv).r*smoothstep(0.35,0.72,slope);
+        return lerp(Base,Base*float3(0.39,0.60,0.26)+float3(0.018,0.035,0.008),weight);
+    )"),CMOT_Float3,{{TEXT("Base"),Turf},{TEXT("XY"),XY},{TEXT("Grad"),UV[2]},
+                    {TEXT("Cover"),MossAtlas},{TEXT("Map"),MossMap}},70,-220);
+    if (!UMaterialEditingLibrary::ConnectMaterialProperty(Moss,TEXT(""),MP_BaseColor)) return nullptr;
     auto* WorldNormal=Node<UMaterialExpressionTransform>(M,-200,350);
     WorldNormal->TransformSourceType=TRANSFORMSOURCE_Local;
     WorldNormal->TransformType=TRANSFORM_World;

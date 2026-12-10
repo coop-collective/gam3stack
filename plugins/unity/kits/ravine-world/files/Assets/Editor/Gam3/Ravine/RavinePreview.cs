@@ -23,13 +23,13 @@ namespace Gam3.Ravine
             public Cell[] cells = null;
             public Shot[] views = null;
             public HorizonInfo horizon = null;
-            public GroundCoverInfo groundCover = null;
+            public CoverInfo groundCover = null, mossCover = null;
         }
 
         [Serializable] private sealed class Cell { public int x = 0, z = 0; }
         [Serializable] private sealed class Shot { public float[] eye = null, target = null; }
         [Serializable] private sealed class HorizonInfo { public int pageCells = 0; }
-        [Serializable] private sealed class GroundCoverInfo { public string file = null; }
+        [Serializable] private sealed class CoverInfo { public string file = null; }
 
         [Serializable] private sealed class Art
         {
@@ -131,9 +131,17 @@ namespace Gam3.Ravine
                 world.TerrainLayers = art?.surfaces != null ? RavineSurfaceArt.Import(art.surfaces, artPath, generated, meta.cellSizeM) :
                     art?.terrainLayers != null ? Array.ConvertAll(art.terrainLayers, Asset<TerrainLayer>) : GroundLayers(generated);
                 world.RiverbedFollowsWater = art?.surfaces != null;
-                bool stockCover = pipeline == null && !string.IsNullOrEmpty(meta.groundCover?.file);
-                if (stockCover && art?.fineTerrain == null && world.TerrainLayers.Length > 0)
-                    world.FineGroundCoverLayer = RavineSurfaceArt.CreateGroundCoverLayer(world.TerrainLayers[0], generated);
+                bool stockGroundCover = pipeline == null && !string.IsNullOrEmpty(meta.groundCover?.file);
+                bool stockMossCover = pipeline == null && !string.IsNullOrEmpty(meta.mossCover?.file);
+                bool stockCover = stockGroundCover || stockMossCover;
+                if (art?.fineTerrain == null && world.TerrainLayers.Length > 0)
+                {
+                    if (stockGroundCover)
+                        world.FineGroundCoverLayer = RavineSurfaceArt.CreateGroundCoverLayer(world.TerrainLayers[0], generated);
+                    if (stockMossCover)
+                        world.FineMossCoverLayer = RavineSurfaceArt.CreateMossCoverLayer(
+                            world.TerrainLayers[Mathf.Min(1, world.TerrainLayers.Length - 1)], generated);
+                }
                 if (art?.coarseTerrain != null)
                 {
                     Material customCoarse = Asset<Material>(art.coarseTerrain);

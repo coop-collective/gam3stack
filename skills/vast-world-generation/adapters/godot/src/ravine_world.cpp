@@ -69,7 +69,11 @@ bool pack_path(const Variant &value, String &result, const String &directory) {
     return true;
 }
 
-bool read_ground_cover(const Variant &value, const String &directory, Dictionary &cover) {
+bool read_cover_atlas(const Dictionary &manifest, const char *field, const String &directory, Dictionary &cover) {
+    if (!manifest.has(field)) {
+        return true;
+    }
+    const Variant value = manifest[field];
     if (value.get_type() != Variant::DICTIONARY) {
         return false;
     }
@@ -286,6 +290,7 @@ void Gam3RavineWorld::_bind_methods() {
     ClassDB::bind_method(D_METHOD("load_palette", "path"), &Gam3RavineWorld::load_palette);
     ClassDB::bind_method(D_METHOD("update_stream", "world_position"), &Gam3RavineWorld::update_stream);
     ClassDB::bind_method(D_METHOD("get_stats"), &Gam3RavineWorld::get_stats);
+    ClassDB::bind_method(D_METHOD("get_moss_cover"), &Gam3RavineWorld::get_moss_cover);
     ClassDB::bind_method(D_METHOD("get_ground_cover"), &Gam3RavineWorld::get_ground_cover);
     ClassDB::bind_method(D_METHOD("get_views"), &Gam3RavineWorld::get_views);
     ClassDB::bind_method(D_METHOD("set_manifest_path", "path"), &Gam3RavineWorld::set_manifest_path);
@@ -519,8 +524,13 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
         return false;
     }
     Dictionary ground_cover;
-    if (data.has("groundCover") && !read_ground_cover(data["groundCover"], directory, ground_cover)) {
+    if (!read_cover_atlas(data, "groundCover", directory, ground_cover)) {
         UtilityFunctions::push_error("Ravine manifest has an invalid ground cover atlas: ", path);
+        return false;
+    }
+    Dictionary moss_cover;
+    if (!read_cover_atlas(data, "mossCover", directory, moss_cover)) {
+        UtilityFunctions::push_error("Ravine manifest has an invalid moss cover atlas: ", path);
         return false;
     }
     HorizonLayout horizon;
@@ -552,6 +562,7 @@ bool Gam3RavineWorld::load_manifest(const String &path) {
     failed_cover_.clear();
     failed_fine_.clear();
     ground_cover_ = ground_cover;
+    moss_cover_ = moss_cover;
     sources_ = std::move(sources);
     manifest_path_ = path;
     cell_size_ = cell_size;

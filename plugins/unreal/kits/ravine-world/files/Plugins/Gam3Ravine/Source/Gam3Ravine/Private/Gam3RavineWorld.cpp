@@ -121,16 +121,16 @@ struct FGam3RavineStream
 
 namespace
 {
-bool BindGroundCover(AGam3RavineWorld& Owner,FGam3RavineStream& Stream,UMaterialInterface* Base)
+bool BindCoverAtlas(AGam3RavineWorld& Owner,FGam3RavineStream& Stream,UMaterialInterface* Base,
+    const TOptional<FCoverAtlas>& Descriptor,FName TextureName,FName MappingName)
 {
-    if (!Base || !Stream.Field.GroundCover || !FApp::CanEverRender()) return true;
-    const FName TextureName(Gam3RavineMaterial::CoverTexture), MappingName(Gam3RavineMaterial::CoverMapping);
+    if (!Descriptor || !Base || !FApp::CanEverRender()) return true;
     UTexture* DefaultTexture=nullptr;
     FLinearColor DefaultMapping;
     if (!Base->GetTextureParameterValue(TextureName,DefaultTexture) || !Base->GetVectorParameterValue(MappingName,DefaultMapping))
         return true;
 
-    const auto& Atlas=Stream.Field.GroundCover.GetValue();
+    const auto& Atlas=Descriptor.GetValue();
     TArray<uint8> Bytes;
     if (!ReadBytes(Atlas.Path,1,Atlas.Size*Atlas.Size,true,Bytes)) return false;
     auto* Texture=UTexture2D::CreateTransient(Atlas.Size,Atlas.Size,PF_G8);
@@ -149,20 +149,21 @@ bool BindGroundCover(AGam3RavineWorld& Owner,FGam3RavineStream& Stream,UMaterial
         FMemory::Memcpy(Mip->BulkData.Realloc(Bytes.Num()),Bytes.GetData(),Bytes.Num());
         Mip->BulkData.Unlock();
         if (Size==1) break;
-        Bytes=DownsampleGroundCover(Bytes,Size);
+        Bytes=DownsampleCover(Bytes,Size);
         Size/=2;
         Mip=new FTexture2DMipMap(Size,Size,1);
         Mips.Add(Mip);
     }
     Texture->UpdateResource();
 
-    auto* Material=UMaterialInstanceDynamic::Create(Base,&Owner);
+    if (!Stream.CoverMaterial.IsValid())
+        Stream.CoverMaterial.Reset(UMaterialInstanceDynamic::Create(Base,&Owner));
+    auto* Material=Stream.CoverMaterial.Get();
     if (!Material) return false;
     Material->SetTextureParameterValue(TextureName,Texture);
     // For a pack without water, every rendered elevation is at least two metres above this value.
     const double WaterM=Stream.Field.WaterCm ? Stream.Field.WaterCm.GetValue()*.01 : Stream.Field.MinM-2.;
     Material->SetVectorParameterValue(MappingName,FLinearColor(Atlas.OriginM.X,Atlas.OriginM.Y,1./(Atlas.Size*Atlas.TexelM),WaterM));
-    Stream.CoverMaterial.Reset(Material);
     return true;
 }
 
@@ -313,10 +314,12 @@ void AGam3RavineWorld::BeginPlay()
         if (Mat) Mat->SetVectorParameterValue(TEXT("Color"), Color);
         PreviewMaterials.Add(Mat);
     }
-    if (!BindGroundCover(*this,*Stream,TerrainMaterial ? TerrainMaterial.Get() : PreviewMaterials[7].Get()))
+    auto* BaseTerrain=TerrainMaterial ? TerrainMaterial.Get() : PreviewMaterials[7].Get();
+    if (!BindCoverAtlas(*this,*Stream,BaseTerrain,Stream->Field.GroundCover,Gam3RavineMaterial::CoverTexture,Gam3RavineMaterial::CoverMapping) ||
+        !BindCoverAtlas(*this,*Stream,BaseTerrain,Stream->Field.MossCover,Gam3RavineMaterial::MossTexture,Gam3RavineMaterial::MossMapping))
     {
-        UE_LOG(LogTemp,Error,TEXT("Gam3Ravine: could not load the declared ground-cover atlas in %s"),*WorldDirectory);
-        if (!RoutePath.IsEmpty()) FRavineRoute::ReportError(TEXT("Invalid ravine ground-cover atlas"));
+        UE_LOG(LogTemp,Error,TEXT("Gam3Ravine: could not load a declared terrain cover atlas in %s"),*WorldDirectory);
+        if (!RoutePath.IsEmpty()) FRavineRoute::ReportError(TEXT("Invalid ravine terrain cover atlas"));
         SetActorTickEnabled(false);
         return;
     }

@@ -1793,15 +1793,25 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
   return result;
 }
 
-struct GroundCoverAtlas {
-  int texelM = 4, size, originM;
-  std::vector<float> biomass;
+struct TerrainAtlasGrid {
+  int texelM, size, originM;
 
-  explicit GroundCoverAtlas(int worldSizeM) : originM(-worldSizeM / 2) {
+  TerrainAtlasGrid(int worldSizeM, int initialTexelM) : texelM(initialTexelM), originM(-worldSizeM / 2) {
     while ((worldSizeM + texelM - 1) / texelM > 2048) texelM *= 2;
     size = (worldSizeM + texelM - 1) / texelM;
-    biomass.resize(static_cast<std::size_t>(size) * size);
   }
+
+  void describe(std::ostream& manifest, std::string_view field, std::string_view file) const {
+    manifest << ",\n  \"" << field << "\":{\"file\":\"" << file << "\",\"size\":" << size
+             << ",\"originM\":[" << originM << ',' << originM << "],\"texelM\":" << texelM << '}';
+  }
+};
+
+struct GroundCoverAtlas : TerrainAtlasGrid {
+  std::vector<float> biomass;
+
+  explicit GroundCoverAtlas(int worldSizeM) : TerrainAtlasGrid(worldSizeM, 4),
+      biomass(static_cast<std::size_t>(size) * size) {}
 
   void add(Coord cell, const std::vector<Instance>& detail) {
     const double x0 = cell.x * kFineCellM - originM, z0 = cell.z * kFineCellM - originM;
@@ -1826,8 +1836,44 @@ struct GroundCoverAtlas {
   }
 };
 
+struct MossCoverAtlas : TerrainAtlasGrid {
+  std::vector<std::uint8_t> mask;
+
+  explicit MossCoverAtlas(int worldSizeM) : TerrainAtlasGrid(worldSizeM, 2),
+      mask(static_cast<std::size_t>(size) * size) {}
+
+  void add(std::uint32_t seed, Coord cell, const Surface& surface) {
+    if (!surface.hasCragPlanting) return;
+    const int x0 = cell.x * kFineCellM, z0 = cell.z * kFineCellM;
+    for (int z = 1; z < kFineCellM; z += 2) {
+      for (int x = 1; x < kFineCellM; x += 2) {
+        const auto face = surface.at(x, z);
+        const double exposedRock = band(.04, .39, -face.planting) * band(.82, 1.85, face.slope());
+        if (exposedRock == 0.0 || face.y <= kWaterM + 4.0) continue;
+        const double wx = x0 + x, wz = z0 + z;
+        // Longer variations across the cliff bind smaller patches into irregular runoff bands.
+        const double drift = 3.8 * (noise(seed, wx, wz, 19.0, 273) - .5);
+        const double seams = noise(seed, wx + drift + .04 * face.y, wz * .62, 7.2, 274);
+        const double humidity = noise(seed, wx, wz, 24.0, 275);
+        const double growth = band(.35, .72, .72 * seams + .28 * humidity);
+        const double aboveWater = band(kWaterM + 4.0, kWaterM + 14.0, face.y);
+        const double intensity = exposedRock * aboveWater * growth;
+        const int col = (x0 + x - originM) / texelM, row = (z0 + z - originM) / texelM;
+        auto& weight = mask[static_cast<std::size_t>(row) * size + col];
+        weight = std::max(weight, static_cast<std::uint8_t>(std::lround(255.0 * intensity)));
+      }
+    }
+  }
+
+  void write(const fs::path& output) const {
+    auto file = openOutput(output / "moss-cover.r8");
+    file.write(reinterpret_cast<const char*>(mask.data()), static_cast<std::streamsize>(mask.size()));
+    file.close();
+  }
+};
+
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
-              bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy) {
+              bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   const Ravine profile{seed};
@@ -1839,6 +1885,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   LayerCounts totals{};
   std::optional<GroundCoverAtlas> cover;
   if (groundCover) cover.emplace(sizeM);
+  std::optional<MossCoverAtlas> moss;
+  if (mossCliffs) moss.emplace(sizeM);
   std::vector<std::string> manifestCells;
   std::vector<std::string> manifestPages;
   const bool useHorizon = sizeM > 512;
@@ -1869,6 +1917,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
         for (int x = minX; x < maxX; ++x) {
           const Coord cell{x, z};
           const Surface surface(profile, cell);
+          if (moss) moss->add(seed, cell, surface);
           PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, shelfRocks, wallIvy);
           if (cover) cover->add(cell, objects.detail);
           const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy) : std::vector<Instance>{};
@@ -1918,6 +1967,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
     }
   }
   if (cover) cover->write(output);
+  if (moss) moss->write(output);
   auto manifest = openOutput(output / "world.json");
   manifest << "{\n  \"format\":\"gam3-ravine-v1\",\n  \"seed\":" << seed << ",\n  \"sizeM\":" << sizeM
            << ",\n  \"cellSizeM\":" << kFineCellM << ",\n  \"heightGridSize\":" << kGrid
@@ -1929,10 +1979,8 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (bankThickets) manifest << ",\n  \"shrubVariants\":\"bank-v1\"";
   if (cliffThickets) manifest << ",\n  \"bankShrubSplitM\":" << kWaterM + 12.0;
   if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
-  if (cover) {
-    manifest << ",\n  \"groundCover\":{\"file\":\"ground-cover.r8\",\"size\":" << cover->size
-             << ",\"originM\":[" << cover->originM << ',' << cover->originM << "],\"texelM\":" << cover->texelM << '}';
-  }
+  if (cover) cover->describe(manifest, "groundCover", "ground-cover.r8");
+  if (moss) moss->describe(manifest, "mossCover", "moss-cover.r8");
   manifest << ",\n  \"views\":[";
   const auto cameraGround = [&](double x, double z) {
     const auto towers = profile.buttresses(x - 3.0, z - 3.0, x + 3.0, z + 3.0);
@@ -2012,12 +2060,12 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
-    bool cliffThickets = false, wallIvy = false;
+    bool cliffThickets = false, wallIvy = false, mossCliffs = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -2048,6 +2096,10 @@ int main(int argc, char** argv) {
         wallIvy = true;
         continue;
       }
+      if (flag == "--moss-cliffs") {
+        mossCliffs = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -2056,13 +2108,14 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
+    wallIvy |= mossCliffs;
     cliffThickets |= wallIvy;
     bankThickets |= cliffThickets;
     slopeGround |= bankThickets;
     groundCover |= slopeGround;
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround;
-    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets, wallIvy);
+    generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets, wallIvy, mossCliffs);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

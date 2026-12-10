@@ -186,7 +186,7 @@ namespace Gam3.Ravine
                 }
 
                 worldOrigin = transform.position;
-                ConfigureGroundCover(json, directory);
+                ConfigureTerrainCover(json, directory);
                 ConfigureWater();
                 if (json.IndexOf("\"horizon\"", StringComparison.Ordinal) >= 0)
                     ConfigureHorizon(json, directory);
@@ -374,7 +374,8 @@ namespace Gam3.Ravine
                         var packOrigin = new Vector2(cell.Key.x * manifest.cellSizeM, cell.Key.y * manifest.cellSizeM);
                         TerrainData terrain = RavineSurface.BuildFine(data.Heights, manifest.cellSizeM,
                             manifest.terrainMaxM - manifest.terrainMinM, paintedFineLayers ?? TerrainLayers, dampBand,
-                            paintedFineLayers != null ? groundCover : null, packOrigin, manifest.waterM - manifest.terrainMinM);
+                            finePaintGroundCover, packOrigin, manifest.waterM - manifest.terrainMinM, finePaintMossCover,
+                            paintedFineMossLayers);
                         GameObject tile = null;
                         Mesh water = null;
                         try
@@ -389,7 +390,7 @@ namespace Gam3.Ravine
                             cell.Fine.allowAutoConnect = false;
                             cell.Fine.drawInstanced = true;
                             if (FineTerrainMaterial != null) cell.Fine.materialTemplate = FineTerrainMaterial;
-                            if (fineGroundCoverProperties != null) cell.Fine.SetSplatMaterialPropertyBlock(fineGroundCoverProperties);
+                            if (fineCoverProperties != null) cell.Fine.SetSplatMaterialPropertyBlock(fineCoverProperties);
                             cell.FineBatches = batches;
                             cell.FineWater = water;
                             neighborsDirty = true;
@@ -438,7 +439,7 @@ namespace Gam3.Ravine
                     properties = new MaterialPropertyBlock();
                     properties.SetTexture(ProxyControlId, control);
                 }
-                BindGroundCover(CoarseTerrainMaterial, ref properties);
+                BindTerrainCover(CoarseTerrainMaterial, ref properties);
                 cell.ProxyProperties = properties;
                 cell.ProxySurface = surface;
                 cell.ProxyControl = control;
@@ -689,7 +690,7 @@ namespace Gam3.Ravine
             index.Clear();
             DisableCloseFoliage();
             DisableHorizon();
-            DisableGroundCover();
+            DisableTerrainCover();
             center = null;
             manifest = null;
             bankShrubSplitM = null;

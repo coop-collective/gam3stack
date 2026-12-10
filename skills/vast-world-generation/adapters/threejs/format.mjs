@@ -16,20 +16,23 @@ export function readManifest(manifest) {
     keys.add(key);
   }
   if (manifest.horizon != null) checkHorizon(manifest.horizon, cellSizeM, heightGridSize);
-  if (Object.hasOwn(manifest, 'groundCover')) {
-    const { file, size, originM, texelM } = manifest.groundCover ?? {};
-    const span = size * texelM;
-    if (!safePath(file) || !Number.isInteger(size) || size < 1 || size > 2048 ||
-        !Number.isFinite(texelM) || texelM <= 0 || !Number.isFinite(span) ||
-        !Array.isArray(originM) || originM.length !== 2 ||
-        !originM.every(v => Number.isFinite(v) && Number.isFinite(v + span))) {
-      throw new Error('Invalid ravine ground-cover atlas');
-    }
-  }
+  if (Object.hasOwn(manifest, 'groundCover')) checkTerrainCover(manifest.groundCover, 'ground-cover');
+  if (Object.hasOwn(manifest, 'mossCover')) checkTerrainCover(manifest.mossCover, 'moss-cover');
   return manifest;
 }
 
 const safePath = (value) => typeof value === 'string' && value.split('/').every(segment => /^[-a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*$/.test(segment));
+
+function checkTerrainCover(cover, name) {
+  const { file, size, originM, texelM } = cover ?? {};
+  const span = size * texelM;
+  if (!safePath(file) || !Number.isInteger(size) || size < 1 || size > 2048 ||
+      !Number.isFinite(texelM) || texelM <= 0 || !Number.isFinite(span) ||
+      !Array.isArray(originM) || originM.length !== 2 ||
+      !originM.every(v => Number.isFinite(v) && Number.isFinite(v + span))) {
+    throw new Error(`Invalid ravine ${name} atlas`);
+  }
+}
 
 function checkHorizon(horizon, cellSizeM, heightGridSize) {
   const { pageCells, vertices, indices, pages } = horizon ?? {};

@@ -144,7 +144,8 @@ namespace Gam3.Ravine
         }
 
         internal static TerrainData BuildFine(float[,] heights, float size, float heightRange, TerrainLayer[] layers, Vector2 dampBand,
-            RavineGroundCover cover = null, Vector2 packOrigin = default, float waterHeight = float.NaN)
+            RavineGroundCover cover = null, Vector2 packOrigin = default, float waterHeight = float.NaN,
+            RavineGroundCover moss = null, TerrainLayer[] mossLayers = null)
         {
             int samples = heights.GetLength(0);
             var data = new TerrainData { heightmapResolution = samples, size = new Vector3(size, heightRange, size) };
@@ -152,9 +153,20 @@ namespace Gam3.Ravine
             {
                 data.SetHeights(0, 0, heights);
                 if (layers.Length == 0) return data;
-                data.terrainLayers = layers;
+                bool paintMoss = moss != null && mossLayers != null && moss.HasCoverage(packOrigin.x, packOrigin.y,
+                    packOrigin.x + (double)size, packOrigin.y + (double)size);
+                TerrainLayer[] activeLayers = paintMoss ? mossLayers : layers;
+                var paint = Paint(heights, size, heightRange, activeLayers.Length, dampBand, cover, packOrigin, waterHeight,
+                    paintMoss ? moss : null);
+                if (paintMoss && !HasMossWeights(paint, activeLayers.Length - 1))
+                {
+                    // A flat tile can pick up atlas texels across its edge without any paintable slope.
+                    activeLayers = layers;
+                    paint = Paint(heights, size, heightRange, activeLayers.Length, dampBand, cover, packOrigin, waterHeight);
+                }
+                data.terrainLayers = activeLayers;
                 data.alphamapResolution = PaintSize;
-                data.SetAlphamaps(0, 0, Paint(heights, size, heightRange, layers.Length, dampBand, cover, packOrigin, waterHeight));
+                data.SetAlphamaps(0, 0, paint);
                 return data;
             }
             catch
@@ -162,6 +174,14 @@ namespace Gam3.Ravine
                 Object.Destroy(data);
                 throw;
             }
+        }
+
+        static bool HasMossWeights(float[,,] paint, int layer)
+        {
+            for (int z = 0; z < PaintSize; z++)
+                for (int x = 0; x < PaintSize; x++)
+                    if (paint[z, x, layer] > 0) return true;
+            return false;
         }
 
         internal static Texture2D BuildProxyControl(float[,] heights, float size, float heightRange, int layers, Vector2 dampBand)
@@ -188,11 +208,11 @@ namespace Gam3.Ravine
         }
 
         static float[,,] Paint(float[,] heights, float size, float heightRange, int layers, Vector2 dampBand,
-            RavineGroundCover cover = null, Vector2 packOrigin = default, float waterHeight = float.NaN)
+            RavineGroundCover cover = null, Vector2 packOrigin = default, float waterHeight = float.NaN, RavineGroundCover moss = null)
         {
             var paint = new float[PaintSize, PaintSize, layers];
             int last = heights.GetLength(0) - 1;
-            int baseLayers = cover == null ? layers : layers - 1;
+            int baseLayers = layers - (cover != null ? 1 : 0) - (moss != null ? 1 : 0);
             bool hasWater = RavineWire.Finite(waterHeight);
             for (int z = 0; z < PaintSize; z++)
             {
@@ -208,15 +228,25 @@ namespace Gam3.Ravine
                     paint[z, x, 0] = 1 - rock - damp;
                     if (baseLayers > 1) paint[z, x, 1] = rock;
                     if (baseLayers > 2) paint[z, x, 2] = damp;
-                    if (cover == null) continue;
-                    float suitable = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.30f, .68f, normalY));
-                    float dry = hasWater ? Mathf.SmoothStep(0, 1,
-                        Mathf.InverseLerp(.04f, .85f, heights[sz, sx] * heightRange - waterHeight)) : 1;
-                    float coverage = cover.Sample(packOrigin.x + x * (double)size / (PaintSize - 1),
-                        packOrigin.y + z * (double)size / (PaintSize - 1));
-                    float blend = .80f * coverage * suitable * dry;
-                    for (int i = 0; i < baseLayers; i++) paint[z, x, i] *= 1 - blend;
-                    paint[z, x, baseLayers] = blend;
+                    if (cover == null && moss == null) continue;
+                    double packX = packOrigin.x + x * (double)size / (PaintSize - 1);
+                    double packZ = packOrigin.y + z * (double)size / (PaintSize - 1);
+                    if (cover != null)
+                    {
+                        float suitable = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.30f, .68f, normalY));
+                        float dry = hasWater ? Mathf.SmoothStep(0, 1,
+                            Mathf.InverseLerp(.04f, .85f, heights[sz, sx] * heightRange - waterHeight)) : 1;
+                        float blend = .80f * cover.Sample(packX, packZ) * suitable * dry;
+                        for (int i = 0; i < baseLayers; i++) paint[z, x, i] *= 1 - blend;
+                        paint[z, x, baseLayers] = blend;
+                    }
+                    if (moss != null)
+                    {
+                        float steep = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.35f, .72f, slope));
+                        float blend = .85f * moss.Sample(packX, packZ) * steep;
+                        for (int i = 0; i < layers - 1; i++) paint[z, x, i] *= 1 - blend;
+                        paint[z, x, layers - 1] = blend;
+                    }
                 }
             }
             return paint;

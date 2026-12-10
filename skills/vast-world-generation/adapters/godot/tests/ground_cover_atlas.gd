@@ -62,6 +62,38 @@ func _run() -> void:
 	if not _load(world, path, manifest) or not world.get_ground_cover().is_empty():
 		_fail("Reloading a legacy manifest retained an atlas")
 		return
+	var moss := {"file": "moss.r8", "size": 2, "originM": [17.0, -11.5], "texelM": 2.0}
+	var moss_path := directory.path_join("moss.r8")
+	var moss_weights := PackedByteArray([255, 128, 32, 0])
+	FileAccess.open(moss_path, FileAccess.WRITE).store_buffer(moss_weights)
+	manifest["groundCover"] = atlas.merged({"size": 1}, true)
+	manifest["mossCover"] = moss
+	if not _load(world, path, manifest):
+		_fail("Could not load independent ground and moss atlases")
+		return
+	var moss_cover: Dictionary = world.get_moss_cover()
+	var moss_image: Image = moss_cover["image"]
+	var ground_image: Image = world.get_ground_cover()["image"]
+	if moss_cover["originM"] != Vector2(17, -11.5) or moss_cover["extentM"] != 4 or moss_image.get_format() != Image.FORMAT_R8:
+		_fail("Moss atlas coordinates or format differ from its descriptor")
+		return
+	if moss_image.get_data().slice(0, 4) != moss_weights or moss_image.get_mipmap_count() != 1 or ground_image.get_data() != PackedByteArray([173]):
+		_fail("Independent moss and meadow samples or moss mip levels differ")
+		return
+	for invalid in [null, moss.merged({"file": "../moss.r8"}, true), moss.merged({"size": 2049}, true), moss.merged({"size": 1}, true)]:
+		manifest["mossCover"] = invalid
+		if _load(world, path, manifest) or world.get_moss_cover()["image"] != moss_image or world.get_ground_cover()["image"] != ground_image:
+			_fail("An invalid moss descriptor or payload replaced the active pack")
+			return
+	manifest.erase("groundCover")
+	manifest["mossCover"] = moss
+	if not _load(world, path, manifest) or not world.get_ground_cover().is_empty() or world.get_moss_cover().is_empty():
+		_fail("A standalone moss atlas did not load independently")
+		return
+	manifest.erase("mossCover")
+	if not _load(world, path, manifest) or not world.get_moss_cover().is_empty():
+		_fail("Legacy reload retained the moss atlas")
+		return
 	print("GAM3_GODOT_GROUND_COVER_ATLAS_OK")
 	quit()
 

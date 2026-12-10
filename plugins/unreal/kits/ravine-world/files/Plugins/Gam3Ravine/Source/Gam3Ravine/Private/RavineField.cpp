@@ -78,7 +78,7 @@ bool LoadHorizon(const FString& Folder,const FJsonObject& Horizon,FRavineField& 
     return true;
 }
 
-bool LoadGroundCover(const FString& Folder,const FJsonObject& Object,FGroundCoverAtlas& Atlas)
+bool ReadCoverDescriptor(const FString& Folder,const FJsonObject& Object,FCoverAtlas& Atlas)
 {
     const TArray<TSharedPtr<FJsonValue>>* Origin=nullptr;
     FString File;
@@ -107,17 +107,20 @@ bool LoadField(const FString& Folder, FRavineField& Field, bool IncludeHorizon)
         !Root->TryGetNumberField(TEXT("terrainMaxM"), Field.MaxM) || !FMath::IsFinite(Field.MaxM) || Field.MinM >= Field.MaxM ||
         !Integer(*Root, TEXT("heightGridSize"), Field.Grid) || Field.Grid < 2 || Field.Grid > 257 ||
         !Root->TryGetArrayField(TEXT("cells"), Cells) || Cells->IsEmpty()) return false;
-    if (Root->HasField(TEXT("groundCover")))
+    auto ReadAtlas=[&](const TCHAR* Name,TOptional<FCoverAtlas>& Target)
     {
+        if (!Root->HasField(Name)) { Target.Reset(); return true; }
         const TSharedPtr<FJsonObject>* Object=nullptr;
-        FGroundCoverAtlas Atlas;
-        if (!Root->TryGetObjectField(TEXT("groundCover"),Object) || !Object->IsValid() || !LoadGroundCover(Folder,**Object,Atlas))
+        FCoverAtlas Atlas;
+        if (!Root->TryGetObjectField(Name,Object) || !Object->IsValid() || !ReadCoverDescriptor(Folder,**Object,Atlas))
         {
-            UE_LOG(LogTemp,Error,TEXT("Gam3Ravine: invalid groundCover metadata or R8 payload in %s"),*Folder);
+            UE_LOG(LogTemp,Error,TEXT("Gam3Ravine: invalid %s metadata or R8 payload in %s"),Name,*Folder);
             return false;
         }
-        Field.GroundCover.Emplace(MoveTemp(Atlas));
-    }
+        Target.Emplace(MoveTemp(Atlas));
+        return true;
+    };
+    if (!ReadAtlas(TEXT("groundCover"),Field.GroundCover) || !ReadAtlas(TEXT("mossCover"),Field.MossCover)) return false;
     FString VineMode;
     Field.IvyVines = Root->HasTypedField<EJson::String>(TEXT("vineVariants")) &&
         Root->TryGetStringField(TEXT("vineVariants"),VineMode) && VineMode.Equals(TEXT("ivy-v1"),ESearchCase::CaseSensitive);
@@ -172,7 +175,7 @@ bool ReadBytes(const FString& Path, int32 Stride, int32 MaxCount, bool Exact, TA
     return !Reader->IsError();
 }
 
-TArray<uint8> DownsampleGroundCover(TConstArrayView<uint8> Source,int32 Size)
+TArray<uint8> DownsampleCover(TConstArrayView<uint8> Source,int32 Size)
 {
     check(Size>1 && Size<=2048 && Source.Num()==Size*Size);
     const int32 NextSize=Size/2;

@@ -75,7 +75,9 @@ The optional `surfaces` map in `palette.json` supplies texture paths relative to
 
 When the world manifest includes `groundCover`, the extension validates the square raw R8 image and builds linear mip levels. The preview binds one clamped cover texture to its terrain material. Fine cells, medium cells and horizon pages use the same absolute pack coordinates. The meadow tint follows the atlas density, retains the source albedo detail and fades on steep faces and at the waterline.
 
-Custom materials can read `get_ground_cover()` after loading a manifest. A declared atlas supplies an `Image` in `image`, a `Vector2` in `originM` and a square width in metres in `extentM`. A legacy manifest returns an empty dictionary. Use `(UV * 4.0 - originM) / extentM` with a clamped, bilinear mip sampler on the generated terrain meshes.
+The optional `mossCover` atlas uses the same descriptor and independent texels. The terrain shader uses it to tint steep faces across all three tiers.
+
+Custom materials can read `get_ground_cover()` and `get_moss_cover()` after loading a manifest. A declared atlas supplies an `Image` in `image`, a `Vector2` in `originM` and a square width in metres in `extentM`. A legacy manifest returns an empty dictionary. Use `(UV * 4.0 - originM) / extentM` with a clamped, bilinear mip sampler on the generated terrain meshes.
 
 ```json
 "surfaces": {
