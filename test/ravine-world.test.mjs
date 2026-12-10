@@ -345,7 +345,7 @@ test('karst outcrops keep dry summits in a stitched far skyline', (t) => {
   assert.ok(faces > oldFaces && raisedInteriorVertices >= 8, `seed 42: ${faces} skyline faces and ${raisedInteriorVertices} retained raised vertices`);
 });
 
-test('karst crowns clear both rendered horizon triangles and native terrain at seed 17', (t) => {
+test('karst crowns clear both terrain tiers and seat the exposed starter stem at seed 17', (t) => {
   const result = buildPack(t, 768, '--seed', '17', '--skyline', '--canopy-strata', '--woodland-succession', '--karst-outcrops');
   if (!result) return;
   const { directory, manifest } = result;
@@ -355,35 +355,51 @@ test('karst crowns clear both rendered horizon triangles and native terrain at s
   ]));
   const triangles = [];
   for (let i = 0; i < indices.length; i += 3) triangles.push(indices.slice(i, i + 3));
+  const horizonHeight = (heights, x, z) => {
+    for (const [a, b, c] of triangles) {
+      const [ax, az] = vertices[a], [bx, bz] = vertices[b], [cx, cz] = vertices[c];
+      const area = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / area;
+      const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / area;
+      const w = 1 - u - v;
+      if (Math.min(u, v, w) >= -1e-8) return u * heights[a] + v * heights[b] + w * heights[c];
+    }
+    assert.fail(`no horizon triangle at ${x},${z}`);
+  };
+  const fineHeight = (native, x, z) => {
+    const col = Math.floor(x / 2), row = Math.floor(z / 2);
+    const u = x / 2 - col, v = z / 2 - row;
+    const j = row * manifest.heightGridSize + col;
+    const a = native[j], b = native[j + 1], c = native[j + manifest.heightGridSize], d = native[j + manifest.heightGridSize + 1];
+    return u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+  };
   let checked = 0;
+  let checkedStem = false;
   for (const page of pages) {
     const data = exactBuffer(fs.readFileSync(path.join(directory, page.data)));
     for (const { key, crowns, heights } of readHorizonPage(data, manifest, page)) {
       const native = tileHeights.get(key);
       for (let i = 0; i < crowns.length; i += 5) {
-        const [x, y, z, , scale] = crowns.subarray(i, i + 5);
+        const [x, y, z, yaw, scale] = crowns.subarray(i, i + 5);
         const top = y + 10 * scale;
-        let horizonY;
-        for (const [a, b, c] of triangles) {
-          const [ax, az] = vertices[a], [bx, bz] = vertices[b], [cx, cz] = vertices[c];
-          const area = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
-          const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / area;
-          const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / area;
-          const w = 1 - u - v;
-          if (Math.min(u, v, w) < -1e-8) continue;
-          horizonY = u * heights[a] + v * heights[b] + w * heights[c];
-          break;
+        const ground = Math.max(horizonHeight(heights, x, z), fineHeight(native, x, z));
+        assert.ok(top - ground > 2, `buried crown at cell ${key}, local position ${x},${z}`);
+        if (key === '1,0' && x < 32 && z >= 96) {
+          // This opaque texel on the starter stem was 15.5 m above the horizon surface.
+          const dx = -.72373, dz = -1.49368;
+          const footX = x + scale * (dx * Math.cos(yaw) + dz * Math.sin(yaw));
+          const footZ = z + scale * (dz * Math.cos(yaw) - dx * Math.sin(yaw));
+          const footY = y + .03906 * scale;
+          assert.ok(footY <= horizonHeight(heights, footX, footZ) - .25, 'the stem reaches the horizon terrain');
+          assert.ok(footY <= fineHeight(native, footX, footZ) - .1, 'the stem reaches the fine terrain');
+          assert.ok(Math.abs(top - 212.16753) < .002, 'the stem correction preserves the treetop elevation');
+          checkedStem = true;
         }
-        const col = Math.floor(x / 2), row = Math.floor(z / 2);
-        const u = x / 2 - col, v = z / 2 - row;
-        const j = row * manifest.heightGridSize + col;
-        const a = native[j], b = native[j + 1], c = native[j + manifest.heightGridSize], d = native[j + manifest.heightGridSize + 1];
-        const fineY = u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
-        assert.ok(top - Math.max(horizonY, fineY) > 2, `buried crown at cell ${key}, local position ${x},${z}`);
         checked++;
       }
     }
   }
+  assert.ok(checkedStem);
   assert.ok(checked >= 500);
 });
 

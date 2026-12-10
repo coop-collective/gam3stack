@@ -300,6 +300,12 @@ the crown top against both the horizon triangles and the 2 m terrain. It searche
 The seed-42 8 km pack recovered all 19 buried crowns out of 65,365. Their horizontal shifts
 ranged from 1.0 to 6.1 m.
 
+The starter canopy cards have opaque stem feet offset from their pivots. For a steep shelf,
+the exporter checks crowns whose pivots sit more than 2 m above horizon terrain. It looks for
+visible stem contact with both terrain meshes. Among those crowns in the seed-42 pack,
+unsupported lower stems fell from 211 to 82 and wholly unsupported cards fell from 26 to 11.
+The 130 moved crowns kept their heights, scales, yaw, and owning group.
+
 ## Check the reference shots in a running scene
 
 Capture the creek, the ledge and the overlook using the pack's first three camera positions. Compare the creek
@@ -543,6 +549,13 @@ also includes the settled frame's submitted triangle count when a renderer repor
 The [Three.js preview](../adapters/threejs/README.md) accepts an octahedral atlas for horizon-only
 comparisons on the same streamed cells. Check the source silhouettes from both ridge and creek height
 before choosing an atlas size.
+
+For an impostor comparison, hold terrain, crown positions, lighting, resolution and active pages
+fixed. Set the alpha cutoff using one camera and keep it fixed for a second camera. Compare visible
+crown pixels across the frame and on individual landmarks, where the same overall coverage can hide
+a missing branch or thin crest. Record submitted triangles, atlas memory and foliage pass time.
+An offscreen foliage pass measures that representation in isolation. Record engine-native timings
+with terrain, terrain occlusion and streaming enabled before choosing a default.
 
 Use the density evaluator when reviewing plant cover across revisions. Run
 `node scripts/measure-ravine.mjs --ground-radius-m=0.2025 PATH_TO_PACK` from the skill directory for the

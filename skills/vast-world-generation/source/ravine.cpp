@@ -2312,11 +2312,34 @@ Instance fitHorizonCrown(const Surface& surface, const std::array<const Instance
   return result;
 }
 
-// A merged stem can fall behind a cliff that the 8 m horizon samples bridge.
-// Reposition only a buried crown, within its existing 32 m group and the
-// inner canopy of a real tree on the same shelf. Keep its scale and top.
-void seatBuriedHorizonCrown(const Surface& surface, const std::array<const Instance*, 4>& parents,
-                            const std::vector<Instance>& detail, Instance& crown) {
+// Opaque basal-row samples (metres) on the starter palette's 10 m canopy
+// cards. The visible feet are offset from the instance pivot. A footprint
+// crossing the tile edge needs terrain from its neighbour, so leave it alone.
+struct CrownContact { double fine, far; };
+
+template<class FarHeight>
+std::optional<CrownContact> crownFootContact(const Surface& surface, const FarHeight& farHeight,
+                                            const Instance& crown, double x, double z) {
+  constexpr std::array<std::array<double, 2>, 7> feet{{
+    {-1.54397, -2.47390}, {-1.54397, -1.91377}, {-.72373, -1.49368}, {-.62724, -4.48103},
+    {.53074, -4.48103}, {1.54397, -3.40745}, {1.54397, -2.10048}
+  }};
+  const double cosine = std::cos(double(crown.yaw)) * crown.scale, sine = std::sin(double(crown.yaw)) * crown.scale;
+  const double y = crown.y + .03906 * crown.scale;
+  CrownContact contact{std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()};
+  for (const auto& [dx, dz] : feet) {
+    const double px = x + dx * cosine + dz * sine, pz = z + dz * cosine - dx * sine;
+    if (px < 0 || px > kFineCellM || pz < 0 || pz > kFineCellM) return std::nullopt;
+    contact.fine = std::min(contact.fine, y - surface.at(px, pz).y);
+    contact.far = std::min(contact.far, y - farHeight(px, pz));
+  }
+  return contact;
+}
+
+// Relocate a buried crown or visibly unsupported feet into the inner canopy
+// of a real tree on the same shelf and in the same 32 m group.
+void seatHorizonCrown(const Surface& surface, const std::array<const Instance*, 4>& parents,
+                      const std::vector<Instance>& detail, Instance& crown) {
   static_assert(kGrid == 65 && kHorizonStride == 4 && kFineCellM == 128);
   // An unmarked medium mesh has the same 8 m diagonals and stitched 2 m
   // boundary fans as makeHorizonTopology, including the four tile corners.
@@ -2326,13 +2349,21 @@ void seatBuriedHorizonCrown(const Surface& surface, const std::array<const Insta
     return kTerrainMin + raw * ((kTerrainMax - kTerrainMin) / 65535.0);
   };
   const double top = crown.y + 10.0 * crown.scale;
-  if (top > std::max(surface.at(crown.x, crown.z).y, farHeight(crown.x, crown.z))) return;
+  const double oldFar = farHeight(crown.x, crown.z);
+  const double oldClearance = top - std::max(surface.at(crown.x, crown.z).y, oldFar);
+  const bool buried = oldClearance <= 0;
+  if (!buried) {
+    if (crown.y - oldFar <= 2.0) return;
+    const auto foot = crownFootContact(surface, farHeight, crown, crown.x, crown.z);
+    if (!foot || foot->far <= 2.0) return;
+  }
   constexpr int groupM = 32;
   const int x0 = static_cast<int>(crown.x) / groupM * groupM;
   const int z0 = static_cast<int>(crown.z) / groupM * groupM;
   const auto inside = [&](double x, double z) { return x >= x0 && x < x0 + groupM && z >= z0 && z < z0 + groupM; };
-  const double clearance = std::clamp(2.2 * crown.scale, 2.0, 6.0);
-  const double maxShift = std::min(8.0, 6.1 * crown.scale);
+  const double targetClearance = std::clamp(2.2 * crown.scale, 2.0, 6.0);
+  const double clearance = buried ? targetClearance : std::min(oldClearance, targetClearance);
+  const double maxShift = buried ? std::min(8.0, 6.1 * crown.scale) : std::min(7.0, .5 * 6.1 * crown.scale);
   double best = std::numeric_limits<double>::infinity();
   float bestX = crown.x, bestZ = crown.z;
   const auto consider = [&](const Instance& stem, double radius) {
@@ -2347,10 +2378,19 @@ void seatBuriedHorizonCrown(const Surface& surface, const std::array<const Insta
         if (shift > maxShift) continue;
         const double fine = surface.at(x, z).y, far = farHeight(x, z);
         const double shelfChange = std::abs(fine - shelf);
-        if (shelfChange > 2.0 || crown.y > std::min(fine, far) + .01 ||
-            top - std::max(fine, far) < clearance) continue;
+        if (shelfChange > 2.0 || top - std::max(fine, far) < clearance) continue;
         const double cost = shift + .6 * offset + .1 * shelfChange;
-        if (cost < best) { best = cost; bestX = x; bestZ = z; }
+        if (cost >= best) continue;
+        if (buried) {
+          if (crown.y > std::min(fine, far) + .01) continue;
+        } else {
+          if (crown.y - fine > .02 || crown.y - far > 2.0) continue;
+          const auto foot = crownFootContact(surface, farHeight, crown, x, z);
+          if (!foot || foot->fine > -.10 || foot->far > -.25) continue;
+        }
+        best = cost;
+        bestX = x;
+        bestZ = z;
       }
     }
   };
@@ -2418,7 +2458,7 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
   if (detail) {
     for (Instance& crown : result) {
       const auto& group = groups[(static_cast<int>(crown.z) / groupM) * columns + static_cast<int>(crown.x) / groupM];
-      seatBuriedHorizonCrown(surface, group.parents, *detail, crown);
+      seatHorizonCrown(surface, group.parents, *detail, crown);
     }
   }
   return result;
