@@ -72,13 +72,15 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   const result = buildPack(t, 512);
   if (!result) return;
   const { directory, manifest } = result;
-  assert.equal(manifest.views.length, 4);
+  assert.equal(manifest.views.length, 5);
   assert.equal(manifest.views[3].name, 'Creek trunk and crown');
+  assert.equal(manifest.views[4].name, 'Cliff face and shelves');
   assert.equal(manifest.cells.length, 16);
   assert.equal(manifest.horizon, undefined);
   const counts = Array(7).fill(0);
   const shorelinePlants = [0, 0];
   const shapes = new Map();
+  let cragGrass;
   let low = Infinity;
   let high = -Infinity;
   for (const cell of manifest.cells) {
@@ -89,6 +91,7 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
       high = Math.max(high, height);
     }
     const fine = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.objects))), manifest.cellSizeM);
+    if (cell.x === -1 && cell.z === 0) cragGrass = fine[3];
     const coarse = readPlacements(exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), manifest.cellSizeM);
     assert.equal(fine[6].length, 0, `${cell.x},${cell.z}: coarse in fine layer`);
     assert.ok(coarse.slice(0, 6).every(group => group.length === 0), `${cell.x},${cell.z}: fine in coarse layer`);
@@ -143,6 +146,25 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   assert.ok(counts[6] < counts[0]);
   assert.ok(shorelinePlants[0] >= 250 && shorelinePlants[1] >= 2000,
     `seed 42: preserve a mix of low shrubs and ground cover along the creek, got ${shorelinePlants}`);
+
+  // The west-bank crag has a continuous face, with room for plants at the foot and on its shelf.
+  const crag = shapes.get('-1,0');
+  for (let z = 64; z <= 92; z += 2) {
+    const rise = surfaceHeight(crag, manifest, 128 - 44, z) - surfaceHeight(crag, manifest, 128 - 32, z);
+    assert.ok(rise > 35, `seed 42: expected at least 35 m of face rise at z=${z}, got ${rise}`);
+  }
+  const groundCover = (minX, maxX) => {
+    let total = 0;
+    for (let i = 0; i < cragGrass.length; i += 5) {
+      const x = cragGrass[i] - 128;
+      const z = cragGrass[i + 2];
+      if (x >= minX && x < maxX && z >= 60 && z < 92) total++;
+    }
+    return total / ((maxX - minX) * 32);
+  };
+  const face = groundCover(-44, -33);
+  assert.ok(groundCover(-33, -24) > 2 * face && groundCover(-55, -44) > 2 * face,
+    'seed 42: the crag foot and shelf should have twice the ground-cover density of the rock face');
 });
 
 test('horizon pages cover signed children and retain every medium border sample', (t) => {
@@ -155,6 +177,7 @@ test('horizon pages cover signed children and retain every medium border sample'
   assert.equal(manifest.views[3].name, 'Horizon ridge');
   assert.equal(manifest.views[4].name, 'Horizon along the creek');
   assert.equal(manifest.views[5].name, 'Creek trunk and crown');
+  assert.equal(manifest.views[6].name, 'Cliff face and shelves');
   const n = manifest.heightGridSize;
   const size = manifest.cellSizeM;
   assert.ok(vertices.length < n ** 2 / 6);

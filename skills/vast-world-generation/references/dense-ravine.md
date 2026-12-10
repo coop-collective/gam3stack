@@ -3,8 +3,10 @@
 Use the same generated pack and authored camera views in each engine. The 512 m pilot uses terrain terraces,
 a wet channel, rocky slopes, mixed-height canopy, subcanopy, shrubs, ground cover, and hanging plants. It
 places detailed cover and separate coarse crown clusters. Seeded rock buttresses break up the broad
-slopes with steep faces and planting ledges. Shallow bars change the creek width. The scatter uses the
-exported terrain triangles for plant height and slope, and turns cliff rocks toward the downhill side.
+slopes. Larger formations follow alternating creek banks and grow steep faces with planted aprons and
+shelves. The exporter uses the same formation field for terrain and planting, so the cliff stays visible
+between the ground cover at its foot and on its shelf. Shallow bars change the creek width. The scatter
+uses the exported terrain triangles for plant height and slope and turns cliff rocks toward the downhill side.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
@@ -115,6 +117,10 @@ branches and leaf depth as the camera moves past the first trees. Record source 
 actual resident cells, frame time and GPU timing where exposed, plus peak memory. Capture the visual
 reference and a timed repeated route as separate artifacts. A render using fallback meshes verifies the
 adapter and composition inputs. The production palette and local rendering determine visual fidelity.
+
+Use **Cliff face and shelves**, the last authored view, to inspect the west-bank face with the planted
+shelf above it. To compare two generations, copy one view's eye and target into both runs. The authored
+camera elevation uses the generated terrain, so the two packs may suggest different elevations.
 
 For a larger streaming check, change `--size-m` to `4096`. Seed 42 produced 1,024 cells with 10.5 million
 detailed placements and a third representation in 64 horizon pages. At this size the horizon data is
