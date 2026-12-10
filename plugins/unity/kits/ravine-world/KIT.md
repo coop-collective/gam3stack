@@ -29,6 +29,8 @@ The route carries an offline `packSha256` digest and an optional `manifestSha256
 
 The run waits for selected cells and pages to load and for the counts to stay stable across three frames. It exits with one `GAM3_RAVINE_ROUTE` JSON line recording the digest, renderer, visible fine, medium and horizon cell counts, close tree count, settle time and frame intervals at each stop. Each stop has up to 120 seconds to settle and sample. `--profile blind` records headless Unity loop intervals. Use `--profile human` to time intervals between completed camera render callbacks on a graphical host. Those intervals measure wall-clock frame cadence.
 
+If the Unity 6000.6 editor stalls while connecting to its IL post-processor on headless macOS, prefix the route command with `DOTNET_USE_POLLING_FILE_WATCHER=1 DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE=false`. These settings apply to that invocation and its child processes.
+
 ## Use project foliage and terrain art
 
 The shared `models` array accepts seven slots in canopy, understory, shrub, ground cover, rock, vine, and distant canopy order. A `null` slot uses the kit's diagnostic shape. The preview builder preserves the imported mesh pose and enables material instancing.

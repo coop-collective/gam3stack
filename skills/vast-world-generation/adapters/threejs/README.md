@@ -8,6 +8,9 @@ Call `stream.dispose()` when leaving the map. The project owns the palette geome
 Pass `waterMaterial` to build water clipped to the actual wet triangles in each terrain tile. Its geometry
 provides a `depth` attribute in metres for a shoreline shader. The tile streamer owns the water geometry.
 
+Keep the authored horizontal origin on vine meshes in slot 5. The preview scales them to a 2 m base
+height and preserves the offset between the lowest tip and the uphill root.
+
 The streamer bounds asynchronous tile reads and commits. Each tile groups transforms by palette into
 `InstancedMesh` batches. Coarse vegetation remains available through fine preparation and eviction. Shared
 terrain stays loaded at the same resolution during the swap. Add player collision and large-world terrain

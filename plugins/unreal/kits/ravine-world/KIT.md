@@ -56,7 +56,8 @@ UnrealEditor-Cmd /absolute/path/Project.uproject -run=Gam3RavineImport \
 
 Use a fresh destination folder for each import. The commandlet checks all source paths, then imports
 one static mesh from each of the seven GLBs with its materials and textures. It normalizes each
-mesh to the ground-centre pivot and slot height above. With `-WorldDirectory`, it executes the native
+mesh to the slot height above. The vine keeps its authored horizontal origin at the lowest tip. The
+other slots use ground-centre pivots. With `-WorldDirectory`, it executes the native
 PCG source for both bands of the first manifest cell. It checks every point's mesh path and compares
 the seven counts with that cell's `counts` array before saving. Omit the world directory to import art independently of a generated pack. A graphics-capable Editor
 with `-AllowCommandletRendering` compiles the material. A `-nullrhi` run can save the graph and verify

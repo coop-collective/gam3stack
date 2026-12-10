@@ -66,6 +66,8 @@ async function loadArt(url, multisampled) {
     if (!(extent > 0) || !Number.isFinite(extent)) throw new Error(`Empty palette mesh ${index}`);
     const size = paletteHeights[index] / extent;
     const middle = box.getCenter(new THREE.Vector3());
+    // The vine's tip is its authored horizontal origin. Its root is uphill.
+    if (index === 5) middle.set(0, middle.y, 0);
     const basis = new THREE.Matrix4().makeScale(size, size, size)
       .multiply(new THREE.Matrix4().makeTranslation(-middle.x, -box.min.y, -middle.z));
     const parts = [];

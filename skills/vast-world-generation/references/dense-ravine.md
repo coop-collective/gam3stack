@@ -12,6 +12,12 @@ same formation field for terrain and planting, so the cliff stays visible betwee
 its foot and on its shelf. The creek bends through deep pools and shallow riffles. Low gravel bars form
 on the inside banks, with less ground cover near the waterline. The scatter uses the exported terrain
 triangles for plant height and slope and turns cliff rocks toward the downhill side.
+
+Hanging plants attach by their uphill roots on terrain shoulders or the exposed rim of a projecting
+rock. The generator checks the terrain under the tip and lower foliage for long runners. Short hillside
+plants can trail back into the slope. The 4,096 m seed-42 pack placed 282 supported vines on 95 of its
+108 projecting ledges. This fit uses the starter vine and rock mesh dimensions. Preserve their local
+orientation and attachment points when replacing either asset.
 The C++17 generator writes `world.json` after writing every tile in a new output directory.
 
 ```sh
@@ -63,7 +69,9 @@ node scripts/build-ravine-art.mjs /tmp/gam3-ravine-source /tmp/gam3-ravine-art \
 ```
 
 The GLBs use metre dimensions and a ground pivot. Each hanging vine has a crown that leans uphill and
-five tapered runners with folded periwinkle leaves. The 2 m vine uses 346 triangles in one double-sided
+five tapered runners with folded periwinkle leaves. Keep the authored horizontal origin of slot 5 at the
+lowest tip. The root of the 2 m mesh is about 1.78 m above the tip and 0.74 m uphill along local −Z.
+The vine uses 346 triangles in one double-sided
 cutout material. The compact fern uses the scan's registered alpha map to separate its leaflets and keeps
 one 420-triangle mesh. Re-run the fetcher to add this map to a source cache made before the fern update.
 Preparation recovers transparency from the grass and periwinkle scan atlases so the space between leaves and blades

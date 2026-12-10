@@ -99,6 +99,8 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   let cragGrass;
   let shiftedMediumCrowns = 0;
   let largeLedges = 0;
+  let terrainRootedVines = 0;
+  let hangingVines = 0;
   let low = Infinity;
   let high = -Infinity;
   for (const cell of manifest.cells) {
@@ -171,6 +173,19 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
         `seed 42 at ${cell.x},${cell.z}: a ledge needs open air below its tip and rock behind both sides`);
       largeLedges++;
     }
+    const vines = fine[5];
+    for (let i = 0; i < vines.length; i += 5) {
+      const [x, y, z, yaw, scale] = vines.subarray(i, i + 5);
+      const east = Math.sin(yaw), north = Math.cos(yaw);
+      // Slot 5 uses the lowest tip as the origin and has an uphill root.
+      const rootX = x + scale * (.015 * north - .744 * east);
+      const rootZ = z - scale * (.015 * east + .744 * north);
+      const rootY = y + 1.782 * scale;
+      if (Math.min(rootX, rootZ) < 0 || Math.max(rootX, rootZ) > manifest.cellSizeM) continue;
+      if (Math.abs(rootY - surfaceHeight(tile, manifest, rootX, rootZ)) > .06 * scale) continue;
+      terrainRootedVines++;
+      if (scale >= 2.25 && y - surfaceHeight(tile, manifest, x, z) >= .19 * scale) hangingVines++;
+    }
     const layers = fine.map((group, i) => (group.length + coarse[i].length) / 5);
     assert.deepEqual(layers, cell.counts);
     for (const [i, count] of layers.entries()) counts[i] += count;
@@ -208,6 +223,9 @@ test('portable ravine produces seam-safe terrain and the shared vegetation and p
   assert.ok(counts[6] < counts[0]);
   assert.ok(shiftedMediumCrowns > 0, 'seed 42: the pilot should exercise medium canopy fitting');
   assert.ok(largeLedges > 0, 'seed 42: the pilot should have projecting cliff rocks');
+  assert.ok(terrainRootedVines >= counts[5] * .9,
+    `seed 42: most vine roots should sit on terrain, got ${terrainRootedVines} of ${counts[5]}`);
+  assert.ok(hangingVines > 0, 'seed 42: long terrain vines should have clearance below their tips');
   assert.ok(shorelinePlants[0] >= 250 && shorelinePlants[1] >= 2000,
     `seed 42: preserve a mix of low shrubs and ground cover along the creek, got ${shorelinePlants}`);
 

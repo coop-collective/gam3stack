@@ -114,7 +114,7 @@ template<class T> T* ImportOne(const FString& File,const FString& Destination)
 
 // glTF node transforms can be baked or stripped by the selected import pipeline.
 // Establish the ground pivot and contract height from the actual imported vertices.
-bool NormalizeMesh(UStaticMesh* Mesh,double TargetHeight)
+bool NormalizeMesh(UStaticMesh* Mesh,int32 Slot)
 {
     auto* Source=Mesh->GetMeshDescription(0);
     if (!Source) return false;
@@ -123,8 +123,9 @@ bool NormalizeMesh(UStaticMesh* Mesh,double TargetHeight)
     auto V=Source->GetVertexPositions();
     for (const auto Id:Source->Vertices().GetElementIDs()) Bounds+=FVector(V[Id])*Scale;
     if (!Bounds.IsValid || Bounds.GetSize().Z<=UE_SMALL_NUMBER) return false;
-    const FVector Pivot(Bounds.GetCenter().X,Bounds.GetCenter().Y,Bounds.Min.Z);
-    const double Factor=TargetHeight/Bounds.GetSize().Z;
+    // The vine's asymmetric upper root and hanging tip use the authored horizontal origin.
+    const FVector Pivot=Slot==5 ? FVector(0.,0.,Bounds.Min.Z) : FVector(Bounds.GetCenter().X,Bounds.GetCenter().Y,Bounds.Min.Z);
+    const double Factor=HeightCm[Slot]/Bounds.GetSize().Z;
     if (Pivot.IsNearlyZero(.01) && FMath::IsNearlyEqual(Factor,1.,.00001)) return true;
     for (int32 Lod=0; Lod<Mesh->GetNumSourceModels(); ++Lod)
     {
@@ -232,7 +233,7 @@ int32 UGam3RavineImportCommandlet::Main(const FString& Params)
         auto* Mesh=ImportOne<UStaticMesh>(Models[I],Destination/TEXT("Models")/SlotNames[I]);
         if (!Mesh) return Fail(FString(TEXT("Expected one static mesh in "))+Models[I]);
         FAssetCompilingManager::Get().FinishAllCompilation();
-        if (!NormalizeMesh(Mesh,HeightCm[I])) return Fail(FString(TEXT("Invalid mesh geometry: "))+Models[I]);
+        if (!NormalizeMesh(Mesh,I)) return Fail(FString(TEXT("Invalid mesh geometry: "))+Models[I]);
         Palette->Meshes.Add(Mesh);
         UStaticMesh* Close=nullptr;
         if (!CloseModels[I].IsEmpty())
@@ -240,7 +241,7 @@ int32 UGam3RavineImportCommandlet::Main(const FString& Params)
             Close=ImportOne<UStaticMesh>(CloseModels[I],Destination/TEXT("CloseModels")/SlotNames[I]);
             if (!Close) return Fail(FString(TEXT("Expected one close static mesh in "))+CloseModels[I]);
             FAssetCompilingManager::Get().FinishAllCompilation();
-            if (!NormalizeMesh(Close,HeightCm[I])) return Fail(FString(TEXT("Invalid close geometry: "))+CloseModels[I]);
+            if (!NormalizeMesh(Close,I)) return Fail(FString(TEXT("Invalid close geometry: "))+CloseModels[I]);
         }
         Palette->CloseMeshes.Add(Close);
     }

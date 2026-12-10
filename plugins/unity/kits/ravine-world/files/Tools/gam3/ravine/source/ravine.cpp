@@ -526,6 +526,49 @@ struct LedgeFit {
   }
 };
 
+// Slot 5 is two metres high. Its free runner ends at the pivot, while the root
+// lies 0.74 m uphill and 1.78 m above it in the prepared mesh.
+bool hangVine(PackCell& data, const Surface& surface, double rootX, double rootY, double rootZ,
+              double heading, double scale, bool cascade) {
+  const double fx = std::sin(heading), fz = std::cos(heading);
+  const double x = rootX + scale * (0.744 * fx - 0.015 * fz);
+  const double z = rootZ + scale * (0.744 * fz + 0.015 * fx);
+  const double y = rootY - 1.81 * scale;
+  if (x < 0 || x >= kFineCellM || z < 0 || z >= kFineCellM) return false;
+  // The same exported terrain triangles must clear the tip and the lower foliage.
+  // A short hillside plant may trail into the soil below its visible upper leaves.
+  const double toeClearance = (y - surface.at(x, z).y) / scale;
+  if (y < kWaterM || toeClearance < (cascade ? 0.20 : -1.0)) return false;
+  if (cascade && y + 0.8 * scale < surface.at(x - 0.06 * scale * fx, z - 0.06 * scale * fz).y + 0.25 * scale) return false;
+  data.detail.push_back({static_cast<float>(x), static_cast<float>(y), static_cast<float>(z),
+                         static_cast<float>(heading), static_cast<float>(scale), 5});
+  ++data.counts[5];
+  return true;
+}
+
+void growLedgeVines(const Surface& surface, const Instance& ledge, PackCell& data,
+                    std::uint32_t seed, Coord key) {
+  // On a subset of the projecting shelves, root a broken colony on the shallow
+  // front rim of the six-metre Rock Face mesh. Leave most of each bare nose visible.
+  if (unit(seed, key, 107) > 0.90) return;
+  struct Root { double x, y, z; };
+  constexpr std::array<Root, 7> rim{{{-2.45,1.40,2.83}, {-1.75,1.22,2.65}, {-1.11,1.07,2.76},
+                                     {-0.52,0.99,2.67}, {0.12,0.76,2.77}, {0.78,0.95,2.73}, {1.42,0.99,2.82}}};
+  const int first = static_cast<int>(unit(seed, key, 108) * (rim.size() - 2));
+  const double fx = std::sin(ledge.yaw), fz = std::cos(ledge.yaw);
+  for (int i = first; i < first + 3; ++i) {
+    const Root& root = rim[i];
+    const double x = ledge.x + ledge.scale * (root.x * fz + root.z * fx);
+    const double z = ledge.z + ledge.scale * (root.z * fz - root.x * fx);
+    if (x < 0 || x >= kFineCellM || z < 0 || z >= kFineCellM) continue;
+    const double y = ledge.y + root.y * ledge.scale;
+    if (surface.at(x, z).y > y) continue;
+    const double scale = ledge.scale * between(1.15, 1.95, unit(seed, key, 109 + i));
+    const double heading = ledge.yaw + between(-0.18, 0.18, unit(seed, key, 116 + i));
+    hangVine(data, surface, x, y, z, heading, scale, true);
+  }
+}
+
 void placeRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, PackCell& data) {
   if (!surface.hasCragPlanting) return;
   constexpr int spacing = 24;
@@ -546,6 +589,7 @@ void placeRockLedges(std::uint32_t seed, Coord cell, const Surface& surface, Pac
     if (best.rock.scale > 0) {
       data.detail.push_back(best.rock);
       ++data.counts[4];
+      growLedgeVines(surface, best.rock, data, seed, key);
     }
   }
 }
@@ -612,10 +656,30 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
         const double heading = grade > 0.84 ? downhill + between(-0.42, 0.42, a) : yaw;
         add(4, x, ground.y - burial, z, scale, heading);
       }
-      if (ground.y > kWaterM + 0.35 && grade > 1.10 && grade < 3.2 &&
+      bool cascade = false;
+      if (grade > 1.75 && cover > 0.26 && rockGroup > 0.40 && b < 0.60) {
+        const double heading = downhill + between(-0.18, 0.18, a);
+        const double scale = between(2.25, 4.00, 0.60 * rockGroup + 0.40 * a);
+        const double sx = x - originX, sz = z - originZ;
+        // Step uphill from the face to find a shoulder with room for the rooted spray.
+        for (double back : {0.65, 0.25, 0.0}) {
+          const double rx = sx - back * scale * std::sin(heading);
+          const double rz = sz - back * scale * std::cos(heading);
+          const double hx = rx - 0.75 * scale * std::sin(heading);
+          const double hz = rz - 0.75 * scale * std::cos(heading);
+          if (std::min({rx, rz, hx, hz}) < 0 || std::max({rx, rz, hx, hz}) >= kFineCellM) continue;
+          const double ry = surface.at(rx, rz).y;
+          if (surface.at(hx, hz).y - ry < 1.1 * scale &&
+              hangVine(data, surface, rx, ry, rz, heading, scale, true)) {
+            cascade = true;
+            break;
+          }
+        }
+      }
+      if (!cascade && ground.y > kWaterM + 0.35 && grade > 1.10 && grade < 3.2 &&
           cover > 0.39 && b < 0.22 + 0.33 * rockGroup) {
         const double scale = between(0.58, 2.0, cover * between(0.52, 1.0, a));
-        add(5, x, ground.y - 0.20 * scale, z, scale, downhill + between(-0.60, 0.60, a));
+        hangVine(data, surface, x - originX, ground.y, z - originZ, downhill + between(-0.35, 0.35, a), scale, false);
       }
     }
   }
