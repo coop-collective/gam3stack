@@ -179,6 +179,33 @@ streaming adapters select up to 24 trees by default from published fine cells, u
 vertical span. A tree enters within 18 m and can remain close up to 23 m. Its detailed mesh takes the
 place of its card in the instance batches. The baked placement and uniform scale stay the same.
 
+## Vary canopy height across stands
+
+Add `--canopy-strata` to the pack command to group smaller and larger crowns into stands.
+The seeded age field changes canopy scale while preserving stem anchors, yaw, and placement counts.
+Each 32 m stand can grow one taller tree from an existing interior anchor on suitable ground.
+The option uses the same palette and binary layout in all four engines. The manifest records
+`canopyProfile` as `strata-v1`.
+
+When a taller tree supplies the highest point in a 16 m medium group, the proxy keeps its anchor
+and crown top. The 32 m horizon group takes its height from the published medium trees. It uses the
+untrimmed group scales to estimate width and moves toward the highest parent if the usual centre
+would lose the crest over a gully. The medium understory selection follows the new canopy gaps.
+
+In the seed-42 8 km escarpment pack, 13,195 of 1,791,952 canopy stems reached 26 m. All 9,611
+tall trees that dominated their 32 m groups kept their horizontal anchor through both tiers.
+The correlation between mean tree heights in neighboring stands rose from 0.003 to 0.733.
+Use the `canopyHeight` report from [the density evaluator](../../../evals/ravine-density/README.md)
+to repeat that calculation.
+The 95th percentile of medium-to-horizon crown-top error fell from 9.36 m to under a centimetre,
+and every group stayed within 0.49 m. The estimated horizon outer footprint changed from
+98.03% to 97.43%. Its inner footprint at 60% of the radius fell from 75.06% to 63.35%.
+
+In matched Three.js captures with the stock palette, visible tree pixels went from 13.59%
+to 13.83% at the ridge, from 18.86% to 18.83% at the overlook, and from 21.87% to 20.22%
+at the cliff. Submitted triangles changed by less than 1.3% at all three poses with the
+same configured shadow pass.
+
 ## Check the reference shots in a running scene
 
 Capture the creek, the ledge and the overlook using the pack's first three camera positions. Compare the creek

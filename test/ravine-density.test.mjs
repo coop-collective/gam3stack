@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+const tool=fileURLToPath(new URL('../skills/vast-world-generation/scripts/measure-ravine.mjs',import.meta.url));
+
 test('signed sloped cell reports exact areas and separates colocated layers from projected canopy', t => {
   const path=mkdtempSync(join(tmpdir(),'ravine-density-'));
   t.after(()=>rmSync(path,{recursive:true,force:true}));
@@ -24,7 +26,6 @@ test('signed sloped cell reports exact areas and separates colocated layers from
   writeFileSync(join(path,'world.json'),JSON.stringify({format:'gam3-ravine-v1',cellSizeM:32,
     heightGridSize:grid,terrainMinM:0,terrainMaxM:65535,waterM:8,
     cells:[{x:-1,z:0,height:'height',objects:'fine',proxy:'proxy'}]}));
-  const tool=fileURLToPath(new URL('../skills/vast-world-generation/scripts/measure-ravine.mjs',import.meta.url));
   const run=(...args)=>JSON.parse(execFileSync(process.execPath,[tool,...args,path],{encoding:'utf8'})).reports[0];
   const d=run();
   assert.deepEqual(d.boundsM,[-32,0,0,32]);
@@ -59,4 +60,33 @@ test('signed sloped cell reports exact areas and separates colocated layers from
   assert.equal(crop.regions.all.areaM2,128);
   assert.equal(crop.regions.land.areaM2,0);
   assert.equal(crop.regions.all.layers.ground.placements,0);
+});
+
+test('canopy height uses tree scales and counts complete neighboring stands across cell boundaries', t => {
+  const directory=mkdtempSync(join(tmpdir(),'ravine-canopy-height-'));
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  writeFileSync(join(directory,'height'),Buffer.alloc(8));
+  writeFileSync(join(directory,'proxy'),Buffer.alloc(0));
+  const cells=[
+    [-1,-1,40,[.5,1,1.5]], [0,-1,80,[1.25,1.5,1.75]], [1,-1,10,[3,3]],
+    [-1,0,-10,[2,2.5,3]], [0,0,70,[.25,.75,2.75]],
+  ].map(([x,z,elevation,scales])=>{
+    const objects=`fine-${x}-${z}`, data=Buffer.alloc(24*scales.length);
+    scales.forEach((scale,j)=>{
+      [6+4*j,elevation,6,0,scale].forEach((value,k)=>data.writeFloatLE(value,24*j+4*k));
+    });
+    writeFileSync(join(directory,objects),data);
+    return {x,z,height:'height',objects,proxy:'proxy'};
+  });
+  writeFileSync(join(directory,'world.json'),JSON.stringify({format:'gam3-ravine-v1',cellSizeM:32,
+    heightGridSize:2,terrainMinM:-20,terrainMaxM:100,cells}));
+  const evaluate=(...args)=>JSON.parse(execFileSync(process.execPath,[tool,...args,directory],{encoding:'utf8'})).reports[0].canopyHeight;
+  // The four directed edge pairs in scale units are (1,1.5), (1,2.5), (1.5,1.25), (2.5,1.25).
+  assert.deepEqual(evaluate(),{tallThresholdM:26,tallStems:5,minStemsPerPatch:3,
+    eligiblePatches:4,adjacentPairs:4,adjacentMeanHeightCorrelation:-0.5941});
+  const crop=evaluate('--bounds=-28,-32,64,32');
+  assert.equal(crop.tallStems,5);
+  assert.equal(crop.eligiblePatches,2);
+  assert.equal(crop.adjacentPairs,1);
+  assert.equal(crop.adjacentMeanHeightCorrelation,null);
 });

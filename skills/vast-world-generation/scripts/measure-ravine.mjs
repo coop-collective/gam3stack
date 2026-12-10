@@ -9,6 +9,7 @@ const layers = ['canopy', 'subcanopy', 'shrub', 'ground', 'rock', 'vine'];
 const crownRadiusM = { fine: 7.3, mid: 6.1, horizon: 6.1 };
 const innerRadiusFraction = 0.6;
 const defaultHerbRadiusM = { shrub: 1.22, ground: 0.135 };
+const tallCanopyHeightM = 26, minCanopyStemsPerPatch = 3;
 const round = x => Number(x.toFixed(4));
 const ratio = (n, d) => d ? round(n / d) : null;
 const offsets = [[0,-1], [1,-1], [1,0], [1,1], [0,1], [-1,1], [-1,0], [-1,-1]];
@@ -59,6 +60,11 @@ async function analyse(directory, bounds, groundRadiusM) {
   const intersects = (x,z,size) => x < x1 && x+size > x0 && z < z1 && z+size > z0;
   const outside = (x,z) => x < x0 || x >= x1 || z < z0 || z >= z1;
   const height = new Float32Array(n).fill(NaN), slope = new Float32Array(n);
+  const firstPatchX = Math.floor(x0/patchM), firstPatchZ = Math.floor(z0/patchM);
+  const patchColumns = Math.ceil(x1/patchM)-firstPatchX, patchRows = Math.ceil(z1/patchM)-firstPatchZ;
+  const patchIndex = (x,z) => Math.floor(x/patchM)-firstPatchX+(Math.floor(z/patchM)-firstPatchZ)*patchColumns;
+  const canopyHeightSums = new Float64Array(patchColumns*patchRows);
+  let tallCanopyStems = 0;
   const counts = layers.map(() => new Uint32Array(n));
   let mediumCounts;
   const mediumCliff = { rock: 0, vine: 0 };
@@ -135,6 +141,11 @@ async function analyse(directory, bounds, groundRadiusM) {
         if (outside(x,z)) continue;
         const i=Math.floor((x-x0)/binM)+Math.floor((z-z0)/binM)*w;
         if (p<6) counts[p][i]++;
+        if (p===0) {
+          const stemHeight = paletteHeights[0]*group[j+4];
+          canopyHeightSums[patchIndex(x,z)] += stemHeight;
+          if (stemHeight>=tallCanopyHeightM) tallCanopyStems++;
+        }
         if (p===2 || p===3) herbArea[p-2][i]+=Math.PI*(herbRadiusM[layers[p]]*group[j+4])**2;
         if (p===0 || p===6) {
           const tier=p===0 ? 0 : 1, r=(tier===0 ? crownRadiusM.fine : crownRadiusM.mid)*group[j+4];
@@ -286,6 +297,16 @@ async function analyse(directory, bounds, groundRadiusM) {
   }
 
   const patchValues=layers.map(()=>[]), side=patchM/binM;
+  const canopyMeans = new Float64Array(canopyHeightSums.length).fill(NaN);
+  let eligiblePatches=0, adjacentPairs=0, meanX=0, meanY=0, sumXX=0, sumYY=0, sumXY=0;
+  // Running centered sums avoid cancellation for nearly uniform stands.
+  function recordCanopyPair(x,y) {
+    if (!Number.isFinite(x)) return;
+    adjacentPairs++;
+    const dx=x-meanX, dy=y-meanY;
+    meanX+=dx/adjacentPairs; meanY+=dy/adjacentPairs;
+    sumXX+=dx*(x-meanX); sumYY+=dy*(y-meanY); sumXY+=dx*(y-meanY);
+  }
   for (let z=Math.ceil(z0/patchM)*patchM; z+patchM<=z1; z+=patchM) for (let x=Math.ceil(x0/patchM)*patchM; x+patchM<=x1; x+=patchM) {
     const totals=layers.map(()=>0);
     let complete=true;
@@ -294,7 +315,15 @@ async function analyse(directory, bounds, groundRadiusM) {
       if (!Number.isFinite(height[i])) complete=false;
       for (let p=0; p<6; p++) totals[p]+=counts[p][i];
     }
-    if (complete) for (let p=0; p<6; p++) patchValues[p].push(totals[p]);
+    if (!complete) continue;
+    for (let p=0; p<6; p++) patchValues[p].push(totals[p]);
+    if (totals[0]>=minCanopyStemsPerPatch) {
+      const i=patchIndex(x,z), mean=canopyHeightSums[i]/totals[0];
+      canopyMeans[i]=mean;
+      eligiblePatches++;
+      if (i%patchColumns>0) recordCanopyPair(canopyMeans[i-1],mean);
+      if (i>=patchColumns) recordCanopyPair(canopyMeans[i-patchColumns],mean);
+    }
   }
   const patches=patchValues[0].length;
   const variation=Object.fromEntries(layers.map((name,p) => {
@@ -308,6 +337,8 @@ async function analyse(directory, bounds, groundRadiusM) {
       slope45OrMoreFraction:ratio(slope45,all.bins), slope65OrMoreFraction:ratio(slope65,all.bins),
       relief32m:{areaM2:reliefs.length*binM**2,...quantiles(reliefs)}, ridgeTestAreaM2:ridgeEligible*binM**2 },
     regions:{all:report(all),land:report(land),creekBank:hasWater ? report(bank):null, ridge:hasWater ? report(ridge):null},
+    canopyHeight:{tallThresholdM:tallCanopyHeightM, tallStems:tallCanopyStems, minStemsPerPatch:minCanopyStemsPerPatch,
+      eligiblePatches, adjacentPairs, adjacentMeanHeightCorrelation:sumXX>0 && sumYY>0 ? round(sumXY/Math.sqrt(sumXX*sumYY)) : null},
     patchVariation:{patchAreaM2:patchM**2, completePatches:patches, sampledAreaM2:patches*patchM**2, countsPerPatch:variation},
     foregroundSectors:views };
 }

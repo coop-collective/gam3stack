@@ -205,6 +205,76 @@ test('escarpments at seed 42 add broad relief while preserving creek and terrain
   assert.ok(canopyRatio >= .9 && canopyRatio <= 1.2, `seed 42 canopy ratio ${canopyRatio}`);
 });
 
+test('canopy strata retain rooted tops through both proxy tiers at seed 42', (t) => {
+  const base = buildPack(t, 768, '--skyline', '--escarpments');
+  if (!base) return;
+  const variant = buildPack(t, 768, '--skyline', '--escarpments', '--canopy-strata');
+  const { directory, manifest } = variant;
+  assert.equal(manifest.canopyProfile, 'strata-v1');
+  assert.deepEqual(manifest.counts, base.manifest.counts);
+  const cellCrowns = new Map();
+  let fineEmergents = 0, mediumEmergents = 0, horizonEmergents = 0;
+  const poses = (packed, height) => Array.from({ length: packed.length / 5 }, (_, index) => {
+    const [x, y, z, , scale] = packed.subarray(5 * index, 5 * index + 5);
+    return { x, y, z, scale, top: y + scale * height };
+  });
+  const group = (pose, metres) => `${Math.floor(pose.x / metres)},${Math.floor(pose.z / metres)}`;
+  const tallest = (values, metres) => {
+    const result = new Map();
+    for (const pose of values) {
+      const key = group(pose, metres);
+      if (!result.has(key) || result.get(key).top < pose.top) result.set(key, pose);
+    }
+    return result;
+  };
+  for (const cell of manifest.cells) {
+    const id = `seed 42 cell ${cell.x},${cell.z}`;
+    const original = fs.readFileSync(path.join(base.directory, cell.objects));
+    const updated = fs.readFileSync(path.join(directory, cell.objects));
+    assert.equal(original.length, updated.length, id);
+    const fine = poses(readFinePlacements(exactBuffer(updated), manifest).groups[0], 12);
+    for (let offset = 0; offset < updated.length; offset += 24) {
+      if (updated.readUInt32LE(offset + 20) === 0) updated.writeUInt32LE(original.readUInt32LE(offset + 16), offset + 16);
+    }
+    assert.ok(updated.equals(original), `${id}: fine anchors and auxiliary layers moved`);
+    const emergents = fine.filter(pose => pose.scale >= 2.18);
+    assert.equal(new Set(emergents.map(pose => group(pose, 32))).size, emergents.length, id);
+    fineEmergents += emergents.length;
+    const fineTops = tallest(fine, 16);
+    const medium = poses(readMediumPlacements(
+      exactBuffer(fs.readFileSync(path.join(directory, cell.proxy))), manifest,
+    ).groups[6], 10);
+    assert.equal(medium.length, fineTops.size, id);
+    for (const crown of medium) {
+      const source = fineTops.get(group(crown, 16));
+      assert.ok(crown.top <= Math.max(source.top, crown.y + 4.5) + .001, id);
+      if (source.scale < 2.18) continue;
+      mediumEmergents++;
+      assert.deepEqual([crown.x, crown.y, crown.z], [source.x, source.y, source.z], id);
+      assert.ok(Math.abs(crown.top - source.top) < .001, id);
+    }
+    cellCrowns.set(`${cell.x},${cell.z}`, tallest(medium, 32));
+  }
+  for (const page of manifest.horizon.pages) {
+    const children = readHorizonPage(exactBuffer(fs.readFileSync(path.join(directory, page.data))), manifest, page);
+    for (const child of children) {
+      const source = cellCrowns.get(child.key);
+      const crowns = poses(child.crowns, 10);
+      assert.equal(crowns.length, source.size);
+      for (const crown of crowns) {
+        const parent = source.get(group(crown, 32));
+        assert.ok(crown.top <= parent.top + .001);
+        if (parent.scale <= 2.6) continue;
+        horizonEmergents++;
+        assert.deepEqual([crown.x, crown.z], [parent.x, parent.z]);
+        assert.ok(Math.abs(crown.top - parent.top) < .001);
+      }
+    }
+  }
+  assert.ok(fineEmergents > 0 && fineEmergents < manifest.counts[0] * .05);
+  assert.ok(mediumEmergents > 0 && horizonEmergents > 0);
+});
+
 test('medium foliage retains planted lower layers, cliff colonies and bounded canopy height', (t) => {
   const result = buildPack(t, 512, '--medium-foliage');
   if (!result) return;

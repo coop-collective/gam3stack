@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const [output, ...args] = process.argv.slice(2);
 if (!output || output === '--help') {
-  console.error('usage: node build-ravine.mjs NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments]');
+  console.error('usage: node build-ravine.mjs NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments] [--canopy-strata]');
   process.exit(output === '--help' ? 0 : 1);
 }
 const candidates = process.env.CXX ? [process.env.CXX] : ['clang++', 'g++', 'c++'];

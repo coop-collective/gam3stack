@@ -180,6 +180,7 @@ struct Ridge {
 struct Ravine {
   std::uint32_t seed;
   bool escarpments = false;
+  bool canopyStrata = false;
 
   std::vector<Ridge> ridges(double minX, double minZ, double maxX, double maxZ) const {
     std::vector<Ridge> values;
@@ -528,7 +529,26 @@ struct PackCell {
 
 constexpr int kMediumGroupM = 16;
 constexpr int kMediumGroupsPerSide = kFineCellM / kMediumGroupM;
+constexpr float kMediumCrownScaleLimit = 2.6F;
+constexpr double kEmergentScaleMin = 2.18, kEmergentScaleMax = 2.65;
 using CanopyGroups = std::array<std::vector<Instance>, kMediumGroupsPerSide * kMediumGroupsPerSide>;
+
+double canopyScale(std::uint32_t seed, Coord cell, int ix, int iz, const RavineAnchor& plant) {
+  constexpr int standSlots = 8;  // Four-metre anchor lattice, 32 m per stand.
+  constexpr int standsPerCell = kSlotsPerCell / standSlots;
+  const Coord stand{cell.x * standsPerCell + ix / standSlots, cell.z * standsPerCell + iz / standSlots};
+  const double age = band(.26, .76, .70 * noise(seed, plant.x, plant.z, 88.0, 215) +
+                                         .30 * noise(seed, plant.x, plant.z, 216.0, 216));
+  // Choose only an interior anchor in each stand. This leaves at least 24 m
+  // between emergent candidates in adjacent stands, even near cell edges.
+  const auto choice = hash(seed, stand, 217) & 3U;
+  const int chosenX = 3 + (choice & 1U), chosenZ = 3 + (choice >> 1U);
+  if (ix % standSlots == chosenX && iz % standSlots == chosenZ && plant.ground.slope() < .95 &&
+      (age > .40 || plant.dist < 44.0)) {
+    return between(kEmergentScaleMin, kEmergentScaleMax, plant.b);
+  }
+  return between(.70, 1.59, plant.b) * between(.83, 1.27, age);
+}
 
 struct CanopyBin {
   bool fineInner = false, fineOuter = false;
@@ -578,7 +598,7 @@ void fitMediumCrowns(const Surface& surface, const CanopyGroups& fine, std::vect
   // The existing row-major group order makes each accepted move visible to the next.
   for (Instance& crown : medium) {
     const int gx = static_cast<int>(crown.x) / kMediumGroupM, gz = static_cast<int>(crown.z) / kMediumGroupM;
-    if (fine[gz * kMediumGroupsPerSide + gx].size() < 2) continue;
+    if (crown.scale > kMediumCrownScaleLimit || fine[gz * kMediumGroupsPerSide + gx].size() < 2) continue;
     stamp(crown, -1);
     float bestX = crown.x, bestZ = crown.z;
     int bestScore = std::numeric_limits<int>::max();
@@ -1217,7 +1237,8 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
       const double forestBias = candidate.habitat == Habitat::Forest ? 1.0 : 0.80;
       if (dist > 6.5 && ground.y > kWaterM + 0.45 &&
           grade < 1.28 + 0.13 * cover && a < (0.06 + 0.64 * cover) * forestBias) {
-        add(0, x, ground.y - 0.15, z, between(0.63, 1.78, b), yaw);
+        const double scale = profile.canopyStrata ? canopyScale(profile.seed, cell, ix, iz, anchor) : between(0.63, 1.78, b);
+        add(0, x, ground.y - 0.15, z, scale, yaw);
       }
       if (dist > 5.0 && grade < 1.82 && (candidate.priority % 1024U) / 1024.0 < 0.19 + 0.49 * cover) {
         const double sx = originX + ix * 4 + between(0.3, 3.7, unit(profile.seed, key, 47));
@@ -1311,6 +1332,13 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
     const auto& top = *std::max_element(group.begin(), group.end(), [](const Instance& a, const Instance& b) {
       return a.y + 12.0F * a.scale < b.y + 12.0F * b.scale;
     });
+    if (top.scale >= kEmergentScaleMin) {
+      // The medium asset is 10 m tall at scale one. Hold the source root
+      // and top when that tree supplies the highest point in its group.
+      data.proxy.push_back({top.x, top.y, top.z, top.yaw, top.scale * 1.2F, 6});
+      ++data.counts[6];
+      continue;
+    }
     double x = 0.0;
     double z = 0.0;
     for (const auto& instance : group) {
@@ -1321,7 +1349,7 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
     z /= static_cast<double>(group.size());
     // Each 16 m cluster is independently owned by this tile for exact fine/proxy handoff.
     data.proxy.push_back({static_cast<float>(x), static_cast<float>(surface.at(x, z).y), static_cast<float>(z),
-                          top.yaw, std::clamp(top.scale * static_cast<float>(std::sqrt(group.size())), 0.45F, 2.6F), 6});
+                          top.yaw, std::clamp(top.scale * static_cast<float>(std::sqrt(group.size())), 0.45F, kMediumCrownScaleLimit), 6});
     ++data.counts[6];
   }
   fitMediumCrowns(surface, crownGroups, data.proxy);
@@ -1917,7 +1945,8 @@ Instance fitHorizonCrown(const Surface& surface, const std::array<const Instance
   return result;
 }
 
-std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<Instance>& proxies) {
+std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<Instance>& proxies,
+                                   const std::vector<float>& coverageScales) {
   constexpr int groupM = 32;
   constexpr int columns = kFineCellM / groupM;
   struct Group {
@@ -1927,11 +1956,13 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
     unsigned count = 0;
   };
   std::array<Group, columns * columns> groups{};
-  for (const auto& proxy : proxies) {
+  for (std::size_t i = 0; i < proxies.size(); ++i) {
+    const auto& proxy = proxies[i];
     auto& group = groups[(static_cast<int>(proxy.z) / groupM) * columns + static_cast<int>(proxy.x) / groupM];
     if (group.count < group.parents.size()) group.parents[group.count] = &proxy;
     ++group.count;
-    const double cover = proxy.scale * proxy.scale;
+    const float scale = coverageScales.empty() ? proxy.scale : coverageScales[i];
+    const double cover = scale * scale;
     group.x += proxy.x * cover;
     group.z += proxy.z * cover;
     group.cover += cover;
@@ -1941,11 +1972,25 @@ std::vector<Instance> horizonCrowns(const Surface& surface, const std::vector<In
   for (const auto& group : groups) {
     if (!group.top) continue;
     const auto& top = *group.top;
-    const double x = between(group.x / group.cover, top.x, 0.25);
-    const double z = between(group.z / group.cover, top.z, 0.25);
+    if (top.scale > kMediumCrownScaleLimit) {
+      const float scale = std::min(1.12F * top.scale, static_cast<float>(std::sqrt(group.cover)));
+      const float base = top.y + 10.0F * (top.scale - scale);
+      result.push_back({top.x, base, top.z, top.yaw, scale, 6});
+      continue;
+    }
+    double x = between(group.x / group.cover, top.x, 0.25);
+    double z = between(group.z / group.cover, top.z, 0.25);
     const double scale = std::clamp(std::sqrt(group.cover), 0.45, 4.2);
     // Preserve crown height when merging more horizontal coverage, and keep the stem in the ground.
-    const double y = std::min(surface.at(x, z).y, top.y + 10 * top.scale - 10 * scale);
+    const double base = top.y + 10 * top.scale - 10 * scale;
+    double y = std::min(surface.at(x, z).y, base);
+    if (!coverageScales.empty() && base - y > .5) {
+      // A cliff or gully can leave the combined centre well below its parent.
+      // Anchor to the parent in that case so the visible top survives.
+      x = top.x;
+      z = top.z;
+      y = base;
+    }
     Instance crown{static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), top.yaw,
                    static_cast<float>(scale), 6};
     if (group.count == group.parents.size()) {
@@ -2037,10 +2082,10 @@ struct MossCoverAtlas : TerrainAtlasGrid {
 
 void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool mediumFoliage, bool mediumGround,
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
-              bool skyline, bool escarpments) {
+              bool skyline, bool escarpments, bool canopyStrata) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
-  const Ravine profile{seed, escarpments};
+  const Ravine profile{seed, escarpments, canopyStrata};
   const int radius = sizeM / (2 * kFineCellM);
   const HabitatField habitat(seed, (radius + kFinePerStand - 1) / kFinePerStand);
   std::optional<CliffRockLookup> cliffRocks;
@@ -2084,9 +2129,19 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
           if (moss) moss->add(seed, cell, surface);
           PackCell objects = scatter(profile, habitat, cell, surface, bankThickets, shelfRocks, wallIvy);
           if (cover) cover->add(cell, objects.detail);
-          const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy) : std::vector<Instance>{};
-          if (mediumFoliage) {
+          std::vector<float> coverageScales;
+          if (canopyStrata) {
+            // The untrimmed scales estimate the stand footprint. Actual medium
+            // crown heights govern the horizon top after the height cap.
+            if (useHorizon) {
+              coverageScales.reserve(objects.proxy.size());
+              for (const auto& crown : objects.proxy) coverageScales.push_back(crown.scale);
+            }
             limitMediumCrownHeight(objects);
+          }
+          const auto crowns = useHorizon ? horizonCrowns(surface, objects.proxy, coverageScales) : std::vector<Instance>{};
+          if (mediumFoliage) {
+            if (!canopyStrata) limitMediumCrownHeight(objects);
             addMediumLedges(objects);
             ledgeTotal += objects.proxy.size() - objects.counts[6];
             const MediumGround ground(surface, objects.proxy);
@@ -2145,6 +2200,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (cliffThickets) manifest << ",\n  \"bankShrubSplitM\":" << kWaterM + 12.0;
   if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
   if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v2\"";
+  if (canopyStrata) manifest << ",\n  \"canopyProfile\":\"strata-v1\"";
   if (cover) cover->describe(manifest, "groundCover", "ground-cover.r8");
   if (moss) moss->describe(manifest, "mossCover", "moss-cover.r8");
   if (skyline && useHorizon) manifest << ",\n  \"skyline\":{\"data\":\"skyline.bin\"}";
@@ -2228,12 +2284,12 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--escarpments] [--canopy-strata]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
-    bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false;
+    bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false, canopyStrata = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -2276,6 +2332,10 @@ int main(int argc, char** argv) {
         escarpments = true;
         continue;
       }
+      if (flag == "--canopy-strata") {
+        canopyStrata = true;
+        continue;
+      }
       if (i + 1 >= argc) throw std::invalid_argument(usage);
       if (flag == "--seed") seed = number<std::uint32_t>(argv[++i]);
       else if (flag == "--size-m") sizeM = number<int>(argv[++i]);
@@ -2293,7 +2353,7 @@ int main(int argc, char** argv) {
     mediumGround |= groundCover;
     mediumFoliage |= mediumGround;
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
-             wallIvy, mossCliffs, skyline, escarpments);
+             wallIvy, mossCliffs, skyline, escarpments, canopyStrata);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;
