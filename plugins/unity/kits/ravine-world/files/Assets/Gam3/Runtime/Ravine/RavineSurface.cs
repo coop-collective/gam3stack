@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Gam3.Ravine
 {
@@ -7,10 +10,37 @@ namespace Gam3.Ravine
     {
         private const int PaintSize = 64;
 
-        internal static Mesh BuildProxy(float[,] heights, float size, float heightRange)
+        private static int ProxyStride(int last) => Math.Max(2, last / 16);
+
+        internal static bool[,] FindShorelinePatches(float[,] heights, float waterHeight, CancellationToken token)
+        {
+            if (!RavineWire.Finite(waterHeight) || waterHeight < 0 || waterHeight >= 1) return null;
+            int last = heights.GetLength(0) - 1;
+            int stride = ProxyStride(last), side = last / stride;
+            bool[,] patches = null;
+            for (int z = 0; z < side; z++)
+            {
+                token.ThrowIfCancellationRequested();
+                for (int x = 0; x < side; x++)
+                {
+                    int sx = x * stride, sz = z * stride;
+                    bool submerged = heights[sz, sx] <= waterHeight;
+                    bool crosses = false;
+                    for (int dz = 0; dz <= stride && !crosses; dz++)
+                        for (int dx = 0; dx <= stride && !crosses; dx++)
+                            crosses = (heights[sz + dz, sx + dx] <= waterHeight) != submerged;
+                    if (!crosses) continue;
+                    if (patches == null) patches = new bool[side, side];
+                    patches[z, x] = true;
+                }
+            }
+            return patches;
+        }
+
+        internal static Mesh BuildProxy(float[,] heights, float size, float heightRange, bool[,] shoreline = null)
         {
             int last = heights.GetLength(0) - 1;
-            int stride = Mathf.Max(2, last / 16);
+            int stride = ProxyStride(last), side = last / stride;
             var vertices = new List<Vector3>();
             var texcoords = new List<Vector2>();
             var normals = new List<Vector3>();
@@ -31,36 +61,55 @@ namespace Gam3.Ravine
             }
 
             var boundary = new List<int>();
-            for (int z = 0; z < last; z += stride)
+            int EdgeStep(int coordinate, int span, bool stitch)
             {
-                for (int x = 0; x < last; x += stride)
-                {
-                    if (x > 0 && z > 0 && x + stride < last && z + stride < last)
-                    {
-                        int a = Vertex(x, z), b = Vertex(x, z + stride);
-                        int c = Vertex(x + stride, z + stride), d = Vertex(x + stride, z);
-                        triangles.Add(a); triangles.Add(b); triangles.Add(d);
-                        triangles.Add(b); triangles.Add(c); triangles.Add(d);
-                        continue;
-                    }
+                if (coordinate == 0 || coordinate == last) return 1;
+                return stitch ? span / 2 : span;
+            }
 
-                    // Preserve all edge samples so neighboring fine and proxy tiles share positions.
-                    boundary.Clear();
-                    for (int step = 0; step < stride; step += x == 0 ? 1 : stride)
-                        boundary.Add(Vertex(x, z + step));
-                    for (int step = 0; step < stride; step += z + stride == last ? 1 : stride)
-                        boundary.Add(Vertex(x + step, z + stride));
-                    for (int step = 0; step < stride; step += x + stride == last ? 1 : stride)
-                        boundary.Add(Vertex(x + stride, z + stride - step));
-                    for (int step = 0; step < stride; step += z == 0 ? 1 : stride)
-                        boundary.Add(Vertex(x + stride - step, z));
-                    int center = Vertex(x + stride / 2, z + stride / 2);
-                    for (int i = 0; i < boundary.Count; i++)
+            void Patch(int x, int z, int span, bool west = false, bool north = false, bool east = false, bool south = false)
+            {
+                int left = EdgeStep(x, span, west), top = EdgeStep(z + span, span, north);
+                int right = EdgeStep(x + span, span, east), bottom = EdgeStep(z, span, south);
+                if (left == span && top == span && right == span && bottom == span)
+                {
+                    int a = Vertex(x, z), b = Vertex(x, z + span);
+                    int c = Vertex(x + span, z + span), d = Vertex(x + span, z);
+                    triangles.Add(a); triangles.Add(b); triangles.Add(d);
+                    triangles.Add(b); triangles.Add(c); triangles.Add(d);
+                    return;
+                }
+
+                // Use the authored edge samples along the tile border and against a refined neighbor.
+                boundary.Clear();
+                for (int step = 0; step < span; step += left) boundary.Add(Vertex(x, z + step));
+                for (int step = 0; step < span; step += top) boundary.Add(Vertex(x + step, z + span));
+                for (int step = 0; step < span; step += right) boundary.Add(Vertex(x + span, z + span - step));
+                for (int step = 0; step < span; step += bottom) boundary.Add(Vertex(x + span - step, z));
+                int center = Vertex(x + span / 2, z + span / 2);
+                for (int i = 0; i < boundary.Count; i++)
+                {
+                    triangles.Add(center);
+                    triangles.Add(boundary[i]);
+                    triangles.Add(boundary[(i + 1) % boundary.Count]);
+                }
+            }
+
+            bool Refined(int x, int z) => shoreline != null && x >= 0 && x < side && z >= 0 && z < side && shoreline[z, x];
+            for (int z = 0; z < side; z++)
+            {
+                for (int x = 0; x < side; x++)
+                {
+                    int sx = x * stride, sz = z * stride;
+                    if (Refined(x, z))
                     {
-                        triangles.Add(center);
-                        triangles.Add(boundary[i]);
-                        triangles.Add(boundary[(i + 1) % boundary.Count]);
+                        int half = stride / 2;
+                        Patch(sx, sz, half);
+                        Patch(sx + half, sz, half);
+                        Patch(sx, sz + half, half);
+                        Patch(sx + half, sz + half, half);
                     }
+                    else Patch(sx, sz, stride, Refined(x - 1, z), Refined(x, z + 1), Refined(x + 1, z), Refined(x, z - 1));
                 }
             }
 

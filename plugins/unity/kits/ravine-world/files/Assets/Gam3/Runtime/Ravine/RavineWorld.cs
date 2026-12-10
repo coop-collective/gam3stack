@@ -95,6 +95,7 @@ namespace Gam3.Ravine
         private sealed class Decoded
         {
             public float[,] Heights;
+            public bool[,] ShorelinePatches;
             public RavineWire.Instance[] Instances;
             public Exception Error;
         }
@@ -283,15 +284,18 @@ namespace Gam3.Ravine
             var descriptor = cell.Descriptor;
             int samples = manifest.heightGridSize;
             float size = manifest.cellSizeM;
+            float waterHeight = (manifest.waterM - manifest.terrainMinM) / (manifest.terrainMaxM - manifest.terrainMinM);
             int limit = Mathf.Max(1, MaxInstancesPerCell);
             var token = cancellation.Token;
             var work = Task.Run(() =>
             {
                 try
                 {
+                    float[,] heights = RavineWire.ReadHeights(descriptor.height, samples, token);
                     return new Decoded
                     {
-                        Heights = RavineWire.ReadHeights(descriptor.height, samples, token),
+                        Heights = heights,
+                        ShorelinePatches = fine ? null : RavineSurface.FindShorelinePatches(heights, waterHeight, token),
                         Instances = RavineWire.ReadInstances(fine ? descriptor.objects : descriptor.proxy, size, limit, token)
                     };
                 }
@@ -351,7 +355,7 @@ namespace Gam3.Ravine
                     }
                     else
                     {
-                        ApplyProxySurface(cell, data.Heights);
+                        ApplyProxySurface(cell, data.Heights, data.ShorelinePatches);
                         cell.ProxyBatches = batches;
                     }
                 }
@@ -364,14 +368,14 @@ namespace Gam3.Ravine
             }
         }
 
-        private void ApplyProxySurface(Cell cell, float[,] heights)
+        private void ApplyProxySurface(Cell cell, float[,] heights, bool[,] shoreline)
         {
             float range = manifest.terrainMaxM - manifest.terrainMinM;
             Mesh surface = null;
             Texture2D control = null;
             try
             {
-                surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range);
+                surface = RavineSurface.BuildProxy(heights, manifest.cellSizeM, range, shoreline);
                 if (useProxyControl)
                 {
                     control = RavineSurface.BuildProxyControl(heights, manifest.cellSizeM, range, TerrainLayers.Length, dampBand);
