@@ -104,6 +104,38 @@ Fine grass uses a separate world-space bound for each existing instanced submiss
 those groups independently while the tile stays resident. Keep the grass mesh bounds large enough to
 enclose any vertex displacement used by your material.
 
+### Fill the ground with grass and flowers
+
+Add `groundDetails` to the art map to draw dense grass, flowers and small plants on fine cells with Unity's
+instanced Terrain details. Each entry names a prefab with one mesh and its materials, a density per square
+metre, a `coverFloor` (the share of that density kept where the pack's ground-cover atlas is empty) and a scale
+range. `groundDetailDistance` sets the draw distance in metres (default 90).
+
+```json
+{
+  "groundDetails": [
+    { "model": "DetailGrass.prefab", "densityPerM2": 1.3, "coverFloor": 1, "minScale": 0.8, "maxScale": 1.25 },
+    { "model": "DetailFlowers.prefab", "densityPerM2": 0.22, "coverFloor": 0.3, "minScale": 0.7, "maxScale": 1.1 }
+  ],
+  "groundDetailDistance": 90
+}
+```
+
+Counts come from terrain slope, height above the water and the ground-cover atlas, one sample per metre. A
+world-position hash rounds each fraction, so a cell's details do not depend on load order. Pack generators
+built with `--meadows` concentrate flowers in the open meadows. The preview copies each prefab with instancing
+enabled; a custom scene assigns `RavineWorld.GroundDetails` directly. Use instancing-capable materials.
+
+The worker that decodes each cell also builds its instance matrices and detail counts, so publishing a fine
+cell on the main thread is limited to Terrain and detail API calls. In a full-detail toon meadow fly-by
+(macOS player, Apple M5 Max, 1920x1080, Ultra), the worst cell publication fell from 53 ms to 16–20 ms and the
+fast-flight leg went from 18 hitches to 0–1.
+
+The explicit Unity `palette` art map can now name optional override models (`mediumGroundModel`,
+`bankShrubModel`, `skylineCanopyModel` and the others) without converted FBX material entries. Unity's JSON
+reader builds absent nested objects, so the builder treats a converted material as present only when it
+carries its colour factor.
+
 ## Stream an existing scene
 
 - Add `RavineWorld` to a GameObject with identity rotation and scale. Its initial position offsets the entire pack. Assign the tracked camera or player to `View` and configure the palette and terrain materials. Editor preview scenes already include these fields and a fixed camera matching the selected pack view.

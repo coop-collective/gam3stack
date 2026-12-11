@@ -1,7 +1,7 @@
 {
   "name": "ravine-world",
   "engine": "unity",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "summary": "Stream dense ravines in Unity 6 with native Terrain, instanced vegetation, and separately budgeted medium cells and horizon pages.",
   "requires": ["unity-driver"],
   "params": {},

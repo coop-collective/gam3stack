@@ -1,7 +1,7 @@
 {
   "name": "perf-pass",
   "engine": "unity",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "summary": "Measure the game in parts and prove nothing hitches on first use: test rooms for effects and other spawned things, fly-bys for the world, a self-playing run split by the game's own marks, a prewarm helper for the loading screen, budgets and baselines.",
   "requires": [
     "unity-driver",

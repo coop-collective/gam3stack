@@ -46,6 +46,22 @@ regenerated without the editor. Use a fresh directory for each revision or seed.
 | Godot | Build the [C++ GDExtension adapter](../adapters/godot/README.md) and follow its preview instructions. |
 | Three.js | Run the [native Three.js preview](../adapters/threejs/README.md) or integrate its streamer into a game. |
 
+## Open meadows in the forest
+
+`--meadows` adds seeded open meadows with soft forest edges. A low-frequency field covers roughly a quarter of
+the land; inside it the exporter keeps about 3.5% of the canopy as solitary trees, removes nearly all saplings,
+thins shrubs and raises ground-cover density. The rule lives in the same canopy test the fine, medium and
+horizon tiers sample, so every tier agrees, and the ground-cover atlas follows the denser meadow sward. The
+manifest records `meadows` as `glades-v1`.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-meadows --seed 42 --size-m 4096 --skyline-canopy --canopy-strata \
+  --slope-ground --woodland-succession --meadows
+```
+
+On the seed-42 4 km pack without escarpments, canopy and sapling stems fell from 952,563 to 580,539. Without
+meadows no point lay 14 m from a stem; with them the widest clearings reach about 50 m from the nearest trunk.
+
 ## Bake a trail through named places
 
 The sample trail runs from the forest edge through the saddle to a meadow on the west bank. It has a

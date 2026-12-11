@@ -25,6 +25,29 @@ Always carry landmarks between tools in world metres. The seeded pilot centers t
 so the southwest corner of its example 256 m tile lies at `(-128, -128)`. The dense C++ exporter places the
 southwest corner of its 128 m cell `(0, 0)` at `(0, 0)`. Look up points using each exporter's actual bounds.
 
+## Choose a terrain-generation recipe
+
+Treat the landform as a regional shape and drainage problem before dividing it into engine tiles. Solve shared
+heights, biome masks, paths and stable vegetation IDs once; tile boundaries should only affect packaging and
+streaming. Terrain Sketching is a useful model for tracing a desired silhouette and authoring features in a
+map view, while hydrology-driven methods provide connected river networks and erosion methods shape the
+surrounding relief. [Terrain Sketching](https://pubs.cs.uct.ac.za/id/eprint/516/1/terrsketch.pdf) ·
+[Hydrology-driven terrain generation](https://perso.liris.cnrs.fr/egalin/Articles/2013-river-networks.pdf) ·
+[Terrain erosion](https://onlinelibrary.wiley.com/doi/abs/10.1111/cgf.12820)
+
+| Intent | Generation recipe | Current gam3stack support |
+|---|---|---|
+| Plains | Low-amplitude, broad height variation; define shallow drainage first, then add subtle rises and moisture-driven biome masks. Keep long sightlines open so the ground reads as a plain. | The planner accepts `plains`; a dense terrain exporter and engine builds remain future work. |
+| Mountains | Place primary ridge and pass anchors, add regional uplift and erosion, then preserve the important crest line in every distant terrain tier. | The planner accepts `mountains`; the ravine exporter has highland ridges, benches, escarpments and regional strata, but no general mountain exporter yet. |
+| Valleys and ravines | Solve a connected drainage graph first. Set channel gradient, cross-section and floodplain width by reach. Use terrain for banks and standalone rock geometry for shelves and overhangs. | The dense ravine exporter bakes creek and tributary cuts, planted banks and shelves, horizon terrain and canopy into shared engine packs. |
+| Trails | Author ordered world-metre waypoints, grade the complete tread, blend shoulders, and apply the same full-width vegetation exclusion at every detail tier. Track grade, cut and fill limits. | The shared plan resolves paths; the ravine exporter bakes and checks a 95 m cross-cell saddle trail in the seed-42 sample. |
+| Concept-art layout | Trace the skyline from a fixed camera, then place waterways, paths and landmarks on a world-metre plan. Solve the whole watershed before exporting shared-edge cells; keep stable IDs for repeatable placements. | The place/path plan supports authored anchors, but tracing and image-guided terrain fitting are not implemented as a tool yet. |
+
+Keep these capability labels literal in demos: a planned landform is not a generated engine world. For the
+current production example, use the baked 16 km ravine and its shared terrain and foliage packs. The [Poly
+Haven CC0 art palette](dense-ravine.md)
+provides consistent trees, grasses, rock, vines and PBR ground surfaces across the preview and engine adapters.
+
 ## Plan shared vegetation
 
 For the same forest, export shared elevation, biome and exclusion masks, a species and asset palette, and

@@ -136,7 +136,24 @@ namespace Gam3.Ravine
             public bool[,] LandmarkPatches;
             public RavineWaterMesh FineWater;
             public RavineWire.Instance[] Instances;
+            public DrawBatch[] Batches;
+            public int[][,] DetailCounts;
             public Exception Error;
+        }
+
+        // Main-thread snapshot of everything BuildBatches reads, so a worker can build the matrices.
+        private sealed class BatchPlan
+        {
+            public PaletteEntry[] Entries;
+            public Bounds[] MeshBounds;
+            public Matrix4x4[] Poses;
+            public float[] Radius;
+            public bool[] CloseSlot;
+            public bool Fine, KeepClose, BankShrubs, IvyVines, Graphics, TightUnderstory;
+            public double? SplitM;
+            public int BankBatch, IvyBatch;
+            public Vector3 Origin;
+            public float WorldOriginY;
         }
 
         private sealed class Read
@@ -365,6 +382,8 @@ namespace Gam3.Ravine
             bool orderGrass = fine && hasGraphics && SpatialFineGrass && closeSlots?[GroundCoverSlot] == null;
             int limit = Mathf.Max(1, MaxInstancesPerCell);
             var token = cancellation.Token;
+            BatchPlan plan = PlanBatches(cell.Key, fine, bankShrubs, bankShrubSplitM, ivyVines);
+            DetailPlan detail = fine ? PlanGroundDetail(new Vector2(cell.Key.x * size, cell.Key.y * size)) : null;
             var work = Task.Run(() =>
             {
                 try
@@ -373,8 +392,12 @@ namespace Gam3.Ravine
                     var instances = RavineWire.ReadInstances(fine ? descriptor.objects : descriptor.proxy,
                         size, limit, token, slopeGround, bankShrubs, ivyVines);
                     if (orderGrass) RavineGrassOrder.Apply(instances, size, InstanceBatchLimit, token);
+                    token.ThrowIfCancellationRequested();
+                    DrawBatch[] batches = BuildBatches(plan, instances);
                     return new Decoded
                     {
+                        Batches = batches,
+                        DetailCounts = detail != null ? ComputeGroundDetail(detail, heights, token) : null,
                         Heights = heights,
                         ShorelinePatches = fine ? null : RavineSurface.FindShorelinePatches(heights, waterHeight, token),
                         LandmarkPatches = fine ? null : RavineSurface.FindLandmarkPatches(instances, samples, size),
@@ -405,7 +428,7 @@ namespace Gam3.Ravine
                 {
                     Decoded data = read.Work.GetAwaiter().GetResult();
                     if (data.Error != null) throw data.Error;
-                    DrawBatch[] batches = BuildBatches(cell.Key, data.Instances, read.Fine, UsesBankShrubs, bankShrubSplitM, UsesIvy);
+                    DrawBatch[] batches = data.Batches;
                     if (read.Fine)
                     {
                         var packOrigin = new Vector2(cell.Key.x * manifest.cellSizeM, cell.Key.y * manifest.cellSizeM);
@@ -413,6 +436,7 @@ namespace Gam3.Ravine
                             manifest.terrainMaxM - manifest.terrainMinM, paintedFineLayers ?? TerrainLayers, dampBand,
                             finePaintGroundCover, packOrigin, manifest.waterM - manifest.terrainMinM, finePaintMossCover,
                             paintedFineMossLayers);
+                        ApplyGroundDetail(terrain, data.DetailCounts);
                         GameObject tile = null;
                         Mesh water = null;
                         try
@@ -428,6 +452,7 @@ namespace Gam3.Ravine
                             cell.Fine.drawInstanced = true;
                             if (FineTerrainMaterial != null) cell.Fine.materialTemplate = FineTerrainMaterial;
                             if (fineCoverProperties != null) cell.Fine.SetSplatMaterialPropertyBlock(fineCoverProperties);
+                            ConfigureGroundDetail(cell.Fine);
                             cell.FineBatches = batches;
                             cell.FineWater = water;
                             neighborsDirty = true;
@@ -505,40 +530,58 @@ namespace Gam3.Ravine
             return MediumGround?.Mesh != null ? MediumGround : Palette[slot];
         }
 
-        private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances, bool fine = false,
-            bool bankShrubs = false, double? splitM = null, bool ivyVines = false)
+        private BatchPlan PlanBatches(Vector2Int coordinate, bool fine, bool bankShrubs, double? splitM, bool ivyVines)
         {
-            bool keepClosePlacements = fine && closeSlots != null;
             int bankBatch = Palette.Length;
             int ivyBatch = bankShrubs ? bankBatch + (splitM.HasValue ? 2 : 1) : bankBatch;
             int batchCount = ivyVines ? ivyBatch + 1 : ivyBatch;
-            var groups = new List<Matrix4x4>[batchCount];
-            var closeGroups = keepClosePlacements ? new List<ClosePlacement>[Palette.Length] : null;
-            var bounds = new Bounds[batchCount];
-            var radius = new float[batchCount];
-            var poses = new Matrix4x4[batchCount];
+            var plan = new BatchPlan
+            {
+                Entries = new PaletteEntry[batchCount], MeshBounds = new Bounds[batchCount], Poses = new Matrix4x4[batchCount],
+                Radius = new float[batchCount], CloseSlot = new bool[Palette.Length],
+                Fine = fine, KeepClose = fine && closeSlots != null, BankShrubs = bankShrubs, IvyVines = ivyVines,
+                Graphics = hasGraphics, TightUnderstory = TightFineUnderstoryBounds, SplitM = splitM,
+                BankBatch = bankBatch, IvyBatch = ivyBatch, Origin = TileOrigin(coordinate), WorldOriginY = worldOrigin.y,
+            };
+            for (int i = 0; i < Palette.Length; i++) plan.CloseSlot[i] = closeSlots?[i] != null;
             for (int i = 0; i < batchCount; i++)
             {
                 PaletteEntry entry = EntryForBatch(i, fine, ivyBatch);
                 Bounds meshBounds = entry.Mesh.bounds;
                 // Older serialized previews have no imported model pose.
                 Matrix4x4 pose = entry.MeshToPlacement.m33 == 0 ? Matrix4x4.identity : entry.MeshToPlacement;
-                poses[i] = pose;
+                plan.Entries[i] = entry;
+                plan.MeshBounds[i] = meshBounds;
+                plan.Poses[i] = pose;
                 Vector3 extent = meshBounds.extents;
-                radius[i] = pose.MultiplyPoint3x4(meshBounds.center).magnitude +
+                plan.Radius[i] = pose.MultiplyPoint3x4(meshBounds.center).magnitude +
                     pose.MultiplyVector(new Vector3(extent.x, 0, 0)).magnitude +
                     pose.MultiplyVector(new Vector3(0, extent.y, 0)).magnitude +
                     pose.MultiplyVector(new Vector3(0, 0, extent.z)).magnitude;
             }
-            Vector3 origin = TileOrigin(coordinate);
+            return plan;
+        }
+
+        private DrawBatch[] BuildBatches(Vector2Int coordinate, RavineWire.Instance[] instances, bool fine = false,
+            bool bankShrubs = false, double? splitM = null, bool ivyVines = false) =>
+            BuildBatches(PlanBatches(coordinate, fine, bankShrubs, splitM, ivyVines), instances);
+
+        // Pure math over the plan: safe on a worker thread.
+        private static DrawBatch[] BuildBatches(BatchPlan plan, RavineWire.Instance[] instances)
+        {
+            int bankBatch = plan.BankBatch, ivyBatch = plan.IvyBatch, batchCount = plan.Entries.Length;
+            var groups = new List<Matrix4x4>[batchCount];
+            var closeGroups = plan.KeepClose ? new List<ClosePlacement>[bankBatch] : null;
+            var bounds = new Bounds[batchCount];
+            Vector3 origin = plan.Origin;
             foreach (var item in instances)
             {
-                var position = new Vector3(origin.x + item.X, worldOrigin.y + item.Y, origin.z + item.Z);
+                var position = new Vector3(origin.x + item.X, plan.WorldOriginY + item.Y, origin.z + item.Z);
                 int slot = item.Palette;
                 int batch = item.BankShrub ? bankBatch : slot;
-                if (item.BankShrub && splitM.HasValue && item.Y >= splitM.Value) batch++;
+                if (item.BankShrub && plan.SplitM.HasValue && item.Y >= plan.SplitM.Value) batch++;
                 if (item.IvyVine) batch = ivyBatch;
-                float extent = item.Scale * radius[batch];
+                float extent = item.Scale * plan.Radius[batch];
                 var envelope = new Bounds(position, Vector3.one * (2 * extent));
                 if (groups[batch] == null)
                 {
@@ -550,8 +593,8 @@ namespace Gam3.Ravine
                 // Positive pack pitch raises local +Z, so rotate about local -X after yaw.
                 if (item.PitchRadians != 0) rotation *= Quaternion.Euler(-item.PitchRadians * Mathf.Rad2Deg, 0, 0);
                 Matrix4x4 placement = Matrix4x4.TRS(position, rotation, Vector3.one * item.Scale);
-                groups[batch].Add(placement * poses[batch]);
-                if (keepClosePlacements && batch < bankBatch && closeSlots[slot] != null)
+                groups[batch].Add(placement * plan.Poses[batch]);
+                if (plan.KeepClose && batch < bankBatch && plan.CloseSlot[slot])
                 {
                     if (closeGroups[slot] == null) closeGroups[slot] = new List<ClosePlacement>();
                     closeGroups[slot].Add(new ClosePlacement(position, item.YawRadians, item.Scale));
@@ -562,13 +605,12 @@ namespace Gam3.Ravine
             {
                 if (groups[i] == null) continue;
                 int slot = i == ivyBatch ? VineSlot : i >= bankBatch ? ShrubSlot : i;
-                PaletteEntry entry = EntryForBatch(i, fine, ivyBatch);
                 Matrix4x4[] matrices = groups[i].ToArray();
-                bool tightUnderstory = TightFineUnderstoryBounds && (slot == SubcanopySlot || slot == ShrubSlot);
-                batches.Add(new DrawBatch { Entry = entry, Matrices = matrices, Bounds = bounds[i], Slot = slot,
+                bool tightUnderstory = plan.TightUnderstory && (slot == SubcanopySlot || slot == ShrubSlot);
+                batches.Add(new DrawBatch { Entry = plan.Entries[i], Matrices = matrices, Bounds = bounds[i], Slot = slot,
                     ClosePlacements = i < bankBatch ? closeGroups?[i]?.ToArray() : null,
-                    SubmissionBounds = fine && hasGraphics && (slot == GroundCoverSlot || tightUnderstory)
-                        ? BuildSubmissionBounds(entry.Mesh.bounds, matrices) : null });
+                    SubmissionBounds = plan.Fine && plan.Graphics && (slot == GroundCoverSlot || tightUnderstory)
+                        ? BuildSubmissionBounds(plan.MeshBounds[i], matrices) : null });
             }
             return batches.ToArray();
         }

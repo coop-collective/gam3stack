@@ -62,6 +62,14 @@ scenario and data file, and make them alone on the machine.
 `seconds` of a subject is how long the cold spawn stays alive; of a point, the time to travel there from the
 point before. Keep the data files in `Gam3Perf/` and commit them: they are the list of what the game is made of.
 
+A fly-by point may add `"name"` to label the leg that ends there (the default is `legN`), and `"aboveGround"`
+to follow the collider below the camera at that height while travelling the leg. With `aboveGround` set, the
+point's `pos` y and `look` y are relative: the look target keeps its offset from the eye. Use named,
+ground-following legs to walk through a level, approach a stand and fly back past the same LOD swap.
+
+    { "pos": [-1220, 0, 940], "look": [-1271, -10, 747], "seconds": 0, "aboveGround": 1.8 },
+    { "pos": [-1235, 0, 882], "look": [-1287, -10, 689], "seconds": 15, "aboveGround": 1.8, "name": "meadow-walk" }
+
 ## Prewarm: the cure for a first-use hitch
 
     var gate = ReadyGate.Begin(cover);

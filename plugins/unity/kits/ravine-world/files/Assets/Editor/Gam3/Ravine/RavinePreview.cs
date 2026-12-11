@@ -55,6 +55,14 @@ namespace Gam3.Ravine
             public RavineSurfaceArt.Palette surfaces = null;
             public string coarseTerrain = null, fineTerrain = null, water = null;
             public string[] terrainLayers = null;
+            public DetailArt[] groundDetails = null;
+            public float groundDetailDistance = 0;
+        }
+
+        [Serializable] private sealed class DetailArt
+        {
+            public string model = null;
+            public float densityPerM2 = 2, coverFloor = 1, minScale = .85f, maxScale = 1.15f;
         }
 
         [Serializable] private sealed class ArtSlot
@@ -134,6 +142,11 @@ namespace Gam3.Ravine
                 if (!string.IsNullOrEmpty(art?.ivyModel))
                     world.Ivy = ImportModel(generated, artPath, RavineWorld.VineSlot, art.ivyModel,
                         "Ivy", msaaCoverage, art.ivyFbxMaterial, null);
+                if (art?.groundDetails != null && art.groundDetails.Length > 0)
+                {
+                    world.GroundDetails = ImportGroundDetails(generated, artPath, art.groundDetails);
+                    if (art.groundDetailDistance > 0) world.GroundDetailDistance = art.groundDetailDistance;
+                }
                 world.FineTerrainMaterial = art?.fineTerrain != null ? Asset<Material>(art.fineTerrain) :
                     pipeline != null ? pipeline.defaultTerrainMaterial :
                     AssetDatabase.GetBuiltinExtraResource<Material>("Default-Terrain-Standard.mat");
@@ -277,6 +290,17 @@ namespace Gam3.Ravine
         {
             if (string.IsNullOrEmpty(path)) return null;
             Art result = JsonUtility.FromJson<Art>(File.ReadAllText(path));
+            if (result != null)
+            {
+                // JsonUtility constructs nested serializable objects even when their keys are absent.
+                // A converted material always carries an RGBA factor, so treat any other entry as missing.
+                result.mediumGroundFbxMaterial = Converted(result.mediumGroundFbxMaterial);
+                result.slopeGroundFbxMaterial = Converted(result.slopeGroundFbxMaterial);
+                result.bankShrubFbxMaterial = Converted(result.bankShrubFbxMaterial);
+                result.mediumBankShrubFbxMaterial = Converted(result.mediumBankShrubFbxMaterial);
+                result.skylineCanopyFbxMaterial = Converted(result.skylineCanopyFbxMaterial);
+                result.ivyFbxMaterial = Converted(result.ivyFbxMaterial);
+            }
             if (result == null || (result.palette != null && result.palette.Length != Names.Length) ||
                 (result.models != null && result.models.Length != Names.Length) ||
                 (result.closeModels != null && result.closeModels.Length != Names.Length))
@@ -301,6 +325,9 @@ namespace Gam3.Ravine
                 throw new InvalidDataException("Converted ivy art requires a model and FBX material.");
             return result;
         }
+
+        static RavineFbxArt.Source Converted(RavineFbxArt.Source source) =>
+            source?.baseColorFactor != null && source.baseColorFactor.Length > 0 ? source : null;
 
         static RavineWorld.PaletteEntry[] ImportPalette(string folder, Art art)
         {
@@ -327,6 +354,40 @@ namespace Gam3.Ravine
                 entries[i] = new RavineWorld.PaletteEntry { Mesh = mesh, Materials = materials, CastShadows = slot.castShadows };
             }
             return entries;
+        }
+
+        static RavineWorld.GroundDetailLayer[] ImportGroundDetails(string folder, string artPath, DetailArt[] details)
+        {
+            var layers = new RavineWorld.GroundDetailLayer[details.Length];
+            for (int i = 0; i < details.Length; i++)
+            {
+                DetailArt detail = details[i];
+                if (string.IsNullOrEmpty(detail?.model) || !(detail.densityPerM2 >= 0) || !(detail.coverFloor >= 0 && detail.coverFloor <= 1) ||
+                    !(detail.minScale > 0) || !(detail.maxScale >= detail.minScale))
+                    throw new InvalidDataException($"Ground detail {i} needs a model, a density, a cover floor in 0..1 and a scale range.");
+                GameObject source = Asset<GameObject>(UnityAssetPath(RavineSurfaceArt.ResolvePath(artPath, detail.model)));
+                MeshFilter[] filters = source.GetComponentsInChildren<MeshFilter>(true);
+                if (filters.Length != 1 || filters[0].sharedMesh == null || !filters[0].TryGetComponent(out MeshRenderer renderer))
+                    throw new InvalidDataException($"Ground detail {i} needs one MeshFilter and MeshRenderer: {detail.model}");
+                // Terrain details draw the prototype's root mesh with GPU instancing.
+                var root = new GameObject($"GroundDetail{i}", typeof(MeshFilter), typeof(MeshRenderer));
+                try
+                {
+                    root.GetComponent<MeshFilter>().sharedMesh = filters[0].sharedMesh;
+                    Material[] originals = renderer.sharedMaterials;
+                    var materials = new Material[originals.Length];
+                    for (int m = 0; m < materials.Length; m++) materials[m] = CopyMaterial(folder, $"GroundDetail{i}-{m}", originals[m]);
+                    root.GetComponent<MeshRenderer>().sharedMaterials = materials;
+                    GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{folder}/GroundDetail{i}.prefab");
+                    layers[i] = new RavineWorld.GroundDetailLayer
+                    {
+                        Prototype = prefab, DensityPerM2 = detail.densityPerM2, CoverFloor = detail.coverFloor,
+                        MinScale = detail.minScale, MaxScale = detail.maxScale,
+                    };
+                }
+                finally { UnityEngine.Object.DestroyImmediate(root); }
+            }
+            return layers;
         }
 
         static T Asset<T>(string path) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>(path) ??

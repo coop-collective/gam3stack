@@ -40,6 +40,10 @@ namespace Gam3
             public Vector3 lookAt;
             [Tooltip("Seconds to travel from the point before this one.")]
             public float seconds = 3f;
+            [Tooltip("Optional segment label for the leg that ends at this point; default legN.")]
+            public string name;
+            [Tooltip("When above zero, follow the ground this many metres up along the leg; position.y and lookAt.y are ignored.")]
+            public float aboveGround;
         }
 
         public string scenario = "room";
@@ -226,25 +230,40 @@ namespace Gam3
                 cam.tag = "MainCamera";
             }
             Transform t = cam.transform;
-            t.position = points[0].position;
-            t.LookAt(points[0].lookAt);
+            Place(t, points[0], points[0], 0);
             Perf.Mark("gap");
             yield return Wait(0.3f);
             for (int i = 1; i < points.Count; i++)
             {
                 Point a = points[i - 1], b = points[i];
-                Perf.Mark("leg" + i);
+                Perf.Mark(string.IsNullOrEmpty(b.name) ? "leg" + i : b.name);
                 float dur = Mathf.Max(0.1f, b.seconds);
                 float t0 = Time.realtimeSinceStartup;
                 for (;;)
                 {
                     float k = Mathf.Clamp01((Time.realtimeSinceStartup - t0) / dur);
-                    t.position = Vector3.Lerp(a.position, b.position, k);
-                    t.LookAt(Vector3.Lerp(a.lookAt, b.lookAt, k));
+                    Place(t, a, b, k);
                     if (k >= 1f) break;
                     yield return null;
                 }
             }
+        }
+
+        static void Place(Transform t, Point a, Point b, float k)
+        {
+            Vector3 position = Vector3.Lerp(a.position, b.position, k), look = Vector3.Lerp(a.lookAt, b.lookAt, k);
+            float above = Mathf.Lerp(a.aboveGround, b.aboveGround, k);
+            if (above > 0)
+            {
+                // Terrain-following legs: keep the eye height over whatever collider is below, and look level with it.
+                if (Physics.Raycast(new Vector3(position.x, 100000f, position.z), Vector3.down, out RaycastHit hit, 200000f))
+                {
+                    look.y += hit.point.y + above - position.y;
+                    position.y = hit.point.y + above;
+                }
+            }
+            t.position = position;
+            t.LookAt(look);
         }
 
         void Quit(int code)

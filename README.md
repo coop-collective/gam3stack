@@ -218,6 +218,11 @@ The shared flight route checks terrain coverage as each engine streams between t
 The [ravine density evaluator](evals/ravine-density/README.md) measures slope, plant occupancy, and
 estimated ground and canopy coverage from the pack data.
 
+The [terrain recipes and support map](skills/vast-world-generation/references/engine-paths.md#choose-a-terrain-generation-recipe)
+spell out the current plains, mountain, valley, trail and concept-art workflows, including which shapes are
+planned and which already have a dense multi-engine exporter. The ravine art palette uses downloadable
+[Poly Haven CC0 assets](https://polyhaven.com/license), with source credits in the [art preparation guide](skills/vast-world-generation/references/dense-ravine.md).
+
 ### Do the skills help? We measure it
 
 `evals/skill-use` runs each task in fresh, sandboxed headless Claude Code sessions in three setups: the skill

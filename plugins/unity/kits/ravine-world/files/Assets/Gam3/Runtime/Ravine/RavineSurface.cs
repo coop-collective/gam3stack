@@ -254,7 +254,7 @@ namespace Gam3.Ravine
             return paint;
         }
 
-        static Vector3 Normal(float[,] heights, int x, int z, int last, float size, float range)
+        internal static Vector3 Normal(float[,] heights, int x, int z, int last, float size, float range)
         {
             int left = Mathf.Max(0, x - 1), right = Mathf.Min(last, x + 1);
             int down = Mathf.Max(0, z - 1), up = Mathf.Min(last, z + 1);

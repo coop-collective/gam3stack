@@ -522,6 +522,7 @@ struct Ravine {
   const HighlandField* highlands = nullptr;
   const std::map<Coord, double>* regionalStrata = nullptr;
   const Trails* trails = nullptr;
+  bool meadows = false;
 
   struct Relief {
     double height, planting;
@@ -869,6 +870,14 @@ struct Ravine {
     return result;
   }
 
+  // Seeded open meadows with soft forest edges: 0 is forest, 1 is open meadow.
+  double meadow(double x, double z) const {
+    if (!meadows) return 0;
+    const double broad = noise(seed, x, z, 420.0, 290);
+    const double edge = noise(seed, x, z, 96.0, 291);
+    return band(.55, .66, .78 * broad + .22 * edge);
+  }
+
   double cover(double x, double z) const {
     const double grove = noise(seed, x, z, 51.0, 36);
     const double broad = noise(seed, x, z, 108.0, 37);
@@ -1143,6 +1152,9 @@ double fineCanopyScale(const Ravine& profile, Coord cell, int ix, int iz, const 
   const double forestBias = plant.candidate.habitat == Habitat::Forest ? 1.0 : .80;
   if (plant.dist <= 6.5 || plant.ground.y <= kWaterM + .45 || plant.ground.slope() >= 1.28 + .13 * cover ||
       plant.a >= (.06 + .64 * cover) * forestBias) return 0;
+  // Meadows keep a few solitary trees; the same rule thins every tier that samples the fine canopy.
+  if (const double open = profile.meadow(plant.x, plant.z);
+      open > 0 && unit(profile.seed, {cell.x * kSlotsPerCell + ix, cell.z * kSlotsPerCell + iz}, 292) < .965 * open) return 0;
   const double scale = profile.canopyStrata ? canopyScale(profile.seed, cell, ix, iz, plant) : between(.63, 1.78, plant.b);
   if (profile.trails && profile.trails->touches(plant.x,plant.z,kTrailRadius[0]*scale)) return 0;
   return scale;
@@ -1941,6 +1953,7 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
         const double saplings = .395 + (.055 + .27*site.regrowth)*site.openness + .10*site.moisture;
         saplingChance = between(saplingChance,saplings,site.influence);
       }
+      saplingChance *= 1 - .99 * profile.meadow(x, z);
       if (dist > 5.0 && grade < 1.82 && (candidate.priority % 1024U) / 1024.0 < saplingChance) {
         const double sx = originX + ix * 4 + between(0.3, 3.7, unit(profile.seed, key, 47));
         const double sz = originZ + iz * 4 + between(0.3, 3.7, unit(profile.seed, key, 48));
@@ -2012,6 +2025,11 @@ PackCell scatter(const Ravine& profile, const HabitatField& habitat, Coord cell,
                               .09*(1-site.openness)*site.moisture + .085*thicket;
         grassChance = between(grassChance,grass,site.influence);
         shrubThreshold = between(shrubThreshold,1-shrubs,site.influence);
+      }
+      if (const double open = profile.meadow(x, z); open > 0) {
+        // Meadow sward: dense grass, few shrubs.
+        grassChance = between(grassChance, .93 * bankGrowth, open);
+        shrubThreshold = between(shrubThreshold, .985, open);
       }
       if (grade < 1.56 + 0.32 * dampBank && a < grassChance) {
         add(3, x, ground.y - 0.035, z, between(0.54, 1.58 + 0.68 * dampBank, unit(profile.seed, key, 55)), yaw);
@@ -3297,13 +3315,14 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
               bool skyline, bool skylineCanopy, bool escarpments, bool canopyStrata, bool ridgeVegetation,
               bool woodlandSuccession, bool karstOutcrops, bool fracturedOutcrops, bool insetShelves, bool branchValleys,
-              bool highlandRidges, bool highlandBenches, bool regionalStrata, Trails* trails = nullptr) {
+              bool highlandRidges, bool highlandBenches, bool regionalStrata, Trails* trails = nullptr, bool meadows = false) {
   if (fs::exists(output)) throw std::runtime_error("output directory already exists");
   HighlandField highlands;
   highlands.shelfBands = highlandBenches;
   const TerrainEncoding encoding{kTerrainMin, highlandRidges ? HighlandField::maximumM : kTerrainMax};
   Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops, fracturedOutcrops, insetShelves,
                       branchValleys, encoding, highlandRidges ? &highlands : nullptr};
+  profile.meadows = meadows;
   if (highlandRidges) {
     const int halo = regionalStrata ? kRegionalSupportHalo : 0;
     buildHighlands(highlands, profile, sizeM / 2 + halo);
@@ -3510,6 +3529,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (karstOutcrops) manifest << ",\n  \"karstProfile\":\"outcrops-v1\"";
   if (ridgeVegetation) manifest << ",\n  \"ridgeVegetation\":\"strata-v1\"";
   if (woodlandSuccession) manifest << ",\n  \"woodlandSuccession\":\"woodland-v1\"";
+  if (meadows) manifest << ",\n  \"meadows\":\"glades-v1\"";
   if (cover) cover->describe(manifest, "groundCover", "ground-cover.r8");
   if (moss) moss->describe(manifest, "mossCover", "moss-cover.r8");
   if (skyline && useHorizon) manifest << ",\n  \"skyline\":{\"data\":\"skyline.bin\"}";
@@ -3643,7 +3663,7 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops] [--fractured-outcrops] [--inset-shelves] [--branch-valleys] [--highland-ridges] [--highland-benches] [--regional-strata]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops] [--fractured-outcrops] [--inset-shelves] [--branch-valleys] [--highland-ridges] [--highland-benches] [--regional-strata] [--meadows]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
@@ -3651,6 +3671,7 @@ int main(int argc, char** argv) {
     bool mediumFoliage = false, mediumGround = false, groundCover = false, slopeGround = false, bankThickets = false;
     bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false, canopyStrata = false;
     bool skylineCanopy = false;
+    bool meadows = false;
     bool ridgeVegetation = false, woodlandSuccession = false, karstOutcrops = false, fracturedOutcrops = false, insetShelves = false;
     bool branchValleys = false, highlandRidges = false, highlandBenches = false, regionalStrata = false;
     for (int i = 2; i < argc; ++i) {
@@ -3735,6 +3756,10 @@ int main(int argc, char** argv) {
         ridgeVegetation = true;
         continue;
       }
+      if (flag == "--meadows") {
+        meadows = true;
+        continue;
+      }
       if (flag == "--woodland-succession") {
         woodlandSuccession = true;
         continue;
@@ -3767,7 +3792,7 @@ int main(int argc, char** argv) {
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
              wallIvy, mossCliffs, skyline, skylineCanopy, escarpments, canopyStrata, ridgeVegetation,
              woodlandSuccession, karstOutcrops, fracturedOutcrops, insetShelves, branchValleys, highlandRidges, highlandBenches, regionalStrata,
-             trails ? &*trails : nullptr);
+             trails ? &*trails : nullptr, meadows);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;
