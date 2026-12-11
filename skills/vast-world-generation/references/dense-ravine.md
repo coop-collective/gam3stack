@@ -728,6 +728,30 @@ The branch pack's 32,512 shared medium borders stitched exactly, with identical 
 the baseline. Godot, Three.js, and the Unity streaming API harness each passed 25,857 terrain
 ownership checks on the same flight. All four engines consume the usual height and placement files.
 
+### Break up a level skyline with highland ridges
+
+Add `--highland-ridges` for taller landforms beyond the central ravine. The seed selects sparse
+upper shoulders across the world. Each bed follows the orientation of the existing ground, has a
+steeper face and a gentler slope, and tapers where the local terrain drops away. The exporter adds
+this relief before placing vegetation and building the simplified terrain tiers.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-highlands --seed 42 --size-m 16384 \
+  --skyline-canopy --canopy-strata --slope-ground --woodland-succession \
+  --inset-shelves --branch-valleys --highland-ridges
+```
+
+Compare the resulting pack against a branch-valley pack at the same poses, including a view from
+each corner. Taller silhouettes can hide trees behind them from some viewpoints. In the seed-42
+16 km pack, the highest terrain rose from 315 m to 548 m. In the fixed Three.js ridge view, 66 of
+768 terrain skyline columns rose by at least six pixels, and visible terrain beyond 1 km increased
+by 11%. The north-west aerial view lost 8% of its vegetation pixels beyond 1 km.
+
+All four engines use the same R16 format and the expanded height range in the manifest, which
+records `highlandRidges` as `supported-v1`. The new height step is 9.53 mm. Widening the range can change planting decisions
+even where the highlands add no elevation. The wider range preserves the original wet/dry
+rounding boundary, and the 16 km native check found zero wet/dry changes or mixed-tier creek seams.
+
 ## Replay the same streaming checkpoints
 
 Generate the route from the pack under test. The file holds the camera poses, a manifest hash and a

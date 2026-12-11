@@ -507,6 +507,54 @@ test('inset shelves keep a supported crest crown visible on both terrain tiers',
   execFileSync(binary, [], { cwd: scratch, stdio: 'pipe' });
 });
 
+test('highland ridges extend every terrain tier and keep the creek wet or dry at the same points', (t) => {
+  const flags = ['--skyline-canopy', '--canopy-strata', '--woodland-succession', '--inset-shelves', '--branch-valleys'];
+  const stock = buildPack(t, 512, ...flags);
+  if (!stock) return;
+  const candidate = buildPack(t, 3072, ...flags, '--highland-ridges');
+  const { manifest, directory } = candidate;
+  const { waterM, cellSizeM, heightGridSize: grid, horizon } = manifest;
+  const wetBoundary = ({ terrainMinM: low, terrainMaxM: high }) => {
+    const step = (high - low) / 65535;
+    return low + (Math.floor((waterM - low) / step) + .5) * step;
+  };
+  assert.equal(manifest.highlandRidges, 'supported-v1');
+  assert.ok(Math.abs(wetBoundary(stock.manifest) - wetBoundary(manifest)) < 1e-10);
+
+  const heightFile = (folder, file) => exactBuffer(fs.readFileSync(path.join(folder, file)));
+  const heights = new Map(manifest.cells.map(({ x, z, height }) => [
+    `${x},${z}`, readHeight(heightFile(directory, height), manifest),
+  ]));
+  let wet = 0;
+  for (const { x, z, height } of stock.manifest.cells) {
+    const before = readHeight(heightFile(stock.directory, height), stock.manifest);
+    const after = heights.get(`${x},${z}`);
+    for (let i = 0; i < before.length; i++) {
+      assert.ok(Math.abs(before[i] - after[i]) < .0075, `seed 42: creek height at ${x},${z}/${i}`);
+      assert.equal(after[i] <= waterM, before[i] <= waterM, `seed 42: wet classification at ${x},${z}/${i}`);
+      if (before[i] <= waterM) wet++;
+    }
+  }
+  assert.ok(wet > 0, 'seed 42: expected wet creek terrain in the fixture');
+
+  let highestHorizon = -Infinity, highestSkyline = -Infinity;
+  const step = cellSizeM / (grid - 1);
+  for (const page of horizon.pages) {
+    for (const child of readHorizonPage(heightFile(directory, page.data), manifest, page)) {
+      const fine = heights.get(`${child.x},${child.z}`);
+      for (const [i, [x, z]] of horizon.vertices.entries()) {
+        assert.equal(child.heights[i], fine[z / step * grid + x / step]);
+        highestHorizon = Math.max(highestHorizon, child.heights[i]);
+      }
+    }
+  }
+  for (const { positions } of readSkyline(heightFile(directory, manifest.skyline.data), manifest)) {
+    for (let i = 1; i < positions.length; i += 3) highestSkyline = Math.max(highestSkyline, positions[i]);
+  }
+  assert.ok(highestHorizon > 360, `seed 42: expected a highland crest in horizon terrain, got ${highestHorizon} m`);
+  assert.ok(highestSkyline > 360, `seed 42: expected a highland crest in skyline terrain, got ${highestSkyline} m`);
+});
+
 function visitKarstCrowns({ directory, manifest }, visit) {
   const { vertices, indices, pages } = manifest.horizon;
   const tileHeights = new Map(manifest.cells.map(({ x, z, height }) => [
