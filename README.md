@@ -1,19 +1,32 @@
+<div align="center">
+
 # gam3stack
 
-**Give your coding agent eyes, hands and judgment inside a game engine.** Kits, skills and an MCP server for
-Unreal Engine 5 and Unity 6. One plugin per engine. MIT licensed, no account, no service, no telemetry.
+**Give your coding agent eyes, hands and judgment inside a game engine.**<br>
+Kits, skills and an MCP server for Unreal Engine 5 and Unity 6, plus engine-neutral world generation.<br>
+MIT licensed. No account, no service, no telemetry.
 
 [![Check](https://github.com/coop-collective/gam3stack/actions/workflows/check.yml/badge.svg)](https://github.com/coop-collective/gam3stack/actions/workflows/check.yml)
+[![Latest release](https://img.shields.io/github/v/release/coop-collective/gam3stack)](https://github.com/coop-collective/gam3stack/releases)
+
+<img src="docs/img/engines.svg" width="860" alt="Unreal Engine 5: 16 kits and 12 skills. Unity 6: 7 kits and 8 skills. Three.js: world preview and Gaussian splats. Godot: plugin coming soon.">
+
+<img src="docs/img/anim/toon_world_flight.webp" width="800" alt="A glide over a generated toon fantasy world in Unity: rounded trees, terraced rock outcrops, meadows and forest to the horizon">
+
+<sub>A world from the shared C++ generator, streamed by the Unity <code>ravine-world</code> kit with a stylized toon
+palette. Every frame was captured once streaming had settled. The same seeded pack loads in Unreal, Godot and Three.js.</sub>
+
+</div>
 
 A coding agent can write game code, but it cannot see the game. gam3stack closes that loop. Your agent can
 compile, run the real game unattended, take a screenshot once the level is actually ready, play the game
-through its real input, measure where the frames go, and build levels from data. It also knows the rules that
-are easy to skip when a game is built fast: never show a half-loaded world, never draw a character in its
-T-pose, and never trust a test that has not failed first.
+through its real input, measure where the frames go, and build levels and whole worlds from data. It also
+knows the rules that are easy to skip when a game is built fast: never show a half-loaded world, never draw a
+character in its T-pose, and never trust a test that has not failed first.
 
-| Unreal: `world-landscape`, captured from the game | Unity: `terrain-from-data`, captured in batch mode |
-| --- | --- |
-| ![A landscape with a dirt road and scattered placeholder meshes](docs/img/unreal-world-landscape.jpg) | ![A terrain with hills and a forked road](docs/img/unity-terrain-from-data.jpg) |
+**Jump to:** [See the game](#see-the-game) · [Prove it works](#prove-it-works) · [Make it feel right](#make-it-feel-right) ·
+[Make it fast](#make-it-fast) · [Build worlds](#build-worlds) · [Work in parallel](#work-in-parallel) ·
+[Kits](#kits) · [Skills](#skills)
 
 ## Quick start
 
@@ -62,22 +75,103 @@ Each plugin is a local stdio MCP server with no dependencies. Clone the reposito
 The same script is a command line: `node plugins/unreal/scripts/gam3.mjs doctor | kits | kit NAME | install NAME`.
 </details>
 
-## Problems it solves
+## What it does
 
-| You have seen this | gam3stack's answer | Where |
-| --- | --- | --- |
-| The agent says "done" but never ran the game | Compile, run the game unattended and read its log, at the cheapest profile that answers the question | `ue-driver`, `unity-driver` |
-| A screenshot of a level that was still loading | Captures wait on a readiness signal, never a timer. A run that never became ready fails with the reason | `ready-gate`, `shot-director`, `shot-capture` |
-| Blurry textures, pop-in or a T-pose in the first second | Game code that holds a loading cover until the world is ready and never draws a character before its first animation frame | `ready-gate` |
-| A hitch the first time an effect or enemy appears | Test rooms that spawn each thing alone, cold and then warm, and name the hitch. A prewarm helper loads it behind the cover | `perf-pass` |
-| "The test passes" but it would have passed before the fix too | Tests play through the real input path, must fail on the old code first, and count only with a verdict from that run | `game-tests`, `unreal-game-tests` skill |
-| The character gets stuck, falls through the floor or slides | A bot plays the pawn on a seed hundreds of times faster than real time and replays each failure exactly, with pictures | `walk-bot` |
-| A level that takes a day to block out by hand | Terrain, paint, scatter and lighting from one data file, rebuilt with one command. Heights can come from GLSL terrain studies | `world-landscape`, `terrain-from-data` |
-| Thousands of units and an Actor for each | Mass entities drawn as batched instances: 100,000 entities at 37 fps on the test machine | `mass-swarm` |
-| A build that boots but looks washed out, flickers or shimmers | `look.mjs` compares frames for blinking, shimmering and lifted blacks across platforms | `ue-driver`, `unity-driver` |
-| Three agents fighting over one checkout | Copy-on-write copies of the whole project, each on its own branch, and a machine-wide cap on running engines | `local-envs` |
-| Flaky tests | One always-on rule: tests are deterministic, with a fixed time step, fixed seeds and ready signals instead of sleeps | every session |
-| Kit updates that clobber your edits | Every install is a plan first. An edited file is kept, merged three ways, or reported as a conflict, and never overwritten unless you say so | the installer |
+Each demo shows the failure you have seen on the left and what the skills and kits do about it on the right.
+The scripts that draw them are in [`docs/anim`](docs/anim).
+
+### See the game
+
+<img src="docs/img/anim/build_loop.gif" width="800" alt="Left: an agent says done while an unrun compile shows error CS0103. Right: the agent compiles in batch mode, sees FAILED, fixes the line, gets GAM3UNITY ok and runs the tests.">
+
+**The agent runs the game before it says done.** It compiles, runs the game unattended and reads one result line, at the cheapest profile that answers the question. A compile error stops the loop until it is fixed.<br><sub><a href="plugins/unity/kits/unity-driver/KIT.md"><code>unity-driver</code></a> · <a href="plugins/unreal/kits/ue-driver/KIT.md"><code>ue-driver</code></a> · <code>unity-batch-loop</code> · <code>unreal-editor-loop</code></sub>
+
+<img src="docs/img/anim/ready_gate.gif" width="800" alt="Left: a screenshot catches blurry textures, a still-compiling rock and a T-posed character. Right: a loading cover waits while scene, player, camera, shaders, textures and settling tick off, then lifts on a complete scene.">
+
+**Players never see a half-loaded world.** A loading cover stays up until named conditions are met, characters are never drawn before their first pose, and unattended screenshots wait on the same signal. A capture that never became ready fails with the reason.<br><sub><a href="plugins/unity/kits/ready-gate/KIT.md"><code>ready-gate</code></a> · <a href="plugins/unity/kits/shot-capture/KIT.md"><code>shot-capture</code></a> · <a href="plugins/unreal/kits/shot-director/KIT.md"><code>shot-director</code></a> · <code>unity-readiness</code> · <code>unreal-readiness</code></sub>
+
+<img src="docs/img/anim/look_diagnostics.gif" width="800" alt="The three look.mjs checks: blink finds a crate missing from one frame of a burst, shimmer highlights crawling shadow edges under a still camera, compare shows a web build with lifted blacks.">
+
+**Catch flicker, shimmer and washed-out builds in PNGs.** <code>look.mjs</code> checks a burst of frames for blinking, a still camera for shimmer, and one view on two renderers or platforms for lost contrast and lifted blacks.<br><sub><code>look.mjs</code> in <code>unity-driver</code> and <code>ue-driver</code></sub>
+
+### Prove it works
+
+<img src="docs/img/anim/deterministic_tests.gif" width="800" alt="Left: a test that sleeps and counts frames passes 5 of 6 runs locally and 2 of 6 on CI. Right: fixed time step, seed and ready signal pass 6 of 6 everywhere, and a new test fails on the old code first.">
+
+**Tests give the same answer on every run.** One always-on rule: a fixed time step, fixed seeds and ready signals instead of sleeps. A new test counts only after it fails on the old code with <code>--expect-fail</code>.<br><sub><a href="plugins/unreal/kits/game-tests/KIT.md"><code>game-tests</code></a> · <code>unreal-game-tests</code> · <code>unity-deterministic-tests</code> · <code>unreal-deterministic-tests</code></sub>
+
+<img src="docs/img/anim/walk_bot.gif" width="800" alt="Four seeded bot runs race across a level; seed 4 falls through a floor tile with no collision, is flagged, then replayed exactly at viewing speed with a saved picture.">
+
+**A bot finds where the character gets stuck or falls.** A bot plays the pawn on a seed, hundreds of times faster than real time, flags stuck spots, falls and sliding, and replays each failure exactly with a picture of the incident. Fixtures check slopes, thin walls and jump boundaries through the mapped input.<br><sub><a href="plugins/unreal/kits/walk-bot/KIT.md"><code>walk-bot</code></a> · <a href="plugins/unreal/kits/movement-fixtures/KIT.md"><code>movement-fixtures</code></a> · <code>unreal-movement-qa</code></sub>
+
+### Make it feel right
+
+<img src="docs/img/anim/camera_motion.gif" width="800" alt="Left: a camera locked to the player jitters on every step. Right: the player moves inside a screen-space dead zone and the camera follows with damping.">
+
+**A follow camera that does not shake on every step.** The target moves freely inside a screen-space dead zone; when it leaves, the camera catches up with damping measured in seconds, with optional look-ahead and shake.<br><sub><a href="plugins/unreal/kits/camera-motion/KIT.md"><code>camera-motion</code></a></sub>
+
+<img src="docs/img/anim/online_play.gif" width="800" alt="Left: the client waits for the server and snaps back under latency. Right: the client predicts its own movement and reconciles smoothly when the server acknowledges.">
+
+**Online play without rubber-banding.** The client moves the moment you press, rewinds to each server state and replays the inputs the server has not acknowledged yet. The skill covers prediction, reconciliation and cross-platform simulation checks for game-owned simulations. (Slowed down: one tick is 0.2 s here.)<br><sub><a href="plugins/unreal/skills/unreal-online-play/SKILL.md"><code>unreal-online-play</code></a></sub>
+
+### Make it fast
+
+<img src="docs/img/anim/perf_hitch.gif" width="800" alt="Left: a playtest frame-time strip spikes past the hitch line the first time an effect spawns. Right: the test room measures that subject cold then warm, then prewarming behind the loading cover removes the spike.">
+
+**Find the hitch before players do.** Test rooms spawn each thing alone, cold and then warm, and name the hitch. A prewarm helper pays the first-use cost behind the loading cover. Fly-bys and the game playing itself split the rest of the frame budget by area and by label.<br><sub><a href="plugins/unity/kits/perf-pass/KIT.md"><code>perf-pass</code></a> · <code>unity-performance</code> · <code>unreal-performance</code></sub>
+
+<img src="docs/img/anim/mass_swarm.gif" width="800" alt="Left: an Actor crowd moves in jerks and its frame time climbs past the 16.7 ms line. Right: the same crowd as Mass entities flows in two opposite streams with flat frame time.">
+
+**Thousands of units without an Actor each.** Mass entities drawn as instances of a few meshes, with grid-based arrival and separation: 100,000 entities at 37 fps on the test machine.<br><sub><a href="plugins/unreal/kits/mass-swarm/KIT.md"><code>mass-swarm</code></a> · <a href="plugins/unreal/kits/crowd-steering/KIT.md"><code>crowd-steering</code></a> · <code>unreal-code-first</code></sub>
+
+### Build worlds
+
+<img src="docs/img/anim/world_from_data.gif" width="800" alt="The sample Gam3Layout.cs types in on the left; on the right the heights rise, the road is worn in, clearings are trodden, trees fill in and named markers appear.">
+
+**A level from one data file, rebuilt with one command.** Heights, roads, clearings, paint and markers come from one layout (`Gam3Layout.cs` in Unity, `layout.py` in Unreal), a GLSL height function or a seed. Change the data and rebuild. Unreal also scatters with PCG and lights the level, and saves generated levels one file per actor.<br><sub><a href="plugins/unreal/kits/world-landscape/KIT.md"><code>world-landscape</code></a> · <a href="plugins/unity/kits/terrain-from-data/KIT.md"><code>terrain-from-data</code></a> · <code>unreal-worlds</code> · <code>unity-worlds</code></sub>
+
+| Unreal: `world-landscape`, captured from the game | Unity: `terrain-from-data`, captured in batch mode |
+| --- | --- |
+| ![A landscape with a dirt road and scattered placeholder meshes](docs/img/unreal-world-landscape.jpg) | ![A terrain with hills and a forked road](docs/img/unity-terrain-from-data.jpg) |
+
+<img src="docs/img/anim/vast_world_tiers.gif" width="800" alt="A top-down camera crosses a large grid while rings of fine cells, medium proxies, horizon pages and skyline stands update around it.">
+
+**A 16 km world, streamed in tiers.** The shared C++ generator writes one seeded pack: fine cells, medium proxies, 512 m horizon pages and a skyline. At 16 km that is 16,384 cells and 176.3 million fine placements, and Unreal, Unity, Godot and Three.js stream the same pack.<br><sub><a href="skills/vast-world-generation/SKILL.md"><code>vast-world-generation</code></a> · <a href="plugins/unity/kits/ravine-world/KIT.md"><code>ravine-world</code></a></sub>
+
+<img src="docs/img/anim/vast_world_flight.gif" width="560" alt="A real capture of the Three.js preview flying 2.2 km up a forested creek toward distant ridges, with the preview's own cell and draw-call counters">
+
+**The same pack, streamed live in the browser.** A real Three.js preview flight up the creek of the seed-42 16 km
+pack. The counters are the preview's own numbers for each frame as cells and horizon pages stream in.<br><sub><a href="skills/vast-world-generation/adapters/threejs"><code>adapters/threejs</code></a> · <a href="docs/anim/flight.mjs"><code>docs/anim/flight.mjs</code></a></sub>
+
+<img src="docs/img/anim/streaming_qa.gif" width="800" alt="A player walks a route across a World Partition grid while cells load ahead and unload behind; at waypoint 4 the cell has no floor and the run fails with arrival_collision.">
+
+**Walk the streamed world and prove every cell loads.** Repeat World Partition routes and report cell churn, peak loaded cells and walkable ground at every waypoint. A waypoint with no floor fails the run with its reason.<br><sub><a href="plugins/unreal/kits/streaming-qa/KIT.md"><code>streaming-qa</code></a> · <a href="plugins/unreal/kits/walk-bot/KIT.md"><code>walk-bot</code></a></sub>
+
+<img src="docs/img/anim/gaussian_splats.gif" width="800" alt="A splat limb bends at a joint. Left: moving only the splat centres leaves flat streaks and gaps at the bend. Right: each Gaussian turns and stretches with its bone.">
+
+**Gaussian splats that hold up close and in motion.** Moving a splat with a rig means moving each Gaussian's shape with its bone, not only its centre. The skills for Three.js, Unity and Unreal then check a held-out close view, an occluder crossing both ways and the frame filled at the nearest distance.<br><sub><a href="skills/threejs-gaussian-splats/SKILL.md"><code>threejs-gaussian-splats</code></a> · <a href="plugins/unity/skills/unity-gaussian-splats/SKILL.md"><code>unity-gaussian-splats</code></a> · <a href="plugins/unreal/skills/unreal-gaussian-splats/SKILL.md"><code>unreal-gaussian-splats</code></a></sub>
+
+One generated pack, dressed with different art. Unity stills from the `ravine-world` kit with a stylized toon
+palette (meadows, dense grass and flowers) and a realistic forest palette, and the Three.js preview:
+
+| Toon palette, Unity | Toon meadow at eye height, Unity |
+| --- | --- |
+| ![A golden-hour toon valley of rounded trees and open meadows under distant ridges](docs/img/toon-world-vista.jpg) | ![Dense toon grass and red flowers filling the ground in a meadow](docs/img/toon-meadow-ground.jpg) |
+| **Realistic forest palette, Unity** | **Three.js preview** |
+| ![A dense realistic beech forest on an upland slope](docs/img/unity-forest-upland.jpg) | ![A forested creek valley in the Three.js preview](docs/img/threejs-ravine-creek.jpg) |
+
+<sub>The palettes are local Asset Store packs and are not part of gam3stack. Bring your own art: the kits map
+any meshes and materials onto the pack's slots.</sub>
+
+### Work in parallel
+
+<img src="docs/img/anim/parallel_agents.gif" width="800" alt="Left: three agents in one checkout hit a project-open lock and overwrite each other. Right: each agent gets a copy-on-write workspace on its own branch, a fourth engine run waits for a slot, and the branches merge back.">
+
+**Several agents, one machine, no collisions.** Copy-on-write copies of the whole project, each on its own branch (a 7.7 GB project cloned in 0.3 s on APFS), and a machine-wide cap on running engines.<br><sub><a href="plugins/unity/kits/local-envs/KIT.md"><code>local-envs</code></a> · <code>unity-parallel</code> · <code>unreal-parallel</code></sub>
+
+<img src="docs/img/anim/kit_install.gif" width="800" alt="Left: copying a kit over silently resets an edited value. Right: the installer plans every file as identical, update, keep, merge or conflict and stops on the conflict before applying.">
+
+**Kit updates never clobber your edits.** Every install is a plan first. An edited file is kept, merged three ways, or reported as a conflict, and never overwritten unless you say so.<br><sub>the installer · <code>gam3stack-unity-kits</code> · <code>gam3stack-unreal-kits</code></sub>
 
 ## Toolbox
 
@@ -160,6 +254,7 @@ reads one file, uses no network and writes nothing. In Codex, run `/hooks` once 
 | [`streaming-qa`](plugins/unreal/kits/streaming-qa/KIT.md) | Repeat World Partition routes and report cell churn, peak loaded cells, and walkable ground |
 | [`mass-swarm`](plugins/unreal/kits/mass-swarm/KIT.md) | Thousands of Mass entities drawn as instances of a few meshes, with console commands to spawn and measure |
 | [`crowd-steering`](plugins/unreal/kits/crowd-steering/KIT.md) | Grid-based arrival and separation for Mass entities, with separate steering and instance-update profiling |
+| [`ravine-world`](plugins/unreal/kits/ravine-world/KIT.md) | Stream a generated world pack with native C++, PCG and instancing: terrain, foliage tiers, horizon and skyline |
 | [`local-envs`](plugins/unreal/kits/local-envs/KIT.md) | Optional: copy-on-write copies of the project for several agents on one machine |
 
 ### Unity 6
@@ -171,6 +266,7 @@ reads one file, uses no network and writes nothing. In Codex, run `/hooks` once 
 | [`shot-capture`](plugins/unity/kits/shot-capture/KIT.md) | Render a scene's camera to a PNG in batch mode, once the scene is ready |
 | [`perf-pass`](plugins/unity/kits/perf-pass/KIT.md) | Test rooms, fly-bys and a self-playing run against a frame budget and a baseline; a prewarm helper |
 | [`terrain-from-data`](plugins/unity/kits/terrain-from-data/KIT.md) | Build a Terrain from a layout, a GLSL height function, or a procedural seed |
+| [`ravine-world`](plugins/unity/kits/ravine-world/KIT.md) | Stream a generated world pack with native Terrain, instanced foliage tiers, dense grass and flowers, horizon and skyline |
 | [`local-envs`](plugins/unity/kits/local-envs/KIT.md) | Optional: copy-on-write copies of the project for several agents on one machine |
 
 ## Skills
