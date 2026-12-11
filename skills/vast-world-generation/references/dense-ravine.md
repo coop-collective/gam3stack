@@ -748,8 +748,10 @@ each corner. Taller silhouettes can hide trees behind them from some viewpoints.
 by 11%. The north-west aerial view lost 8% of its vegetation pixels beyond 1 km.
 
 All four engines use the same R16 format and the expanded height range in the manifest, which
-records `highlandRidges` as `supported-v1`. The new height step is 9.53 mm. Widening the range can change planting decisions
-even where the highlands add no elevation. The wider range preserves the original wet/dry
+records `highlandRidges` as `supported-v1`. The new height step is 9.53 mm. Medium crown fitting
+allows for the extra half-step of rounding when the stock card's visible base stays supported on
+the medium mesh. Widening the range can still change planting decisions where the highlands add no
+elevation. The wider range preserves the original wet/dry
 rounding boundary, and the 16 km native check found zero wet/dry changes or mixed-tier creek seams.
 
 ## Replay the same streaming checkpoints

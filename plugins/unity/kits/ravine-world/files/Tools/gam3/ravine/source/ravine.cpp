@@ -1076,6 +1076,16 @@ void visitCanopyDisk(float x, float z, float radius, Visitor visit) {
   }
 }
 
+struct CrownContact { double fine, far; };
+
+template<class FarHeight>
+std::optional<CrownContact> crownFootContact(const Surface& surface, const FarHeight& farHeight,
+                                            const Instance& crown, double x, double z);
+
+float cappedMediumCrownScale(const Instance& crown, float highestBranch) {
+  return std::clamp((highestBranch - crown.y) * 0.10F, 0.45F, crown.scale);
+}
+
 void fitMediumCrowns(const Surface& surface, const CanopyGroups& fine, std::vector<Instance>& medium) {
   constexpr int bins = kFineCellM / 2;
   std::array<CanopyBin, bins * bins> occupancy{};
@@ -1097,18 +1107,46 @@ void fitMediumCrowns(const Surface& surface, const CanopyGroups& fine, std::vect
 
   constexpr std::array<Coord, 9> offsets{{{0,0}, {-2,0}, {2,0}, {0,-2}, {0,2},
                                            {-2,-2}, {2,-2}, {-2,2}, {2,2}}};
-  // The existing row-major group order makes each accepted move visible to the next.
+  constexpr double stockRootGap = 0.015;
+  // Allow the extra half-step of rounding in ground contact on a wider R16 grid.
+  const double addedStep = surface.terrain.metresPerCode() - TerrainEncoding{}.metresPerCode();
+  const double maxRootGap = stockRootGap + 0.5 * std::max(0.0, addedStep);
+  const auto lowestMediumGround = [&](double x, double z) {
+    constexpr int patchesPerSide = 16;
+    constexpr int cellsPerPatch = (kGrid - 1) / patchesPerSide;
+    const int col = std::min(int(x / kStep) / cellsPerPatch, patchesPerSide - 1) * cellsPerPatch;
+    const int row = std::min(int(z / kStep) / cellsPerPatch, patchesPerSide - 1) * cellsPerPatch;
+    // Every possible triangle in this adaptive patch lies at or above its lowest source vertex.
+    auto lowest = surface.height[row * kGrid + col];
+    for (int iz = row; iz <= row + cellsPerPatch; iz++) {
+      for (int ix = col; ix <= col + cellsPerPatch; ix++) {
+        lowest = std::min(lowest, surface.height[iz * kGrid + ix]);
+      }
+    }
+    return surface.terrain.decode(lowest);
+  };
+  const auto supported = [&](const Instance& crown, float x, float z) {
+    const auto contact = crownFootContact(surface, lowestMediumGround, crown, x, z);
+    return contact && contact->far <= 2.0;
+  };
+  struct Shift {
+    float x, z;
+    int score = std::numeric_limits<int>::max();
+  };
+  // Only stock choices affect the row-major coverage state. Extra moves must
+  // earn their own improvement and cannot change the placement of later crowns.
   for (Instance& crown : medium) {
     const int gx = static_cast<int>(crown.x) / kMediumGroupM, gz = static_cast<int>(crown.z) / kMediumGroupM;
-    if (crown.scale > kMediumCrownScaleLimit || fine[gz * kMediumGroupsPerSide + gx].size() < 2) continue;
+    const auto& group = fine[gz * kMediumGroupsPerSide + gx];
+    if (crown.scale > kMediumCrownScaleLimit || group.size() < 2) continue;
     stamp(crown, -1);
-    float bestX = crown.x, bestZ = crown.z;
-    int bestScore = std::numeric_limits<int>::max();
+    Shift stock{crown.x, crown.z}, extra{crown.x, crown.z};
     for (const Coord offset : offsets) {
       const float x = std::clamp(crown.x + offset.x, gx * kMediumGroupM + 0.01F, (gx + 1) * kMediumGroupM - 0.01F);
       const float z = std::clamp(crown.z + offset.z, gz * kMediumGroupM + 0.01F, (gz + 1) * kMediumGroupM - 0.01F);
       const double burial = surface.at(x, z).y - crown.y;
-      if (burial < -0.015 || burial > 2.0) continue;
+      if (burial < -maxRootGap || burial > 2.0) continue;
+      const bool needsExtra = burial < -stockRootGap;
       int score = 0;
       visitCanopyDisk(x, z, 6.1F * crown.scale, [&](int i, bool inner) {
         const auto& bin = occupancy[i];
@@ -1116,15 +1154,24 @@ void fitMediumCrowns(const Surface& surface, const CanopyGroups& fine, std::vect
         if (!bin.mediumOuter) score += bin.fineOuter ? -3 : 4;
         if (inner && !bin.mediumInner) score += bin.fineInner ? -8 : 5;
       });
-      if (score < bestScore) {
-        bestScore = score;
-        bestX = x;
-        bestZ = z;
+      auto& choice = needsExtra ? extra : stock;
+      if (score >= choice.score) continue;
+      if (needsExtra) {
+        float top = -std::numeric_limits<float>::infinity();
+        for (const Instance& tree : group) top = std::max(top, tree.y + 12.0F * tree.scale);
+        auto capped = crown;
+        capped.scale = cappedMediumCrownScale(crown, top);
+        if (!supported(crown, x, z) || !supported(capped, x, z)) continue;
       }
+      choice = {x, z, score};
     }
-    crown.x = bestX;
-    crown.z = bestZ;
+    crown.x = stock.x;
+    crown.z = stock.z;
     stamp(crown, 1);
+    if (extra.score < stock.score) {
+      crown.x = extra.x;
+      crown.z = extra.z;
+    }
   }
 }
 
@@ -1962,7 +2009,7 @@ void limitMediumCrownHeight(PackCell& cell) {
   }
   for (auto& crown : cell.proxy) {
     const float highestBranch = top[group(crown)];
-    crown.scale = std::clamp((highestBranch - crown.y) * 0.10F, 0.45F, crown.scale);
+    crown.scale = cappedMediumCrownScale(crown, highestBranch);
   }
 }
 
@@ -2720,8 +2767,6 @@ Instance fitHorizonCrown(const Surface& surface, const std::array<const Instance
 // Opaque basal-row samples (metres) on the starter palette's 10 m canopy
 // cards. The visible feet are offset from the instance pivot. A footprint
 // crossing the tile edge needs terrain from its neighbour, so leave it alone.
-struct CrownContact { double fine, far; };
-
 template<class FarHeight>
 std::optional<CrownContact> crownFootContact(const Surface& surface, const FarHeight& farHeight,
                                             const Instance& crown, double x, double z) {
