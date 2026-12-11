@@ -29,6 +29,58 @@ test('world plan rejects a pilot outside the grid and a nonmonotonic distance ba
   assert.throws(() => buildWorldPlan(recipe), /band radii must increase/);
 });
 
+test('terrain intent is optional and each landform can stand alone', () => {
+  const { terrainIntent, ...recipe } = readJson(recipeFile);
+  const legacy = buildWorldPlan(recipe);
+  assert.equal(Object.hasOwn(legacy, 'terrainIntent'), false);
+  for (const landform of ['ravine', 'plains', 'mountains']) {
+    const { terrainIntent: planned, ...rest } = buildWorldPlan({ ...recipe, terrainIntent: { version: 1, landform } });
+    assert.deepEqual(planned, { version: 1, landform, places: [], paths: [] });
+    assert.equal(JSON.stringify(rest), JSON.stringify(legacy));
+  }
+  assert.deepEqual(buildWorldPlan({ ...recipe, terrainIntent }).terrainIntent.paths[0].waypointsM,
+    [[-180, -64], [-76, 42], [96, 100]]);
+});
+
+test('terrain intent resolves travel order and loops in world metres on an offset grid', () => {
+  const recipe = readJson(recipeFile);
+  recipe.grid = { ...recipe.grid, minTile: [-1, 2], tilesPerAxis: [4, 3] };
+  recipe.pilotSouthwestTile = [-1, 2];
+  const places = [{ id: 'summit', xzM: [-20.5, 620.25] }, { id: 'start', xzM: [-384, 384] }, { id: 'east', xzM: [640, 1152] }];
+  const path = { id: 'ridge-loop', via: ['start', 'summit', 'east', 'start'], widthM: 6.5, maxGrade: 0 };
+  const plan = buildWorldPlan({ ...recipe, terrainIntent: { version: 1, landform: 'mountains', places, paths: [path] } });
+  assert.deepEqual(plan.terrainIntent.places, places);
+  assert.deepEqual(plan.terrainIntent.paths, [{ ...path, waypointsM: [[-384, 384], [-20.5, 620.25], [640, 1152], [-384, 384]] }]);
+});
+
+test('terrain intent rejects invalid landmarks, paths and measurements', () => {
+  const recipe = readJson(recipeFile);
+  const valid = recipe.terrainIntent;
+  const place = valid.places[0];
+  const path = valid.paths[0];
+  const cases = [
+    [null, /terrainIntent.version/],
+    [{ ...valid, version: 2 }, /terrainIntent.version/],
+    [{ ...valid, landform: 'desert' }, /terrainIntent.landform/],
+    [{ ...valid, places: null }, /terrainIntent.places/],
+    [{ ...valid, places: [place, place] }, /unique lowercase place ID/],
+    [{ ...valid, places: [{ ...place, id: 'Not an ID' }] }, /unique lowercase place ID/],
+    ...[[10], [0, Infinity], [-4224.01, 0], [0, 3968.01]].map(xzM =>
+      [{ ...valid, places: [{ ...place, xzM }] }, /xzM/]),
+    [{ ...valid, paths: {} }, /terrainIntent.paths/],
+    [{ ...valid, paths: [path, path] }, /unique lowercase path ID/],
+    [{ ...valid, paths: [{ ...path, id: '' }] }, /unique lowercase path ID/],
+    [{ ...valid, paths: [{ ...path, via: ['saddle'] }] }, /at least two/],
+    [{ ...valid, paths: [{ ...path, via: ['saddle', 'unknown'] }] }, /unknown place/],
+    [{ ...valid, places: [{ ...place, xzM: valid.places[1].xzM }, ...valid.places.slice(1)] }, /distinct positions/],
+    ...[0, -1, '6', Infinity].map(widthM => [{ ...valid, paths: [{ ...path, widthM }] }, /widthM/]),
+    ...[-1, '0.12', NaN].map(maxGrade => [{ ...valid, paths: [{ ...path, maxGrade }] }, /maxGrade/]),
+  ];
+  for (const [terrainIntent, expected] of cases) {
+    assert.throws(() => buildWorldPlan({ ...recipe, terrainIntent }), expected);
+  }
+});
+
 test('world pilot exports adjacent negative and positive tile metadata and refuses reusing its output', (t) => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-world-pilot-'));
   t.after(() => fs.rmSync(project, { recursive: true, force: true }));

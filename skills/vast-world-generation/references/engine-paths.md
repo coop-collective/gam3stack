@@ -5,6 +5,26 @@ in metres on an X/Z ground plane and convert axes, units and origin at the engin
 seeded terrain sampler, tile `(x, z)` has its center at `(x × tileSize, z × tileSize)` and its southwest
 corner one half tile lower on both axes. Load the saved metadata rather than inferring positions from filenames.
 
+## Plan a landform and a path
+
+In the [example recipe](../assets/temperate-valley.json), the saddle trail runs from the forest edge through
+the saddle to the meadow. Its optional `terrainIntent` object takes `version: 1` and a `landform` of
+`plains`, `mountains`, or `ravine`. A landform alone is enough. To add landmarks, supply `places` with unique
+IDs and absolute `xzM` coordinates in world metres. A place may lie on the outer terrain edge. To add a
+path, supply a unique path ID and at least two place IDs in travel order in `via`. Set `widthM` to the full
+cleared tread width and `maxGrade` to the largest intended absolute rise divided by horizontal run.
+A grade of 0.12 allows 12 m of height change per 100 m of horizontal travel.
+
+The planner resolves each path to its ordered `waypointsM` in `world-plan.json`. These coordinates describe
+authoring intent only. The four-tile pilot uses its seeded height sampler. The shared C++ exporter uses its
+own terrain and placement rules. Applying these planned landforms and paths to either export is future work.
+
+Always carry landmarks between tools in world metres. The seeded pilot centers tile `(0, 0)` on the origin,
+so the southwest corner of its example 256 m tile lies at `(-128, -128)`. The dense C++ exporter places the
+southwest corner of its 128 m cell `(0, 0)` at `(0, 0)`. Look up points using each exporter's actual bounds.
+
+## Plan shared vegetation
+
 For the same forest, export shared elevation, biome and exclusion masks, a species and asset palette, and
 target densities per stand. If the four builds need the exact same tree locations, bake stable IDs, poses and
 asset keys once and import that placement file. To compare each engine's native scatter, use the same masks,

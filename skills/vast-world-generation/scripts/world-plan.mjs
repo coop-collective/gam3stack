@@ -27,6 +27,48 @@ function validateGrid(grid) {
   return { tileSizeM, terrainSamples, minTile, tilesPerAxis, extent };
 }
 
+function planTerrainIntent(intent, grid) {
+  requireValue(intent?.version === 1, 'terrainIntent.version', 'expected terrain intent version 1');
+  const { landform, places = [], paths = [] } = intent;
+  requireValue(['ravine', 'plains', 'mountains'].includes(landform), 'terrainIntent.landform', 'expected ravine, plains or mountains');
+  requireValue(Array.isArray(places), 'terrainIntent.places', 'expected a list of named places');
+  requireValue(Array.isArray(paths), 'terrainIntent.paths', 'expected a list of paths');
+  const lowerM = grid.minTile.map(min => (min - 0.5) * grid.tileSizeM);
+  const points = new Map();
+  for (const place of places) {
+    const { id, xzM } = place ?? {};
+    requireValue(typeof id === 'string' && idPattern.test(id) && !points.has(id),
+      'terrainIntent.places.id', 'expected a unique lowercase place ID');
+    requireValue(Array.isArray(xzM) && xzM.length === 2 && [0, 1].every(axis => Number.isFinite(xzM[axis]) &&
+      xzM[axis] >= lowerM[axis] && xzM[axis] <= lowerM[axis] + grid.extent[axis]),
+    `terrainIntent.places.${id}.xzM`, 'expected world X/Z metres within the terrain bounds');
+    points.set(id, [...xzM]);
+  }
+
+  const pathIds = new Set();
+  const plannedPaths = paths.map(path => {
+    const { id, via, widthM, maxGrade } = path ?? {};
+    requireValue(typeof id === 'string' && idPattern.test(id) && !pathIds.has(id),
+      'terrainIntent.paths.id', 'expected a unique lowercase path ID');
+    pathIds.add(id);
+    const prefix = `terrainIntent.paths.${id}`;
+    requireValue(Number.isFinite(widthM) && widthM > 0, `${prefix}.widthM`, 'expected a positive full tread width in metres');
+    requireValue(nonnegative(maxGrade), `${prefix}.maxGrade`, 'expected a finite, nonnegative rise/run limit');
+    requireValue(Array.isArray(via) && via.length >= 2, `${prefix}.via`, 'expected at least two ordered place IDs');
+    const waypointsM = [];
+    for (const place of via) {
+      requireValue(points.has(place), `${prefix}.via`, `unknown place ${JSON.stringify(place)}`);
+      const point = points.get(place);
+      const previous = waypointsM.at(-1);
+      requireValue(!previous || point[0] !== previous[0] || point[1] !== previous[1],
+        `${prefix}.via`, 'consecutive waypoints must have distinct positions');
+      waypointsM.push([...point]);
+    }
+    return { id, via: [...via], waypointsM, widthM, maxGrade };
+  });
+  return { version: 1, landform, places: Array.from(points, ([id, xzM]) => ({ id, xzM })), paths: plannedPaths };
+}
+
 function validateBiomes(biomes) {
   requireValue(Array.isArray(biomes) && biomes.length > 0, 'biomes', 'expected at least one biome');
   const ids = new Set();
@@ -106,6 +148,7 @@ export function buildWorldPlan(recipe) {
     tileGrid: { sizeM: grid.tileSizeM, terrainSamples: grid.terrainSamples, minTile: grid.minTile, tilesPerAxis: grid.tilesPerAxis,
       metresPerSample: grid.tileSizeM / (grid.terrainSamples - 1) },
     pilot,
+    ...(recipe.terrainIntent !== undefined && { terrainIntent: planTerrainIntent(recipe.terrainIntent, grid) }),
     biomeTargets,
     cameraBandEstimates: { tree: planRings(tiers?.tree, biomes, 'tree'), grass: planRings(tiers?.grass, biomes, 'grass') },
     countBasis: 'Authored area shares and population targets. Camera bands assume the named biome fills the entire horizontal annulus before culling, boundaries and occlusion. Stand proxies and terrain materials have separate budgets.',

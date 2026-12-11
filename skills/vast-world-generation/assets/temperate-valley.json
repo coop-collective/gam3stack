@@ -9,6 +9,18 @@
     "tilesPerAxis": [32, 32]
   },
   "pilotSouthwestTile": [-1, -1],
+  "terrainIntent": {
+    "version": 1,
+    "landform": "ravine",
+    "places": [
+      { "id": "forest-edge", "xzM": [-180, -64] },
+      { "id": "saddle", "xzM": [-76, 42] },
+      { "id": "meadow", "xzM": [96, 100] }
+    ],
+    "paths": [
+      { "id": "saddle-trail", "via": ["forest-edge", "saddle", "meadow"], "widthM": 6, "maxGrade": 0.12 }
+    ]
+  },
   "biomes": [
     { "id": "closed-conifer", "share": 0.44, "treesPerHa": 320, "canopyTarget": [0.65, 0.85], "grassClumpsPerM2": 2 },
     { "id": "woodland-edge", "share": 0.18, "treesPerHa": 105, "canopyTarget": [0.25, 0.55], "grassClumpsPerM2": 6 },
