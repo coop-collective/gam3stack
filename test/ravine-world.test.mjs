@@ -566,6 +566,66 @@ test('highland ridges extend every terrain tier and keep the creek wet or dry at
   assert.ok(highestSkyline > 360, `seed 42: expected a highland crest in skyline terrain, got ${highestSkyline} m`);
 });
 
+test('highland benches establish more rooted canopy on a steep slope', (t) => {
+  const seed = '75';
+  const flags = ['--seed', seed, '--skyline-canopy', '--canopy-strata', '--woodland-succession',
+    '--inset-shelves', '--branch-valleys'];
+  const baseline = buildPack(t, 1792, ...flags, '--highland-ridges');
+  if (!baseline) return;
+  const shelves = buildPack(t, 1792, ...flags, '--highland-benches');
+  const { manifest } = shelves;
+  const { cellSizeM, heightGridSize: grid, waterM } = manifest;
+  const step = cellSizeM / (grid - 1);
+  assert.equal(baseline.manifest.highlandBenches, undefined);
+  assert.equal(manifest.highlandBenches, 'shelves-v1');
+  assert.equal(manifest.highlandRidges, 'supported-v1');
+  assert.equal(waterM, baseline.manifest.waterM);
+
+  const read = (pack, file) => exactBuffer(fs.readFileSync(path.join(pack.directory, file)));
+  const key = ({ x, z }) => `${x},${z}`;
+  const stock = new Map(baseline.manifest.cells.map(cell => [key(cell), cell]));
+  const modified = [];
+  let highestBefore = -Infinity, highestAfter = -Infinity;
+  for (const cell of manifest.cells) {
+    const original = stock.get(key(cell));
+    const before = readHeight(read(baseline, original.height), baseline.manifest);
+    const after = readHeight(read(shelves, cell.height), manifest);
+    highestBefore = Math.max(highestBefore, ...before);
+    highestAfter = Math.max(highestAfter, ...after);
+    if (before.every((height, i) => height === after[i])) continue;
+
+    const location = `seed ${seed}, cell ${key(cell)}`;
+    modified.push(key(cell));
+    assert.ok(before.every((height, i) => (height <= waterM) === (after[i] <= waterM)), `${location}: creek wetness`);
+    const plantedOnShelves = (pack, tile, height) => {
+      const [trees] = readFinePlacements(read(pack, tile.objects), pack.manifest).groups;
+      let roots = 0;
+      const groups = new Set();
+      for (let i = 0; i < trees.length; i += 5) {
+        const [x, plantedY, z] = trees.subarray(i, i + 3);
+        const col = Math.floor(x / step), row = Math.floor(z / step);
+        const corner = row * grid + col;
+        if (Math.abs(before[corner] - after[corner]) <= 1) continue;
+        const u = x / step - col, v = z / step - row;
+        const a = height[corner], b = height[corner + 1];
+        const c = height[corner + grid], d = height[corner + grid + 1];
+        const ground = u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+        assert.ok(Math.abs(plantedY - (ground - .15)) < .001, `${location}: rooted canopy at ${x},${z}`);
+        groups.add(`${Math.floor(x / 16)},${Math.floor(z / 16)}`);
+        roots++;
+      }
+      return { roots, groups: groups.size };
+    };
+    const originalCanopy = plantedOnShelves(baseline, original, before);
+    const plantedCanopy = plantedOnShelves(shelves, cell, after);
+    assert.ok(originalCanopy.roots > 0, `${location}: existing trees in the comparison area`);
+    assert.ok(plantedCanopy.roots > originalCanopy.roots, `${location}: more roots on the treated slope`);
+    assert.ok(plantedCanopy.groups > originalCanopy.groups, `${location}: canopy grows into more parts of the slope`);
+  }
+  assert.deepEqual(modified, ['6,5'], `seed ${seed}: only the hillside changes`);
+  assert.equal(highestAfter, highestBefore, `seed ${seed}: regional crest elevation`);
+});
+
 function visitKarstCrowns({ directory, manifest }, visit) {
   const { vertices, indices, pages } = manifest.horizon;
   const tileHeights = new Map(manifest.cells.map(({ x, z, height }) => [

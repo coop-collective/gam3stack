@@ -754,6 +754,30 @@ the medium mesh. Widening the range can still change planting decisions where th
 elevation. The wider range preserves the original wet/dry
 rounding boundary, and the 16 km native check found zero wet/dry changes or mixed-tier creek seams.
 
+### Plant shelves on steep highland slopes
+
+Add `--highland-benches` to shape the middle of steep highland slopes into discontinuous planting
+shelves and intervening rock faces. The exporter measures the gradient of the uplift and tapers
+the shelves toward its crest and foot. The ordinary planting rules find seats on the resulting
+surface. The option enables `--highland-ridges` and records `highlandBenches` as `shelves-v1`.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-benches --seed 42 --size-m 16384 \
+  --skyline-canopy --canopy-strata --slope-ground --woodland-succession \
+  --inset-shelves --branch-valleys --highland-benches
+```
+
+The seed-42 comparison reshaped about 1.08 km² by more than 1 m. Fine canopy roots on that ground
+rose from 4,243 to 9,025. In fixed 768 × 432 Three.js captures, the uphill view of a treated shelf
+showed 65% more vegetation pixels with 5.2% more submitted triangles. The northwest aerial view
+showed 52,530 vegetation pixels beyond 1 km, compared with 52,569 in the baseline. Draw calls for
+that camera stayed at 145. The intervening rock faces steepened as the shelves flattened.
+
+All four integrations load the same pack. The seed-42 run kept all 32,512 terrain borders and
+2,214 mixed-tier water checks intact. A stock crown audit in the changed region found 23 new cases
+where the entire medium card was more than 2 m above the rendered slope. Check the transition from
+nearby trees to medium cards near the shelf breaks as well as canopy coverage from across the valley.
+
 ## Replay the same streaming checkpoints
 
 Generate the route from the pack under test. The file holds the camera poses, a manifest hash and a

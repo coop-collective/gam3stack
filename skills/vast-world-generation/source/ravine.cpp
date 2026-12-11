@@ -101,6 +101,7 @@ struct HighlandField {
   struct Bed {
     double x, z, cs, sn, length, width, height, shoulder, fold, saddle, side;
   };
+  bool shelfBands = false;
   std::map<Coord, HighlandTile> tiles;
 
   const HighlandTile* tile(Coord cell) const {
@@ -212,6 +213,21 @@ struct HighlandField {
     }
   }
 
+  // Stratified dip: midslope soil shelves alternate with exposed, steeper risers.
+  static double benchedRise(const Bed& bed, double along, double grade, double rise) {
+    constexpr double spacing = 92.0;
+    const double phase = 3.0 * bed.cs + 5.0 * bed.sn;
+    const double dip = 5.0 * std::sin(along / 302.0 + phase) + 3.0 * std::sin(along / 241.0 - phase);
+    const double layer = (rise + dip) / spacing;
+    const double fraction = layer - std::floor(layer);
+    const double step = spacing * (band(.30, .70, fraction) - fraction);
+    const double continuity = .25 + .75 * band(-.76, .43,
+        std::sin(along / 235.0 + phase) + .43 * std::sin(along / 107.0 - phase));
+    const double heightFraction = rise / bed.height;
+    const double mid = band(.10, .25, heightFraction) * (1.0 - band(.69, .90, heightFraction));
+    return std::clamp(rise + step * (.78 * continuity) * band(1.0, 1.85, grade) * mid, 0.0, bed.height);
+  }
+
   template <class SupportAt>
   void addBed(const Bed& bed, int extent, SupportAt support) {
     const int x0 = std::max(int(std::floor((bed.x - reach) / kFineCellM)), -extent / kFineCellM - 1);
@@ -219,6 +235,21 @@ struct HighlandField {
     const int z0 = std::max(int(std::floor((bed.z - reach) / kFineCellM)), -extent / kFineCellM - 1);
     const int z1 = std::min(int(std::floor((bed.z + reach) / kFineCellM)), extent / kFineCellM);
     const double length = .85 * bed.length, width = .60 * bed.width;
+    const auto bedRise = [&](double x, double z) {
+      const double dx = x - bed.x, dz = z - bed.z;
+      const double along = dx * bed.cs + dz * bed.sn;
+      if (std::abs(along) >= length || std::abs(x) <= 620.0) return 0.0;
+      const double across = (-dx * bed.sn + dz * bed.cs) * bed.side;
+      const double offset = across - bed.width * (.26 * std::sin(2.5 * along / bed.length) +
+              .09 * std::sin(7.0 * along / bed.length + bed.fold));
+      if (offset <= -1.95 * width || offset >= .74 * width) return 0.0;
+      const double shoulder = 1.0 - band(10.0, 35.0, bed.shoulder - support(x, z));
+      if (shoulder <= 0.0) return 0.0;
+      const double saddle = 1.0 - .33 * (1.0 - band(.06, .32, std::abs(along / bed.length - bed.saddle)));
+      return bed.height * (1.0 - band(.50 * length, length, std::abs(along))) *
+          band(-1.95 * width, -.15 * width, offset) * (1.0 - band(.14 * width, .74 * width, offset)) *
+          saddle * shoulder * band(620.0, 1100.0, std::abs(x));
+    };
     for (int cz = z0; cz <= z1; cz++) {
       for (int cx = x0; cx <= x1; cx++) {
         HighlandTile* patch = nullptr;
@@ -226,19 +257,16 @@ struct HighlandField {
           for (int i = 0; i < HighlandTile::side; i++) {
             const double x = cx * kFineCellM + i * HighlandTile::stride;
             const double z = cz * kFineCellM + j * HighlandTile::stride;
-            const double dx = x - bed.x, dz = z - bed.z;
-            const double along = dx * bed.cs + dz * bed.sn;
-            if (std::abs(along) >= length || std::abs(x) <= 620.0) continue;
-            const double across = (-dx * bed.sn + dz * bed.cs) * bed.side;
-            const double offset = across - bed.width * (.26 * std::sin(2.5 * along / bed.length) +
-                    .09 * std::sin(7.0 * along / bed.length + bed.fold));
-            if (offset <= -1.95 * width || offset >= .74 * width) continue;
-            const double shoulder = 1.0 - band(10.0, 35.0, bed.shoulder - support(x, z));
-            if (shoulder <= 0.0) continue;
-            const double saddle = 1.0 - .33 * (1.0 - band(.06, .32, std::abs(along / bed.length - bed.saddle)));
-            const double rise = bed.height * (1.0 - band(.50 * length, length, std::abs(along))) *
-                band(-1.95 * width, -.15 * width, offset) * (1.0 - band(.14 * width, .74 * width, offset)) *
-                saddle * shoulder * band(620.0, 1100.0, std::abs(x));
+            double rise = bedRise(x, z);
+            if (shelfBands && rise > .10 * bed.height && rise < .90 * bed.height) {
+              const double dx = bedRise(x + 32.0, z) - bedRise(x - 32.0, z);
+              const double dz = bedRise(x, z + 32.0) - bedRise(x, z - 32.0);
+              const double grade = std::hypot(dx, dz) / 64.0;
+              if (grade > 1.0) {
+                const double along = (x - bed.x) * bed.cs + (z - bed.z) * bed.sn;
+                rise = benchedRise(bed, along, grade, rise);
+              }
+            }
             if (rise <= 0.0) continue;
             if (!patch) patch = &tiles[{cx, cz}];
             auto& cached = patch->lift[j * HighlandTile::side + i];
@@ -3099,10 +3127,11 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
               bool skyline, bool skylineCanopy, bool escarpments, bool canopyStrata, bool ridgeVegetation,
               bool woodlandSuccession, bool karstOutcrops, bool fracturedOutcrops, bool insetShelves, bool branchValleys,
-              bool highlandRidges) {
+              bool highlandRidges, bool highlandBenches) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   HighlandField highlands;
+  highlands.shelfBands = highlandBenches;
   const TerrainEncoding encoding{kTerrainMin, highlandRidges ? HighlandField::maximumM : kTerrainMax};
   const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops, fracturedOutcrops, insetShelves,
                       branchValleys, encoding, highlandRidges ? &highlands : nullptr};
@@ -3240,6 +3269,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v2\"";
   if (branchValleys) manifest << ",\n  \"branchValleys\":\"incised-v1\"";
   if (highlandRidges) manifest << ",\n  \"highlandRidges\":\"supported-v1\"";
+  if (highlandBenches) manifest << ",\n  \"highlandBenches\":\"shelves-v1\"";
   if (canopyStrata) manifest << ",\n  \"canopyProfile\":\"strata-v1\"";
   if (insetShelves) manifest << ",\n  \"karstShelves\":\"inset-v1\"";
   if (fracturedOutcrops) manifest << ",\n  \"karstFractures\":\"joints-v1\"";
@@ -3378,7 +3408,7 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops] [--fractured-outcrops] [--inset-shelves] [--branch-valleys] [--highland-ridges]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops] [--fractured-outcrops] [--inset-shelves] [--branch-valleys] [--highland-ridges] [--highland-benches]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
@@ -3386,7 +3416,7 @@ int main(int argc, char** argv) {
     bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false, canopyStrata = false;
     bool skylineCanopy = false;
     bool ridgeVegetation = false, woodlandSuccession = false, karstOutcrops = false, fracturedOutcrops = false, insetShelves = false;
-    bool branchValleys = false, highlandRidges = false;
+    bool branchValleys = false, highlandRidges = false, highlandBenches = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -3441,6 +3471,10 @@ int main(int argc, char** argv) {
         highlandRidges = true;
         continue;
       }
+      if (flag == "--highland-benches") {
+        highlandBenches = true;
+        continue;
+      }
       if (flag == "--canopy-strata") {
         canopyStrata = true;
         continue;
@@ -3473,6 +3507,7 @@ int main(int argc, char** argv) {
     if (sizeM < 512 || sizeM % (2 * kFineCellM) != 0 || sizeM > std::numeric_limits<int>::max() / 100) {
       throw std::invalid_argument("size-m must be a multiple of 256 from 512 in signed centimetre range");
     }
+    highlandRidges |= highlandBenches;
     fracturedOutcrops |= insetShelves;
     karstOutcrops |= fracturedOutcrops;
     ridgeVegetation |= karstOutcrops;
@@ -3488,7 +3523,7 @@ int main(int argc, char** argv) {
     mediumFoliage |= mediumGround || woodlandSuccession;
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
              wallIvy, mossCliffs, skyline, skylineCanopy, escarpments, canopyStrata, ridgeVegetation,
-             woodlandSuccession, karstOutcrops, fracturedOutcrops, insetShelves, branchValleys, highlandRidges);
+             woodlandSuccession, karstOutcrops, fracturedOutcrops, insetShelves, branchValleys, highlandRidges, highlandBenches);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;

@@ -32,6 +32,10 @@ terrain and placements from C++ and connects the same pack to the four engine ad
    ground cover according to light and slope. Use materials, geometry and scans appropriate to the real camera
    scale. Measure canopy cover and stems in a known forested plot. Review an eye-level forest interior, a
    meadow edge, water or drainage if present, and a distant ridge. Adjust the layer causing the mismatch.
+   If planted slopes still look bare from across the valley, hold the camera fixed and compare visible
+   vegetation by distance alongside the terrain depth. This distinguishes missing stands from stands hidden
+   behind nearer slopes. Repeat the view at the same height above ground when an edit changes terrain
+   under the camera.
 4. **Carry the same cover across distance.** Keep nearby gameplay geometry, collision and high-detail grass
    within the active area. Thin middle-distance grass with a stable subset and carry its color and coverage
    in the far terrain material. Compare native tree LODs or HLODs with an impostor at matching apparent quality.
