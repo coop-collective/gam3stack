@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unity Gaussian Splats"
+  short_description: "Build and profile moving or close-up Unity splats"
+  default_prompt: "Use $unity-gaussian-splats to prototype a rigged splat effect and measure it in a Unity Player."

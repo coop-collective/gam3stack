@@ -1,0 +1,29 @@
+{
+  "name": "ravine-world",
+  "engine": "unity",
+  "version": "0.6.0",
+  "summary": "Stream dense ravines in Unity 6 with native Terrain, instanced vegetation, and separately budgeted medium cells and horizon pages.",
+  "requires": ["unity-driver"],
+  "params": {},
+  "adapt": [
+    "Copy the shared world pack and its cell files into Assets/StreamingAssets/Gam3Ravine.",
+    "Run the preview builder with -gam3Palette to load the shared model and surface mappings, or assign Unity mesh, material, and TerrainLayer assets.",
+    "For a stock Built-in project, run prepare-unity-fbx.py with Blender and use the generated palette.json to bind the foliage and terrain automatically.",
+    "For a Built-in Forward preview with MSAA enabled, pass -gam3FoliageCoverage to use alpha-to-coverage on the converted FBX cutout cards.",
+    "Add closeModels to the art map for a bounded near-camera tree mesh tier. Blender converts the optional wood and leaf material submeshes.",
+    "Set RavineWorld.View to your own camera or player and tune cell and horizon page radii and loading budgets for the target hardware."
+  ],
+  "verify": [
+    "node Tools/gam3/ravine/scripts/build-ravine.mjs Assets/StreamingAssets/Gam3Ravine --seed 42 --size-m 512",
+    "node Tools/gam3/unity_run.mjs exec Gam3.Ravine.RavinePreview.Build --profile blind",
+    "Open Assets/Gam3RavinePreview/Ravine.unity, enter Play mode, then move the camera across a cell boundary and review RavineWorld readiness and cell counters.",
+    "Generate a 4096 m pack and build its view 3 into Horizon.unity. In an isolated project, run the packaged RavineHorizonProbe from Assets/Editor.",
+    "Run Gam3.Ravine.RavinePreview.RunRoute with --stay and -gam3Route to check actual Play mode residency and frame intervals at shared camera poses."
+  ],
+  "verified": {
+    "engine": "Unity 6000.6.5f1",
+    "os": "macOS 26 (Apple silicon)",
+    "date": "2026-12-10",
+    "how": "The installed acceptance route passed six stops in headless Play mode on the final 4096 m pack with stock FBX art. The three tiers covered all 1024 terrain cells at the five in-bounds stops, evicted everything outside, and restored the creek coverage and all 24 close trees on return. Each stop emitted eight Null-renderer loop interval samples. Earlier native probes checked the terrain, horizon handoff and close tree cap, scoring, hysteresis and eviction. Instanced foliage forward and shadow variants compiled to Metal bytecode."
+  }
+}

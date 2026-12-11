@@ -37,6 +37,11 @@ Always look at the image before saying the level is right. Take two views: the g
 overview that shows the whole map. Most layout mistakes (a road that runs off the map, a hill in the play
 area) only show in the overview.
 
+For a world built from multiple Terrain tiles, use the standalone `vast-world-generation` skill when installed
+to set biome density, elevation and distance budgets, then compare the target game's Player runs. Install
+[`ravine-world`](../../kits/ravine-world/KIT.md) for the shared dense pilot with resident native Terrain,
+GPU-instanced foliage and coarse canopy proxies beyond the detailed cells.
+
 ## Layout rules that hold up
 
 - **One source.** Height, road and clearing weights are functions of `(x, z)`. Terrain, paint, markers and

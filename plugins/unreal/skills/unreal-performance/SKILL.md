@@ -173,6 +173,9 @@ For a tree LOD change, run the same full-quality fly-by before and after. Compar
 by leg. Capture the silhouette and shadows on both sides of the swap. A reduction in triangles can still raise
 the GPU cost through masked overdraw. For a worked example, use the
 [tree impostor pilot](references/foliage-impostors.md) with `world-landscape` and `perf-pass`.
+For a unique distant landmark, use the [Gaussian splat pilot](references/gaussian-splat-pilot.md) to compare
+against a mesh HLOD. Both pilots use the same repeated fly-by comparison.
+For close-up or animated splats, use the [Unreal Gaussian splats skill](../unreal-gaussian-splats/SKILL.md).
 
 For overlapping translucent effects, use the [particle overdraw comparison](references/particle-overdraw.md).
 

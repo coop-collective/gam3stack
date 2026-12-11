@@ -1,0 +1,28 @@
+{
+  "name": "ravine-world",
+  "engine": "unreal",
+  "version": "0.3.0",
+  "summary": "Stream portable ravine terrain and vegetation in native C++, or emit cell-owned points into Unreal PCG for the native Static Mesh Spawner.",
+  "requires": [],
+  "params": {},
+  "adapt": [
+    "Run node Tools/gam3/ravine/scripts/build-ravine.mjs Content/RavineWorld --seed 42 --size-m 512 in the installed project, or copy a complete pack there. Stage RavineWorld as UFS data in Packaging.",
+    "Build the Editor target. Import the shared art/palette.json with Gam3RavineImport or assign project meshes. Place a native Gam3RavineWorld actor at the origin in an externally packaged level and assign its Authored Palette.",
+    "Use the local player camera as the streaming source. Hold walking or teleport arrival until IsFineTerrainReady returns true.",
+    "For graph-owned foliage, disable Render Packed Vegetation on the actor and connect Ravine Cell Points to Static Mesh Spawner with its Mesh attribute."
+  ],
+  "verify": [
+    "Build the game's Editor target using UnrealBuildTool.",
+    "Run Gam3.Ravine.CellPoints and use Gam3RavineImport -WorldDirectory=RavineWorld to compare a real cell\u2019s detailed and proxy PCG outputs and mesh paths with the manifest.",
+    "Run Gam3.Ravine.CloseOwnership and compare Creek trunk and crown with Max Close Trees set to 24 and 0.",
+    "Play the manifest views and traverse the larger horizon pack. Check collision, shoreline, mid-to-horizon handoff, signed page seams and return. Run Gam3.Ravine.HorizonMask and the native check-horizon.py decoder probe.",
+    "Package a Development build and repeat the route with LogTemp Verbose and Unreal Insights.",
+    "Launch a Development game with -Gam3RavineRoute=/absolute/path/route.json -Gam3RavineRouteExit. Check its single GAM3_RAVINE_ROUTE record with the shared checker. The -nullrhi option measures streaming without graphics."
+  ],
+  "verified": {
+    "engine": "UE 5.9 Editor and Development Game (compiled and linked)",
+    "os": "macOS Apple silicon",
+    "date": "2026-12-10",
+    "how": "UE 5.9 UHT, Clang and linkage passed for the Editor and Development Game targets with close meshes. The native selector picked 24, 3 and 0 trees at the creek, ledge and overlook. The horizon decoder matched all 553,984 large-pack sampled heights across 64 pages and 16,361 crowns, plus 19,476 heights in four signed partial pages. UE\u2019s DXC compiled the terrain projection/blend formulas to SPIR-V in isolation. UnrealEditor-Cmd stalled in AppKit before engine initialization. Editor automation execution, asset import and save, native PCG execution, target shader cook, packaged staging and rendered measurements remain unverified. UE 5.9 compiled and linked the native route driver for Editor and Development Game. Both real null-RHI launches waited in AppKit before game-world initialization and emitted no route result. Xcode bundle finalization remains unverified."
+  }
+}

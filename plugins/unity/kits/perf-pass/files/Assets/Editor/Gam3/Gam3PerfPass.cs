@@ -13,6 +13,8 @@
 //   room   { "distance": 6, "subjects": [ { "name": "Fireball", "prefab": "Assets/FX/Fireball.prefab", "seconds": 2 } ] }
 //   flyby  { "scene": "Assets/Scenes/Level1.unity",
 //            "points": [ { "pos": [0, 5, -20], "look": [0, 1, 0], "seconds": 0 }, { "pos": [30, 5, 0], "look": [0, 1, 0], "seconds": 4 } ] }
+//            optional per point: "name" labels the leg that ends there (default legN); "aboveGround" > 0 keeps the camera
+//            that many metres above the collider below it while travelling the leg (pos y and look y are then ignored).
 //   play   { "scene": "Assets/Scenes/Level1.unity", "seconds": 30 }
 using System;
 using System.Collections.Generic;
@@ -29,7 +31,7 @@ namespace Gam3
         const string GeneratedDir = "Assets/Gam3PerfGenerated";
 
         [Serializable] sealed class SubjectData { public string name; public string prefab; public float seconds = 2f; }
-        [Serializable] sealed class PointData { public float[] pos; public float[] look; public float seconds = 3f; }
+        [Serializable] sealed class PointData { public float[] pos; public float[] look; public float seconds = 3f; public string name; public float aboveGround; }
         [Serializable]
         sealed class Data
         {
@@ -99,7 +101,8 @@ namespace Gam3
                 runner.subjects.Add(new PerfRunner.Subject { name = string.IsNullOrEmpty(s.name) ? Path.GetFileNameWithoutExtension(s.prefab) : s.name, prefab = prefab, seconds = s.seconds });
             }
             foreach (PointData p in data.points)
-                runner.points.Add(new PerfRunner.Point { position = V(p.pos, "pos"), lookAt = V(p.look, "look"), seconds = p.seconds });
+                runner.points.Add(new PerfRunner.Point { position = V(p.pos, "pos"), lookAt = V(p.look, "look"), seconds = p.seconds,
+                    name = p.name, aboveGround = p.aboveGround });
             if (scenario == "room" && runner.subjects.Count == 0) throw new ArgumentException("a room needs at least one subject");
             if (scenario == "flyby" && runner.points.Count < 2) throw new ArgumentException("a fly-by needs at least two points");
             return runner;

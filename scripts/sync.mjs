@@ -107,5 +107,23 @@ for (const plugin of plugins) {
     }
   }
 }
+// Include the portable ravine generator with each native installer.
+const ravineSrc = path.join(root, 'skills', 'vast-world-generation');
+const ravineFiles = ['scripts/build-ravine.mjs', 'scripts/world-plan.mjs', 'source/trails.hpp', 'source/medium-terrain.hpp', 'source/placement.hpp',
+  'source/rock-planting-columns.hpp', 'source/ravine.cpp'];
+function syncRavineFile(filename, dest) {
+  const want = fs.readFileSync(path.join(ravineSrc, filename), 'utf8');
+  const have = fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : null;
+  if (want === have) return;
+  stale++;
+  if (check) console.error(`stale: ${path.relative(root, dest)} (run: npm run sync)`);
+  else { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, want); }
+}
+for (const plugin of ['unreal', 'unity']) {
+  const destDir = path.join(root, 'plugins', plugin, 'kits', 'ravine-world', 'files', 'Tools', 'gam3', 'ravine');
+  for (const filename of ravineFiles) syncRavineFile(filename, path.join(destDir, filename));
+}
+syncRavineFile('source/medium-terrain.hpp', path.join(root, 'plugins', 'unreal', 'kits', 'ravine-world',
+  'files', 'Plugins', 'Gam3Ravine', 'Source', 'Gam3Ravine', 'Private', 'RavineMediumTerrain.h'));
 if (check && stale) process.exit(1);
 console.log(check ? `sync: ${plugins.length} plugins up to date` : `sync: ${stale} file(s) written across ${plugins.length} plugins`);

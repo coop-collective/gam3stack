@@ -22,6 +22,10 @@ Needs the `world-landscape` kit (see `gam3stack-unreal-kits`). The whole level i
 
 ## Method
 
+Keep project world generation and runtime logic in C++. This kit's Python editor automation is a baseline
+for terrain input and validation. Native Landscape, PCG and World Partition can be driven by a project C++
+builder using native PCG elements. Follow [the code-first rules](../unreal-code-first/SKILL.md) for every path.
+
 1. **Write the layout as functions.** `height(x, y)`, and one weight function per paint layer (`road_w`,
    `clear_w`): 1 where the layer is, 0 where it is not, smooth in between. Keep them pure Python so they can be
    checked without the editor. Everything else reads these, so one edit moves terrain, paint and scatter together.
@@ -67,6 +71,11 @@ file, so two agents placing props, or a person and an agent, always collide on i
 
 Use `streaming-qa` with `walk-bot` to repeat a route across streaming boundaries. Check cell load and unload
 counts, peak loaded cells and walkable streamed ground at route arrivals.
+
+For a large-world project, use the standalone `vast-world-generation` skill when installed to set local biome
+targets, plan adjacent tiles and choose the PCG generation and HLOD workflow before scaling scatter. Install
+[`ravine-world`](../../kits/ravine-world/KIT.md) for the shared dense pilot, its native C++ streamer and its
+PCG cell point source.
 
 ## Lessons that save hours
 

@@ -32,8 +32,15 @@ function fixture(t) {
   const compare = () => spawnSync(process.execPath, [path.join(project, script), 'mesh.json', 'impostor.json'], {
     cwd: reports, encoding: 'utf8',
   });
+  const compareSuite = (suite) => {
+    const config = path.join(reports, 'suite.json');
+    fs.writeFileSync(config, JSON.stringify(suite));
+    return spawnSync(process.execPath, [path.join(project, script), '--suite', config], {
+      cwd: project, encoding: 'utf8',
+    });
+  };
   write('mesh');
-  return { compare, write, route };
+  return { compare, compareSuite, write, route };
 }
 
 test('the installed fly-by comparison pairs all legs and shows unsupported GPU timing', (t) => {
@@ -78,4 +85,52 @@ test('fly-by comparison refuses a partial report', (t) => {
   const result = compare();
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /reported legs do not cover the camera route/);
+});
+
+test('the installed fly-by suite compares paired trials for each variant and leg', (t) => {
+  const { compareSuite, write, route } = fixture(t);
+  const writeTrials = (name, p99, gpu, frames) => ({
+    name,
+    reports: p99.map((value, trial) => {
+      const report = `${name}-${trial + 1}`;
+      const segments = route.flyby.points.slice(1).map((_, leg) => ({
+        label: `leg ${leg + 1}`, frames: frames[trial], p99_ms: value + leg, gpu_ms: gpu[trial],
+      }));
+      write(report, { segments: segments.reverse() });
+      return `${report}.json`;
+    }),
+  });
+  const baseline = writeTrials('mesh', [10, 20, 40], [8, 10, 12], [480, 480, 480]);
+  const impostor = writeTrials('impostor', [20, 43, 24], [7, 0, 9], [490, 500, 510]);
+  const splat = writeTrials('splat', [9, 17, 44], [9, 11, 15], [475, 481, 485]);
+  const result = compareSuite({ baseline, variants: [impostor, splat] });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /baseline mesh · 3 trial\(s\) per group/);
+  assert.ok(result.stdout.includes('| impostor | leg 1 | 480 → 490–510 | 20.00 → 24.00 (Δ +10.00, -16.00 to +23.00) | unavailable (2/3 pairs) |'), result.stdout);
+  assert.ok(result.stdout.includes('| splat | leg 2 | 480 → 475–485 | 21.00 → 18.00 (Δ -1.00, -3.00 to +4.00) | 10.00 → 11.00 (Δ +1.00, +1.00 to +3.00) |'), result.stdout);
+  assert.equal(result.stdout.split('\n').filter((line) => line.startsWith('| impostor ') || line.startsWith('| splat ')).length,
+    2 * (route.flyby.points.length - 1));
+});
+
+test('fly-by suites reject unpaired, mismatched or reused reports', (t) => {
+  const { compareSuite, write, route } = fixture(t);
+  write('mesh-2');
+  write('impostor');
+  const moved = structuredClone(route);
+  moved.flyby.points[0][0] += 100;
+  write('impostor-2', {}, moved);
+  const baseline = { name: 'mesh', reports: ['mesh.json', 'mesh-2.json'] };
+  const impostor = { name: 'impostor', reports: ['impostor.json', 'impostor-2.json'] };
+  for (const [variant, error] of [
+    [{ ...impostor, reports: ['impostor.json'] }, /impostor has 1 trials, expected 2/],
+    [impostor, /camera paths or leg durations differ between mesh and impostor-2/],
+    [{ ...impostor, reports: ['impostor.json', './mesh.json'] }, /report is listed twice: \.\/mesh\.json/],
+    [{ ...impostor, name: 'mesh' }, /expected a unique group name/],
+    [null, /expected a unique group name/],
+  ]) {
+    const result = compareSuite({ baseline, variants: [variant] });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, error);
+    assert.equal(result.stdout, '');
+  }
 });

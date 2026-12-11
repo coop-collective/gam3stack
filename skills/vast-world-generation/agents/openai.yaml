@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vast World Generation"
+  short_description: "Generate dense streamed worlds from shared data"
+  default_prompt: "Use $vast-world-generation to build a dense, layered world pilot and check its native rendering and streaming."

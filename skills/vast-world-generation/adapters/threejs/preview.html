@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gam3stack ravine</title>
+  <style>
+    :root { color-scheme: dark; font: 15px system-ui, sans-serif; background: #101912; color: #eaf1df; }
+    body { margin: 0 auto; padding: 1rem clamp(12px, 3vw, 32px); max-width: 1440px; }
+    header { display: flex; align-items: end; justify-content: space-between; gap: .8rem; margin-bottom: .8rem; }
+    h1 { font: 500 clamp(1.25rem, 4vw, 2rem) system-ui, sans-serif; margin: 0; letter-spacing: -.025em; }
+    label { display: grid; gap: .3rem; color: #c2cdb9; font-size: .85rem; }
+    select { font: inherit; background: #1e2b22; color: #fff; border: 1px solid #637360; padding: .4rem .65rem; }
+    canvas { display: block; width: 100%; inset: 0; aspect-ratio: 16/9; background: #a3bdb8; }
+    p { color: #c2cdb9; }
+    a { color: #d1e4b1; }
+  </style>
+  <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <header><h1>Ravine pilot</h1><label>Camera<select id="view" disabled></select></label></header>
+  <canvas id="scene" aria-label="Layered ravine terrain and foliage" width="960" height="540"></canvas>
+  <p id="status" role="status">Loading the ravine…</p>
+  <p id="credits" hidden>Powered by <a href="https://polyhaven.com/our-api">Poly Haven</a> CC0 models.</p>
+  <script type="module" src="./preview.mjs"></script>
+</body>
+</html>

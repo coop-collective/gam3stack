@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "gam3_ravine_library_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+linux = "res://addons/gam3_ravine/bin/gam3_ravine.so"
+macos = "res://addons/gam3_ravine/bin/gam3_ravine.dylib"
+windows = "res://addons/gam3_ravine/bin/gam3_ravine.dll"

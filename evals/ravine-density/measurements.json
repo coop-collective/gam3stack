@@ -1,0 +1,2160 @@
+{
+  "format": "gam3-ravine-density-v1",
+  "binM": 4,
+  "crownRadiusM": {
+    "fine": 7.3,
+    "mid": 6.1,
+    "horizon": 6.1
+  },
+  "innerRadiusFraction": 0.6,
+  "defaultHerbRadiusM": {
+    "shrub": 1.22,
+    "ground": 0.135
+  },
+  "reports": [
+    {
+      "pack": ".gam3/ravine-v2/pilot",
+      "sampledInputSha256": "a0b064974c4fb97a2da7ded5a46298d3ea8ac6596651098274e5231fba43997f",
+      "herbRadiusM": {
+        "shrub": 1.22,
+        "ground": 0.135
+      },
+      "seed": 42,
+      "boundsM": [
+        -256,
+        -256,
+        256,
+        256
+      ],
+      "waterM": -0.8,
+      "terrain": {
+        "areaM2": 262144,
+        "elevationM": {
+          "p10": 7.0577,
+          "p50": 94.084,
+          "p90": 145.4085,
+          "p99": 162.3628
+        },
+        "slopeDegrees": {
+          "p10": 8.4248,
+          "p50": 25.5545,
+          "p90": 60.9355,
+          "p99": 72.0336
+        },
+        "slope45OrMoreFraction": 0.2184,
+        "slope65OrMoreFraction": 0.0662,
+        "relief32m": {
+          "areaM2": 230400,
+          "p10": 8.5859,
+          "p50": 23.2134,
+          "p90": 46.6014,
+          "p99": 64.95
+        },
+        "ridgeTestAreaM2": 196096
+      },
+      "regions": {
+        "all": {
+          "areaM2": 262144,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 5473,
+              "perHa": 208.7784,
+              "occupiedBinFraction": 0.334
+            },
+            "subcanopy": {
+              "placements": 6966,
+              "perHa": 265.7318,
+              "occupiedBinFraction": 0.4252
+            },
+            "shrub": {
+              "placements": 10490,
+              "perHa": 400.1617,
+              "occupiedBinFraction": 0.4686
+            },
+            "ground": {
+              "placements": 142594,
+              "perHa": 5439.5294,
+              "occupiedBinFraction": 0.8798
+            },
+            "rock": {
+              "placements": 2012,
+              "perHa": 76.7517,
+              "occupiedBinFraction": 0.1228
+            },
+            "vine": {
+              "placements": 809,
+              "perHa": 30.8609,
+              "occupiedBinFraction": 0.0494
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9401,
+            "mid": 0.9554,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.7735,
+            "mid": 0.7567,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2894,
+            "ground": 0.0385
+          },
+          "coLocatedThreeStrataFraction": 0.1874
+        },
+        "land": {
+          "areaM2": 256816,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 5473,
+              "perHa": 213.1098,
+              "occupiedBinFraction": 0.341
+            },
+            "subcanopy": {
+              "placements": 6966,
+              "perHa": 271.2448,
+              "occupiedBinFraction": 0.434
+            },
+            "shrub": {
+              "placements": 10480,
+              "perHa": 408.0743,
+              "occupiedBinFraction": 0.4777
+            },
+            "ground": {
+              "placements": 142438,
+              "perHa": 5546.3055,
+              "occupiedBinFraction": 0.8951
+            },
+            "rock": {
+              "placements": 1962,
+              "perHa": 76.3971,
+              "occupiedBinFraction": 0.1222
+            },
+            "vine": {
+              "placements": 790,
+              "perHa": 30.7613,
+              "occupiedBinFraction": 0.0492
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9419,
+            "mid": 0.9561,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.7856,
+            "mid": 0.7694,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.295,
+            "ground": 0.0393
+          },
+          "coLocatedThreeStrataFraction": 0.1913
+        },
+        "creekBank": {
+          "areaM2": 16384,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 406,
+              "perHa": 247.8027,
+              "occupiedBinFraction": 0.3965
+            },
+            "subcanopy": {
+              "placements": 475,
+              "perHa": 289.917,
+              "occupiedBinFraction": 0.4639
+            },
+            "shrub": {
+              "placements": 1290,
+              "perHa": 787.3535,
+              "occupiedBinFraction": 0.7646
+            },
+            "ground": {
+              "placements": 12701,
+              "perHa": 7752.0752,
+              "occupiedBinFraction": 1
+            },
+            "rock": {
+              "placements": 108,
+              "perHa": 65.918,
+              "occupiedBinFraction": 0.1055
+            },
+            "vine": {
+              "placements": 28,
+              "perHa": 17.0898,
+              "occupiedBinFraction": 0.0273
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9814,
+            "mid": 0.9756,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.8906,
+            "mid": 0.8467,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.7374,
+            "ground": 0.0792
+          },
+          "coLocatedThreeStrataFraction": 0.2266
+        },
+        "ridge": {
+          "areaM2": 47616,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 981,
+              "perHa": 206.0232,
+              "occupiedBinFraction": 0.3296
+            },
+            "subcanopy": {
+              "placements": 1223,
+              "perHa": 256.8464,
+              "occupiedBinFraction": 0.411
+            },
+            "shrub": {
+              "placements": 1755,
+              "perHa": 368.5736,
+              "occupiedBinFraction": 0.4395
+            },
+            "ground": {
+              "placements": 24586,
+              "perHa": 5163.3905,
+              "occupiedBinFraction": 0.831
+            },
+            "rock": {
+              "placements": 472,
+              "perHa": 99.1263,
+              "occupiedBinFraction": 0.1586
+            },
+            "vine": {
+              "placements": 216,
+              "perHa": 45.3629,
+              "occupiedBinFraction": 0.0726
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9516,
+            "mid": 0.9782,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.7692,
+            "mid": 0.7608,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2536,
+            "ground": 0.0348
+          },
+          "coLocatedThreeStrataFraction": 0.1872
+        }
+      },
+      "patchVariation": {
+        "patchAreaM2": 1024,
+        "completePatches": 256,
+        "sampledAreaM2": 262144,
+        "countsPerPatch": {
+          "canopy": {
+            "mean": 21.3789,
+            "coefficientOfVariation": 0.4551,
+            "p10": 9,
+            "p50": 21,
+            "p90": 34,
+            "p99": 41
+          },
+          "subcanopy": {
+            "mean": 27.2109,
+            "coefficientOfVariation": 0.3782,
+            "p10": 13,
+            "p50": 28,
+            "p90": 41,
+            "p99": 46
+          },
+          "shrub": {
+            "mean": 40.9766,
+            "coefficientOfVariation": 0.3609,
+            "p10": 22,
+            "p50": 42,
+            "p90": 59,
+            "p99": 72
+          },
+          "ground": {
+            "mean": 557.0078,
+            "coefficientOfVariation": 0.3161,
+            "p10": 314,
+            "p50": 583,
+            "p90": 762,
+            "p99": 789
+          },
+          "rock": {
+            "mean": 7.8594,
+            "coefficientOfVariation": 0.9918,
+            "p10": 0,
+            "p50": 6,
+            "p90": 19,
+            "p99": 28
+          },
+          "vine": {
+            "mean": 3.1602,
+            "coefficientOfVariation": 1.3932,
+            "p10": 0,
+            "p50": 1,
+            "p90": 10,
+            "p99": 15
+          }
+        }
+      },
+      "foregroundSectors": [
+        {
+          "name": "Creek and understory",
+          "eye": [
+            11.6318,
+            2.3,
+            -61
+          ],
+          "eyeAboveNearestTerrainSampleM": 5.7794,
+          "areaM2": 624,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 7,
+              "perHa": 112.1795,
+              "occupiedBinFraction": 0.1795
+            },
+            "subcanopy": {
+              "placements": 11,
+              "perHa": 176.2821,
+              "occupiedBinFraction": 0.2821
+            },
+            "shrub": {
+              "placements": 38,
+              "perHa": 608.9744,
+              "occupiedBinFraction": 0.4615
+            },
+            "ground": {
+              "placements": 293,
+              "perHa": 4695.5128,
+              "occupiedBinFraction": 0.6154
+            },
+            "rock": {
+              "placements": 3,
+              "perHa": 48.0769,
+              "occupiedBinFraction": 0.0769
+            },
+            "vine": {
+              "placements": 0,
+              "perHa": 0,
+              "occupiedBinFraction": 0
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 0.9487,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.6154,
+            "mid": 0.4872,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.6838,
+            "ground": 0.0503
+          },
+          "coLocatedThreeStrataFraction": 0.1026
+        },
+        {
+          "name": "Rock ledge",
+          "eye": [
+            59.9063,
+            64.2701,
+            -24
+          ],
+          "eyeAboveNearestTerrainSampleM": 27.3511,
+          "areaM2": 656,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 9,
+              "perHa": 137.1951,
+              "occupiedBinFraction": 0.2195
+            },
+            "subcanopy": {
+              "placements": 12,
+              "perHa": 182.9268,
+              "occupiedBinFraction": 0.2927
+            },
+            "shrub": {
+              "placements": 20,
+              "perHa": 304.878,
+              "occupiedBinFraction": 0.3659
+            },
+            "ground": {
+              "placements": 267,
+              "perHa": 4070.122,
+              "occupiedBinFraction": 0.6341
+            },
+            "rock": {
+              "placements": 11,
+              "perHa": 167.6829,
+              "occupiedBinFraction": 0.2683
+            },
+            "vine": {
+              "placements": 6,
+              "perHa": 91.4634,
+              "occupiedBinFraction": 0.1463
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.8537,
+            "mid": 0.9024,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.6585,
+            "mid": 0.561,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2379,
+            "ground": 0.0274
+          },
+          "coLocatedThreeStrataFraction": 0.0976
+        },
+        {
+          "name": "Ravine overlook",
+          "eye": [
+            86.1986,
+            145.676,
+            -184
+          ],
+          "eyeAboveNearestTerrainSampleM": 56.5327,
+          "areaM2": 624,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 4,
+              "perHa": 64.1026,
+              "occupiedBinFraction": 0.1026
+            },
+            "subcanopy": {
+              "placements": 6,
+              "perHa": 96.1538,
+              "occupiedBinFraction": 0.1538
+            },
+            "shrub": {
+              "placements": 17,
+              "perHa": 272.4359,
+              "occupiedBinFraction": 0.3333
+            },
+            "ground": {
+              "placements": 183,
+              "perHa": 2932.6923,
+              "occupiedBinFraction": 0.5385
+            },
+            "rock": {
+              "placements": 13,
+              "perHa": 208.3333,
+              "occupiedBinFraction": 0.3333
+            },
+            "vine": {
+              "placements": 9,
+              "perHa": 144.2308,
+              "occupiedBinFraction": 0.2308
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.8974,
+            "mid": 1,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.5128,
+            "mid": 0.5641,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2127,
+            "ground": 0.0211
+          },
+          "coLocatedThreeStrataFraction": 0.0513
+        }
+      ]
+    },
+    {
+      "pack": ".gam3/ravine-v3/horizon-4096",
+      "sampledInputSha256": "c7ca36ca62c38b7317d78125f927918bc4625b428620fa63c105c8435aa45e2e",
+      "herbRadiusM": {
+        "shrub": 1.22,
+        "ground": 0.135
+      },
+      "seed": 42,
+      "boundsM": [
+        -2048,
+        -2048,
+        2048,
+        2048
+      ],
+      "waterM": -0.8,
+      "terrain": {
+        "areaM2": 16777216,
+        "elevationM": {
+          "p10": 102.1953,
+          "p50": 128.52,
+          "p90": 152.1421,
+          "p99": 175.9191
+        },
+        "slopeDegrees": {
+          "p10": 6.8522,
+          "p50": 18.206,
+          "p90": 50.3622,
+          "p99": 70.5226
+        },
+        "slope45OrMoreFraction": 0.1244,
+        "slope65OrMoreFraction": 0.032,
+        "relief32m": {
+          "areaM2": 16516096,
+          "p10": 5.5438,
+          "p50": 13.1113,
+          "p90": 37.8573,
+          "p99": 57.2111
+        },
+        "ridgeTestAreaM2": 16209344
+      },
+      "regions": {
+        "all": {
+          "areaM2": 16777216,
+          "horizonSampleAreaM2": 16777216,
+          "layers": {
+            "canopy": {
+              "placements": 431158,
+              "perHa": 256.9902,
+              "occupiedBinFraction": 0.4112
+            },
+            "subcanopy": {
+              "placements": 487957,
+              "perHa": 290.845,
+              "occupiedBinFraction": 0.4654
+            },
+            "shrub": {
+              "placements": 687040,
+              "perHa": 409.5078,
+              "occupiedBinFraction": 0.4924
+            },
+            "ground": {
+              "placements": 9717241,
+              "perHa": 5791.927,
+              "occupiedBinFraction": 0.9398
+            },
+            "rock": {
+              "placements": 74111,
+              "perHa": 44.1736,
+              "occupiedBinFraction": 0.0707
+            },
+            "vine": {
+              "placements": 29009,
+              "perHa": 17.2907,
+              "occupiedBinFraction": 0.0277
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9523,
+            "mid": 0.9612,
+            "horizon": 0.9804
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.8308,
+            "mid": 0.8069,
+            "horizon": 0.6636
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.284,
+            "ground": 0.0392
+          },
+          "coLocatedThreeStrataFraction": 0.2334
+        },
+        "land": {
+          "areaM2": 16728816,
+          "horizonSampleAreaM2": 16728816,
+          "layers": {
+            "canopy": {
+              "placements": 431154,
+              "perHa": 257.7313,
+              "occupiedBinFraction": 0.4124
+            },
+            "subcanopy": {
+              "placements": 487946,
+              "perHa": 291.6799,
+              "occupiedBinFraction": 0.4667
+            },
+            "shrub": {
+              "placements": 686778,
+              "perHa": 410.5359,
+              "occupiedBinFraction": 0.4936
+            },
+            "ground": {
+              "placements": 9714845,
+              "perHa": 5807.252,
+              "occupiedBinFraction": 0.9419
+            },
+            "rock": {
+              "placements": 73636,
+              "perHa": 44.0175,
+              "occupiedBinFraction": 0.0704
+            },
+            "vine": {
+              "placements": 28863,
+              "perHa": 17.2535,
+              "occupiedBinFraction": 0.0276
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9528,
+            "mid": 0.9616,
+            "horizon": 0.9805
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.8327,
+            "mid": 0.8087,
+            "horizon": 0.6644
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2846,
+            "ground": 0.0393
+          },
+          "coLocatedThreeStrataFraction": 0.234
+        },
+        "creekBank": {
+          "areaM2": 131104,
+          "horizonSampleAreaM2": 131104,
+          "layers": {
+            "canopy": {
+              "placements": 3092,
+              "perHa": 235.8433,
+              "occupiedBinFraction": 0.3773
+            },
+            "subcanopy": {
+              "placements": 3657,
+              "perHa": 278.9389,
+              "occupiedBinFraction": 0.4463
+            },
+            "shrub": {
+              "placements": 9696,
+              "perHa": 739.5655,
+              "occupiedBinFraction": 0.7321
+            },
+            "ground": {
+              "placements": 97288,
+              "perHa": 7420.6737,
+              "occupiedBinFraction": 0.999
+            },
+            "rock": {
+              "placements": 857,
+              "perHa": 65.368,
+              "occupiedBinFraction": 0.1046
+            },
+            "vine": {
+              "placements": 259,
+              "perHa": 19.7553,
+              "occupiedBinFraction": 0.0316
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9512,
+            "mid": 0.9583,
+            "horizon": 0.9694
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.8268,
+            "mid": 0.8082,
+            "horizon": 0.6727
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.7003,
+            "ground": 0.0739
+          },
+          "coLocatedThreeStrataFraction": 0.206
+        },
+        "ridge": {
+          "areaM2": 2446768,
+          "horizonSampleAreaM2": 2446768,
+          "layers": {
+            "canopy": {
+              "placements": 47127,
+              "perHa": 192.6092,
+              "occupiedBinFraction": 0.3082
+            },
+            "subcanopy": {
+              "placements": 56978,
+              "perHa": 232.8705,
+              "occupiedBinFraction": 0.3726
+            },
+            "shrub": {
+              "placements": 79523,
+              "perHa": 325.0124,
+              "occupiedBinFraction": 0.3946
+            },
+            "ground": {
+              "placements": 1155835,
+              "perHa": 4723.9256,
+              "occupiedBinFraction": 0.8109
+            },
+            "rock": {
+              "placements": 29662,
+              "perHa": 121.2293,
+              "occupiedBinFraction": 0.194
+            },
+            "vine": {
+              "placements": 13418,
+              "perHa": 54.8397,
+              "occupiedBinFraction": 0.0877
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9068,
+            "mid": 0.9304,
+            "horizon": 0.9728
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.6951,
+            "mid": 0.677,
+            "horizon": 0.6841
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.225,
+            "ground": 0.0318
+          },
+          "coLocatedThreeStrataFraction": 0.1761
+        }
+      },
+      "patchVariation": {
+        "patchAreaM2": 1024,
+        "completePatches": 16384,
+        "sampledAreaM2": 16777216,
+        "countsPerPatch": {
+          "canopy": {
+            "mean": 26.3158,
+            "coefficientOfVariation": 0.4441,
+            "p10": 9,
+            "p50": 28,
+            "p90": 41,
+            "p99": 47
+          },
+          "subcanopy": {
+            "mean": 29.7825,
+            "coefficientOfVariation": 0.3414,
+            "p10": 15,
+            "p50": 32,
+            "p90": 42,
+            "p99": 46
+          },
+          "shrub": {
+            "mean": 41.9336,
+            "coefficientOfVariation": 0.3122,
+            "p10": 23,
+            "p50": 44,
+            "p90": 57,
+            "p99": 67
+          },
+          "ground": {
+            "mean": 593.0933,
+            "coefficientOfVariation": 0.2893,
+            "p10": 329,
+            "p50": 640,
+            "p90": 774,
+            "p99": 808
+          },
+          "rock": {
+            "mean": 4.5234,
+            "coefficientOfVariation": 1.3926,
+            "p10": 0,
+            "p50": 1,
+            "p90": 15,
+            "p99": 25
+          },
+          "vine": {
+            "mean": 1.7706,
+            "coefficientOfVariation": 1.9535,
+            "p10": 0,
+            "p50": 0,
+            "p90": 7,
+            "p99": 14
+          }
+        }
+      },
+      "foregroundSectors": [
+        {
+          "name": "Creek and understory",
+          "eye": [
+            11.6318,
+            2.3,
+            -61
+          ],
+          "eyeAboveNearestTerrainSampleM": 5.7794,
+          "areaM2": 624,
+          "horizonSampleAreaM2": 624,
+          "layers": {
+            "canopy": {
+              "placements": 7,
+              "perHa": 112.1795,
+              "occupiedBinFraction": 0.1795
+            },
+            "subcanopy": {
+              "placements": 11,
+              "perHa": 176.2821,
+              "occupiedBinFraction": 0.2821
+            },
+            "shrub": {
+              "placements": 38,
+              "perHa": 608.9744,
+              "occupiedBinFraction": 0.4615
+            },
+            "ground": {
+              "placements": 293,
+              "perHa": 4695.5128,
+              "occupiedBinFraction": 0.6154
+            },
+            "rock": {
+              "placements": 3,
+              "perHa": 48.0769,
+              "occupiedBinFraction": 0.0769
+            },
+            "vine": {
+              "placements": 0,
+              "perHa": 0,
+              "occupiedBinFraction": 0
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 0.9487,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.6154,
+            "mid": 0.4872,
+            "horizon": 0.641
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.6838,
+            "ground": 0.0503
+          },
+          "coLocatedThreeStrataFraction": 0.1026
+        },
+        {
+          "name": "Rock ledge",
+          "eye": [
+            59.9063,
+            64.2701,
+            -24
+          ],
+          "eyeAboveNearestTerrainSampleM": 27.3511,
+          "areaM2": 656,
+          "horizonSampleAreaM2": 656,
+          "layers": {
+            "canopy": {
+              "placements": 9,
+              "perHa": 137.1951,
+              "occupiedBinFraction": 0.2195
+            },
+            "subcanopy": {
+              "placements": 12,
+              "perHa": 182.9268,
+              "occupiedBinFraction": 0.2927
+            },
+            "shrub": {
+              "placements": 20,
+              "perHa": 304.878,
+              "occupiedBinFraction": 0.3659
+            },
+            "ground": {
+              "placements": 267,
+              "perHa": 4070.122,
+              "occupiedBinFraction": 0.6341
+            },
+            "rock": {
+              "placements": 11,
+              "perHa": 167.6829,
+              "occupiedBinFraction": 0.2683
+            },
+            "vine": {
+              "placements": 6,
+              "perHa": 91.4634,
+              "occupiedBinFraction": 0.1463
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.8537,
+            "mid": 0.9024,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.6585,
+            "mid": 0.561,
+            "horizon": 0.6585
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2379,
+            "ground": 0.0274
+          },
+          "coLocatedThreeStrataFraction": 0.0976
+        },
+        {
+          "name": "Ravine overlook",
+          "eye": [
+            86.1986,
+            145.676,
+            -184
+          ],
+          "eyeAboveNearestTerrainSampleM": 56.5327,
+          "areaM2": 624,
+          "horizonSampleAreaM2": 624,
+          "layers": {
+            "canopy": {
+              "placements": 4,
+              "perHa": 64.1026,
+              "occupiedBinFraction": 0.1026
+            },
+            "subcanopy": {
+              "placements": 6,
+              "perHa": 96.1538,
+              "occupiedBinFraction": 0.1538
+            },
+            "shrub": {
+              "placements": 17,
+              "perHa": 272.4359,
+              "occupiedBinFraction": 0.3333
+            },
+            "ground": {
+              "placements": 183,
+              "perHa": 2932.6923,
+              "occupiedBinFraction": 0.5385
+            },
+            "rock": {
+              "placements": 13,
+              "perHa": 208.3333,
+              "occupiedBinFraction": 0.3333
+            },
+            "vine": {
+              "placements": 9,
+              "perHa": 144.2308,
+              "occupiedBinFraction": 0.2308
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.8974,
+            "mid": 1,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.5128,
+            "mid": 0.5641,
+            "horizon": 0.6923
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2127,
+            "ground": 0.0211
+          },
+          "coLocatedThreeStrataFraction": 0.0513
+        },
+        {
+          "name": "Horizon ridge",
+          "eye": [
+            387.829,
+            275.196,
+            -1228.8
+          ],
+          "eyeAboveNearestTerrainSampleM": 118.8516,
+          "areaM2": 656,
+          "horizonSampleAreaM2": 656,
+          "layers": {
+            "canopy": {
+              "placements": 7,
+              "perHa": 106.7073,
+              "occupiedBinFraction": 0.1707
+            },
+            "subcanopy": {
+              "placements": 14,
+              "perHa": 213.4146,
+              "occupiedBinFraction": 0.3415
+            },
+            "shrub": {
+              "placements": 15,
+              "perHa": 228.6585,
+              "occupiedBinFraction": 0.2439
+            },
+            "ground": {
+              "placements": 215,
+              "perHa": 3277.439,
+              "occupiedBinFraction": 0.5854
+            },
+            "rock": {
+              "placements": 20,
+              "perHa": 304.878,
+              "occupiedBinFraction": 0.4878
+            },
+            "vine": {
+              "placements": 11,
+              "perHa": 167.6829,
+              "occupiedBinFraction": 0.2683
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.7073,
+            "mid": 0.8049,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.3415,
+            "mid": 0.2927,
+            "horizon": 0.3902
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.1797,
+            "ground": 0.0229
+          },
+          "coLocatedThreeStrataFraction": 0.122
+        },
+        {
+          "name": "Horizon along the creek",
+          "eye": [
+            80.2293,
+            154.943,
+            -1228.8
+          ],
+          "eyeAboveNearestTerrainSampleM": 59.1254,
+          "areaM2": 608,
+          "horizonSampleAreaM2": 608,
+          "layers": {
+            "canopy": {
+              "placements": 18,
+              "perHa": 296.0526,
+              "occupiedBinFraction": 0.4737
+            },
+            "subcanopy": {
+              "placements": 26,
+              "perHa": 427.6316,
+              "occupiedBinFraction": 0.6842
+            },
+            "shrub": {
+              "placements": 26,
+              "perHa": 427.6316,
+              "occupiedBinFraction": 0.5526
+            },
+            "ground": {
+              "placements": 433,
+              "perHa": 7121.7105,
+              "occupiedBinFraction": 1
+            },
+            "rock": {
+              "placements": 0,
+              "perHa": 0,
+              "occupiedBinFraction": 0
+            },
+            "vine": {
+              "placements": 0,
+              "perHa": 0,
+              "occupiedBinFraction": 0
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 1,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.9474,
+            "mid": 0.8947,
+            "horizon": 0.9737
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.298,
+            "ground": 0.0478
+          },
+          "coLocatedThreeStrataFraction": 0.3684
+        }
+      ]
+    },
+    {
+      "pack": ".gam3/ravine-v4/final-512",
+      "sampledInputSha256": "6e9199ccf2dfcfc3d17f36526694d5616b6d3484e86310387ef2ece0f74f5320",
+      "herbRadiusM": {
+        "shrub": 1.22,
+        "ground": 0.2025
+      },
+      "seed": 42,
+      "boundsM": [
+        -256,
+        -256,
+        256,
+        256
+      ],
+      "waterM": -0.8,
+      "terrain": {
+        "areaM2": 262144,
+        "elevationM": {
+          "p10": 8.4447,
+          "p50": 86.5409,
+          "p90": 142.1026,
+          "p99": 173.4345
+        },
+        "slopeDegrees": {
+          "p10": 13.9864,
+          "p50": 41.8041,
+          "p90": 66.6598,
+          "p99": 76.9093
+        },
+        "slope45OrMoreFraction": 0.4352,
+        "slope65OrMoreFraction": 0.1175,
+        "relief32m": {
+          "areaM2": 230400,
+          "p10": 15.6581,
+          "p50": 34.6913,
+          "p90": 57.7401,
+          "p99": 84.2744
+        },
+        "ridgeTestAreaM2": 196352
+      },
+      "regions": {
+        "all": {
+          "areaM2": 262144,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 5223,
+              "perHa": 199.2416,
+              "occupiedBinFraction": 0.3188
+            },
+            "subcanopy": {
+              "placements": 6885,
+              "perHa": 262.6419,
+              "occupiedBinFraction": 0.4202
+            },
+            "shrub": {
+              "placements": 12111,
+              "perHa": 461.998,
+              "occupiedBinFraction": 0.5236
+            },
+            "ground": {
+              "placements": 133604,
+              "perHa": 5096.5881,
+              "occupiedBinFraction": 0.9107
+            },
+            "rock": {
+              "placements": 2747,
+              "perHa": 104.7897,
+              "occupiedBinFraction": 0.1677
+            },
+            "vine": {
+              "placements": 1892,
+              "perHa": 72.1741,
+              "occupiedBinFraction": 0.1155
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9476,
+            "mid": 0.9519,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.7842,
+            "mid": 0.7546,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.3367,
+            "ground": 0.0854
+          },
+          "coLocatedThreeStrataFraction": 0.1833
+        },
+        "land": {
+          "areaM2": 257168,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 5222,
+              "perHa": 203.0579,
+              "occupiedBinFraction": 0.3249
+            },
+            "subcanopy": {
+              "placements": 6881,
+              "perHa": 267.5683,
+              "occupiedBinFraction": 0.4281
+            },
+            "shrub": {
+              "placements": 12078,
+              "perHa": 469.6541,
+              "occupiedBinFraction": 0.5321
+            },
+            "ground": {
+              "placements": 133377,
+              "perHa": 5186.3762,
+              "occupiedBinFraction": 0.9243
+            },
+            "rock": {
+              "placements": 2703,
+              "perHa": 105.1064,
+              "occupiedBinFraction": 0.1682
+            },
+            "vine": {
+              "placements": 1887,
+              "perHa": 73.3762,
+              "occupiedBinFraction": 0.1174
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9487,
+            "mid": 0.9522,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.7941,
+            "mid": 0.7641,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.3423,
+            "ground": 0.0868
+          },
+          "coLocatedThreeStrataFraction": 0.1869
+        },
+        "creekBank": {
+          "areaM2": 18272,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 467,
+              "perHa": 255.5823,
+              "occupiedBinFraction": 0.4089
+            },
+            "subcanopy": {
+              "placements": 586,
+              "perHa": 320.7093,
+              "occupiedBinFraction": 0.5131
+            },
+            "shrub": {
+              "placements": 1647,
+              "perHa": 901.3792,
+              "occupiedBinFraction": 0.8012
+            },
+            "ground": {
+              "placements": 14579,
+              "perHa": 7978.8748,
+              "occupiedBinFraction": 0.9764
+            },
+            "rock": {
+              "placements": 153,
+              "perHa": 83.7347,
+              "occupiedBinFraction": 0.134
+            },
+            "vine": {
+              "placements": 82,
+              "perHa": 44.8774,
+              "occupiedBinFraction": 0.0718
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9825,
+            "mid": 0.9834,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.8905,
+            "mid": 0.8555,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.8698,
+            "ground": 0.2004
+          },
+          "coLocatedThreeStrataFraction": 0.2478
+        },
+        "ridge": {
+          "areaM2": 52864,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 832,
+              "perHa": 157.385,
+              "occupiedBinFraction": 0.2518
+            },
+            "subcanopy": {
+              "placements": 1036,
+              "perHa": 195.9746,
+              "occupiedBinFraction": 0.3136
+            },
+            "shrub": {
+              "placements": 1930,
+              "perHa": 365.0878,
+              "occupiedBinFraction": 0.4482
+            },
+            "ground": {
+              "placements": 21277,
+              "perHa": 4024.8562,
+              "occupiedBinFraction": 0.8656
+            },
+            "rock": {
+              "placements": 700,
+              "perHa": 132.4153,
+              "occupiedBinFraction": 0.2119
+            },
+            "vine": {
+              "placements": 489,
+              "perHa": 92.5015,
+              "occupiedBinFraction": 0.148
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9443,
+            "mid": 0.9513,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.7455,
+            "mid": 0.7034,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2482,
+            "ground": 0.0633
+          },
+          "coLocatedThreeStrataFraction": 0.1383
+        }
+      },
+      "patchVariation": {
+        "patchAreaM2": 1024,
+        "completePatches": 256,
+        "sampledAreaM2": 262144,
+        "countsPerPatch": {
+          "canopy": {
+            "mean": 20.4023,
+            "coefficientOfVariation": 0.4273,
+            "p10": 9,
+            "p50": 21,
+            "p90": 32,
+            "p99": 41
+          },
+          "subcanopy": {
+            "mean": 26.8945,
+            "coefficientOfVariation": 0.3639,
+            "p10": 13,
+            "p50": 27,
+            "p90": 40,
+            "p99": 45
+          },
+          "shrub": {
+            "mean": 47.3086,
+            "coefficientOfVariation": 0.3054,
+            "p10": 30,
+            "p50": 46,
+            "p90": 68,
+            "p99": 81
+          },
+          "ground": {
+            "mean": 521.8906,
+            "coefficientOfVariation": 0.2953,
+            "p10": 309,
+            "p50": 527,
+            "p90": 731,
+            "p99": 787
+          },
+          "rock": {
+            "mean": 10.7305,
+            "coefficientOfVariation": 0.5612,
+            "p10": 4,
+            "p50": 10,
+            "p90": 19,
+            "p99": 25
+          },
+          "vine": {
+            "mean": 7.3906,
+            "coefficientOfVariation": 0.7267,
+            "p10": 0,
+            "p50": 7,
+            "p90": 14,
+            "p99": 21
+          }
+        }
+      },
+      "foregroundSectors": [
+        {
+          "name": "Creek and understory",
+          "eye": [
+            11.6318,
+            2.3,
+            -61
+          ],
+          "eyeAboveNearestTerrainSampleM": 5.776,
+          "areaM2": 624,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 8,
+              "perHa": 128.2051,
+              "occupiedBinFraction": 0.2051
+            },
+            "subcanopy": {
+              "placements": 15,
+              "perHa": 240.3846,
+              "occupiedBinFraction": 0.3846
+            },
+            "shrub": {
+              "placements": 45,
+              "perHa": 721.1538,
+              "occupiedBinFraction": 0.5385
+            },
+            "ground": {
+              "placements": 348,
+              "perHa": 5576.9231,
+              "occupiedBinFraction": 0.7692
+            },
+            "rock": {
+              "placements": 3,
+              "perHa": 48.0769,
+              "occupiedBinFraction": 0.0769
+            },
+            "vine": {
+              "placements": 0,
+              "perHa": 0,
+              "occupiedBinFraction": 0
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 0.9744,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.6667,
+            "mid": 0.4872,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.7857,
+            "ground": 0.1442
+          },
+          "coLocatedThreeStrataFraction": 0.1282
+        },
+        {
+          "name": "Rock ledge",
+          "eye": [
+            55.9063,
+            79.5712,
+            -24
+          ],
+          "eyeAboveNearestTerrainSampleM": 40.225,
+          "areaM2": 656,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 14,
+              "perHa": 213.4146,
+              "occupiedBinFraction": 0.3415
+            },
+            "subcanopy": {
+              "placements": 15,
+              "perHa": 228.6585,
+              "occupiedBinFraction": 0.3659
+            },
+            "shrub": {
+              "placements": 26,
+              "perHa": 396.3415,
+              "occupiedBinFraction": 0.4634
+            },
+            "ground": {
+              "placements": 312,
+              "perHa": 4756.0976,
+              "occupiedBinFraction": 0.878
+            },
+            "rock": {
+              "placements": 10,
+              "perHa": 152.439,
+              "occupiedBinFraction": 0.2439
+            },
+            "vine": {
+              "placements": 6,
+              "perHa": 91.4634,
+              "occupiedBinFraction": 0.1463
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 1,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 0.9268,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2657,
+            "ground": 0.0767
+          },
+          "coLocatedThreeStrataFraction": 0.1463
+        },
+        {
+          "name": "Ravine overlook",
+          "eye": [
+            86.1986,
+            149.449,
+            -184
+          ],
+          "eyeAboveNearestTerrainSampleM": 58.5251,
+          "areaM2": 624,
+          "horizonSampleAreaM2": null,
+          "layers": {
+            "canopy": {
+              "placements": 3,
+              "perHa": 48.0769,
+              "occupiedBinFraction": 0.0769
+            },
+            "subcanopy": {
+              "placements": 4,
+              "perHa": 64.1026,
+              "occupiedBinFraction": 0.1026
+            },
+            "shrub": {
+              "placements": 17,
+              "perHa": 272.4359,
+              "occupiedBinFraction": 0.3846
+            },
+            "ground": {
+              "placements": 115,
+              "perHa": 1842.9487,
+              "occupiedBinFraction": 0.5641
+            },
+            "rock": {
+              "placements": 11,
+              "perHa": 176.2821,
+              "occupiedBinFraction": 0.2821
+            },
+            "vine": {
+              "placements": 6,
+              "perHa": 96.1538,
+              "occupiedBinFraction": 0.1538
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.8974,
+            "mid": 0.9487,
+            "horizon": null
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.4872,
+            "mid": 0.4872,
+            "horizon": null
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.1928,
+            "ground": 0.0297
+          },
+          "coLocatedThreeStrataFraction": 0.0256
+        }
+      ]
+    },
+    {
+      "pack": ".gam3/ravine-v4/final-4096",
+      "sampledInputSha256": "0a6222a2ecf8f611cc543cb09a4642efd3d778bde3a5d6673722e2535d2f02e5",
+      "herbRadiusM": {
+        "shrub": 1.22,
+        "ground": 0.2025
+      },
+      "seed": 42,
+      "boundsM": [
+        -2048,
+        -2048,
+        2048,
+        2048
+      ],
+      "waterM": -0.8,
+      "terrain": {
+        "areaM2": 16777216,
+        "elevationM": {
+          "p10": 88.1733,
+          "p50": 123.6258,
+          "p90": 157.1991,
+          "p99": 186.3106
+        },
+        "slopeDegrees": {
+          "p10": 10.3941,
+          "p50": 30.752,
+          "p90": 66.0313,
+          "p99": 76.7921
+        },
+        "slope45OrMoreFraction": 0.3162,
+        "slope65OrMoreFraction": 0.1092,
+        "relief32m": {
+          "areaM2": 16516096,
+          "p10": 10.9916,
+          "p50": 27.9987,
+          "p90": 48.3127,
+          "p99": 65.4668
+        },
+        "ridgeTestAreaM2": 16213296
+      },
+      "regions": {
+        "all": {
+          "areaM2": 16777216,
+          "horizonSampleAreaM2": 16777216,
+          "layers": {
+            "canopy": {
+              "placements": 411979,
+              "perHa": 245.5586,
+              "occupiedBinFraction": 0.3929
+            },
+            "subcanopy": {
+              "placements": 460415,
+              "perHa": 274.4287,
+              "occupiedBinFraction": 0.4391
+            },
+            "shrub": {
+              "placements": 697565,
+              "perHa": 415.7811,
+              "occupiedBinFraction": 0.4967
+            },
+            "ground": {
+              "placements": 8766824,
+              "perHa": 5225.4343,
+              "occupiedBinFraction": 0.9455
+            },
+            "rock": {
+              "placements": 120820,
+              "perHa": 72.0143,
+              "occupiedBinFraction": 0.1152
+            },
+            "vine": {
+              "placements": 74650,
+              "perHa": 44.4949,
+              "occupiedBinFraction": 0.0712
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9578,
+            "mid": 0.9614,
+            "horizon": 0.9795
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.8377,
+            "mid": 0.8069,
+            "horizon": 0.6631
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.289,
+            "ground": 0.0823
+          },
+          "coLocatedThreeStrataFraction": 0.2312
+        },
+        "land": {
+          "areaM2": 16732896,
+          "horizonSampleAreaM2": 16732896,
+          "layers": {
+            "canopy": {
+              "placements": 411970,
+              "perHa": 246.2036,
+              "occupiedBinFraction": 0.3939
+            },
+            "subcanopy": {
+              "placements": 460381,
+              "perHa": 275.1353,
+              "occupiedBinFraction": 0.4402
+            },
+            "shrub": {
+              "placements": 697134,
+              "perHa": 416.6248,
+              "occupiedBinFraction": 0.4977
+            },
+            "ground": {
+              "placements": 8764041,
+              "perHa": 5237.6116,
+              "occupiedBinFraction": 0.9472
+            },
+            "rock": {
+              "placements": 120415,
+              "perHa": 71.963,
+              "occupiedBinFraction": 0.1151
+            },
+            "vine": {
+              "placements": 74614,
+              "perHa": 44.5912,
+              "occupiedBinFraction": 0.0713
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9582,
+            "mid": 0.9616,
+            "horizon": 0.9795
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.8392,
+            "mid": 0.8083,
+            "horizon": 0.6637
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2895,
+            "ground": 0.0825
+          },
+          "coLocatedThreeStrataFraction": 0.2318
+        },
+        "creekBank": {
+          "areaM2": 139680,
+          "horizonSampleAreaM2": 139680,
+          "layers": {
+            "canopy": {
+              "placements": 3380,
+              "perHa": 241.9817,
+              "occupiedBinFraction": 0.3872
+            },
+            "subcanopy": {
+              "placements": 4183,
+              "perHa": 299.4702,
+              "occupiedBinFraction": 0.4792
+            },
+            "shrub": {
+              "placements": 11954,
+              "perHa": 855.8133,
+              "occupiedBinFraction": 0.7706
+            },
+            "ground": {
+              "placements": 103874,
+              "perHa": 7436.5693,
+              "occupiedBinFraction": 0.9523
+            },
+            "rock": {
+              "placements": 1042,
+              "perHa": 74.5991,
+              "occupiedBinFraction": 0.1194
+            },
+            "vine": {
+              "placements": 466,
+              "perHa": 33.362,
+              "occupiedBinFraction": 0.0534
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.9434,
+            "mid": 0.9506,
+            "horizon": 0.9661
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.8086,
+            "mid": 0.7929,
+            "horizon": 0.6082
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.8449,
+            "ground": 0.1847
+          },
+          "coLocatedThreeStrataFraction": 0.23
+        },
+        "ridge": {
+          "areaM2": 4312304,
+          "horizonSampleAreaM2": 4312304,
+          "layers": {
+            "canopy": {
+              "placements": 76447,
+              "perHa": 177.2765,
+              "occupiedBinFraction": 0.2836
+            },
+            "subcanopy": {
+              "placements": 77684,
+              "perHa": 180.145,
+              "occupiedBinFraction": 0.2882
+            },
+            "shrub": {
+              "placements": 138341,
+              "perHa": 320.8053,
+              "occupiedBinFraction": 0.4057
+            },
+            "ground": {
+              "placements": 1658313,
+              "perHa": 3845.5383,
+              "occupiedBinFraction": 0.8967
+            },
+            "rock": {
+              "placements": 49974,
+              "perHa": 115.887,
+              "occupiedBinFraction": 0.1854
+            },
+            "vine": {
+              "placements": 29206,
+              "perHa": 67.7271,
+              "occupiedBinFraction": 0.1084
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.941,
+            "mid": 0.9457,
+            "horizon": 0.9755
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.7692,
+            "mid": 0.729,
+            "horizon": 0.7292
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.221,
+            "ground": 0.0601
+          },
+          "coLocatedThreeStrataFraction": 0.1447
+        }
+      },
+      "patchVariation": {
+        "patchAreaM2": 1024,
+        "completePatches": 16384,
+        "sampledAreaM2": 16777216,
+        "countsPerPatch": {
+          "canopy": {
+            "mean": 25.1452,
+            "coefficientOfVariation": 0.449,
+            "p10": 9,
+            "p50": 26,
+            "p90": 40,
+            "p99": 48
+          },
+          "subcanopy": {
+            "mean": 28.1015,
+            "coefficientOfVariation": 0.3716,
+            "p10": 14,
+            "p50": 28,
+            "p90": 42,
+            "p99": 48
+          },
+          "shrub": {
+            "mean": 42.576,
+            "coefficientOfVariation": 0.2855,
+            "p10": 26,
+            "p50": 43,
+            "p90": 58,
+            "p99": 70
+          },
+          "ground": {
+            "mean": 535.0845,
+            "coefficientOfVariation": 0.3072,
+            "p10": 300,
+            "p50": 542,
+            "p90": 755,
+            "p99": 811
+          },
+          "rock": {
+            "mean": 7.3743,
+            "coefficientOfVariation": 0.6778,
+            "p10": 1,
+            "p50": 7,
+            "p90": 14,
+            "p99": 20
+          },
+          "vine": {
+            "mean": 4.5563,
+            "coefficientOfVariation": 0.8927,
+            "p10": 0,
+            "p50": 4,
+            "p90": 10,
+            "p99": 16
+          }
+        }
+      },
+      "foregroundSectors": [
+        {
+          "name": "Creek and understory",
+          "eye": [
+            11.6318,
+            2.3,
+            -61
+          ],
+          "eyeAboveNearestTerrainSampleM": 5.776,
+          "areaM2": 624,
+          "horizonSampleAreaM2": 624,
+          "layers": {
+            "canopy": {
+              "placements": 8,
+              "perHa": 128.2051,
+              "occupiedBinFraction": 0.2051
+            },
+            "subcanopy": {
+              "placements": 15,
+              "perHa": 240.3846,
+              "occupiedBinFraction": 0.3846
+            },
+            "shrub": {
+              "placements": 45,
+              "perHa": 721.1538,
+              "occupiedBinFraction": 0.5385
+            },
+            "ground": {
+              "placements": 348,
+              "perHa": 5576.9231,
+              "occupiedBinFraction": 0.7692
+            },
+            "rock": {
+              "placements": 3,
+              "perHa": 48.0769,
+              "occupiedBinFraction": 0.0769
+            },
+            "vine": {
+              "placements": 0,
+              "perHa": 0,
+              "occupiedBinFraction": 0
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 0.9744,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.6667,
+            "mid": 0.4872,
+            "horizon": 0.5897
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.7857,
+            "ground": 0.1442
+          },
+          "coLocatedThreeStrataFraction": 0.1282
+        },
+        {
+          "name": "Rock ledge",
+          "eye": [
+            55.9063,
+            79.5712,
+            -24
+          ],
+          "eyeAboveNearestTerrainSampleM": 40.225,
+          "areaM2": 656,
+          "horizonSampleAreaM2": 656,
+          "layers": {
+            "canopy": {
+              "placements": 14,
+              "perHa": 213.4146,
+              "occupiedBinFraction": 0.3415
+            },
+            "subcanopy": {
+              "placements": 15,
+              "perHa": 228.6585,
+              "occupiedBinFraction": 0.3659
+            },
+            "shrub": {
+              "placements": 26,
+              "perHa": 396.3415,
+              "occupiedBinFraction": 0.4634
+            },
+            "ground": {
+              "placements": 312,
+              "perHa": 4756.0976,
+              "occupiedBinFraction": 0.878
+            },
+            "rock": {
+              "placements": 10,
+              "perHa": 152.439,
+              "occupiedBinFraction": 0.2439
+            },
+            "vine": {
+              "placements": 6,
+              "perHa": 91.4634,
+              "occupiedBinFraction": 0.1463
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 1,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 0.9268,
+            "horizon": 0.7317
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.2657,
+            "ground": 0.0767
+          },
+          "coLocatedThreeStrataFraction": 0.1463
+        },
+        {
+          "name": "Ravine overlook",
+          "eye": [
+            86.1986,
+            149.449,
+            -184
+          ],
+          "eyeAboveNearestTerrainSampleM": 58.5251,
+          "areaM2": 624,
+          "horizonSampleAreaM2": 624,
+          "layers": {
+            "canopy": {
+              "placements": 3,
+              "perHa": 48.0769,
+              "occupiedBinFraction": 0.0769
+            },
+            "subcanopy": {
+              "placements": 4,
+              "perHa": 64.1026,
+              "occupiedBinFraction": 0.1026
+            },
+            "shrub": {
+              "placements": 17,
+              "perHa": 272.4359,
+              "occupiedBinFraction": 0.3846
+            },
+            "ground": {
+              "placements": 115,
+              "perHa": 1842.9487,
+              "occupiedBinFraction": 0.5641
+            },
+            "rock": {
+              "placements": 11,
+              "perHa": 176.2821,
+              "occupiedBinFraction": 0.2821
+            },
+            "vine": {
+              "placements": 6,
+              "perHa": 96.1538,
+              "occupiedBinFraction": 0.1538
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 0.8974,
+            "mid": 0.9487,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.4872,
+            "mid": 0.4872,
+            "horizon": 0.7179
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.1928,
+            "ground": 0.0297
+          },
+          "coLocatedThreeStrataFraction": 0.0256
+        },
+        {
+          "name": "Horizon ridge",
+          "eye": [
+            387.829,
+            199.978,
+            -1228.8
+          ],
+          "eyeAboveNearestTerrainSampleM": 122.9065,
+          "areaM2": 656,
+          "horizonSampleAreaM2": 656,
+          "layers": {
+            "canopy": {
+              "placements": 32,
+              "perHa": 487.8049,
+              "occupiedBinFraction": 0.7805
+            },
+            "subcanopy": {
+              "placements": 29,
+              "perHa": 442.0732,
+              "occupiedBinFraction": 0.7073
+            },
+            "shrub": {
+              "placements": 37,
+              "perHa": 564.0244,
+              "occupiedBinFraction": 0.561
+            },
+            "ground": {
+              "placements": 494,
+              "perHa": 7530.4878,
+              "occupiedBinFraction": 1
+            },
+            "rock": {
+              "placements": 0,
+              "perHa": 0,
+              "occupiedBinFraction": 0
+            },
+            "vine": {
+              "placements": 0,
+              "perHa": 0,
+              "occupiedBinFraction": 0
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 1,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 0.9756,
+            "horizon": 0.4878
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.403,
+            "ground": 0.1187
+          },
+          "coLocatedThreeStrataFraction": 0.561
+        },
+        {
+          "name": "Horizon along the creek",
+          "eye": [
+            80.2293,
+            129.283,
+            -1228.8
+          ],
+          "eyeAboveNearestTerrainSampleM": 58.8621,
+          "areaM2": 608,
+          "horizonSampleAreaM2": 608,
+          "layers": {
+            "canopy": {
+              "placements": 21,
+              "perHa": 345.3947,
+              "occupiedBinFraction": 0.5526
+            },
+            "subcanopy": {
+              "placements": 28,
+              "perHa": 460.5263,
+              "occupiedBinFraction": 0.7368
+            },
+            "shrub": {
+              "placements": 30,
+              "perHa": 493.4211,
+              "occupiedBinFraction": 0.6053
+            },
+            "ground": {
+              "placements": 444,
+              "perHa": 7302.6316,
+              "occupiedBinFraction": 1
+            },
+            "rock": {
+              "placements": 2,
+              "perHa": 32.8947,
+              "occupiedBinFraction": 0.0526
+            },
+            "vine": {
+              "placements": 1,
+              "perHa": 16.4474,
+              "occupiedBinFraction": 0.0263
+            }
+          },
+          "estimatedCanopyFootprintFraction": {
+            "fine": 1,
+            "mid": 1,
+            "horizon": 1
+          },
+          "estimatedInnerCanopyFootprintFraction": {
+            "fine": 0.9474,
+            "mid": 0.9474,
+            "horizon": 0.9211
+          },
+          "estimatedSummedHerbFootprintToArea": {
+            "shrub": 0.3359,
+            "ground": 0.1138
+          },
+          "coLocatedThreeStrataFraction": 0.4737
+        }
+      ]
+    }
+  ]
+}

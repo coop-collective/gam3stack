@@ -1,0 +1,45 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #131915;
+  color: #eff2e6;
+  font-size: 15px;
+  --line: #364239;
+  --muted: #b9c5b3;
+  --lime: #c9e7a5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(1440px, 100%); margin: auto; padding: 20px clamp(12px, 3vw, 40px) 30px; }
+header { display: flex; gap: 15px; align-items: baseline; margin-bottom: 16px; flex-wrap: wrap; }
+.brand { color: var(--lime); font-weight: 700; font-size: .88rem; }
+h1 { font-size: clamp(1.35rem, 3vw, 2rem); margin: 0; font-weight: 560; letter-spacing: -.025em; }
+.world { color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+.view { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #b6cbc8; }
+canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.view-label { position: absolute; inset: auto auto 14px 14px; display: flex; align-items: center; gap: 8px; padding: 7px 11px; background: #15221ded; border: 1px solid #50604f; border-radius: 6px; font-size: .86rem; }
+.indicator { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); }
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px 0; }
+label { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; }
+button, select { font: inherit; color: #eff2e6; background: #233029; border: 1px solid #46574a; border-radius: 6px; padding: 8px 10px; min-height: 40px; }
+button { cursor: pointer; }
+button:hover:not(:disabled), select:hover:not(:disabled) { border-color: var(--lime); }
+button:disabled, select:disabled { opacity: .65; }
+.compare { margin-left: auto; background: var(--lime); color: #172417; border-color: var(--lime); font-weight: 650; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); margin: 0; border-block: 1px solid var(--line); }
+.metrics > div { padding: 12px 0; }
+dt { color: var(--muted); font-size: .8rem; }
+dd { font-variant-numeric: tabular-nums; font-size: 1.25rem; margin: 4px 0 0; }
+p { color: var(--muted); }
+#status { margin: 12px 0 0; font-size: .85rem; overflow-wrap: anywhere; }
+#report h2 { margin-bottom: .4rem; font-size: 1.25rem; }
+.table-wrap { overflow: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th, td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; }
+
+@media (max-width: 560px) {
+  .world { margin-left: 0; flex-basis: 100%; }
+  .compare { margin-left: 0; }
+}

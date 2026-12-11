@@ -1,0 +1,27 @@
+{
+  "libraries": {
+    "paths": [{"label": "Ravine", "path": "ravine-horizon.metallib"}]
+  },
+  "pipelines": {
+    "render_pipelines": [
+      {
+        "vertex_function": "alias:Ravine#terrainVertex",
+        "fragment_function": "alias:Ravine#terrainFragment",
+        "color_attachments": [{"pixel_format": "BGRA8Unorm"}],
+        "depth_attachment_pixel_format": "Depth32Float"
+      },
+      {
+        "vertex_function": "alias:Ravine#crownVertex",
+        "fragment_function": "alias:Ravine#crownFragment",
+        "color_attachments": [{"pixel_format": "BGRA8Unorm"}],
+        "depth_attachment_pixel_format": "Depth32Float"
+      },
+      {
+        "vertex_function": "alias:Ravine#impostorVertex",
+        "fragment_function": "alias:Ravine#impostorFragment",
+        "color_attachments": [{"pixel_format": "BGRA8Unorm"}],
+        "depth_attachment_pixel_format": "Depth32Float"
+      }
+    ]
+  }
+}

@@ -96,7 +96,7 @@ the kits, `<engine>_kit` reads one, and `<engine>_install` plans or applies an i
 | `ue_movement.mjs`, `ue_jump.mjs` | Check mapped movement input, collision, movement feel, and jump timing |
 | `ue_streaming.mjs` | Check World Partition routes, cell churn, and ground collision |
 | `ue_perf.mjs`, `unity_perf.mjs` | Test rooms, fly-bys and labelled play runs against a budget and a baseline |
-| `compare_flybys.mjs` | Compare frame and GPU timings for matched Unreal fly-bys |
+| `compare_flybys.mjs` | Compare frame and GPU timings across matched Unreal fly-bys and repeated trials |
 | `ue_editor.mjs`, `ue_mcp.mjs` | Keep one editor open and call any of its tools from the shell |
 | `look.mjs` | `blink`, `shimmer` and `compare` over PNG frames from any source |
 | `env.mjs`, `ue_env.mjs`, `unity_env.mjs` | Copy-on-write project copies for parallel agents |
@@ -179,10 +179,15 @@ Skills load when the task calls for them. They tell the agent how to work in the
 
 - **Unreal:** `unreal-editor-loop`, `unreal-readiness`, `unreal-game-tests`, `unreal-movement-qa`,
   `unreal-performance`, `unreal-worlds`, `unreal-code-first`, `unreal-online-play`, `unreal-parallel`,
-  `unreal-deterministic-tests`,
+  `unreal-deterministic-tests`, [Unreal Gaussian splats](plugins/unreal/skills/unreal-gaussian-splats/SKILL.md),
   `gam3stack-unreal-kits`
 - **Unity:** `unity-batch-loop`, `unity-readiness`, `unity-performance`, `unity-worlds`, `unity-parallel`,
-  `unity-deterministic-tests`, `gam3stack-unity-kits`
+  `unity-deterministic-tests`, [Unity Gaussian splats](plugins/unity/skills/unity-gaussian-splats/SKILL.md),
+  `gam3stack-unity-kits`
+- **Three.js:** Copy the [standalone Gaussian splats skill](skills/threejs-gaussian-splats/SKILL.md) folder
+  into your web project's `.agents/skills/` for Codex or `.claude/skills/` for Claude Code.
+- **Unreal, Unity, Godot and Three.js:** Use [Vast world generation](skills/vast-world-generation/SKILL.md)
+  to plan a detailed world, run the shared C++ generator and verify terrain and foliage in the target engine.
 
 Recipes cover [Unreal jump timing](plugins/unreal/skills/unreal-game-tests/references/jump-timing.md),
 [Unity jump timing](plugins/unity/skills/unity-deterministic-tests/references/jump-timing.md),
@@ -190,7 +195,33 @@ Recipes cover [Unreal jump timing](plugins/unreal/skills/unreal-game-tests/refer
 and particle overdraw in [Unreal](plugins/unreal/skills/unreal-performance/references/particle-overdraw.md)
 and [Unity](plugins/unity/skills/unity-performance/references/particle-overdraw.md). The
 [Unreal tree-impostor pilot](plugins/unreal/skills/unreal-performance/references/foliage-impostors.md)
-describes an A/B on the same forest and camera route.
+describes an A/B on the same forest and camera route. The
+[native foliage benchmark](docs/foliage-benchmark.md) covers Unreal Impostor Baker, Nanite Foliage and Unity
+SpeedTree baselines. The
+[Gaussian splat pilot](plugins/unreal/skills/unreal-performance/references/gaussian-splat-pilot.md)
+uses repeated fly-bys to evaluate a distant landmark against its mesh HLOD proxy.
+The [headless render workloads](evals/render-workloads/README.md) compare foliage card coverage, moving splat
+buffer sizes and close-up splat coverage before building a scene.
+[Foliage Range](evals/large-world/README.md) flies through an 8.192 km world with grass tiers and up to 207,466
+seeded trees. The standalone viewer measures the four tree and grass combinations from the same camera.
+[The world pilot workflow](docs/vast-world-pilot.md) turns a biome recipe into terrain tiles with matching
+edges, population targets and a camera-band budget. The [dense ravine pilot](skills/vast-world-generation/references/dense-ravine.md)
+adds native Unreal C++ and PCG, Unity Terrain, a Godot C++ extension and a Three.js preview. All four load
+the same seeded terrain and placement pack, with saved shots for comparing canopy, understory and rock cover.
+Larger packs add 512 m horizon pages so distant ridges keep terrain and canopy while fine tiles stream.
+The optional fractured-outcrop profile opens inland rock joints. Inset shelves add planting sites
+partway down the exposed faces. The optional branching valleys expose more of the distant forest.
+The highland profile adds taller ridges beyond the central ravine, with optional planted benches
+on steep slopes. Regional strata concentrate escarpments into belts and leave broader forested
+slopes between them.
+The shared flight route checks terrain coverage as each engine streams between tiers.
+The [ravine density evaluator](evals/ravine-density/README.md) measures slope, plant occupancy, and
+estimated ground and canopy coverage from the pack data.
+
+The [terrain recipes and support map](skills/vast-world-generation/references/engine-paths.md#choose-a-terrain-generation-recipe)
+spell out the current plains, mountain, valley, trail and concept-art workflows, including which shapes are
+planned and which already have a dense multi-engine exporter. The ravine art palette uses downloadable
+[Poly Haven CC0 assets](https://polyhaven.com/license), with source credits in the [art preparation guide](skills/vast-world-generation/references/dense-ravine.md).
 
 ### Do the skills help? We measure it
 
