@@ -39,7 +39,7 @@ python3 skills/vast-world-generation/scripts/measure-ravine-depth.py path/to/can
 python3 evals/ravine-density/test_terrain_depth.py
 ```
 
-For a saved camera, substitute `--cameras poses.json --view ridge`. The JSON object maps each selected name to a pose such as `{"ridge":{"eye":[0,120,0],"target":[0,80,1000],"fov":55}}`. Repeat `--view` for more views. The Y-up perspective frame uses 640 × 400 pixels and defaults to a vertical field of view of 55°. Each output directory receives `metrics.json` and one numbered depth PNG per view.
+For a saved camera, substitute `--cameras poses.json --view ridge`. The JSON object maps each selected name to a pose such as `{"ridge":{"eye":[0,120,0],"target":[0,80,1000],"fov":55}}`. Repeat `--view` for more views. The Y-up perspective frame defaults to 640 × 400 pixels and a vertical field of view of 55°. Use `--size 768x432` to use the same aspect and pixel grid as the matched engine captures at that resolution. An explicit `size` on a saved pose must match the requested frame. Each output directory receives `metrics.json` and one numbered depth PNG per view.
 
 The raster uses every 65 × 65 little-endian R16 grid in its 128 m cell, the full mesh's triangle diagonals, a 0.12 m near plane and perspective-correct depth at pixel centers. Dark terrain is nearer, pale terrain is farther and blue is sky. An orange crest marks a step from the current pixel to terrain at least 200 m and 25% farther in the pixel above. The step must be at least four times the larger local depth slope measured across two pixels on either side. Edges begin five pixels below the skyline or top of frame, and successive edges need five pixels between them.
 

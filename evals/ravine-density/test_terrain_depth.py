@@ -87,6 +87,27 @@ class TerrainDepthTest(unittest.TestCase):
         for band in bands[3:]:
             self.assertEqual(band["terrainPixels"], 0)
 
+    def test_render_calibration_uses_the_requested_frame_size(self):
+        pack = self.make_pack("calibration", True)
+        camera = self.root / "camera.json"
+        camera.write_text(json.dumps({"ridge": {**self.pose, "size": [768, 432]}}))
+        out = self.root / "matched"
+        options = ["--cameras", camera, "--view", "ridge", "--output", out]
+        mismatch = self.invoke(pack, *options)
+        self.assertNotEqual(mismatch.returncode, 0)
+        self.assertIn("640 x 400", mismatch.stderr)
+        bad_size = self.invoke(pack, *options, "--size", "768x0")
+        self.assertNotEqual(bad_size.returncode, 0)
+        self.assertIn("each dimension from 1 to 4096", bad_size.stderr)
+        matched = self.invoke(pack, *options, "--size", "768x432")
+        self.assertEqual(matched.returncode, 0, matched.stderr)
+        report = json.loads((out / "metrics.json").read_text())
+        self.assertEqual(report["size"], [768, 432])
+        result = report["results"]["ridge"]
+        self.assertEqual(struct.unpack(">II", (out / result["image"]).read_bytes()[16:24]), (768, 432))
+        self.assertEqual(result["visibleSkylineColumnsPct"], 100)
+        self.assertAlmostEqual(result["medianFirstNearDepthM"], 192, delta=2)
+
     def test_invalid_inputs(self):
         pack = self.make_pack("input", False)
         manifest = pack / "world.json"

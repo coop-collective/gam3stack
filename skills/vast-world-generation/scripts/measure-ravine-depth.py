@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import zlib
 
-WIDTH, HEIGHT = 640, 400
+DEFAULT_SIZE = (640, 400)
 TILE_BYTES = 65 * 65 * 2
 DEPTH_BANDS = (0, 256, 512, 1024, 2048, 4096, 8192)
 LOW_GRADE = 1.28
@@ -72,8 +72,19 @@ def write_tiles(pack, world, target):
             dest.write(data)
 
 
-def read_views(path, names, from_manifest):
+def frame_size(value):
+    try:
+        width, height = map(int, value.split("x"))
+        if 1 <= width <= 4096 and 1 <= height <= 4096:
+            return width, height
+    except ValueError:
+        pass
+    raise argparse.ArgumentTypeError("expected WIDTHxHEIGHT with each dimension from 1 to 4096")
+
+
+def read_views(path, names, from_manifest, size):
     data = read_object(path)
+    width, height = size
     if from_manifest:
         entries = data.get("views")
         if not isinstance(entries, list):
@@ -101,8 +112,8 @@ def read_views(path, names, from_manifest):
         fov = pose.get("fov", 55)
         if not world_number(fov) or not 0.001 <= fov <= 179.999:
             raise ValueError(f"Invalid vertical field of view for {name!r}")
-        if pose.get("size", [WIDTH, HEIGHT]) not in ([WIDTH, HEIGHT], f"{WIDTH}x{HEIGHT}"):
-            raise ValueError(f"{name!r} specifies dimensions other than {WIDTH} x {HEIGHT}")
+        if pose.get("size", [width, height]) not in ([width, height], f"{width}x{height}"):
+            raise ValueError(f"{name!r} specifies dimensions other than {width} x {height}")
         result[name] = {**pose, "fov": fov}
     return result
 
@@ -116,7 +127,7 @@ def quantile(values, fraction):
 
 def crest_rows(column, skyline):
     rows = []
-    for row in range(skyline + 5, HEIGHT - 3):
+    for row in range(skyline + 5, len(column) - 3):
         near, far = column[row], column[row - 1]
         if near <= 0 or far - near < 200 or far < 1.25 * near:
             continue
@@ -126,13 +137,15 @@ def crest_rows(column, skyline):
     return rows
 
 
-def write_image(path, depths, edges):
+def write_image(path, depths, edges, size):
+    width, height = size
+
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
     rows = bytearray()
     for index, depth in enumerate(depths):
-        if index % WIDTH == 0:
+        if index % width == 0:
             rows.append(0)  # PNG row filter
         if index in edges:
             rows.extend((247, 77, 35))
@@ -141,18 +154,19 @@ def write_image(path, depths, edges):
         else:
             fade = max(0, min(1, math.log(max(1, depth) / 70) / math.log(6500 / 70)))
             rows.extend(int(a + (b - a) * fade) for a, b in zip((29, 42, 34), (222, 207, 174)))
-    header = struct.pack(">IIBBBBB", WIDTH, HEIGHT, 8, 2, 0, 0, 0)
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
                      + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
-def measure(depths, grades, pose, image_path):
+def measure(depths, grades, pose, image_path, size):
+    width, height = size
     skylines, skyline_depths, separations, first_steps, counts = [], [], [], [], []
     edges = set()
-    for x in range(WIDTH):
-        column = depths[x::WIDTH]
-        sky = next((y for y, d in enumerate(column) if d), HEIGHT)
-        has_skyline = 0 < sky < HEIGHT
+    for x in range(width):
+        column = depths[x::width]
+        sky = next((y for y, d in enumerate(column) if d), height)
+        has_skyline = 0 < sky < height
         if has_skyline:
             skylines.append(sky)
             skyline_depths.append(column[sky])
@@ -164,11 +178,11 @@ def measure(depths, grades, pose, image_path):
         first_steps.append((rows[0] - sky if has_skyline else None, near, far, far - near))
         if has_skyline:
             separations.append(rows[-1] - sky)
-        edges.update(y * WIDTH + x for y in rows)
-    write_image(image_path, depths, edges)
+        edges.update(y * width + x for y in rows)
+    write_image(image_path, depths, edges, size)
 
     def percentage(count):
-        return round(100 * count / WIDTH, 1)
+        return round(100 * count / width, 1)
 
     terrain_by_depth = [dict(minDepthM=minimum, maxDepthM=maximum, terrainPixels=0,
                              pixelsBelowLowGrade=0, pixelsAtOrAboveHighGrade=0)
@@ -208,16 +222,17 @@ def main():
     source.add_argument("--views-from", type=Path, help="baseline world.json with a views list")
     source.add_argument("--cameras", type=Path, help="JSON object mapping names to camera poses")
     parser.add_argument("--view", action="append", required=True, help="view name, repeat for multiple")
+    parser.add_argument("--size", type=frame_size, default=DEFAULT_SIZE, help="frame WIDTHxHEIGHT (default 640x400)")
     parser.add_argument("--output", type=Path, required=True, help="directory for metrics.json and PNGs")
     args = parser.parse_args()
     try:
         pack = args.pack.resolve(strict=True)
         world = read_object(pack / "world.json")
         camera_path = args.views_from or args.cameras
-        poses = read_views(camera_path, args.view, args.views_from is not None)
+        poses = read_views(camera_path, args.view, args.views_from is not None, args.size)
         args.output.mkdir(parents=True, exist_ok=True)
         report = {"pack": str(args.pack), "cameraSource": str(camera_path),
-                  "size": [WIDTH, HEIGHT], "method": METHOD,
+                  "size": args.size, "method": METHOD,
                   "gradeThresholds": {"lowMPerM": LOW_GRADE, "highMPerM": HIGH_GRADE}, "results": {}}
         with tempfile.TemporaryDirectory(prefix="ravine-depth-") as temp, \
                 tempfile.TemporaryDirectory(dir=args.output) as staging:
@@ -229,15 +244,15 @@ def main():
             subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-O3",
                             str(source), "-o", str(binary)], check=True)
             for i, (name, pose) in enumerate(poses.items(), 1):
-                camera = [world["terrainMinM"], world["terrainMaxM"], pose["fov"],
+                camera = [*args.size, world["terrainMinM"], world["terrainMaxM"], pose["fov"],
                           *pose["eye"], *pose["target"]]
                 subprocess.run([str(binary), str(tiles), str(depth_file)],
                                input=" ".join(map(str, camera)), text=True, check=True)
-                pixels = WIDTH * HEIGHT
+                pixels = args.size[0] * args.size[1]
                 samples = array.array("f", depth_file.read_bytes())
                 if len(samples) != 2 * pixels:
                     raise ValueError("Raster output dimensions do not match the camera frame")
-                report["results"][name] = measure(samples[:pixels], samples[pixels:], pose, stage / f"view-{i}.png")
+                report["results"][name] = measure(samples[:pixels], samples[pixels:], pose, stage / f"view-{i}.png", args.size)
             metrics = stage / "metrics.json"
             metrics.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             for entry in report["results"].values():

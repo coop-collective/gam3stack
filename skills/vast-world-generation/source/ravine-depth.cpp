@@ -10,8 +10,6 @@
 
 namespace {
 constexpr int grid = 65;
-constexpr int width = 640;
-constexpr int height = 400;
 constexpr double near_clip = 0.12;
 
 struct Vec {
@@ -32,16 +30,18 @@ double edge(Vec a, Vec b, double x, double y) {
 
 struct Raster {
     Vec eye, forward, right, up;
+    int width, height;
     double lens;
-    std::vector<float> inverse_depth = std::vector<float>(width * height);
-    std::vector<float> grade_squared = std::vector<float>(width * height);
+    std::vector<float> inverse_depth;
+    std::vector<float> grade_squared;
     std::array<Vec, grid * grid> camera, screen;
     std::array<double, grid * grid> elevation;
 
-    Raster(Vec position, Vec target, double fov)
+    Raster(Vec position, Vec target, double fov, int width, int height)
         : eye(position), forward(normalize(target - position)),
           right(normalize(cross(forward, {0, 1, 0}))), up(cross(right, forward)),
-          lens(height / 2.0 / std::tan(fov * std::acos(-1.0) / 360.0)) {}
+          width(width), height(height), lens(height / 2.0 / std::tan(fov * std::acos(-1.0) / 360.0)),
+          inverse_depth(width * height), grade_squared(width * height) {}
 
     Vec project(Vec p) const {
         return {width / 2.0 + lens * p.x / p.z, height / 2.0 - lens * p.y / p.z, 1 / p.z};
@@ -126,9 +126,11 @@ int main(int argc, char** argv) {
     if (argc != 3) return 1;
     double low, high, fov;
     Vec eye, target;
-    if (!(std::cin >> low >> high >> fov >> eye.x >> eye.y >> eye.z
+    int width, height;
+    if (!(std::cin >> width >> height >> low >> high >> fov >> eye.x >> eye.y >> eye.z
                    >> target.x >> target.y >> target.z)) return 1;
-    Raster raster(eye, target, fov);
+    if (width < 1 || width > 4096 || height < 1 || height > 4096) return 1;
+    Raster raster(eye, target, fov, width, height);
     std::ifstream tiles(argv[1], std::ios::binary);
     if (!tiles) return 1;
     std::array<uint8_t, grid * grid * 2> bytes;
