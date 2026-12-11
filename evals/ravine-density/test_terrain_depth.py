@@ -17,7 +17,7 @@ class TerrainDepthTest(unittest.TestCase):
         self.root = Path(scratch.name)
         self.pose = {"name": "Across the ridges", "eye": [0, 100, 0], "target": [0, 100, 768]}
 
-    def make_pack(self, name, layered):
+    def make_pack(self, name, layered, incline=1):
         pack = self.root / name
         pack.mkdir()
         cells = []
@@ -25,7 +25,8 @@ class TerrainDepthTest(unittest.TestCase):
             heights = []
             for row in range(65):
                 distance = z * 128 + row * 2
-                metres = max(0, 100 - abs(distance - 192), 245 - abs(distance - 768)) if layered else 0
+                metres = max(0, 100 - incline * abs(distance - 192),
+                             245 - incline * abs(distance - 768)) if layered else 0
                 heights.extend([round(metres * 65535 / 256)] * 65)
             # This control is translationally invariant across X.
             filename = f"strip {z}.r16"
@@ -56,6 +57,9 @@ class TerrainDepthTest(unittest.TestCase):
                 metrics = json.loads((out / "metrics.json").read_text())["results"][name]
                 self.assertEqual((out / metrics["image"]).read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
                 self.assertEqual(metrics["visibleSkylineColumnsPct"], 100)
+                for band in metrics["terrainByDepth"]:
+                    self.assertEqual(band["pixelsBelowLowGrade"], band["terrainPixels"])
+                    self.assertEqual(band["pixelsAtOrAboveHighGrade"], 0)
                 if pack == flat:
                     self.assertEqual(metrics["columnsWithCrestPct"], 0)
                     self.assertIsNone(metrics["medianFirstNearDepthM"])
@@ -65,6 +69,23 @@ class TerrainDepthTest(unittest.TestCase):
                     self.assertAlmostEqual(metrics["medianFirstNearDepthM"], 192, delta=2)
                     self.assertAlmostEqual(metrics["medianFirstFarDepthM"], 623, delta=2)
                     self.assertAlmostEqual(metrics["medianSkyToFirstCrestPx"], 73, delta=2)
+
+    def test_visible_triangles_report_steep_ground_by_depth(self):
+        pack = self.make_pack("steep", True, incline=3)
+        out = self.root / "grade"
+        run = self.invoke(pack, "--views-from", pack / "world.json", "--view", self.pose["name"], "--output", out)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        report = json.loads((out / "metrics.json").read_text())
+        self.assertEqual(report["gradeThresholds"], {"lowMPerM": 1.28, "highMPerM": 2.01})
+        bands = report["results"][self.pose["name"]]["terrainByDepth"]
+        self.assertGreater(bands[0]["pixelsAtOrAboveHighGrade"], 0)
+        self.assertGreater(bands[2]["pixelsAtOrAboveHighGrade"], 0)
+        # Both steep faces occlude the flat floor from this horizontal camera.
+        terrain_pixels = sum(band["terrainPixels"] for band in bands)
+        self.assertLess(terrain_pixels, 640 * 400)
+        self.assertEqual(sum(band["pixelsAtOrAboveHighGrade"] for band in bands), terrain_pixels)
+        for band in bands[3:]:
+            self.assertEqual(band["terrainPixels"], 0)
 
     def test_invalid_inputs(self):
         pack = self.make_pack("input", False)

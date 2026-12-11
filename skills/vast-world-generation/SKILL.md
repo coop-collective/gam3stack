@@ -35,7 +35,8 @@ terrain and placements from C++ and connects the same pack to the four engine ad
    If planted slopes still look bare from across the valley, hold the camera fixed and compare visible
    vegetation by distance alongside the terrain depth. This distinguishes missing stands from stands hidden
    behind nearer slopes. Repeat the view at the same height above ground when an edit changes terrain
-   under the camera.
+   under the camera. Use `scripts/measure-ravine-depth.py` to compare the visible fine-terrain grade by
+   distance before spending a render on a new landform.
 4. **Carry the same cover across distance.** Keep nearby gameplay geometry, collision and high-detail grass
    within the active area. Thin middle-distance grass with a stable subset and carry its color and coverage
    in the far terrain material. Compare native tree LODs or HLODs with an impostor at matching apparent quality.

@@ -45,6 +45,8 @@ The raster uses every 65 × 65 little-endian R16 grid in its 128 m cell, the ful
 
 Compare the percentage of all columns with one or two crests, the depth step at the first crest below the skyline, and the percentage with a crest at least 16 or 32 pixels below sky. The skyline row percentiles show vertical variation across the frame. Columns whose skyline lies outside the image still contribute visible crest counts. Only visible skyline columns contribute skyline distances, row percentiles and sky-to-crest separations. These thresholds measure terrain occlusion. Engine captures show the additional effects of streamed meshes, vegetation, fog and lighting.
 
+`terrainByDepth` counts first-hit terrain pixels in optical-axis depth bands and reports how many have slopes below 1.28 m/m or at least 2.01 m/m. Grade comes from the exact visible fine triangle. The lower cutoff is the start of the starter canopy's slope limit. Compare the steep share and the total terrain pixels together to tell whether a terrain edit softened faces or simply hid terrain. Water, vegetation and coarse terrain are outside this pass. Check the engine's foliage and terrain masks alongside these counts.
+
 ## Seed 42 measurements
 
 The [numeric reports](measurements.json) include the v2 pilot, the v3 horizon pack and the final v4 packs at 512 m and 4,096 m. Reproduce the snapshot from the repository root with the corresponding exports in place.

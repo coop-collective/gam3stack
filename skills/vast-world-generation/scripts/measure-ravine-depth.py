@@ -1,6 +1,7 @@
-"""Measure visible terrain crest separation in a 640 x 400 perspective view of a ravine pack."""
+"""Measure crest separation and visible terrain grade in a fixed ravine camera."""
 import argparse
 import array
+from bisect import bisect_right
 import itertools
 import json
 import math
@@ -13,12 +14,16 @@ import zlib
 
 WIDTH, HEIGHT = 640, 400
 TILE_BYTES = 65 * 65 * 2
+DEPTH_BANDS = (0, 256, 512, 1024, 2048, 4096, 8192)
+LOW_GRADE = 1.28
+HIGH_GRADE = 2.01
 METHOD = (
     "Full two-sided fine R16 triangles, perspective-correct optical-axis depth, 0.12 m near clip. "
     "A crest needs a 200 m and 25% jump to farther terrain in the pixel above, at least four times "
     "the local two-pixel depth slope. Count edges at least five pixels below the skyline or top of "
     "frame, separated by five pixels. Omit cropped skylines from skyline and sky-to-crest metrics. "
-    "Orange marks detected crests. Terrain only. Thresholds are diagnostic."
+    "Orange marks detected crests. The terrain depth bands count first-hit triangle grade in metres per metre. "
+    "Terrain only. Thresholds are diagnostic."
 )
 
 
@@ -141,7 +146,7 @@ def write_image(path, depths, edges):
                      + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
-def measure(depths, pose, image_path):
+def measure(depths, grades, pose, image_path):
     skylines, skyline_depths, separations, first_steps, counts = [], [], [], [], []
     edges = set()
     for x in range(WIDTH):
@@ -165,6 +170,17 @@ def measure(depths, pose, image_path):
     def percentage(count):
         return round(100 * count / WIDTH, 1)
 
+    terrain_by_depth = [dict(minDepthM=minimum, maxDepthM=maximum, terrainPixels=0,
+                             pixelsBelowLowGrade=0, pixelsAtOrAboveHighGrade=0)
+                        for minimum, maximum in zip(DEPTH_BANDS, (*DEPTH_BANDS[1:], None))]
+    for depth, grade in zip(depths, grades):
+        if depth <= 0:
+            continue
+        band = terrain_by_depth[bisect_right(DEPTH_BANDS, depth) - 1]
+        band["terrainPixels"] += 1
+        band["pixelsBelowLowGrade"] += grade < LOW_GRADE
+        band["pixelsAtOrAboveHighGrade"] += grade >= HIGH_GRADE
+
     runs = itertools.groupby(counts, key=bool)
     return {
         "camera": pose,
@@ -181,6 +197,7 @@ def measure(depths, pose, image_path):
         "medianFirstNearDepthM": quantile([s[1] for s in first_steps], .5),
         "medianFirstFarDepthM": quantile([s[2] for s in first_steps], .5),
         "medianFirstDepthBreakM": quantile([s[3] for s in first_steps], .5),
+        "terrainByDepth": terrain_by_depth,
     }
 
 
@@ -200,7 +217,8 @@ def main():
         poses = read_views(camera_path, args.view, args.views_from is not None)
         args.output.mkdir(parents=True, exist_ok=True)
         report = {"pack": str(args.pack), "cameraSource": str(camera_path),
-                  "size": [WIDTH, HEIGHT], "method": METHOD, "results": {}}
+                  "size": [WIDTH, HEIGHT], "method": METHOD,
+                  "gradeThresholds": {"lowMPerM": LOW_GRADE, "highMPerM": HIGH_GRADE}, "results": {}}
         with tempfile.TemporaryDirectory(prefix="ravine-depth-") as temp, \
                 tempfile.TemporaryDirectory(dir=args.output) as staging:
             work, stage = Path(temp), Path(staging)
@@ -215,10 +233,11 @@ def main():
                           *pose["eye"], *pose["target"]]
                 subprocess.run([str(binary), str(tiles), str(depth_file)],
                                input=" ".join(map(str, camera)), text=True, check=True)
-                depth = array.array("f", depth_file.read_bytes())
-                if len(depth) != WIDTH * HEIGHT:
+                pixels = WIDTH * HEIGHT
+                samples = array.array("f", depth_file.read_bytes())
+                if len(samples) != 2 * pixels:
                     raise ValueError("Raster output dimensions do not match the camera frame")
-                report["results"][name] = measure(depth, pose, stage / f"view-{i}.png")
+                report["results"][name] = measure(samples[:pixels], samples[pixels:], pose, stage / f"view-{i}.png")
             metrics = stage / "metrics.json"
             metrics.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             for entry in report["results"].values():
