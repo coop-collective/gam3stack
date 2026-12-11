@@ -79,15 +79,23 @@ struct HighlandTile {
   static constexpr int side = kFineCellM / stride + 1;
   std::array<float, side * side> lift{};
 
-  double at(double x, double z) const {
+  // Allocated only on tiles where a bed's bench changes its original rise.
+  std::vector<float> unbenchedLift;
+
+  static double sample(const float* values, double x, double z) {
     const double col = std::clamp(x / stride, 0.0, double(side - 1));
     const double row = std::clamp(z / stride, 0.0, double(side - 1));
     const int i = std::min(int(col), side - 2), j = std::min(int(row), side - 2);
     const double u = col - i, v = row - j;
-    const auto a = lift[j * side + i], b = lift[j * side + i + 1];
-    const auto c = lift[(j + 1) * side + i], d = lift[(j + 1) * side + i + 1];
+    const auto a = values[j * side + i], b = values[j * side + i + 1];
+    const auto c = values[(j + 1) * side + i], d = values[(j + 1) * side + i + 1];
     return u + v <= 1.0 ? a + (b - a) * u + (c - a) * v
                         : d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v);
+  }
+  double at(double x, double z) const { return sample(lift.data(), x, z); }
+
+  double benchDisplacement(double x, double z) const {
+    return at(x, z) - sample(unbenchedLift.data(), x, z);
   }
 };
 
@@ -257,7 +265,9 @@ struct HighlandField {
           for (int i = 0; i < HighlandTile::side; i++) {
             const double x = cx * kFineCellM + i * HighlandTile::stride;
             const double z = cz * kFineCellM + j * HighlandTile::stride;
-            double rise = bedRise(x, z);
+            const double originalRise = bedRise(x, z);
+            if (originalRise <= 0.0) continue;
+            double rise = originalRise;
             if (shelfBands && rise > .10 * bed.height && rise < .90 * bed.height) {
               const double dx = bedRise(x + 32.0, z) - bedRise(x - 32.0, z);
               const double dz = bedRise(x, z + 32.0) - bedRise(x, z - 32.0);
@@ -267,9 +277,20 @@ struct HighlandField {
                 rise = benchedRise(bed, along, grade, rise);
               }
             }
-            if (rise <= 0.0) continue;
             if (!patch) patch = &tiles[{cx, cz}];
-            auto& cached = patch->lift[j * HighlandTile::side + i];
+            const int node = j * HighlandTile::side + i;
+            if (shelfBands) {
+              // Overlapping beds each contribute their maximum. Capture the old
+              // maxima before the first shaped sample diverges in this tile.
+              if (patch->unbenchedLift.empty() && float(rise) != float(originalRise)) {
+                patch->unbenchedLift.assign(patch->lift.begin(), patch->lift.end());
+              }
+              if (!patch->unbenchedLift.empty()) {
+                auto& old = patch->unbenchedLift[node];
+                old = std::max(old, static_cast<float>(originalRise));
+              }
+            }
+            auto& cached = patch->lift[node];
             cached = std::max(cached, static_cast<float>(rise));
           }
         }
@@ -2814,6 +2835,35 @@ std::optional<CrownContact> crownFootContact(const Surface& surface, const FarHe
   return contact;
 }
 
+// Turn only the medium card. The seven opaque basal samples must reach both
+// fine and streamed medium soil, without changing its root, height or width.
+void seatBenchCards(const HighlandTile& tile, const MediumGround& ground, std::vector<Instance>& proxies) {
+  for (auto& crown : proxies) {
+    if (crown.palette != 6) continue;
+    bool reshaped = std::abs(tile.benchDisplacement(crown.x, crown.z)) >= 1.0;
+    const auto existing = crownFootContact(ground.fine, [&](double x, double z) {
+      reshaped |= std::abs(tile.benchDisplacement(x, z)) >= 1.0;
+      return ground.at(x, z);
+    }, crown, crown.x, crown.z);
+    if (!reshaped || !existing || existing->far <= 2.0) continue;
+    const auto mediumHeight = [&](double x, double z) { return ground.at(x, z); };
+    const float original = crown.yaw;
+    bool seated = false;
+    for (int degrees = 5; degrees <= 45 && !seated; degrees += 5) {
+      for (const int sign : {1, -1}) {
+        auto trial = crown;
+        trial.yaw = static_cast<float>(original + sign * degrees * (kTau / 360.0));
+        const auto foot = crownFootContact(ground.fine, mediumHeight, trial, trial.x, trial.z);
+        if (foot && foot->fine <= 2.0 && foot->far <= 2.0) {
+          crown.yaw = trial.yaw;
+          seated = true;
+          break;
+        }
+      }
+    }
+  }
+}
+
 // Relocate a buried crown or visibly unsupported feet into the inner canopy
 // of a real tree on the same shelf and in the same 32 m group.
 void seatHorizonCrown(const Surface& surface, const std::array<const Instance*, 4>& parents,
@@ -3215,6 +3265,10 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
               const auto prior = objects.proxy.size();
               addMediumGround(ground, objects, seed, cell, slopeGround);
               groundTotal += objects.proxy.size() - prior;
+            }
+            if (highlandBenches) {
+              const auto* tile = highlands.tile(cell);
+              if (tile && !tile->unbenchedLift.empty()) seatBenchCards(*tile, ground, objects.proxy);
             }
           }
           const auto name = "cells/" + std::to_string(x) + "_" + std::to_string(z);

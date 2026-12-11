@@ -774,9 +774,12 @@ showed 52,530 vegetation pixels beyond 1 km, compared with 52,569 in the baselin
 that camera stayed at 145. The intervening rock faces steepened as the shelves flattened.
 
 All four integrations load the same pack. The seed-42 run kept all 32,512 terrain borders and
-2,214 mixed-tier water checks intact. A stock crown audit in the changed region found 23 new cases
-where the entire medium card was more than 2 m above the rendered slope. Check the transition from
-nearby trees to medium cards near the shelf breaks as well as canopy coverage from across the valley.
+2,214 mixed-tier water checks intact. On reshaped ground, the exporter can turn a medium crown up
+to 45° so its stock opaque base approaches both the fine and medium surfaces. The pivot, scale,
+and distant representations retain their original values. In the 16 km run this turned 246 cards.
+The stock audit found 23 new cases where the whole medium card cleared the slope by more than 2 m
+before the adjustment. Sixteen returned within 2 m, and seven remained higher. Check nearby-to-medium
+transitions at shelf breaks and canopy coverage from across the valley.
 
 ## Replay the same streaming checkpoints
 

@@ -518,6 +518,17 @@ test('widening terrain height encoding preserves medium crown seating on an unch
   execFileSync(program, [], { cwd: scratch, stdio: 'pipe' });
 });
 
+test('medium canopy cards turn to reach the soil on a planted highland bench', (t) => {
+  const compiler = ravineCompiler(t);
+  if (!compiler) return;
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-bench-contact-'));
+  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  const source = fileURLToPath(new URL('../evals/ravine-density/medium-bench-card-probe.cpp', import.meta.url));
+  const program = path.join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe');
+  execFileSync(compiler, ['-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror', '-pedantic', source, '-o', program], { cwd: scratch });
+  execFileSync(program, [], { cwd: scratch, stdio: 'pipe' });
+});
+
 test('highland ridges extend every terrain tier and keep the creek wet or dry at the same points', (t) => {
   const flags = ['--skyline-canopy', '--canopy-strata', '--woodland-succession', '--inset-shelves', '--branch-valleys'];
   const stock = buildPack(t, 512, ...flags);
