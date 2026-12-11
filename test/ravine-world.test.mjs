@@ -637,6 +637,17 @@ test('highland benches establish more rooted canopy on a steep slope', (t) => {
   assert.equal(highestAfter, highestBefore, `seed ${seed}: regional crest elevation`);
 });
 
+test('regional strata soften inland ridges and preserve the same cropped terrain and creek', (t) => {
+  const compiler = ravineCompiler(t);
+  if (!compiler) return;
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-regional-strata-'));
+  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  const source = fileURLToPath(new URL('../evals/ravine-density/regional-strata-probe.cpp', import.meta.url));
+  const program = path.join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe');
+  execFileSync(compiler, ['-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror', '-pedantic', source, '-o', program], { cwd: scratch });
+  execFileSync(program, [], { cwd: scratch, stdio: 'pipe' });
+});
+
 function visitKarstCrowns({ directory, manifest }, visit) {
   const { vertices, indices, pages } = manifest.horizon;
   const tileHeights = new Map(manifest.cells.map(({ x, z, height }) => [

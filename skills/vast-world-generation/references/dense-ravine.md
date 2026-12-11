@@ -781,6 +781,31 @@ The stock audit found 23 new cases where the whole medium card cleared the slope
 before the adjustment. Sixteen returned within 2 m, and seven remained higher. Check nearby-to-medium
 transitions at shelf breaks and canopy coverage from across the valley.
 
+### Group escarpments into regional belts
+
+Add `--regional-strata` to interleave exposed rock belts with broader forested slopes. It enables
+`--escarpments` and records `regionalStrata` as `belted-v1`. Winding seeded belts retain many of the
+stepped ridges. In softer regions the same ridges become lower shoulders. The exporter computes
+support against the original terrain to retain the creek banks, major crests, highland shoulders,
+and ridges that support existing karst formations. It then scatters vegetation on the resulting soil.
+
+```sh
+node scripts/build-ravine.mjs /tmp/gam3-regional-ravine --seed 42 --size-m 16384 \
+  --skyline-canopy --canopy-strata --slope-ground --woodland-succession \
+  --inset-shelves --branch-valleys --highland-benches --regional-strata
+```
+
+For a baseline, omit only `--regional-strata` and replay the same cameras. In the seed-42 trial,
+the profile added 52,937 fine canopy trees. Counts rose in 60 of the 64 fixed 2.048 km districts.
+All 1,024 tiles in the central 1,024 m corridor kept the same height and planting files. Matched
+Three.js captures showed roughly 6–8% more vegetation beyond 1 km in the northwest view at 145
+draw calls. The fixed diagonal changed by about 1% or less at 133 draw calls. Near-equal depth
+between canopy cards and ground affects the diagnostic mask counts. Most of the northwest gain
+was between 1 and 4 km. Use several directions to check how much forest appears beyond nearer terrain.
+On the native Unreal CPU meshes, all 32,512 shared borders and all 2,214 mixed-tier wet borders
+passed. Inspect crown feet on the reshaped slopes as well. Fewer medium and horizon cards cleared
+the ground by more than 2 m overall, and 32 medium cards newly cleared it by more than 4 m.
+
 ## Replay the same streaming checkpoints
 
 Generate the route from the pack under test. The file holds the camera poses, a manifest hash and a

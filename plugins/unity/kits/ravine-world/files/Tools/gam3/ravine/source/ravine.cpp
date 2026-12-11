@@ -398,6 +398,7 @@ struct Crag {
 
 struct Ridge {
   double x, z, halfLength, halfWidth, height, cs, sn, bend;
+  double resistance = 1.0;
 
   struct Sample {
     double rise, edge;
@@ -413,9 +414,12 @@ struct Ridge {
     const double b = std::abs(v - bend * length * length) - halfWidth;
     // Clip the corners of each bed and leave two setbacks that can carry trees.
     const double edge = std::max({a, b, .707 * (a + b + .6 * halfWidth)});
-    return {height * (.24 * (1.0 - band(2.0, 36.0, edge)) +
-                      .34 * (1.0 - band(-17.0, -6.0, edge)) +
-                      .42 * (1.0 - band(-35.0, -24.0, edge))), edge};
+    const double layered = height * (.24 * (1.0 - band(2.0, 36.0, edge)) +
+                                     .34 * (1.0 - band(-17.0, -6.0, edge)) +
+                                     .42 * (1.0 - band(-35.0, -24.0, edge)));
+    if (resistance == 1.0) return {layered, edge};
+    const double shoulder = .32 * height * (1.0 - band(-.93, .30, edge / halfWidth));
+    return {between(shoulder, layered, resistance), edge};
   }
 };
 
@@ -511,6 +515,7 @@ struct Ravine {
   bool branchValleys = false;
   TerrainEncoding terrain{};
   const HighlandField* highlands = nullptr;
+  const std::map<Coord, double>* regionalStrata = nullptr;
 
   struct Relief {
     double height, planting;
@@ -532,6 +537,10 @@ struct Ravine {
         values.push_back({cx, cz, between(124.0, 190.0, unit(seed, key, 190)),
                          between(72.0, 104.0, unit(seed, key, 191)), between(119.0, 161.0, unit(seed, key, 192)),
                          std::cos(heading), std::sin(heading), between(-18.0, 18.0, unit(seed, key, 193))});
+        if (regionalStrata) {
+          const auto host = regionalStrata->find(key);
+          if (host != regionalStrata->end()) values.back().resistance = host->second;
+        }
       }
     }
     return values;
@@ -882,6 +891,49 @@ struct Ravine {
     return inciseValleys(relief(x, z, forms.towers, forms.crags, forms.ridges, true, forms.spires), x, z);
   }
 };
+
+// The outermost contributing 416 m anchor may support a spire or plant in a neighbouring
+// cell. Build its materials from the original geology before any soft ridge can change a foundation.
+constexpr int kRegionalSupportHalo = 6 * kFineCellM;
+
+std::map<Coord, double> buildRegionalStrata(const Ravine& stock, int extent) {
+  const auto keyOf = [](const Ridge& ridge) {
+    return Coord{int(std::floor(ridge.x / kRidgeSpacing)), int(std::floor(ridge.z / kRidgeSpacing))};
+  };
+  const auto seed = stock.seed;
+  const double margin = extent + 2 * kFineCellM;
+  const double karstMargin = margin + kRidgeReach * 2 + 64.0;
+  std::map<Coord, double> foundations;
+  for (const auto& spire : stock.outcrops(-karstMargin, -karstMargin, karstMargin, karstMargin)) {
+    for (const auto& ridge : stock.ridges(spire.x - 32, spire.z - 32, spire.x + 32, spire.z + 32)) {
+      double support = 0.0;
+      for (int dz : {-32, 0, 32}) for (int dx : {-32, 0, 32}) {
+        support = std::max(support, ridge.at(spire.x + dx, spire.z + dz).rise / ridge.height);
+      }
+      if (support > .08) {
+        auto& weight = foundations[keyOf(ridge)];
+        weight = std::max(weight, band(.08, .38, support));
+      }
+    }
+  }
+  std::map<Coord, double> result;
+  for (const auto& ridge : stock.ridges(-margin, -margin, margin, margin)) {
+    const auto key = keyOf(ridge);
+    const double x = ridge.x, z = ridge.z;
+    const double u = .87 * x + .49 * z, v = -.49 * x + .87 * z;
+    const double warped = v + 475.0 * (noise(seed, u, v, 2110.0, 571) - .5);
+    const double belt = .8 * noise(seed, u * .62, warped * 1.55, 1770.0, 572) +
+                        .2 * noise(seed, u, v, 3000.0, 573);
+    const auto foundation = foundations.find(key);
+    const double mass = stock.plateau(x, z, 0, 0, {}).height;
+    const double highland = stock.highlands ? stock.highlands->at(x, z) : 0.0;
+    const double strength = std::max({band(.36, .59, belt), 1.0 - band(720.0, 1220.0, std::abs(x)),
+        band(4.0, 35.0, highland), band(147.0, 159.0, ridge.height), band(66.0, 104.0, mass),
+        foundation == foundations.end() ? 0.0 : foundation->second});
+    if (strength < 1.0) result.emplace(key, strength);
+  }
+  return result;
+}
 
 using RaisedSamples = std::bitset<kGrid * kGrid>;
 
@@ -3177,15 +3229,23 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
               bool groundCover, bool slopeGround, bool bankThickets, bool cliffThickets, bool wallIvy, bool mossCliffs,
               bool skyline, bool skylineCanopy, bool escarpments, bool canopyStrata, bool ridgeVegetation,
               bool woodlandSuccession, bool karstOutcrops, bool fracturedOutcrops, bool insetShelves, bool branchValleys,
-              bool highlandRidges, bool highlandBenches) {
+              bool highlandRidges, bool highlandBenches, bool regionalStrata) {
   if (!fs::create_directories(output)) throw std::runtime_error("output directory already exists");
   fs::create_directory(output / "cells");
   HighlandField highlands;
   highlands.shelfBands = highlandBenches;
   const TerrainEncoding encoding{kTerrainMin, highlandRidges ? HighlandField::maximumM : kTerrainMax};
-  const Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops, fracturedOutcrops, insetShelves,
+  Ravine profile{seed, escarpments, canopyStrata, ridgeVegetation, karstOutcrops, fracturedOutcrops, insetShelves,
                       branchValleys, encoding, highlandRidges ? &highlands : nullptr};
-  if (highlandRidges) buildHighlands(highlands, profile, sizeM / 2);
+  if (highlandRidges) {
+    const int halo = regionalStrata ? kRegionalSupportHalo : 0;
+    buildHighlands(highlands, profile, sizeM / 2 + halo);
+  }
+  std::map<Coord, double> strata;
+  if (regionalStrata) {
+    strata = buildRegionalStrata(profile, sizeM / 2);
+    profile.regionalStrata = &strata;
+  }
   const int radius = sizeM / (2 * kFineCellM);
   const HabitatField habitat(seed, (radius + kFinePerStand - 1) / kFinePerStand);
   std::optional<CliffRockLookup> cliffRocks;
@@ -3322,6 +3382,7 @@ void generate(const fs::path& output, std::uint32_t seed, int sizeM, bool medium
   if (wallIvy) manifest << ",\n  \"vineVariants\":\"ivy-v1\"";
   if (escarpments) manifest << ",\n  \"relief\":\"escarpments-v2\"";
   if (branchValleys) manifest << ",\n  \"branchValleys\":\"incised-v1\"";
+  if (regionalStrata) manifest << ",\n  \"regionalStrata\":\"belted-v1\"";
   if (highlandRidges) manifest << ",\n  \"highlandRidges\":\"supported-v1\"";
   if (highlandBenches) manifest << ",\n  \"highlandBenches\":\"shelves-v1\"";
   if (canopyStrata) manifest << ",\n  \"canopyProfile\":\"strata-v1\"";
@@ -3462,7 +3523,7 @@ Value number(std::string_view text) {
 
 int main(int argc, char** argv) {
   try {
-    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops] [--fractured-outcrops] [--inset-shelves] [--branch-valleys] [--highland-ridges] [--highland-benches]";
+    constexpr auto usage = "usage: ravine NEW_DIRECTORY [--seed N] [--size-m N] [--medium-foliage] [--medium-ground] [--ground-cover] [--slope-ground] [--bank-thickets] [--cliff-thickets] [--wall-ivy] [--moss-cliffs] [--skyline] [--skyline-canopy] [--escarpments] [--canopy-strata] [--ridge-vegetation] [--woodland-succession] [--karst-outcrops] [--fractured-outcrops] [--inset-shelves] [--branch-valleys] [--highland-ridges] [--highland-benches] [--regional-strata]";
     if (argc < 2) throw std::invalid_argument(usage);
     std::uint32_t seed = 42;
     int sizeM = 512;
@@ -3470,7 +3531,7 @@ int main(int argc, char** argv) {
     bool cliffThickets = false, wallIvy = false, mossCliffs = false, skyline = false, escarpments = false, canopyStrata = false;
     bool skylineCanopy = false;
     bool ridgeVegetation = false, woodlandSuccession = false, karstOutcrops = false, fracturedOutcrops = false, insetShelves = false;
-    bool branchValleys = false, highlandRidges = false, highlandBenches = false;
+    bool branchValleys = false, highlandRidges = false, highlandBenches = false, regionalStrata = false;
     for (int i = 2; i < argc; ++i) {
       const std::string_view flag(argv[i]);
       if (flag == "--medium-foliage") {
@@ -3525,6 +3586,10 @@ int main(int argc, char** argv) {
         highlandRidges = true;
         continue;
       }
+      if (flag == "--regional-strata") {
+        regionalStrata = true;
+        continue;
+      }
       if (flag == "--highland-benches") {
         highlandBenches = true;
         continue;
@@ -3565,7 +3630,7 @@ int main(int argc, char** argv) {
     fracturedOutcrops |= insetShelves;
     karstOutcrops |= fracturedOutcrops;
     ridgeVegetation |= karstOutcrops;
-    escarpments |= ridgeVegetation;
+    escarpments |= ridgeVegetation || regionalStrata;
     skyline |= skylineCanopy;
     mossCliffs |= skyline || ridgeVegetation;
     wallIvy |= mossCliffs;
@@ -3577,7 +3642,7 @@ int main(int argc, char** argv) {
     mediumFoliage |= mediumGround || woodlandSuccession;
     generate(argv[1], seed, sizeM, mediumFoliage, mediumGround, groundCover, slopeGround, bankThickets, cliffThickets,
              wallIvy, mossCliffs, skyline, skylineCanopy, escarpments, canopyStrata, ridgeVegetation,
-             woodlandSuccession, karstOutcrops, fracturedOutcrops, insetShelves, branchValleys, highlandRidges, highlandBenches);
+             woodlandSuccession, karstOutcrops, fracturedOutcrops, insetShelves, branchValleys, highlandRidges, highlandBenches, regionalStrata);
   } catch (const std::exception& error) {
     std::cerr << "GAM3RAVINE: failed: " << error.what() << '\n';
     return 1;
