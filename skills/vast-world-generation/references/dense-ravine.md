@@ -798,10 +798,15 @@ node scripts/build-ravine.mjs /tmp/gam3-regional-ravine --seed 42 --size-m 16384
 For a baseline, omit only `--regional-strata` and replay the same cameras. In the seed-42 trial,
 the profile added 52,937 fine canopy trees. Counts rose in 60 of the 64 fixed 2.048 km districts.
 All 1,024 tiles in the central 1,024 m corridor kept the same height and planting files. Matched
-Three.js captures showed roughly 6–8% more vegetation beyond 1 km in the northwest view at 145
-draw calls. The fixed diagonal changed by about 1% or less at 133 draw calls. Near-equal depth
-between canopy cards and ground affects the diagnostic mask counts. Most of the northwest gain
-was between 1 and 4 km. Use several directions to check how much forest appears beyond nearer terrain.
+Three.js captures showed about 7% more vegetation beyond 1 km in the northwest view at 145 draw
+calls. The foliage-first and terrain-first depth tie policies both measured about 3,750 additional
+pixels. The fixed diagonal had a smaller change at 133 draw calls, within the mask's sensitivity
+to tie policy. Most of the northwest gain was between 1 and 4 km, where the terrain exposed
+slopes already carrying trees. Use several directions to check how much forest appears beyond
+nearer terrain.
+The northwest beauty capture submitted 4,475,240 triangles at 145 draw calls. These are workload
+counters from a 768 × 432 preview, not an on-device frame-time result; profile GPU and frame-time
+tails in each target engine before setting a supported world-size budget.
 On the native Unreal CPU meshes, all 32,512 shared borders and all 2,214 mixed-tier wet borders
 passed. Inspect crown feet on the reshaped slopes as well. Fewer medium and horizon cards cleared
 the ground by more than 2 m overall, and 32 medium cards newly cleared it by more than 4 m.
