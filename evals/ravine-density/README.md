@@ -12,6 +12,19 @@ node --test test/ravine-density.test.mjs
 
 Bounds are signed metres in `minX,minZ,maxX,maxZ` order with exclusive maxima. Align them to the 4 m grid. Cropping uses terrain samples and placement centres inside the requested window. A crown centred outside the window contributes no area inside it. Use identical bounds for comparisons. The default uses the footprint of the full pack. The evaluator caps each report at 4,194,304 bins. Each report includes a SHA-256 digest of the manifest and the payloads it read, incorporating their relative names and byte lengths.
 
+## Check a baked trail
+
+```sh
+node evals/ravine-density/check-trails.mjs /path/to/trail-pack /path/to/matched-baseline
+```
+
+The checker intersects the entire tread, including its end caps, with fine, medium and horizon triangles.
+It measures the steepest grade of every intersecting face, checks shared R16 edges, and checks all published
+placement footprints against the stock dimensions in all four visual tiers. It also checks the base-level
+ground-cover and moss texture samples. Pass a pack from the same seed and flags without the world plan to
+check changed height samples against the original waterline. The far skyline mesh is a visual approximation.
+Walkable grades apply to the three streamed terrain tiers.
+
 ## Measurement definitions
 
 - **Area and occupancy.** Each valid 4 × 4 m horizontal bin contributes 16 m². The area denominator excludes missing terrain. `occupiedBinFraction` measures bins containing at least one placement centre for a layer. `perHa` divides the actual number of placements by the region's sampled hectares. Fractions span 0–1 and are rounded to four decimals. Empty regions have null rates.

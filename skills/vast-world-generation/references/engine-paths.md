@@ -14,10 +14,12 @@ IDs and absolute `xzM` coordinates in world metres. A place may lie on the outer
 path, supply a unique path ID and at least two place IDs in travel order in `via`. Set `widthM` to the full
 cleared tread width and `maxGrade` to the largest intended absolute rise divided by horizontal run.
 A grade of 0.12 allows 12 m of height change per 100 m of horizontal travel.
+Use optional `maxCutM` and `maxFillM` to specify the largest acceptable terrain displacement in each direction.
 
-The planner resolves each path to its ordered `waypointsM` in `world-plan.json`. These coordinates describe
-authoring intent only. The four-tile pilot uses its seeded height sampler. The shared C++ exporter uses its
-own terrain and placement rules. Applying these planned landforms and paths to either export is future work.
+The planner resolves each path to its ordered `waypointsM` in `world-plan.json`. The four-tile pilot uses
+the seeded height sampler. To bake a ravine with graded, cleared trails, pass the plan to the
+[dense C++ exporter](dense-ravine.md#bake-a-trail-through-named-places). All four engines read its
+terrain and vegetation files. Plains and mountains are currently planning choices only.
 
 Always carry landmarks between tools in world metres. The seeded pilot centers tile `(0, 0)` on the origin,
 so the southwest corner of its example 256 m tile lies at `(-128, -128)`. The dense C++ exporter places the
@@ -66,7 +68,9 @@ detail. [Builder commandlets](https://dev.epicgames.com/documentation/en-us/unre
 
 The gam3stack `world-landscape` kit is a one-Landscape editor automation baseline. Use its terrain data and
 review loop as references for the project's C++ multi-tile importer and PCG setup. Measure with `streaming-qa`
-and `perf-pass` in the running level.
+and `perf-pass` in the running level. For an existing four-engine dense-world path, start with the
+[Unreal ravine kit](../../../plugins/unreal/kits/ravine-world/KIT.md) and its shared
+[C++ pack workflow](dense-ravine.md).
 
 ## Unity
 
@@ -84,7 +88,10 @@ gameplay meshes, explicitly test the chosen batching or Entities Graphics path a
 The `terrain-from-data` kit builds one Terrain and provides a capture loop. Add tree and detail outputs to the
 project builder, keep the same source data, and use a Player fly-by for actual grass rendering and streaming
 behavior. For SpeedTree, compare the authored `LODGroup` and billboard with a custom far tier on the same trees.
-For farther stands, test a baked canopy or stand proxy in a coarser additive scene.
+For farther stands, test a baked canopy or stand proxy in a coarser additive scene. The existing multi-cell
+adapter is the [Unity ravine kit](../../../plugins/unity/kits/ravine-world/KIT.md), which builds native
+TerrainData for fine ground and streamed meshes for coarser tiers. Set and record `heightmapPixelError` for
+matched Player captures; Unity's default Terrain detail can otherwise differ from the shared R16 surface.
 
 ## Godot
 
@@ -99,6 +106,8 @@ then bound scene and resource activation by frame. Test layout, seams and lifeti
 [Visibility ranges](https://docs.godotengine.org/en/stable/tutorials/3d/visibility_ranges.html) ·
 [Terrain3D import](https://github.com/TokisanGames/Terrain3D/blob/main/doc/docs/import_export.md)
 
+For the shared dense pack and runtime route, use the [Godot GDExtension adapter](../adapters/godot/README.md).
+
 ## Three.js
 
 Bake or progressively request terrain, shared assets and placement buffers by cell in the JavaScript or
@@ -111,7 +120,19 @@ scatter or culling only after a profile shows the existing CPU or upload path is
 [WebGPURenderer](https://threejs.org/manual/pages/webgpurenderer)
 
 Use gam3stack's Foliage Range for a raw WebGL 2 comparison of two grass and two tree tiers. A Three.js
-integration needs its own streaming and runtime measurement.
+integration needs its own streaming and runtime measurement. The existing world-pack path is the
+[Three.js adapter](../adapters/threejs/README.md).
+
+## Compare engine workloads fairly
+
+The shared pack fixes terrain samples, placements and their world-space ownership. It does not fix how many
+cells each engine keeps active or which radius promotes a placement to a finer tier. Unreal uses radii in
+world metres; Godot, Unity and Three.js expose cell or page rings. Record the effective radii in metres,
+settled fine/medium/horizon counts, viewport, renderer and asset set with every comparison. On the regional
+creek checkpoint, Godot retained 40 medium cells while Unity and Three.js retained 72; these are different
+streaming workloads, so their frame rates are not directly comparable. Treat headless decode and topology
+timings as CPU adapter measurements. A target-device Player or packaged-game capture is still required for
+render and GPU frame-time comparisons.
 
 ## Share the generator in C++ if placements must match
 

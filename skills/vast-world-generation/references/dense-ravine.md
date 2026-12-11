@@ -46,6 +46,44 @@ regenerated without the editor. Use a fresh directory for each revision or seed.
 | Godot | Build the [C++ GDExtension adapter](../adapters/godot/README.md) and follow its preview instructions. |
 | Three.js | Run the [native Three.js preview](../adapters/threejs/README.md) or integrate its streamer into a game. |
 
+## Bake a trail through named places
+
+The sample trail runs from the forest edge through the saddle to a meadow on the west bank. It has a
+6 m tread and a maximum grade of 0.12 (12%). From the skill directory, export the plan and build a
+1,024 m pilot with the same geology and planting used to choose its waypoints.
+
+```sh
+node scripts/world-plan.mjs assets/temperate-valley.json > /tmp/gam3-world-plan.json
+node scripts/build-ravine.mjs /tmp/gam3-trail-pilot --world-plan /tmp/gam3-world-plan.json \
+  --size-m 1024 --skyline-canopy --canopy-strata --slope-ground --woodland-succession \
+  --inset-shelves --branch-valleys --highland-benches --regional-strata
+```
+
+Use the same plan with `--size-m 16384` to place the trail at the same world coordinates in a larger
+pack. The plan supplies the seed and, by default, the square world width. The dense exporter supports
+the `ravine` landform. Keep `plains` and `mountains` in the planner until their exporters are available.
+
+The C++ builder joins each path's ordered waypoints with straight segments and rounded ends. It samples
+the original elevation every 8 m and limits grade across the full tread. Overlapping earthwork bounds
+share the strictest grade limit. The builder extends the graded surface far enough to support an 8 m
+terrain patch and blends it into the hillside over a 12 m shoulder. It rejects earthwork near existing
+water before writing any cells. Choose another waypoint for a dry crossing or author a bridge separately.
+Set optional `maxCutM` and `maxFillM` in the recipe to bound the deepest excavation and tallest fill
+across the whole earthwork, including its shoulders. The sample limits these to 4 m and 3.5 m. The
+exporter measures both against the original encoded terrain before publishing the pack. A different
+terrain profile or seed can put a steep slope under the same coordinates and exceed those budgets.
+
+On the seed-42 16 km pack, this 95 m trail crosses both axes of the cell grid. The steepest triangle
+touching its tread measured 5.06% in fine terrain and 4.91% in the medium and horizon meshes.
+The deepest cut measured 3.83 m and the tallest fill 3.06 m. All 32,512 shared terrain edges matched.
+
+Fine plants, rocks, medium clusters and horizon crowns clear the trail using the stock palette's horizontal
+bounds. The far skyline can reduce a stand's width to stay outside the tread. Base-level ground-cover and
+moss texels also clear the tread, including their bilinear sampling footprint. With custom art, check that the
+scaled meshes fit the stock bounds. The `trails` field in `world.json` records the paths that were baked.
+Use the [trail checker](../../../evals/ravine-density/README.md#check-a-baked-trail) to measure grades,
+placement clearance and seams on the exported pack.
+
 ## Use a layered asset palette
 
 The fallback geometry helps verify imports. For a visual pass, bind seven art assets with the dimensions

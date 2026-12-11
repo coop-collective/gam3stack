@@ -27,7 +27,7 @@ function validateGrid(grid) {
   return { tileSizeM, terrainSamples, minTile, tilesPerAxis, extent };
 }
 
-function planTerrainIntent(intent, grid) {
+export function planTerrainIntent(intent, grid) {
   requireValue(intent?.version === 1, 'terrainIntent.version', 'expected terrain intent version 1');
   const { landform, places = [], paths = [] } = intent;
   requireValue(['ravine', 'plains', 'mountains'].includes(landform), 'terrainIntent.landform', 'expected ravine, plains or mountains');
@@ -47,13 +47,15 @@ function planTerrainIntent(intent, grid) {
 
   const pathIds = new Set();
   const plannedPaths = paths.map(path => {
-    const { id, via, widthM, maxGrade } = path ?? {};
+    const { id, via, widthM, maxGrade, maxCutM, maxFillM } = path ?? {};
     requireValue(typeof id === 'string' && idPattern.test(id) && !pathIds.has(id),
       'terrainIntent.paths.id', 'expected a unique lowercase path ID');
     pathIds.add(id);
     const prefix = `terrainIntent.paths.${id}`;
     requireValue(Number.isFinite(widthM) && widthM > 0, `${prefix}.widthM`, 'expected a positive full tread width in metres');
     requireValue(nonnegative(maxGrade), `${prefix}.maxGrade`, 'expected a finite, nonnegative rise/run limit');
+    for (const [field,value] of Object.entries({maxCutM,maxFillM}))
+      requireValue(value === undefined || nonnegative(value), `${prefix}.${field}`, 'expected a finite, nonnegative depth in metres');
     requireValue(Array.isArray(via) && via.length >= 2, `${prefix}.via`, 'expected at least two ordered place IDs');
     const waypointsM = [];
     for (const place of via) {
@@ -64,7 +66,8 @@ function planTerrainIntent(intent, grid) {
         `${prefix}.via`, 'consecutive waypoints must have distinct positions');
       waypointsM.push([...point]);
     }
-    return { id, via: [...via], waypointsM, widthM, maxGrade };
+    return { id, via: [...via], waypointsM, widthM, maxGrade,
+      ...(maxCutM !== undefined && { maxCutM }), ...(maxFillM !== undefined && { maxFillM }) };
   });
   return { version: 1, landform, places: Array.from(points, ([id, xzM]) => ({ id, xzM })), paths: plannedPaths };
 }

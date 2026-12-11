@@ -39,7 +39,7 @@ test('terrain intent is optional and each landform can stand alone', () => {
     assert.equal(JSON.stringify(rest), JSON.stringify(legacy));
   }
   assert.deepEqual(buildWorldPlan({ ...recipe, terrainIntent }).terrainIntent.paths[0].waypointsM,
-    [[-180, -64], [-76, 42], [96, 100]]);
+    [[-432, 39], [-384, 9], [-358, -19]]);
 });
 
 test('terrain intent resolves travel order and loops in world metres on an offset grid', () => {
@@ -75,6 +75,8 @@ test('terrain intent rejects invalid landmarks, paths and measurements', () => {
     [{ ...valid, places: [{ ...place, xzM: valid.places[1].xzM }, ...valid.places.slice(1)] }, /distinct positions/],
     ...[0, -1, '6', Infinity].map(widthM => [{ ...valid, paths: [{ ...path, widthM }] }, /widthM/]),
     ...[-1, '0.12', NaN].map(maxGrade => [{ ...valid, paths: [{ ...path, maxGrade }] }, /maxGrade/]),
+    [{ ...valid, paths: [{ ...path, maxCutM: -1 }] }, /maxCutM/],
+    [{ ...valid, paths: [{ ...path, maxFillM: Infinity }] }, /maxFillM/],
   ];
   for (const [terrainIntent, expected] of cases) {
     assert.throws(() => buildWorldPlan({ ...recipe, terrainIntent }), expected);

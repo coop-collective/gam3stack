@@ -8,17 +8,17 @@
     "minTile": [-16, -16],
     "tilesPerAxis": [32, 32]
   },
-  "pilotSouthwestTile": [-1, -1],
+  "pilotSouthwestTile": [-2, -1],
   "terrainIntent": {
     "version": 1,
     "landform": "ravine",
     "places": [
-      { "id": "forest-edge", "xzM": [-180, -64] },
-      { "id": "saddle", "xzM": [-76, 42] },
-      { "id": "meadow", "xzM": [96, 100] }
+      { "id": "forest-edge", "xzM": [-432, 39] },
+      { "id": "saddle", "xzM": [-384, 9] },
+      { "id": "meadow", "xzM": [-358, -19] }
     ],
     "paths": [
-      { "id": "saddle-trail", "via": ["forest-edge", "saddle", "meadow"], "widthM": 6, "maxGrade": 0.12 }
+      { "id": "saddle-trail", "via": ["forest-edge", "saddle", "meadow"], "widthM": 6, "maxGrade": 0.12, "maxCutM": 4, "maxFillM": 3.5 }
     ]
   },
   "biomes": [

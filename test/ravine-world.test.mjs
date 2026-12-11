@@ -10,9 +10,68 @@ import { readFinePlacements, readGroundCover, readHeight, readHorizonPage, readM
 import { keepCardMatrices, pickCloseTrees } from '../skills/vast-world-generation/adapters/threejs/close-foliage.mjs';
 import { updateHorizonMask } from '../skills/vast-world-generation/adapters/threejs/horizon-visibility.mjs';
 import { horizonWaterVertices, waterVertices } from '../skills/vast-world-generation/adapters/threejs/water.mjs';
+import { buildWorldPlan } from '../skills/vast-world-generation/scripts/world-plan.mjs';
+import { checkTrails } from '../evals/ravine-density/check-trails.mjs';
 
 const exporter = fileURLToPath(new URL('../skills/vast-world-generation/scripts/build-ravine.mjs', import.meta.url));
 const exactBuffer = buffer => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+
+test('baked saddle trail grades its full tread and clears stock footprints through every streamed tier', t => {
+  if (!ravineCompiler(t)) return;
+  const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'gam3-saddle-trail-'));
+  t.after(()=>fs.rmSync(scratch,{recursive:true,force:true}));
+  const recipe=JSON.parse(fs.readFileSync(new URL('../skills/vast-world-generation/assets/temperate-valley.json',import.meta.url)));
+  const planFile=path.join(scratch,'world-plan.json');
+  fs.writeFileSync(planFile,JSON.stringify(buildWorldPlan(recipe)));
+  const flags=['--skyline-canopy','--canopy-strata','--slope-ground','--woodland-succession',
+    '--inset-shelves','--branch-valleys','--highland-benches','--regional-strata'];
+  const pack=buildPack(t,1024,'--world-plan',planFile,...flags);
+  const stock=buildPack(t,1024,...flags);
+  const report=checkTrails(pack.directory,stock.directory);
+  assert.deepEqual(pack.manifest.trails.paths[0].waypointsM,[[-432,39],[-384,9],[-358,-19]]);
+  assert.equal(report.sharedEdges,112);
+  assert.ok(report.cutFill['saddle-trail'].cutM<=4 && report.cutFill['saddle-trail'].fillM<=3.5);
+  assert.ok(report.changedHeightVertices>0 && report.coverTexels>0);
+  assert.equal(report.changesNearWater,0);
+  for (const tier of ['fine','medium','horizon']) {
+    assert.ok(report.triangles[tier]>0);
+    assert.ok(report.maxGrade[tier]>0 && report.maxGrade[tier]<=.12);
+  }
+  for (const count of Object.values(report.placements)) assert.ok(count>0);
+});
+
+test('baked saddle trail rejects the old creek crossing before publishing any cells', t => {
+  if (!ravineCompiler(t)) return;
+  const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'gam3-wet-trail-'));
+  t.after(()=>fs.rmSync(scratch,{recursive:true,force:true}));
+  const recipe=JSON.parse(fs.readFileSync(new URL('../skills/vast-world-generation/assets/temperate-valley.json',import.meta.url)));
+  recipe.terrainIntent.places[0].xzM=[-180,-64];
+  recipe.terrainIntent.places[1].xzM=[-76,42];
+  recipe.terrainIntent.places[2].xzM=[96,100];
+  const plan=path.join(scratch,'plan.json'),pack=path.join(scratch,'pack');
+  fs.writeFileSync(plan,JSON.stringify(buildWorldPlan(recipe)));
+  const run=spawnSync(process.execPath,[exporter,pack,'--world-plan',plan,'--size-m','768'],{cwd:scratch,encoding:'utf8'});
+  assert.equal(run.status,1);
+  assert.match(run.stderr,/trail earthwork reaches water: saddle-trail/);
+  assert.equal(fs.existsSync(pack),false);
+});
+
+test('baked saddle trail enforces the earthwork budget before writing terrain', t => {
+  if (!ravineCompiler(t)) return;
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gam3-trail-budget-'));
+  t.after(() => fs.rmSync(scratch, {recursive:true, force:true}));
+  const recipe = JSON.parse(fs.readFileSync(new URL('../skills/vast-world-generation/assets/temperate-valley.json', import.meta.url)));
+  recipe.terrainIntent.paths[0].maxCutM = 0;
+  recipe.terrainIntent.paths[0].maxFillM = 0;
+  const plan = path.join(scratch, 'plan.json'), pack = path.join(scratch, 'pack');
+  fs.writeFileSync(plan, JSON.stringify(buildWorldPlan(recipe)));
+  const run = spawnSync(process.execPath, [exporter, pack, '--world-plan', plan, '--size-m', '1024',
+    '--skyline-canopy', '--canopy-strata', '--slope-ground', '--woodland-succession', '--inset-shelves',
+    '--branch-valleys', '--highland-benches', '--regional-strata'], {cwd:scratch, encoding:'utf8'});
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /trail exceeds maxCutM: saddle-trail requires/);
+  assert.equal(fs.existsSync(pack), false);
+});
 
 test('turning culls horizon submissions while preserving child ownership', () => {
   const children = [
