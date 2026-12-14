@@ -5,6 +5,8 @@
 //   UE_ROOT        engine root, for example /Users/Shared/Epic Games/UE_5.9 or C:\Program Files\Epic Games\UE_5.9
 //   UE_EDITOR      UnrealEditor binary (default under UE_ROOT)
 //   UE_BUILD       Build.sh / Build.bat (default under UE_ROOT/Engine/Build/BatchFiles)
+//   UE_EDITOR_TARGET
+//                  the editor build target (default: read from Source/*.Target.cs, see findEditorTarget)
 //   GAM3_LOG_DIR   where logs go (default <project>/Saved/Logs/gam3)
 //   GAM3_MAX_ENGINES
 //                  how many engine processes may run on this machine at once (default 3). Every editor and game
@@ -39,6 +41,32 @@ export function findUproject(proj = PROJ) {
   return path.join(proj, names[0]);
 }
 
+/**
+ * The project's editor build target. Projects do not always name it `<uproject name>Editor`: a project created from a
+ * shared template keeps the template's module and targets (for example `Game.uproject` renamed to `SpaceCats.uproject`
+ * with `GameEditor.Target.cs`). Read Source/*.Target.cs: `<name>Editor` when that file exists, else the one class
+ * declared `Type = TargetType.Editor`, else `<name>Editor` (content-only projects build the engine's own target).
+ */
+export function findEditorTarget(proj, name) {
+  const source = path.join(proj, 'Source');
+  let files = [];
+  try { files = fs.readdirSync(source).filter((f) => f.endsWith('.Target.cs')).sort(); } catch { return `${name}Editor`; }
+  if (files.includes(`${name}Editor.Target.cs`)) return `${name}Editor`;
+  const editors = [];
+  for (const f of files) {
+    let text = '';
+    try { text = fs.readFileSync(path.join(source, f), 'utf8'); } catch { continue; }
+    if (!/Type\s*=\s*TargetType\.Editor\b/.test(text)) continue;
+    const cls = text.match(/class\s+([A-Za-z0-9_]+)Target\s*:\s*TargetRules/);
+    editors.push(cls ? cls[1] : f.slice(0, -'.Target.cs'.length));
+  }
+  if (editors.length === 1) return editors[0];
+  if (editors.length > 1) {
+    throw new Error(`several editor targets in ${source} (${editors.join(', ')}): set UE_EDITOR_TARGET or pass --target`);
+  }
+  return `${name}Editor`;
+}
+
 function findEngineRoot(association, platform) {
   const found = [];
   for (const base of INSTALL_ROOTS[platform] || []) {
@@ -70,7 +98,7 @@ export function ueConfig({ env = process.env, platform = process.platform, proj 
   const name = path.basename(uproject, '.uproject');
   return {
     platform, ubtPlatform, ueRoot, proj, uproject, name,
-    editorTarget: `${name}Editor`,
+    editorTarget: env.UE_EDITOR_TARGET || findEditorTarget(proj, name),
     editor: env.UE_EDITOR || defaultEditor,
     build: env.UE_BUILD || (win ? P.join(batch, 'Build.bat') : P.join(batch, ubtPlatform, 'Build.sh')),
     logDir: env.GAM3_LOG_DIR || path.join(proj, 'Saved', 'Logs', 'gam3'),
