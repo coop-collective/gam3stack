@@ -9,14 +9,26 @@ import { buildWorld, recordReview } from './asset-world.mjs';
 import { setupRig } from './asset-rig.mjs';
 import { authorBrief, prepareAsset, quoteAsset } from './asset-workflow.mjs';
 
+// Forward only structured fork operations. The runner selects the active
+// task and owns the slot, native MCP session and clean verification.
+export function worldEditorArgs(action, args, env) {
+  if (!env.GGSTORE_TASK || !env.GGSTORE_TASKS_TOKEN_FILE)
+    throw Error('Run this command in a local ggstore world task. Outside ggstore use your engine’s build and test commands.');
+  if (action === 'world-test' && args.length === 2) return ['objective', ...args];
+  if (action === 'world-prepare' && !args.length) return ['build'];
+  if (action === 'world-edit') {
+    if (env.GGSTORE_ENGINE !== 'unreal' || env.GGSTORE_WORLD_TURN !== '1')
+      throw Error('world-edit requires a local ggstore Unreal world turn.');
+    if ((args.length === 1 && !args[0].startsWith('-') && args[0].endsWith('.py')) ||
+        (args.length === 2 && args[0] === '-c' && args[1].trim())) return ['py', ...args];
+  }
+  throw Error('Use world-prepare, world-edit <file.py> | -c "code", or world-test <scene> <exact.dotted.test>.');
+}
+
 export async function assets(argv) {
   const [action, ...args] = argv;
-  if (action === 'world-prepare' || action === 'world-test') {
-    if (!process.env.GGSTORE_TASK || !process.env.GGSTORE_TASKS_TOKEN_FILE)
-      throw Error('Run this command in a local ggstore world task. Outside ggstore use your engine’s build and test commands.');
-    if (action === 'world-test' ? args.length !== 2 : args.length !== 0)
-      throw Error('Use world-prepare or world-test <scene> <exact.dotted.test>.');
-    return execFileSync('ggs-fork-editor', action === 'world-test' ? ['objective', ...args] : ['build'], { stdio: 'inherit' });
+  if (['world-prepare', 'world-edit', 'world-test'].includes(action)) {
+    return execFileSync('ggs-fork-editor', worldEditorArgs(action, args, process.env), { stdio: 'inherit' });
   }
   if (action === 'world-build' || action === 'world-review') {
     const { values, positionals } = parseArgs({ args, allowPositionals: true, options: action === 'world-build' ? {} : {
