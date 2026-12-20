@@ -178,12 +178,12 @@ export async function gameScene(root, scene) {
   return hash(await bytes(file, 128 * MiB));
 }
 
-export async function recordReview(folder, { scene, visual, playtest }, root = process.cwd()) {
+export async function recordReview(folder, { scene, visual, playtest, objective }, root = process.cwd()) {
   const dir = resolve(folder);
   await directory(dir);
   const report = JSON.parse(await bytes(join(dir, 'world-report.json'), MiB));
   check(report.sha256 === hash(await bytes(join(dir, 'world.glb'), 32 * MiB)), 'Rebuild the world before reviewing it.');
-  const review = { revision: report.revision, scene, sceneHash: await gameScene(root, scene), visual, playtest };
+  const review = { revision: report.revision, scene, sceneHash: await gameScene(root, scene), visual, playtest, ...(objective ? { objective } : {}) };
   validateReview(review, report);
   await write(dir, 'world-review.json', JSON.stringify(review, null, 2) + '\n');
   return review;
@@ -191,6 +191,11 @@ export async function recordReview(folder, { scene, visual, playtest }, root = p
 
 export function validateReview(review, report) {
   check(review?.revision && report.revision === review.revision, 'The world changed. Review the rebuilt version in game and record a fresh world-review.');
+  if (/\.(?:unity|umap)$/i.test(review.scene) || review.objective !== undefined) {
+    check(typeof review.objective === 'string' && review.objective.length <= 256 &&
+      /^[A-Za-z_]\w*(?:\.\w+)+$/.test(review.objective),
+      'Provide --objective with one exact dotted gameplay test name. A level smoke test alone cannot verify the goal.');
+  }
   check([review.visual, review.playtest].every(s => typeof s === 'string' && s.trim().length >= 8 && s.length <= 1500),
     'Describe the visual check and the playtest result in world-review.');
 }

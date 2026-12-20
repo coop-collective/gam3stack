@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -10,9 +11,16 @@ import { authorBrief, prepareAsset, quoteAsset } from './asset-workflow.mjs';
 
 export async function assets(argv) {
   const [action, ...args] = argv;
+  if (action === 'world-prepare' || action === 'world-test') {
+    if (!process.env.GGSTORE_TASK || !process.env.GGSTORE_TASKS_TOKEN_FILE)
+      throw Error('Run this command in a local ggstore world task. Outside ggstore use your engine’s build and test commands.');
+    if (action === 'world-test' ? args.length !== 2 : args.length !== 0)
+      throw Error('Use world-prepare or world-test <scene> <exact.dotted.test>.');
+    return execFileSync('ggs-fork-editor', action === 'world-test' ? ['objective', ...args] : ['build'], { stdio: 'inherit' });
+  }
   if (action === 'world-build' || action === 'world-review') {
     const { values, positionals } = parseArgs({ args, allowPositionals: true, options: action === 'world-build' ? {} : {
-      scene: { type: 'string' }, visual: { type: 'string' }, playtest: { type: 'string' },
+      scene: { type: 'string' }, objective: { type: 'string' }, visual: { type: 'string' }, playtest: { type: 'string' },
     } });
     if (positionals.length !== 1) throw Error('Supply one world directory.');
     const result = action === 'world-build' ? await buildWorld(positionals[0]) : await recordReview(positionals[0], values);

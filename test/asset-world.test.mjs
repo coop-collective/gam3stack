@@ -111,3 +111,18 @@ test('rejects duplicate transforms, unsafe IDs, invalid routes and excessive cou
     { placements: Array(4097).fill(plan.placements[0]) }, { route: [[0,0],[0,0]] }, { clearance: -1 },
     { placements: [{ asset: 'rock', at: [Infinity,0,0] }] }]) assert.throws(() => validateWorld({ ...plan, ...change }));
 });
+
+test('world review requires an exact gameplay test for Unity and Unreal', async t => {
+  const f = await fixture(t);
+  const result = await f.build();
+  for (const scene of ['Coast.umap', 'Coast.unity']) {
+    await writeFile(join(f.root, scene), 'Coast');
+    const review = { scene, visual: 'Beach and lighthouse', playtest: 'Lantern lit' };
+    for (const objective of [undefined, '*', 'All', 'Game.A|Game.B', 'Game.A; Quit', 'Game.' + 'X'.repeat(256)]) {
+      await assert.rejects(recordReview(f.dir, { ...review, objective }, f.root), /--objective/);
+    }
+    const objective = 'Game.Trial.Light_Beacon';
+    await recordReview(f.dir, { ...review, objective }, f.root);
+    assert.equal((await readReview(f.dir, f.root, result)).objective, objective);
+  }
+});

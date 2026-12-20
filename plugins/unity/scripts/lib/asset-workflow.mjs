@@ -134,8 +134,10 @@ export function worldBrief(dir, tool) {
     tool ? 'Run ' + tool + ' spec if needed. Run ' + tool + ' world-build ' + path + ' until geometry, budget and route pass. Only changed props rebuild. Read world-report.json.' :
       'The desktop will build world.glb from your sources after the turn. If it is missing, return the sources first and defer import until the next turn. Do not claim success yet.',
     'Import world.glb into a playable level in this game. Set up terrain, collision, camera, spawn and objective. Inspect player views, traverse the route and exercise the interaction. Correct problems and retest. Keep the actual scene and required resources in the project.',
-    tool ? 'After verifying in game run ' + tool + ' world-review ' + path + ' --scene <project-relative-level> --visual "<specific observations>" --playtest "<path, action and result>". Rerun after edits. Never invent a check.' :
-      'Record world-review.json in the same folder with revision from world-report.json, scene (project-relative), sceneHash (SHA-256 of the scene), visual and playtest observations. Never invent a check.',
+    'For Unity and Unreal write one exact named gameplay test. Reload the saved scene, drive the real player through normal controls and collision, verify each interaction and assert the final state. Never grant the reward or teleport to force a pass. Use --objective Exact.Dotted.TestName on world-review for these engines.',
+    'In a local ggstore task ask the runner to build Unreal C++ before the first fork editor run with ggs-fork-editor build. After saving, run ggs-fork-editor objective <scene> <exact.dotted.test> for Unity or Unreal. It compiles and exercises the real game. Use the cached editor configuration. Fix failures in this fork until green or the runner exhausts its retry budget.',
+    tool ? 'After verifying in game run ' + tool + ' world-review ' + path + ' --scene <project-relative-level> [--objective Exact.Dotted.TestName] --visual "<specific observations>" --playtest "<path, action and result>". Rerun after edits. Never invent a check.' :
+      'Record world-review.json in the same folder with revision from world-report.json, scene (project-relative), sceneHash (SHA-256 of the scene), visual and playtest observations and for Unity or Unreal the exact objective test name in objective. Never invent a check.',
     'Summarize the playable outcome and unresolved blockers, not a list of props. Follow project proof and landing requirements.',
   ].join('\n');
 }
