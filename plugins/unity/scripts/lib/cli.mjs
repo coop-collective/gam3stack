@@ -82,6 +82,11 @@ function printPlan(r) {
 }
 
 export async function runCli({ engine, kitsDir, argv = process.argv.slice(2) }) {
+  if (argv[0] === 'assets' || argv[0]?.startsWith('/')) {
+    const { assets } = await import('./assets.mjs');
+    await assets(argv[0] === 'assets' ? argv.slice(1) : argv);
+    return 0;
+  }
   const a = parse(argv);
   const [cmd, name] = a._;
   const f = api(engine, kitsDir);
@@ -133,7 +138,7 @@ export async function runCli({ engine, kitsDir, argv = process.argv.slice(2) }) 
     else printPlan(r);
     return r.applied || (!r.conflicts.length && !r.missing_params.length) ? 0 : 1;
   }
-  console.error('usage: gam3 doctor | kits | kit NAME | install NAME [--project DIR] [--param K=V] [--apply] [--overwrite] | mcp   (add --json for JSON)');
+  console.error('usage: gam3 assets [list | /command] | doctor | kits | kit NAME | install NAME [--project DIR] [--param K=V] [--apply] [--overwrite] | mcp   (add --json for JSON)');
   return 2;
 }
 

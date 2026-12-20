@@ -25,7 +25,7 @@ knows the rules that are easy to skip when a game is built fast: never show a ha
 character in its T-pose, and never trust a test that has not failed first.
 
 **Jump to:** [See the game](#see-the-game) · [Prove it works](#prove-it-works) · [Make it feel right](#make-it-feel-right) ·
-[Make it fast](#make-it-fast) · [Build worlds](#build-worlds) · [Work in parallel](#work-in-parallel) ·
+[Make it fast](#make-it-fast) · [Create assets](#create-assets) · [Build worlds](#build-worlds) · [Work in parallel](#work-in-parallel) ·
 [Kits](#kits) · [Skills](#skills)
 
 ## Quick start
@@ -123,6 +123,58 @@ The scripts that draw them are in [`docs/anim`](docs/anim).
 <img src="docs/img/anim/mass_swarm.gif" width="800" alt="Left: an Actor crowd moves in jerks and its frame time climbs past the 16.7 ms line. Right: the same crowd as Mass entities flows in two opposite streams with flat frame time.">
 
 **Thousands of units without an Actor each.** Mass entities drawn as instances of a few meshes, with grid-based arrival and separation: 100,000 entities at 37 fps on the test machine.<br><sub><a href="plugins/unreal/kits/mass-swarm/KIT.md"><code>mass-swarm</code></a> · <a href="plugins/unreal/kits/crowd-steering/KIT.md"><code>crowd-steering</code></a> · <code>unreal-code-first</code></sub>
+
+### Create assets
+
+Ask your agent for a model or use a workflow command. Claude Code prefixes the command with the engine, for
+example `/unity:styles` or `/unreal:animate`. Both plugins also accept the short names through their CLI.
+
+| Command | Result |
+| --- | --- |
+| `/model` | Agent-authored [Bob](https://github.com/Bndrwe/bob) source, preview and GLB |
+| `/concept` | One 2D concept |
+| `/styles` | Faceted, painterly and realistic studies of the same subject |
+| `/concept-to-3d` | One 2D concept followed by a Bob model |
+| `/rig` | A Bob prop with one deforming chain, skinned and looped in Three.js |
+| `/motion` | A five-second Seedance video reference |
+| `/animate` | A video reference, pose sheet and agent-authored rigid-part animation embedded in a GLB |
+
+Run these from the game project. Replace `<plugin>` with the path to the Unity or Unreal plugin.
+
+```sh
+node <plugin>/scripts/gam3.mjs assets list
+node <plugin>/scripts/gam3.mjs assets setup-bob
+node <plugin>/scripts/gam3.mjs assets setup-rig
+node <plugin>/scripts/gam3.mjs assets default cheapest
+node <plugin>/scripts/gam3.mjs /styles "Brass lantern" --out Art/Studies --tier seedream
+node <plugin>/scripts/gam3.mjs /model "Brass lantern" --reference Art/Studies/reference-1.png --out Art/Lantern --apply
+node <plugin>/scripts/gam3.mjs assets build Art/Lantern
+```
+
+The styles command above only shows a quote. Add `--apply` to purchase and save references, then point
+`--reference` at the chosen file, including its actual extension. Use a new directory per run. The CLI prepares
+the references and prints a handoff for the coding agent. The agent writes `model.pipe` and, for animation,
+`motion.json` before the build step. Pass `--animated` to build the clip. See the
+[agent instructions](plugins/unity/skills/unity-asset-workflows/SKILL.md) for the full sequence.
+
+- Bob 0.1.9 runs directly on Linux x64 or with Docker on macOS. Setup verifies the pinned binary digest and
+  caches it outside your game. Set `BOB_BIN` for an existing executable. An animation also needs ffmpeg.
+- For flexible props, supply `model.pipe` and `rig.json` and use `assets build DIR --rig`. A minimal chain
+  configuration looks like `{"root":[0,2,0],"step":[0.2,0,0],"joints":6,"fixed":["Pole"],"bend":"y","angle":12,"phase":0.94,"seconds":2}`.
+  The bone root and step are in glTF coordinates. Model enough subdivisions along the moving surface.
+  The weight profile is linear along a single straight chain. Use the target engine’s character tools for more complex rigs.
+- Use `--quick` to export geometry without rendering a preview. An animated build saves a pristine `bind.glb`.
+  Use `assets rekey DIR --rig` for a changed rig or `assets rekey DIR` for new rigid-part keyframes. If the
+  geometry changes, run a fresh build. Add `"loop":true` to `motion.json` to check the seam on export.
+- Direct models and local references need no media account. New images and video send the brief to
+  ggstore’s Account Worker. It runs Workers AI and routes partner models through Cloudflare AI Gateway.
+  Standalone generation needs a tasks-scoped `GGSTORE_APP_TOKEN`. Use `GGSTORE_ACCOUNT_URL` for a local
+  account backend. The receipt records estimates and contains no tokens or media URLs.
+- `cheapest` uses FLUX.1 Schnell at four steps.
+  `seedream` selects Seedream 5.5 at 1K. `nano-banana` has variable token charges. Video defaults to 480p on
+  cheapest or 720p otherwise. Override with `--resolution`. A saved default lives in `.gam3/asset-tier`.
+- For an existing video use `/animate` with `--reference clip.mp4`. The sheet samples the first five seconds.
+  The agent infers and keys the motion. Skeletal capture and retargeting require a separate rigging workflow.
 
 ### Build worlds
 
