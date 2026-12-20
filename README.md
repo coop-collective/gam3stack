@@ -131,6 +131,7 @@ example `/unity:styles` or `/unreal:animate`. Both plugins also accept the short
 
 | Command | Result |
 | --- | --- |
+| `/world` | A reusable prop set, one GLB layout and a reviewed playable scene |
 | `/model` | Agent-authored [Bob](https://github.com/Bndrwe/bob) source, preview and GLB |
 | `/concept` | One 2D concept |
 | `/styles` | Faceted, painterly and realistic studies of the same subject |
@@ -175,6 +176,30 @@ the references and prints a handoff for the coding agent. The agent writes `mode
   cheapest or 720p otherwise. Override with `--resolution`. A saved default lives in `.gam3/asset-tier`.
 - For an existing video use `/animate` with `--reference clip.mp4`. The sheet samples the first five seconds.
   The agent infers and keys the motion. Skeletal capture and retargeting require a separate rigging workflow.
+
+### Build a world in one change
+
+Use `/unity:world` or `/unreal:world` with a brief. The agent plans a playable path and a small kit, assembles the layout, checks it in game and fixes issues within the same change. No image or video orders are part of the workflow. The standalone CLI supplies the tools and instructions. It needs a coding agent or level designer to write the sources and integrate the scene.
+
+```sh
+node <plugin>/scripts/gam3.mjs assets /world "Build a forest with a gate" --out Art/Forest --apply
+# Author world.json and parts/pine/model.pipe in Art/Forest.
+node <plugin>/scripts/gam3.mjs assets world-build Art/Forest
+# Import world.glb, save the scene and play it before recording your own observations.
+node <plugin>/scripts/gam3.mjs assets world-review Art/Forest --scene "$SCENE" --visual "$OBSERVATIONS" --playtest "$RESULTS"
+```
+
+The layout uses metres, glTF Y up, degrees around Y and a uniform scale. A minimal `world.json` looks like this.
+
+```json
+{
+  "assets": ["pine"],
+  "placements": [{"asset":"pine","at":[4,0,2]}, {"asset":"pine","at":[-4,0,6],"yaw":35,"scale":1.1}],
+  "route": [[0,0],[0,8]]
+}
+```
+
+Each standalone Bob source must describe closed, solid-colour static meshes. Keep terrain, player, physics and interactions in the game. Unchanged sources reuse the ignored `.world-cache`. Copies share glTF meshes. The builder checks the entire XZ route against expanded prop bounds with `clearance` defaulting to 0.55 m. Inspect the actual level for headroom, slopes and collisions. Each section allows 128 source IDs and 4,096 placements. The default `maxTriangles` is 500,000 with a hard limit of 2 million, and the GLB is capped at 32 MiB. Use streaming and engine-native foliage systems for very large scenes.
 
 ### Build worlds
 

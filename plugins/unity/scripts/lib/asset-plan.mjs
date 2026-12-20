@@ -4,6 +4,7 @@ export const workflows = [
   { id: 'styles', title: 'Explore styles', steps: ['Brief', '3 art directions'], image: true },
   { id: 'model', title: '3D model', steps: ['Brief', 'Bob', 'GLB'], bob: true },
   { id: 'concept-to-3d', title: 'Concept to 3D', steps: ['2D concept', 'Bob', 'GLB'], image: true, bob: true },
+  { id: 'world', title: 'Build a world', world: true, steps: ['Layout', 'Agent review', 'Playtest'] },
   { id: 'rig', title: 'Rig a prop', steps: ['Bob', 'Three.js bones', 'Looping GLB'], bob: true },
   { id: 'motion', title: 'Motion study', steps: ['Brief', 'Video reference'], video: true },
   { id: 'animate', title: 'Animate in 3D', steps: ['Video', 'Key poses', 'Animated GLB'], video: true, bob: true },
@@ -73,6 +74,14 @@ const movement = /\b(?:animations?|motion|gestures?|emotes?|cutscenes?|finishers
 const environment = /\b(?:worlds?|maps?|levels?|biomes?|environments?|landscapes?|regions?|zones?|terrains?|hubs?|arenas?|cities|city|villages?|towns?|islands?|dungeons?|castles?|forests?|deserts?|caves?|planets?|racetracks?|outposts?|scenes?)\b/i;
 const gameplay = /\b(?:gameplay|mechanics?|features?|game modes?|combat|crafting|fishing|farming|trading|skills?|abilities|ability|attacks?|spells?|power[- ]?ups?|quests?|boss fights?|player progression|tutorial|inventory|double[- ]jump|grappling hook|wall[- ]run|dash|stealth|multiplayer|achievements?|players? (?:can|should be able to)|games?(?=[.!?]?$| where | about | with ))\b/i;
 const subject = /\b(?:characters?|heroes|hero|villains?|boss(?:es)?|enemies|enemy|monsters?|creatures?|npcs?|companions?|players?|outfits?|skins?|armor|armour|props?|assets?|buildings?|vehicles?|ships?|weapons?|swords?|shields?|chests?|lanterns?|banners?|trees?|rocks?|bridges?|towers?|houses?|furniture|dragons?|robots?)\b/i;
+
+// Direct requests to make a playable 3D space, including a chosen study.
+export function wantsWorld(text) {
+  const request = text.trim().replace(/’/g, "'").replace(/\s+/g, ' ').toLowerCase();
+  if (request.startsWith('/') || /\b(?:don't|do not|never|no need to) (?:build|add|create|make|generate)|\b(?:2d|tilemap|map editor|level editor|world editor|map generator|level select|world map (?:ui|screen)|level up|map key|map legend|map marker|map pin|map overlay|world clock|world settings|map settings|level settings|level cap|test environment|development environment|mini-?map|input map|roadmap|data map|api|debug|bug|fix|crash|refactor|performance|unit test|tutorial on|how (?:to|do|can|would)|just (?:plan|sketch)|existing assets only|without bob)\b/.test(request)) return false;
+  if (/\b(?:concept(?:s| art)?|moodboard|illustration|mockup|sketch|ideas?|suggestions?|plan only|image|thumbnail|model of)\b/.test(request) && !declinesStudy(request)) return false;
+  return /\b(?:build|create|make|generate|implement|construct|rebuild|add) (?:me |us )?(?:(?!(?:to|into|for|in|on|of|at|from|with|inside|our existing|existing|over|near|across) )[\w-]+ ){0,6}(?:world|map|level|biome|arena|island|village|city|dungeon|environment)\b(?! (?:editor|generator|selection|loading|menu|screen|button|ui|data|icons?|manager|system|loader|shader|list|file|view|picker|selector|design document))/.test(request);
+}
 
 export function suggestConcept(text) {
   const brief = text.trim();

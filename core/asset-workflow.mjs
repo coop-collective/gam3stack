@@ -98,6 +98,7 @@ export async function prepareAsset(plan, dir, { media = accountMedia, bob = runB
 }
 
 export function authorBrief(plan, dir, files, tool) {
+  if (plan.world) return worldBrief(dir, tool);
   const steps = [`Create the requested asset in ${dir}. Keep the sources editable and use only this workflow's supplied references. Never call a paid provider or generate additional references.`];
   if (files.length) steps.push(`Inspect these local files first: ${files.map(f => f.name).join(', ')}. Keep the originals and workflow.json.`);
   if (plan.id === 'styles') steps.push('Compare the three directions for readability, silhouette and palette in a short style guide. Do not make a 3D model yet.');
@@ -121,4 +122,20 @@ export function authorBrief(plan, dir, files, tool) {
     }
   }
   return steps.join('\n');
+}
+
+export function worldBrief(dir, tool) {
+  const path = JSON.stringify(dir);
+  return [
+    'Build and playtest one complete world. You own the asset review. Keep the layout, art and fixes in one task. No per-prop subtasks or human approvals. Do not buy media. Use the supplied concept if present.',
+    'Inspect the project camera, style and existing gameplay. Plan a spawn, readable path, destination and one interaction. Reuse game systems and props. For large maps use the engine terrain and streaming tools, with a small repeatable set of Bob props.',
+    'Work in ' + dir + '. Write parts/<id>/model.pipe for each unique solid prop, standalone Bob in metres, Z up. Use 1–128 lowercase IDs. Reuse IDs for repeats. Keep walkable ground, collisions, terrain and scripts in the engine.',
+    'Write world.json with assets, placements and a playable route. Example shape {"assets":["tree"],"placements":[{"asset":"tree","at":[4,0,-2],"yaw":30,"scale":1}],"route":[[0,0],[0,-6]]}. Positions are glTF Y up (Bob x,z,-y), yaw degrees. Route is 2–256 [x,z] waypoints with 0.55 m clearance from prop footprints. Default 500000 triangles, 4096 placements maximum. Use fewer where practical.',
+    tool ? 'Run ' + tool + ' spec if needed. Run ' + tool + ' world-build ' + path + ' until geometry, budget and route pass. Only changed props rebuild. Read world-report.json.' :
+      'The desktop will build world.glb from your sources after the turn. If it is missing, return the sources first and defer import until the next turn. Do not claim success yet.',
+    'Import world.glb into a playable level in this game. Set up terrain, collision, camera, spawn and objective. Inspect player views, traverse the route and exercise the interaction. Correct problems and retest. Keep the actual scene and required resources in the project.',
+    tool ? 'After verifying in game run ' + tool + ' world-review ' + path + ' --scene <project-relative-level> --visual "<specific observations>" --playtest "<path, action and result>". Rerun after edits. Never invent a check.' :
+      'Record world-review.json in the same folder with revision from world-report.json, scene (project-relative), sceneHash (SHA-256 of the scene), visual and playtest observations. Never invent a check.',
+    'Summarize the playable outcome and unresolved blockers, not a list of props. Follow project proof and landing requirements.',
+  ].join('\n');
 }

@@ -4,11 +4,20 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { parseAsset, workflows, tiers } from './asset-plan.mjs';
 import { buildBob, rekeyBob, runBob, setupBob } from './asset-bob.mjs';
+import { buildWorld, recordReview } from './asset-world.mjs';
 import { setupRig } from './asset-rig.mjs';
 import { authorBrief, prepareAsset, quoteAsset } from './asset-workflow.mjs';
 
 export async function assets(argv) {
   const [action, ...args] = argv;
+  if (action === 'world-build' || action === 'world-review') {
+    const { values, positionals } = parseArgs({ args, allowPositionals: true, options: action === 'world-build' ? {} : {
+      scene: { type: 'string' }, visual: { type: 'string' }, playtest: { type: 'string' },
+    } });
+    if (positionals.length !== 1) throw Error('Supply one world directory.');
+    const result = action === 'world-build' ? await buildWorld(positionals[0]) : await recordReview(positionals[0], values);
+    return console.log(JSON.stringify(result, null, 2));
+  }
   if (action === 'setup-rig') return console.log(await setupRig());
   if (action === 'setup-bob') return console.log(await setupBob());
   if (action === 'spec') return console.log(await runBob(['spec', ...args]));

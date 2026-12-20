@@ -7,6 +7,16 @@ description: Generate game models with Bob and create concepts, style studies an
 
 Use `node <plugin>/scripts/gam3.mjs assets` from the game project. Locate the plugin two levels above the real path of this skill directory. When ggstore has already staged a workflow, use its supplied folder and build command. Never buy the references twice.
 
+## Agent-owned world builds
+
+A request to build a playable 3D world, level or map uses `/world`. Keep all the props in the same task. You can offer an optional study once. Continue a direct build with the project's existing direction and local assets. Avoid new media charges and per-asset review requests. Skip this workflow for small fixes, tools, 2D maps and UI.
+
+1. Start with the camera, terrain, spawn, destination, player route and a playable interaction. Preserve established game systems. Use the engine's world and terrain kits for terrain, collision, streaming and scale where appropriate.
+2. Follow the staged folder instructions in ggstore. In standalone use `gam3 assets /world "brief" --out Art/Generated/coast --apply`. Write one `parts/<id>/model.pipe` per distinct solid prop. Place copies in `world.json`. Keep internal studies and failed drafts out of the person's review list.
+3. Run `gam3 assets world-build Art/Generated/coast`. Use the reported asset or segment index to correct the source or placement and rerun. Reuse the same folder. Inspect the assembled layout and correct defects before import.
+4. Import `world.glb` in the target project. In Unity instantiate it in a saved scene. In Unreal use the fork editor and save the imported assets and level. Confirm the hierarchy and transforms in game. Add terrain, collision and gameplay. Check actual player views and walk from spawn to the objective. Fix problems and retest. Keep only one top-level proof for the user unless requested otherwise.
+5. After inspection run `gam3 assets world-review Art/Generated/coast --scene PATH --visual "what you saw" --playtest "action and result"`. Use a real project-relative scene. The record expires when the layout, sources, GLB or reviewed scene change. Never fabricate evidence or override the project's landing rules. Escalate unresolved issues together with a proposed fix.
+
 ## When a concept helps
 
 Offer one short, optional study before a large creative change. Start with a specific decision the player will notice. Preserve the person's request and keep working on independent implementation or tests. Skip the offer for repairs, minor tweaks, technical chores, explicit commands, declined suggestions and directions that already have an approved reference.
@@ -19,6 +29,7 @@ Offer one short, optional study before a large creative change. Start with a spe
 | --- | --- |
 | `/concept` | One 2D reference |
 | `/styles` | Three distinct takes on the same subject, then compare them |
+| `/world` | One scene, reusable assets, agent review and in-game checks |
 | `/model` | Model directly in Bob. Use this by default for model requests. |
 | `/concept-to-3d` | One reference, then match it in Bob |
 | `/rig` | A flexible prop with a single Three.js bone chain, skin weights and a seamless loop |
