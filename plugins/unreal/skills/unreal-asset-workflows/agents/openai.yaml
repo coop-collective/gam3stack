@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game assets with Bob"
+  short_description: "Concepts, style studies, models and video-guided animation"
+  default_prompt: "Use $unreal-asset-workflows to build an editable game asset."
