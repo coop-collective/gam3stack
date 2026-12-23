@@ -128,6 +128,8 @@ The scripts that draw them are in [`docs/anim`](docs/anim).
 
 <img src="docs/img/anim/world_from_data.gif" width="800" alt="The sample Gam3Layout.cs types in on the left; on the right the heights rise, the road is worn in, clearings are trodden, trees fill in and named markers appear.">
 
+**A whole world from one config.** The [`world-compiler`](skills/world-compiler/SKILL.md) skill turns a JSON file and a seed into terrain, rivers, biomes, forests, roads and growing towns, with no hand placement. It checks the result, sweeps many seeds, and exports to a browser preview or Unreal 5.9.
+
 **A level from one data file, rebuilt with one command.** Heights, roads, clearings, paint and markers come from one layout (`Gam3Layout.cs` in Unity, `layout.py` in Unreal), a GLSL height function or a seed. Change the data and rebuild. Unreal also scatters with PCG and lights the level, and saves generated levels one file per actor.<br><sub><a href="plugins/unreal/kits/world-landscape/KIT.md"><code>world-landscape</code></a> · <a href="plugins/unity/kits/terrain-from-data/KIT.md"><code>terrain-from-data</code></a> · <code>unreal-worlds</code> · <code>unity-worlds</code></sub>
 
 | Unreal: `world-landscape`, captured from the game | Unity: `terrain-from-data`, captured in batch mode |

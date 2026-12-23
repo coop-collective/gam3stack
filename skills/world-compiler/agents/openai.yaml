@@ -1,0 +1,4 @@
+interface:
+  display_name: "World Compiler"
+  short_description: "Generate whole worlds from one config file"
+  default_prompt: "Use $world-compiler to make a new world from a config file, check it, sweep seeds and photograph it."

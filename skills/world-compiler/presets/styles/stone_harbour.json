@@ -1,0 +1,1 @@
+{ "lower": ["stone", "rubble"], "upper": ["plaster", "limewash", "plaster"], "roof": ["tiles", "tiles", "slates"], "landmark": "church", "jetty": 0.45, "halfTimber": 0.4, "plasterBase": 0.5, "shutters": 0.75, "lamps": 0.12 }

@@ -1,0 +1,68 @@
+{
+  // An 8 km island with regions you can tell apart from a distance. Export it with `--tiles` for 1 m ground.
+  "seed": 3, "size": 8192, "cell": 2,
+
+  "terrain": [
+    { "op": "island", "radius": 0.76, "rise": 50, "floor": -45, "coast": 0.32, "scale": 2600, "bluff": 55 },
+    { "op": "noise", "type": "fbm", "scale": 1300, "amp": 46, "warp": 0.3 },
+    // The Teeth: a high alpine range in the north-west with its main summit near the middle.
+    { "op": "range", "at": [-0.3, -0.36], "length": 0.55, "angle": -40, "width": 0.24, "height": 560, "scale": 1100, "rough": 0.3 },
+    { "op": "range", "at": [-0.26, -0.34], "length": 0.14, "angle": -30, "width": 0.16, "height": 260, "scale": 700, "rough": 0.2, "channel": "summit" },
+    // The Long Folds: parallel ridges of tilted beds in the south.
+    { "op": "range", "at": [-0.04, 0.32], "length": 0.7, "angle": 12, "width": 0.07, "height": 240, "scale": 900 },
+    { "op": "range", "at": [0.02, 0.5], "length": 0.6, "angle": 15, "width": 0.06, "height": 180, "scale": 900 },
+    // The Tables: flat-topped mesas in the dry east.
+    { "op": "range", "at": [0.44, -0.14], "length": 0.3, "angle": 60, "width": 0.17, "height": 170, "flat": 0.92, "scale": 520 },
+    // The Downs: soft round hills in the west.
+    { "op": "noise", "type": "billow", "scale": 620, "amp": 85, "octaves": 3, "mask": { "at": [-0.5, 0.2], "radius": 0.3 } },
+    { "op": "drainage" }, { "op": "shore", "reach": 45 }, { "op": "talus" }, { "op": "strata" }
+  ],
+  "rock": { "base": "hills", "types": { "wooded": { "like": "granite", "strength": 0.4, "scree": 35, "soil": 1, "gullies": 0.5, "heads": 2 }, "folded": { "soil": 0.85, "scree": 35, "strength": 0.4, "heads": 2.5 } }, "regions": [
+    { "type": "wooded", "at": [-0.26, -0.3], "radius": 0.5 },
+    { "type": "granite", "at": [0.1, -0.5], "radius": 0.3 },
+    { "type": "alpine", "at": [-0.3, -0.38], "radius": 0.3 },
+    { "type": "folded", "at": [0.04, 0.44], "radius": 0.42 },
+    { "type": "mesa", "at": [0.48, -0.12], "radius": 0.36 }
+  ] },
+  "rivers": { "count": 5, "width": [3, 18], "depth": 2.4, "valley": 45, "minLength": 1200, "spacing": 900 },
+  "climate": { "wind": [1, 0.35], "rain": 0.62, "shadow": 0.6, "warmth": 0.62, "lapse": 0.0016, "northSouth": 0.2, "scale": 1700 },
+
+  "towns": {
+    "harbour": { "mode": "static", "radius": 135, "population": 420, "style": "stone_harbour", "square": 15, "buildings": 45,
+      "where": { "coast": [70, 170, 40], "slope": [null, 9], "height": [3, 24], "moisture": [0.4, null] } },
+    "frontier": { "mode": "dynamic", "radius": 100, "population": 110, "style": "timber_frontier", "buildings": 24,
+      "where": { "slope": [null, 12], "height": [8, 70], "moisture": [null, 0.42], "coast": [90, null] }, "apart": 1500 },
+    "highfield": { "mode": "dynamic", "radius": 120, "population": 160, "style": "timber_frontier", "buildings": 24,
+      "where": { "slope": [null, 12], "height": [40, 180], "coast": [600, null] }, "apart": 1500 }
+  },
+  "landmarks": {
+    "lookout": { "kind": "watchtower", "radius": 14, "prefer": "high", "apart": 400, "where": { "height": [60, 260, 15], "slope": [null, 18], "coast": [60, null] } }
+  },
+  "roads": { "width": 5, "maxGrade": 0.13, "shoulder": 10,
+    "links": { "coast_road": ["harbour", "frontier"], "high_road": ["harbour", "highfield"], "lookout_trail": ["harbour", "lookout"] },
+    "overrides": { "lookout_trail": { "width": 3, "maxGrade": 0.22 } } },
+  "voxels": { "cave": { "radius": 4.2, "length": 62, "chamber": 1.3, "roughness": 0.9, "mesh": "smooth", "facing": [-0.6, 0.8], "frame": { "model": "boulder", "count": 9 }, "where": { "slope": [30, null], "height": [8, null] } } },
+
+  "biomes": {
+    "pine_valley": { "extends": "pine_valley", "where": { "temperature": [null, 0.5, 0.12], "moisture": [0.3, null] }, "expect": [0.12, 0.6] },
+    "green_lowland": { "extends": "green_lowland", "where": { "temperature": [0.46, null, 0.12], "moisture": [0.44, null] }, "expect": [0.1, 0.65] },
+    "dry_scrub": { "extends": "dry_scrub", "where": { "moisture": [null, 0.44] }, "expect": [0.1, 0.55] },
+    "shore": { "extends": "shore", "where": { "height": [null, 3.2, 2], "coast": [null, 26, 12] }, "weight": 1.7 }
+  },
+  // Shift a scanned surface toward the look of this world.
+  "surfaces": {
+    "meadow": { "tint": [0.52, 0.72, 0.34] }, "moss": { "tint": [0.9, 1, 0.8] }, "needles": { "tint": [0.8, 0.8, 0.72] }, "mud": { "tint": [0.8, 0.82, 0.75] },
+    "cliff": { "tint": [0.8, 0.88, 0.94], "tileM": 10 }, "cliff_mossy": { "tint": [0.8, 0.9, 0.82] }, "cliff_dry": { "tint": [0.92, 0.86, 0.8], "tileM": 12 },
+    "dry_soil": { "tint": [0.8, 0.86, 0.86], "tileM": 5.5 }, "red_soil": { "tint": [0.8, 0.8, 0.8], "tileM": 5 }, "sand": { "tint": [1.35, 1.28, 1.12] }, "dirt_road": { "tint": [0.82, 0.76, 0.66] }
+  },
+  // Painted over every biome, in order.
+  "ground": [
+    { "surface": "sand", "where": { "height": [null, 1.4, 1.2], "rock": [null, 0.25, 0.3] } },
+    { "surface": "pebbles", "where": { "river": [null, 1.2, 2.5], "height": [0.2, null, 0.5] }, "amount": 0.95 },
+    { "surface": "dirt_road", "where": { "road": [null, 0.2, 1.4] } },
+    { "surface": "dirt_road", "where": { "lived": [null, 0.8, 2.5] }, "noise": { "scale": 5, "cover": 0.7 }, "amount": 0.7 },
+    { "surface": "dirt_road", "where": { "paved": [null, 0.4, 1.2] } },
+    { "surface": "cobbles", "where": { "paved": [null, 0.3, 0.7], "moisture": [0.42, null] } }
+  ],
+  "views": [ "aerial", "harbour", "square", "forest", "meadow", "scrub", "river", "frontier", "lookout", "cave" ]
+}

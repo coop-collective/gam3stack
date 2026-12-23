@@ -1,0 +1,21 @@
+{
+  // Landscape grass: grown around the camera from the ground material's own blend, so it follows every change of layer.
+  // layers: where it grows. perM2: plants on a square metre at full weight. cull: metres. slope: degrees at which it stops.
+  // meshes: [scan, part of the mesh name, share]. rootCm: height over which a plant takes the colour of the ground it stands in.
+  // plants: packs of config/plants.json that grow among the meshes when this machine has them. plantShare: their part of all plants. plantScale: their size.
+  // kit: roles of the asset manifest that replace meshes when they have static meshes, with the kit's own material. kitScale: size of those plants.
+  "types": {
+    "grass": { "layers": ["meadow", "moss", "dry_soil", "red_soil", "needles", "leaf_litter", "mud"], "perM2": 18, "scale": [1.1, 2.1], "cull": [70, 140], "slope": 40, "patch": 5, "bare": 0.1, "plants": ["rough_meadow_grass_skfjj_high"], "plantShare": 0.22, "plantScale": [0.28, 0.6], "kit": ["grass"], "kitScale": [0.8, 1.4],
+      "meshes": [["grass_medium_01", "mid", 3], ["grass_medium_01", "tall", 1.5], ["grass_medium_01", "large", 1.5], ["grass_medium_02", "", 1]] },
+    "tufts": { "layers": ["red_soil", "sand"], "perM2": 1.6, "scale": [1.0, 2.2], "cull": [60, 120], "slope": 36, "patch": 12, "bare": 0.5,
+      "meshes": [["grass_medium_01", "tall", 1], ["grass_medium_02", "", 1]] },
+    "ferns": { "layers": ["needles", "leaf_litter"], "perM2": 1.4, "scale": [0.7, 1.4], "cull": [60, 120], "slope": 38, "patch": 9, "bare": 0.5,
+      "meshes": [["fern_02", "", 1]] }
+  },
+  "scans": {
+    "grass_medium_01": { "tint": [0.62, 0.84, 0.44], "rootCm": 16 },
+    "grass_medium_02": { "tint": [0.66, 0.84, 0.44], "rootCm": 16 },
+    "fern_02": { "tint": [0.7, 0.8, 0.6], "rootCm": 10 }
+  },
+  "wind": 0.5
+}

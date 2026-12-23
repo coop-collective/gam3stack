@@ -1,0 +1,1432 @@
+{
+ "to_claim": {
+  "tree_conifer": [
+   {
+    "title": "Megaplants: Norway Spruce",
+    "url": "https://www.fab.com/listings/f87364c9-10a2-4834-8566-a0291c717758",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "spruce in several ages; the listing says 40 skeletal meshes, Nanite, wind",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Baltic Pine",
+    "url": "https://www.fab.com/listings/a2b04e81-5075-479f-a9d2-4940022f330a",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "tall coastal pine",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Nordmann Fir (Holiday Edition)",
+    "url": "https://www.fab.com/listings/6fa638b3-ebe7-4ebb-b560-07c6d73138c7",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "dense fir",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Dead Pine",
+    "url": "https://www.fab.com/listings/bc9e4e89-fcf4-4be6-b0f0-8b37395a72de",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "standing dead pine",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "tree_broadleaf": [
+   {
+    "title": "Megaplants: English Oak",
+    "url": "https://www.fab.com/listings/83642c38-7661-4df1-8629-0422e1898d26",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "oak",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Silver Birch",
+    "url": "https://www.fab.com/listings/94262633-61ed-4f4b-993e-dbc24af3e6ba",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "birch",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: European Beech",
+    "url": "https://www.fab.com/listings/cefe5722-9c31-4aa2-9ee2-e5426610d5e6",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "beech",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "sapling": [
+   {
+    "title": "Megaplants: Baltic Pine Saplings",
+    "url": "https://www.fab.com/listings/ae732b47-14db-422e-b11d-c93537cb5165",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "young pines",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: European Beech Saplings",
+    "url": "https://www.fab.com/listings/6867d008-fc3a-404e-9e53-087eccdcd722",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "young beech",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Rowan Saplings",
+    "url": "https://www.fab.com/listings/af446386-b634-4879-9323-365ea8ba7272",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "young rowan",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "grass": [
+   {
+    "title": "Cock's-foot Grass",
+    "url": "https://www.fab.com/listings/237bfa58-1039-4835-8970-be9505d47e07",
+    "publisher": "Quixel Megascans",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "tall tufts",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Marram Grass",
+    "url": "https://www.fab.com/listings/963ec97c-0674-422f-b003-a9b4f30c6319",
+    "publisher": "Quixel Megascans",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "dune and coast grass",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Rough Meadow Grass",
+    "url": "https://www.fab.com/listings/82b4a272-5e9a-4113-a393-e513772da73f",
+    "publisher": "Quixel Megascans",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "rough meadow",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "fern": [
+   {
+    "title": "Megaplants: Bracken Fern",
+    "url": "https://www.fab.com/listings/4d60e635-7a49-4f19-818c-d018046be39f",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "bracken, 19 skeletal meshes, Nanite",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "flower": [
+   {
+    "title": "Megaplants: Common Dandelion",
+    "url": "https://www.fab.com/listings/720ef8df-a878-4675-a4ab-abc63dcdd5b2",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "dandelion",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Wood Anemone",
+    "url": "https://www.fab.com/listings/636348cc-22c5-49ea-b93c-ff60af8384c7",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "wood anemone",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "ground_cover": [
+   {
+    "title": "Megaplants: Common Heather",
+    "url": "https://www.fab.com/listings/5d88b60a-524c-4774-a9d7-7e1cd4510be6",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "heather for moor and coast",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Lingonberry",
+    "url": "https://www.fab.com/listings/9c7557e5-2104-424e-902c-fccd9adbeb59",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "lingonberry",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Stinging Nettle",
+    "url": "https://www.fab.com/listings/7b5e8db0-e9fa-499b-a16f-3bb3e130e92e",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "stinging nettle",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "shrub": [
+   {
+    "title": "Megaplants: Common Hazel",
+    "url": "https://www.fab.com/listings/27ded0d2-8bb2-4e44-a795-3a35725af218",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "hazel",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Elder",
+    "url": "https://www.fab.com/listings/fe7a58b3-19fe-4249-b496-2214b32650b3",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "elder",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Utah Juniper",
+    "url": "https://www.fab.com/listings/a61404da-1613-47ec-b76f-ad1a9bf0e202",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "juniper",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "house": [
+   {
+    "title": "Medieval Village",
+    "url": "https://www.fab.com/listings/15337624-a56a-48db-9157-3fbdfbec1cb0",
+    "publisher": "Anatolii Umanets",
+    "price": "Personal SGD 52.01, Professional SGD 260.13 before tax",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "complete timber and stone houses in its pictures; 367 meshes; lists Unreal 5.5 to 5.8, not 5.9",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Medieval Village Megascans Sample",
+    "url": "https://www.fab.com/listings/2e11a225-a6ea-4781-a3e1-fe975b461894",
+    "publisher": "Quixel Megascans",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "complete project for 5.3 to 5.9; pictures show fences, a well, forest and a burning hut, not intact houses",
+    "seen": "listing only, not rendered here"
+   }
+  ]
+ },
+ "rock_sets": {
+  "quarry_grey": "pale grey-beige, layered, vertical block faces: closest to the Electric Dreams pillars",
+  "nordic_grey": "darker grey with green lichen, jagged",
+  "quarry_brown": "pink-brown, tall straight columns; does not match the other two in colour"
+ },
+ "about": "Asset kit for world building agents. Ask by role; entries are in order of preference.",
+ "grades": {
+  "aaa": "holds up at eye level",
+  "good": "holds up from about 3 m",
+  "passable": "background, or until something better is downloaded",
+  "unviewed": "present and measured, but nobody has judged a lit picture yet"
+ },
+ "roles": {
+  "cliff_large": {
+   "kind": "solid",
+   "assets": [
+    {
+     "asset": "/Game/MS/3D/Quarry_Cliff_ubjuddqda/Smart/SM_ubjuddqda_Smart_00_N1",
+     "grade": "aaa",
+     "biomes": [
+      "desert",
+      "dry_hills",
+      "quarry",
+      "mountain"
+     ],
+     "rock_set": "quarry_grey",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/MS/3D/Quarry_Cliff_ubjuddqda/Smart/SM_ubjuddqda_Smart_01_N1",
+     "grade": "aaa",
+     "biomes": [
+      "desert",
+      "dry_hills",
+      "quarry",
+      "mountain"
+     ],
+     "rock_set": "quarry_grey",
+     "note": "closed block, good on every side: use it as the free-standing pillar",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/MS/3D/Quarry_Cliff_ubhubhyda/Smart/SM_ubhubhyda_Smart_N1",
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "mountain",
+      "temperate_forest"
+     ],
+     "rock_set": "quarry_grey",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/MS/3D/Huge_Nordic_Coastal_Cliff_venrdcgga/SM_Huge_Nordic_Coastal_Cliff_venrdcgga_03_N1",
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "mountain"
+     ],
+     "rock_set": "nordic_grey",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/MS/3D/Quarry_Cliff_ubhvccfda/Smart/SM_ubhvccfda_Smart_00_N1",
+     "grade": "aaa",
+     "biomes": [
+      "desert",
+      "dry_hills",
+      "quarry"
+     ],
+     "note": "thin shell, open at the back: sink it into the ground or put rock behind it",
+     "rock_set": "quarry_brown",
+     "viewed": true
+    }
+   ]
+  },
+  "cliff_medium": {
+   "kind": "solid",
+   "assets": [
+    {
+     "asset": "/Game/MS/3D/Cracked_Nordic_Beach_Cliff_ulypfbkqa/SM_Cracked_Nordic_Beach_Cliff_ulypfbkqa_01_N1",
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore"
+     ],
+     "rock_set": "nordic_grey",
+     "viewed": true
+    }
+   ]
+  },
+  "boulder": {
+   "kind": "solid",
+   "assets": [
+    {
+     "asset": "/Game/MS/3D/Beach_Boulder_uisjbbis/SM_Beach_Boulder_uisjbbis_01_N1",
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "mountain",
+      "temperate_forest"
+     ],
+     "rock_set": "nordic_grey",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/MS/3D/Beach_Boulder_ukopeess/SM_Beach_Boulder_ukopeess_01_N1",
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "mountain"
+     ],
+     "rock_set": "quarry_grey",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/MS/3D/Beach_Boulder_ukopeijs/SM_Beach_Boulder_ukopeijs_01_N1",
+     "grade": "aaa",
+     "biomes": [
+      "desert",
+      "dry_hills",
+      "quarry",
+      "rocky_shore",
+      "temperate_forest"
+     ],
+     "rock_set": "quarry_grey",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/MS/3D/Beach_Rock_wenobjws/SM_Beach_Rock_wenobjws_01_N1",
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "mountain",
+      "temperate_forest"
+     ],
+     "rock_set": "nordic_grey",
+     "viewed": true
+    }
+   ]
+  },
+  "rock_small": {
+   "kind": "solid",
+   "assets": [
+    {
+     "asset": "/Game/MS/3D/Nordic_Beach_Rock_uknnfet/SM_Nordic_Beach_Rock_uknnfet_02_N1",
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "river"
+     ],
+     "rock_set": "nordic_grey",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/MS/3D/Nordic_Beach_Rock_vgjicivmw/SM_Nordic_Beach_Rock_vgjicivmw_01_N1",
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "river"
+     ],
+     "rock_set": "nordic_grey",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/MS/3D/Nordic_Beach_Rock_vgjjbfvmw/SM_Nordic_Beach_Rock_vgjjbfvmw_01_N1",
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "river"
+     ],
+     "rock_set": "nordic_grey",
+     "viewed": true
+    }
+   ]
+  },
+  "fern": {
+   "assets": [
+    {
+     "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarH_LOD0",
+     "kind": "plant",
+     "viewed": true,
+     "grade": "aaa",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ]
+    },
+    {
+     "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarG_LOD0",
+     "kind": "plant",
+     "viewed": true,
+     "grade": "aaa",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ]
+    },
+    {
+     "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarI_LOD0",
+     "kind": "plant",
+     "viewed": true,
+     "grade": "aaa",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ]
+    },
+    {
+     "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarA_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey"
+    },
+    {
+     "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarE_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey"
+    },
+    {
+     "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarF_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey"
+    },
+    {
+     "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarB_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey"
+    },
+    {
+     "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarC_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey"
+    },
+    {
+     "asset": "/Game/Fab/Common_Fern/Common_Fern_rhDso_Mid_rhDso_VarA_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey"
+    },
+    {
+     "asset": "/Game/Fab/Common_Fern/Common_Fern_rhDso_Mid_rhDso_VarB_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey"
+    },
+    {
+     "asset": "/Game/Fab/Common_Fern/Common_Fern_rhDso_Mid_rhDso_VarC_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey"
+    }
+   ]
+  },
+  "ground_cover": {
+   "assets": [
+    {
+     "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarA_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover"
+    },
+    {
+     "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarF_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover"
+    },
+    {
+     "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarB_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover"
+    },
+    {
+     "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarC_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover"
+    },
+    {
+     "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarE_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover"
+    },
+    {
+     "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarG_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover"
+    },
+    {
+     "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarD_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover"
+    },
+    {
+     "asset": "/Game/Fab/Weeds/Weeds_qmCkL_Mid_qmCkL_VarB_LOD0",
+     "kind": "plant",
+     "viewed": true,
+     "grade": "good",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "meadow",
+      "path"
+     ],
+     "note": "flat rosettes, 10 cm high at most"
+    },
+    {
+     "asset": "/Game/Fab/Weeds/Weeds_qmCkL_Mid_qmCkL_VarA_LOD0",
+     "kind": "plant",
+     "viewed": true,
+     "grade": "good",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "meadow",
+      "path"
+     ],
+     "note": "flat rosettes, 10 cm high at most"
+    },
+    {
+     "asset": "/Game/Fab/Weeds/Weeds_qmCkL_Mid_qmCkL_VarC_LOD0",
+     "kind": "plant",
+     "viewed": true,
+     "grade": "good",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "meadow",
+      "path"
+     ],
+     "note": "flat rosettes, 10 cm high at most"
+    }
+   ]
+  },
+  "ivy": {
+   "assets": [
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarC_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins",
+      "rocky_shore"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock"
+    },
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarA_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins",
+      "rocky_shore"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock"
+    },
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarD_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins",
+      "rocky_shore"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock"
+    },
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarE_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins",
+      "rocky_shore"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock"
+    },
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarI_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins",
+      "rocky_shore"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock"
+    },
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarF_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins",
+      "rocky_shore"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock"
+    },
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarG_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins",
+      "rocky_shore"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock"
+    },
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarH_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins",
+      "rocky_shore"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock"
+    },
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarB_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; single hanging strand"
+    },
+    {
+     "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarJ_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river",
+      "ruins"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; single hanging strand"
+    }
+   ]
+  },
+  "shrub": {
+   "assets": [
+    {
+     "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarG_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "dry_hills",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead"
+    },
+    {
+     "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarC_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "dry_hills",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead"
+    },
+    {
+     "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarH_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "dry_hills",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead"
+    },
+    {
+     "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarF_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "dry_hills",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead"
+    },
+    {
+     "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarE_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "dry_hills",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead"
+    },
+    {
+     "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarD_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "dry_hills",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead"
+    },
+    {
+     "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarA_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "dry_hills",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead"
+    },
+    {
+     "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarB_LOD0",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "dry_hills",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead"
+    }
+   ]
+  },
+  "tree_broadleaf": {
+   "assets": [
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_02_PP",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_03_PP",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_04_PP",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_08_PP",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_09_PP",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_10_PP",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Field_03_PP",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "meadow",
+      "temperate_forest"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Field_04_PP",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "meadow",
+      "temperate_forest"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_C",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet; skeletal mesh, needs the Procedural Vegetation Editor plugin; size not measured"
+    },
+    {
+     "asset": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_D",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet; skeletal mesh, needs the Procedural Vegetation Editor plugin; size not measured"
+    },
+    {
+     "asset": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_A",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet; skeletal mesh, needs the Procedural Vegetation Editor plugin; size not measured"
+    },
+    {
+     "asset": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_B",
+     "kind": "tree",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet; skeletal mesh, needs the Procedural Vegetation Editor plugin; size not measured"
+    }
+   ]
+  },
+  "sapling": {
+   "assets": [
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_03_PP",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_04_PP",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_05_PP",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_08_PP",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    },
+    {
+     "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Seedling_01_PP",
+     "kind": "plant",
+     "viewed": false,
+     "grade": "unviewed",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "not seen in a render yet"
+    }
+   ]
+  },
+  "ground_rock": {
+   "assets": [
+    {
+     "asset": "/Game/MS/Surfaces/Beach_Cliff_xdhicfv/MI_Beach_Cliff_xdhicfv_1",
+     "textures": {
+      "color": "/Game/MS/Surfaces/Beach_Cliff_xdhicfv/T_Beach_Cliff_xdhicfv_D",
+      "normal": "/Game/MS/Surfaces/Beach_Cliff_xdhicfv/T_Beach_Cliff_xdhicfv_N",
+      "arm": "/Game/MS/Surfaces/Beach_Cliff_xdhicfv/T_BeachCliff_xdhicfv_ORDp"
+     },
+     "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+     "normalFormat": "DX",
+     "tile_m": 2,
+     "grade": "good",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore"
+     ],
+     "viewed": true,
+     "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0"
+    },
+    {
+     "asset": "/Game/Kit/CC0/Surfaces/mossy_rock/MI_mossy_rock",
+     "textures": {
+      "color": "/Game/Kit/CC0/Surfaces/mossy_rock/T_mossy_rock_color",
+      "normal": "/Game/Kit/CC0/Surfaces/mossy_rock/T_mossy_rock_normal",
+      "arm": "/Game/Kit/CC0/Surfaces/mossy_rock/T_mossy_rock_arm",
+      "height": "/Game/Kit/CC0/Surfaces/mossy_rock/T_mossy_rock_height"
+     },
+     "armChannels": "red occlusion, green roughness, blue metal",
+     "normalFormat": "DX",
+     "tile_m": 5,
+     "grade": "aaa",
+     "biomes": [
+      "nordic_coast",
+      "mountain",
+      "temperate_forest"
+     ],
+     "note": "lichen-covered bedrock; the cracks repeat from afar, blend with a second surface",
+     "viewed": true
+    }
+   ]
+  },
+  "ground_pebble": {
+   "assets": [
+    {
+     "asset": "/Game/MS/Surfaces/Gravel_Ground_vi0maebg/MI_Gravel_Ground_vi0maebg",
+     "textures": {
+      "color": "/Game/MS/Surfaces/Gravel_Ground_vi0maebg/T_Gravel_Ground_vi0maebg_D",
+      "normal": "/Game/MS/Surfaces/Gravel_Ground_vi0maebg/T_Gravel_Ground_vi0maebg_N",
+      "arm": "/Game/MS/Surfaces/Gravel_Ground_vi0maebg/T_GravelGround_vi0maebg_ORDp"
+     },
+     "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+     "normalFormat": "DX",
+     "tile_m": 2,
+     "grade": "good",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "river",
+      "path"
+     ],
+     "viewed": true,
+     "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0"
+    },
+    {
+     "asset": "/Game/MS/Surfaces/Rocky_Soil_Ground_vb2qdgwew/MI_Rocky_Soil_Ground_vb2qdgwew",
+     "textures": {
+      "color": "/Game/MS/Surfaces/Rocky_Soil_Ground_vb2qdgwew/T_Rocky_Soil_Ground_vb2qdgwew_D",
+      "normal": "/Game/MS/Surfaces/Rocky_Soil_Ground_vb2qdgwew/T_Rocky_Soil_Ground_vb2qdgwew_N",
+      "arm": "/Game/MS/Surfaces/Rocky_Soil_Ground_vb2qdgwew/T_RockySoilGround_vb2qdgwew_ORDp"
+     },
+     "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+     "normalFormat": "DX",
+     "tile_m": 2,
+     "grade": "good",
+     "biomes": [
+      "river",
+      "rocky_shore"
+     ],
+     "viewed": true,
+     "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0"
+    }
+   ]
+  },
+  "ground_soil": {
+   "assets": [
+    {
+     "asset": "/Game/MS/Surfaces/Soil_Ground_xdhhdhl/MI_Soil_Ground_xdhhdhl",
+     "textures": {
+      "color": "/Game/MS/Surfaces/Soil_Ground_xdhhdhl/T_Soil_Ground_xdhhdhl_D",
+      "normal": "/Game/MS/Surfaces/Soil_Ground_xdhhdhl/T_Soil_Ground_xdhhdhl_N",
+      "arm": "/Game/MS/Surfaces/Soil_Ground_xdhhdhl/T_SoilGround_xdhhdhl_ORDp"
+     },
+     "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+     "normalFormat": "DX",
+     "tile_m": 2,
+     "grade": "good",
+     "biomes": [
+      "dry_hills",
+      "path"
+     ],
+     "viewed": true,
+     "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0"
+    },
+    {
+     "asset": "/Game/Kit/CC0/Surfaces/forest_ground_04/MI_forest_ground_04",
+     "textures": {
+      "color": "/Game/Kit/CC0/Surfaces/forest_ground_04/T_forest_ground_04_color",
+      "normal": "/Game/Kit/CC0/Surfaces/forest_ground_04/T_forest_ground_04_normal",
+      "arm": "/Game/Kit/CC0/Surfaces/forest_ground_04/T_forest_ground_04_arm",
+      "height": "/Game/Kit/CC0/Surfaces/forest_ground_04/T_forest_ground_04_height"
+     },
+     "armChannels": "red occlusion, green roughness, blue metal",
+     "normalFormat": "DX",
+     "tile_m": 2.4,
+     "grade": "good",
+     "biomes": [
+      "temperate_forest",
+      "dry_hills",
+      "path"
+     ],
+     "note": "dry earth with small stones, no litter",
+     "viewed": true
+    }
+   ]
+  },
+  "ground_mud": {
+   "assets": [
+    {
+     "asset": "/Game/MS/Surfaces/Dry_Sandy_Mud_wdunfjf/MI_Dry_Sandy_Mud_wdunfjf_1",
+     "textures": {
+      "color": "/Game/MS/Surfaces/Dry_Sandy_Mud_wdunfjf/T_Dry_Sandy_Mud_wdunfjf_D",
+      "normal": "/Game/MS/Surfaces/Dry_Sandy_Mud_wdunfjf/T_Dry_Sandy_Mud_wdunfjf_N",
+      "arm": "/Game/MS/Surfaces/Dry_Sandy_Mud_wdunfjf/T_DrySandyMud_wdunfjf_ORDp"
+     },
+     "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+     "normalFormat": "DX",
+     "tile_m": 2,
+     "grade": "good",
+     "biomes": [
+      "river",
+      "rocky_shore",
+      "desert"
+     ],
+     "viewed": true,
+     "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0"
+    }
+   ]
+  },
+  "ground_cobble": {
+   "assets": [
+    {
+     "asset": "/Game/MS/Surfaces/Roman_Stone_Floor_thsjdfxq/MI_Roman_Stone_Floor_thsjdfxq_1",
+     "textures": {
+      "color": "/Game/MS/Surfaces/Roman_Stone_Floor_thsjdfxq/T_Roman_Stone_Floor_thsjdfxq_D",
+      "normal": "/Game/MS/Surfaces/Roman_Stone_Floor_thsjdfxq/T_Roman_Stone_Floor_thsjdfxq_N",
+      "arm": "/Game/MS/Surfaces/Roman_Stone_Floor_thsjdfxq/T_RomanStoneFloor_thsjdfxq_ORDp"
+     },
+     "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+     "normalFormat": "DX",
+     "tile_m": 2,
+     "grade": "good",
+     "biomes": [
+      "town",
+      "ruins"
+     ],
+     "viewed": true,
+     "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0"
+    }
+   ]
+  },
+  "ground_grass": {
+   "assets": [
+    {
+     "asset": "/Game/Kit/CC0/Surfaces/forrest_ground_01/MI_forrest_ground_01",
+     "textures": {
+      "color": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_color",
+      "normal": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_normal",
+      "arm": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_arm",
+      "height": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_height"
+     },
+     "armChannels": "red occlusion, green roughness, blue metal",
+     "normalFormat": "DX",
+     "tile_m": 2.6,
+     "grade": "good",
+     "biomes": [
+      "temperate_forest",
+      "meadow"
+     ],
+     "note": "short grass, twigs and leaf litter",
+     "viewed": true
+    },
+    {
+     "asset": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/MI_aerial_grass_rock",
+     "textures": {
+      "color": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/T_aerial_grass_rock_color",
+      "normal": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/T_aerial_grass_rock_normal",
+      "arm": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/T_aerial_grass_rock_arm",
+      "height": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/T_aerial_grass_rock_height"
+     },
+     "armChannels": "red occlusion, green roughness, blue metal",
+     "normalFormat": "DX",
+     "tile_m": 6,
+     "grade": "passable",
+     "biomes": [
+      "mountain",
+      "moor",
+      "nordic_coast"
+     ],
+     "note": "yellow-green turf with rock; repeats visibly from afar, use under scattered grass",
+     "viewed": true
+    }
+   ]
+  },
+  "ground_forest_floor": {
+   "assets": [
+    {
+     "asset": "/Game/Kit/CC0/Surfaces/forrest_ground_01/MI_forrest_ground_01",
+     "textures": {
+      "color": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_color",
+      "normal": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_normal",
+      "arm": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_arm",
+      "height": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_height"
+     },
+     "armChannels": "red occlusion, green roughness, blue metal",
+     "normalFormat": "DX",
+     "tile_m": 2.6,
+     "grade": "good",
+     "biomes": [
+      "temperate_forest"
+     ],
+     "viewed": true
+    },
+    {
+     "asset": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/MI_brown_mud_leaves_01",
+     "textures": {
+      "color": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/T_brown_mud_leaves_01_color",
+      "normal": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/T_brown_mud_leaves_01_normal",
+      "arm": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/T_brown_mud_leaves_01_arm",
+      "height": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/T_brown_mud_leaves_01_height"
+     },
+     "armChannels": "red occlusion, green roughness, blue metal",
+     "normalFormat": "DX",
+     "tile_m": 2.6,
+     "grade": "good",
+     "biomes": [
+      "temperate_forest",
+      "river"
+     ],
+     "note": "brown soil with green clover and leaves",
+     "viewed": true
+    }
+   ]
+  },
+  "ground_sand": {
+   "assets": [
+    {
+     "asset": "/Game/Kit/CC0/Surfaces/coast_sand_01/MI_coast_sand_01",
+     "textures": {
+      "color": "/Game/Kit/CC0/Surfaces/coast_sand_01/T_coast_sand_01_color",
+      "normal": "/Game/Kit/CC0/Surfaces/coast_sand_01/T_coast_sand_01_normal",
+      "arm": "/Game/Kit/CC0/Surfaces/coast_sand_01/T_coast_sand_01_arm",
+      "height": "/Game/Kit/CC0/Surfaces/coast_sand_01/T_coast_sand_01_height"
+     },
+     "armChannels": "red occlusion, green roughness, blue metal",
+     "normalFormat": "DX",
+     "tile_m": 3.2,
+     "grade": "good",
+     "biomes": [
+      "nordic_coast",
+      "rocky_shore",
+      "desert"
+     ],
+     "note": "sand with grit and seaweed scraps",
+     "viewed": true
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,26 @@
+{
+  "ground": { "base": "dry_soil", "rules": [
+    { "surface": "red_soil", "where": { "soil": [0.6, null, 0.25] }, "noise": { "scale": 48, "cover": 0.46 }, "amount": 0.9 },
+    { "surface": "pebbles", "where": { "flow": [0.6, null] }, "noise": { "scale": 8, "cover": 0.4 }, "amount": 0.5 },
+    { "surface": "pebbles", "where": { "talus": [0.45, null, 0.3] }, "noise": { "scale": 7, "cover": 0.55, "edge": 0.4 }, "amount": 0.6 },
+    { "surface": "cliff_dry", "where": { "rock": [0.34, null, 0.2] } }
+  ] },
+  "trees": [
+    { "model": "quiver_tall", "perHa": 26, "size": [1.3, 2.5], "spacing": 6, "crown": 0.6, "where": { "soil": [0.22, null, 0.2] }, "clump": { "scale": 80, "cover": 0.5 } },
+    { "model": "quiver", "perHa": 30, "size": [1, 2.2], "spacing": 4, "crown": 0.5, "clump": { "scale": 60, "cover": 0.45 }, "where": { "soil": [0.25, null, 0.15] } },
+    { "model": "searsia", "perHa": 90, "size": [0.6, 1.25], "spacing": 4.5, "crown": 1.6, "tint": [1, 1.04, 0.86], "where": { "soil": [0.3, null, 0.25] }, "clump": { "scale": 40, "cover": 0.42 } }
+  ],
+  "rocks": [
+    { "model": "boulder_dry", "perHa": 7, "size": [0.6, 2.6], "spacing": 4, "where": { "slope": [null, 34] }, "clump": { "scale": 55, "cover": 0.4 } },
+    { "model": "boulders_dry", "perHa": 10, "size": [0.7, 2], "spacing": 3, "where": { "slope": [null, 34] }, "clump": { "scale": 55, "cover": 0.45 } },
+    { "model": "rocks_warm", "perHa": 60, "size": [0.25, 1], "spacing": 1.4, "where": { "slope": [null, 34] }, "clump": { "scale": 30, "cover": 0.45 } },
+    { "model": "cliff_dry", "perHa": 7, "size": [0.6, 1.5], "spacing": 8, "where": { "slope": [30, 46] } }
+  ],
+  "shrubs": [
+    { "model": "didelta", "perHa": 170, "size": [0.5, 1.05], "clump": { "scale": 36, "cover": 0.36 } },
+    { "model": "rooibos", "perHa": 1100, "size": [0.8, 1.7], "where": { "slope": [null, 36] }, "clump": { "scale": 24, "cover": 0.45 } },
+    { "model": "gazania", "perHa": 1700, "size": [1.2, 2.1], "clump": { "scale": 13, "cover": 0.3 } },
+    { "model": "ursinia", "perHa": 1300, "size": [1.2, 2], "clump": { "scale": 17, "cover": 0.25 } }
+  ],
+  "cover": [ { "model": "grass_dry", "perHa": 5200, "size": [1, 1.9], "tint": [0.95, 0.86, 0.62], "where": { "slope": [null, 38] }, "clump": { "scale": 19, "cover": 0.55 } } ]
+}

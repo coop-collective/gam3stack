@@ -1,0 +1,1 @@
+{ "lower": ["rubble", "planks"], "upper": ["planks", "planks", "plaster"], "roof": ["thatch", "slates"], "jetty": 0.15, "halfTimber": 0.3, "plasterBase": 0.15, "shutters": 0.5, "lamps": 0.16 }

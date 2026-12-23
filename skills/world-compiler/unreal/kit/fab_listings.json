@@ -1,0 +1,2790 @@
+{
+ "ids": {
+  "vebhfbraa": {
+   "title": "Animal Leg Bone",
+   "url": "https://www.fab.com/listings/46b881aa-9c55-4d27-81fc-e111f030103e",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1023030,
+    "high": 10000,
+    "mid": 2504,
+    "low": 378
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uisjbbis": {
+   "title": "Beach Boulder",
+   "url": "https://www.fab.com/listings/68f9ba85-e186-4f62-a6f6-153ae6100c2a",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 15492,
+    "mid": 3954,
+    "low": 1376
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ukopdins": {
+   "title": "Beach Boulder",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "ukopeess": {
+   "title": "Beach Boulder",
+   "url": "https://www.fab.com/listings/57150ce5-9e47-4aad-a996-a3ef8ee3271f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000000,
+    "high": 20640,
+    "mid": 4660,
+    "low": 2456
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ukopeijs": {
+   "title": "Beach Boulder",
+   "url": "https://www.fab.com/listings/8b2ec333-f6a8-43aa-ba52-03f1e05139b3",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000000,
+    "high": 18734,
+    "mid": 4432,
+    "low": 1838
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wenobjws": {
+   "title": "Beach Rock",
+   "url": "https://www.fab.com/listings/52551f6b-5221-4106-9315-9afacb26dbb9",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 9456,
+    "mid": 3318,
+    "low": 654
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tl1gdgyhw": {
+   "title": "Broken Concrete Slab",
+   "url": "https://www.fab.com/listings/bd4969ee-b97d-454c-b751-2e8df737092d",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1070468,
+    "high": 4359,
+    "mid": 1854,
+    "low": 172
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "rinet": {
+   "title": "Cement Rubble",
+   "url": "https://www.fab.com/listings/00305c89-b94f-496b-85fd-978b43939c11",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 3227367,
+    "high": 23448,
+    "mid": 15006,
+    "low": 1262
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uddhbemhw": {
+   "title": "Clay Vase",
+   "url": "https://www.fab.com/listings/c57de827-84b0-4abf-9ace-e32656afbd2d",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1079278,
+    "high": 4145,
+    "mid": 2254,
+    "low": 186
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uddhbf2iw": {
+   "title": "Clay Vase",
+   "url": "https://www.fab.com/listings/f4e27953-06eb-471e-87f0-73a057cedf27",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1080634,
+    "high": 4201,
+    "mid": 2634,
+    "low": 182
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uddlffshw": {
+   "title": "Clay Vase",
+   "url": "https://www.fab.com/listings/ad1e4933-8112-4e06-bdf4-e154e944275f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1089752,
+    "high": 4400,
+    "mid": 2356,
+    "low": 280
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ujriaadga": {
+   "title": "Concrete Rubble Pile",
+   "url": "https://www.fab.com/listings/f07637e3-5af8-436d-bb47-4552285e539e",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1499183,
+    "high": 10449,
+    "mid": 5851,
+    "low": 725
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulypfbkqa": {
+   "title": "Cracked Nordic Beach Cliff",
+   "url": "https://www.fab.com/listings/c524bf16-444e-4ac2-963b-05faf2c32f9e",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1998320,
+    "high": 25374,
+    "mid": 14207,
+    "low": 5281
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vdymaajqx": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/d39da231-9e5e-4bca-9e30-3f47c166249f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1999999,
+    "high": 17819,
+    "mid": 6236,
+    "low": 5155
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "qlEtl": {
+   "title": "Dead Tree",
+   "url": "https://www.fab.com/listings/c0c4ec3a-8773-4175-9136-4e505acc5140",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1499700,
+    "high": 29742,
+    "mid": 16729,
+    "low": 5598
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "rlthg": {
+   "title": "Dead Tree",
+   "url": "https://www.fab.com/listings/32d7481a-1d30-4d41-a269-b05bde869a9d",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2499645,
+    "high": 38507,
+    "mid": 21659,
+    "low": 7999
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xgknben": {
+   "title": "Desert Western Cliff Sheer Xl 04",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "xgnlfc0": {
+   "title": "Desert American Rock Cliff Sandstone Large 01",
+   "url": "https://www.fab.com/listings/8d85f8ab-21d5-4c8e-af4e-a5be9d98c33c",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 21146,
+    "mid": 3291,
+    "low": 1297
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tbbqejqr": {
+   "title": "Dry Grass",
+   "url": "https://www.fab.com/listings/472c99c7-2d67-4190-9ad4-3bb04cfc80f3",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 15818,
+    "high": 2252,
+    "mid": 1106,
+    "low": 1106
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulkiejkva": {
+   "title": "Large Nordic Coastal Cliff",
+   "url": "https://www.fab.com/listings/2b92107b-bcdc-4606-930c-b69a9162b9e7",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1999999,
+    "high": 21178,
+    "mid": 11858,
+    "low": 3099
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "venrdcgga": {
+   "title": "Huge Nordic Coastal Cliff",
+   "url": "https://www.fab.com/listings/b8f36286-30a9-4ed9-a770-bf27023505c1",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1999999,
+    "high": 44486,
+    "mid": 15569,
+    "low": 2000
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tdbmcflda": {
+   "title": "Icelandic Rocky Ground",
+   "url": "https://www.fab.com/listings/8de9b1d5-dccb-420f-b7a9-710f61ed853f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1998070,
+    "high": 23483,
+    "mid": 13148,
+    "low": 1788
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "skxfS": {
+   "title": "Icelandic Rock Plates",
+   "url": "https://www.fab.com/listings/1eaf9382-44a9-4d11-9794-5fd4b57b01d2",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 3999133,
+    "high": 25508,
+    "mid": 13390,
+    "low": 4303
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ud4mbgtfa": {
+   "title": "Japanese Shrine Stairs",
+   "url": "https://www.fab.com/listings/e097b914-b158-4651-8c39-a0c62c066cc1",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2498226,
+    "high": 21967,
+    "mid": 12299,
+    "low": 3099
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ugrxbjkfa": {
+   "title": "Japanese Shrine Stone Floor",
+   "url": "https://www.fab.com/listings/42e25675-17ba-4205-a155-bd9216519ca1",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1998388,
+    "high": 9660,
+    "mid": 5409,
+    "low": 411
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wk2iafu": {
+   "title": "Leather Luggage Suitcase",
+   "url": "https://www.fab.com/listings/c36b5aad-9d2e-4334-adfe-2748ee6af3e7",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999146,
+    "high": 29828,
+    "mid": 7245,
+    "low": 2206
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wgxobbm": {
+   "title": "Leather Water Pot",
+   "url": "https://www.fab.com/listings/4dd0048c-2647-4039-956e-398d0bb0660c",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000611,
+    "high": 15816,
+    "mid": 4005,
+    "low": 3304
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ubordbyda": {
+   "title": "Limestone Rocks",
+   "url": "https://www.fab.com/listings/e55754f9-21fa-4cba-865b-d9a101df1c89",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1998959,
+    "high": 21886,
+    "mid": 12255,
+    "low": 3630
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ubxbejwda": {
+   "title": "Limestone Rubble",
+   "url": "https://www.fab.com/listings/6a6bfa70-8307-4b76-b55f-7fad9cbfcdea",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 3996507,
+    "high": 18256,
+    "mid": 10221,
+    "low": 5458
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ubxbadpda": {
+   "title": "Limestone Slab",
+   "url": "https://www.fab.com/listings/d1613201-373d-4403-92a6-fa43e2673c83",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1999996,
+    "high": 11334,
+    "mid": 6344,
+    "low": 1312
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ullqbb1ga": {
+   "title": "Huge Nordic Coastal Cliff",
+   "url": "https://www.fab.com/listings/970dc292-d411-47b8-abf8-504173387415",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000000,
+    "high": 27250,
+    "mid": 15258,
+    "low": 3100
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vdssailfa": {
+   "title": "Massive Nordic Coastal Cliff",
+   "url": "https://www.fab.com/listings/08fc1d81-3d5b-463c-9110-bb95dfa6c53f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1998941,
+    "high": 48079,
+    "mid": 16827,
+    "low": 3099
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vefkehbva": {
+   "title": "Huge Nordic Coastal Cliff",
+   "url": "https://www.fab.com/listings/85318909-d5d8-4600-a52b-9e62e72a3f4a",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 3999999,
+    "high": 27513,
+    "mid": 15406,
+    "low": 3100
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "veqnci0db": {
+   "title": "Massive Nordic Coastal Cliff",
+   "url": "https://www.fab.com/listings/fea6c4dd-7005-4ca1-89b3-6fff4e35c5e8",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 3999999,
+    "high": 47583,
+    "mid": 18318,
+    "low": 3100
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vffjfgeqx": {
+   "title": "Large Nordic Coastal Cliff",
+   "url": "https://www.fab.com/listings/6b9183c7-693b-430b-82a5-dd85b8fcf149",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 18710,
+    "mid": 7951,
+    "low": 1999
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjsofces": {
+   "title": "Historic Medieval Church Ruin Butress Stone M 03",
+   "url": "https://www.fab.com/listings/5fbae5ce-6f72-4dd4-87cd-4898b643df27",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000742,
+    "high": 14945,
+    "mid": 3723,
+    "low": 1852
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjtrfc1s": {
+   "title": "Historic Medieval Church Ruin Butress Stone M 04",
+   "url": "https://www.fab.com/listings/6c197591-6a99-42d8-a3c7-fd01adb29ddd",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 997595,
+    "high": 12835,
+    "mid": 3193,
+    "low": 1581
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjvkfbega": {
+   "title": "Historic Medieval Church Ruin Floor Stone Slab 10",
+   "url": "https://www.fab.com/listings/ae0bc061-75e3-44b7-ac96-baed4f9e4ba7",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 990854,
+    "high": 7172,
+    "mid": 1748,
+    "low": 857
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjvrcij": {
+   "title": "Medieval Churchruin Slab Stone Fine 09",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "xjvrcjc": {
+   "title": "Medieval Churchruin Slab Stone Fine 10",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "xjvtccc": {
+   "title": "Historic Medieval Church Ruin Floor Stone Slab 01",
+   "url": "https://www.fab.com/listings/c647c044-f7e5-48cd-9e0e-c5c425c12685",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999466,
+    "high": 12566,
+    "mid": 3140,
+    "low": 1569
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjvtdhu": {
+   "title": "Historic Medieval Church Ruin Floor Stone Slab 02",
+   "url": "https://www.fab.com/listings/f0c623a0-ad56-4cd8-86e7-37fff73e5201",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 998592,
+    "high": 13385,
+    "mid": 3370,
+    "low": 1704
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjvkdfp": {
+   "title": "Historic Medieval Church Ruin Floor Stone Slab 11",
+   "url": "https://www.fab.com/listings/b864cedb-46ea-4c44-92bb-a78facf5d081",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999647,
+    "high": 6984,
+    "mid": 1746,
+    "low": 869
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjuofeg": {
+   "title": "Historic Medieval Church Ruin Butress Stone M 07",
+   "url": "https://www.fab.com/listings/c055ff42-787c-4dcc-8a3d-9fdf17349047",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000013,
+    "high": 19879,
+    "mid": 7154,
+    "low": 4292
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wcvodge": {
+   "title": "Metal Drain Cover",
+   "url": "https://www.fab.com/listings/beddd318-6887-481b-bd27-f989f118648f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 24038,
+    "mid": 6534,
+    "low": 1236
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjotbfniy": {
+   "title": "Modular Brick Ruins Base Kit",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "xjotbejiy": {
+   "title": "Modular Brick Ruins Kit",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "xjotbhkiy": {
+   "title": "Modular Brick Ruins Kit",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "xjotbgviy": {
+   "title": "Modular Brick Ruins Window Kit",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "xjotaibiy": {
+   "title": "Modular Broken Brick Walls Kit",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "xjurabvs": {
+   "title": "Historic Medieval Church Ruin Arch Stone Modular 03",
+   "url": "https://www.fab.com/listings/834121f5-6414-4da3-95c9-6b2061b4dc43",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 16370,
+    "mid": 5670,
+    "low": 3336
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjvibecga": {
+   "title": "Historic Medieval Church Ruin Door Stone Modular 04",
+   "url": "https://www.fab.com/listings/c23dd024-2350-4e60-9967-aa4efdc1e885",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 15058,
+    "mid": 5040,
+    "low": 2916
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xjsiabp": {
+   "title": "Historic Medieval Church Ruin Window Stone Modular 02",
+   "url": "https://www.fab.com/listings/794089cc-d09a-4cff-a007-0ce21de7b059",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999999,
+    "high": 14778,
+    "mid": 6545,
+    "low": 4356
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "yh3kddhiy": {
+   "title": "Historic Medieval Church Ruin Wall Stone Modular 01",
+   "url": "https://www.fab.com/listings/d4b3c149-6dcb-4966-9fbb-18b1f7723993",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 3000000,
+    "high": 55440,
+    "mid": 19060,
+    "low": 11198
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vdcjbgo": {
+   "title": "Industrial Brick Ruin Wall Chimney Brick Straight 01",
+   "url": "https://www.fab.com/listings/5d3ee732-c840-4a85-b83e-15a182aa89a7",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 39358,
+    "mid": 11954,
+    "low": 6586
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "yh5fadtiy": {
+   "title": "Historic Medieval Church Ruin Trim Stone Pack 01",
+   "url": "https://www.fab.com/listings/1dec05b2-b6c3-4ab1-b046-4f66af22f08f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1100000,
+    "high": 20702,
+    "mid": 9574,
+    "low": 6530
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vcyqebjfa": {
+   "title": "Nordic Beach Boulder",
+   "url": "https://www.fab.com/listings/8a939649-15fc-48ac-93b6-2eb515e5b2ad",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999999,
+    "high": 14142,
+    "mid": 4030,
+    "low": 1174
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vd4iahpga": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/76407b02-e2b7-4f41-9aa8-7e60fb522798",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999999,
+    "high": 17595,
+    "mid": 5221,
+    "low": 6246
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uktjfiu": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/56575b1b-45b6-4d86-bc8e-15819cae003c",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999999,
+    "high": 25690,
+    "mid": 8991,
+    "low": 4986
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vckqccbga": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/d070e7d7-e70c-46c3-919f-0035a94446a4",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000000,
+    "high": 19132,
+    "mid": 10711,
+    "low": 3099
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vcsabjbfa": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/5c6d5d6f-3b46-49ed-ad3e-2900f3fa81dd",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 19161,
+    "mid": 4790,
+    "low": 5791
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vd4iecjva": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/6a4ee255-9aa7-467e-a93c-a99b06d45409",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1999110,
+    "high": 29857,
+    "mid": 7463,
+    "low": 2100
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vd5jdclga": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/adaccd3f-91ba-43bf-8305-790dc1cbdf7b",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999998,
+    "high": 12653,
+    "mid": 4695,
+    "low": 2913
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "veflbabqx": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/9ba0e1c6-836c-479b-a2c7-3f2a37d902cc",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1999999,
+    "high": 23172,
+    "mid": 8109,
+    "low": 6091
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vewjdajqx": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/d15cbbca-1b5a-49e8-a011-92abeb18147a",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000000,
+    "high": 24472,
+    "mid": 7341,
+    "low": 1800
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vfgkajyga": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/b8900d5c-2b0d-44be-9c4d-0fa52b15add2",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000000,
+    "high": 29622,
+    "mid": 9215,
+    "low": 2500
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vflrejtfa": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/26f8fb5c-aa8e-4911-9db8-82805cee35f9",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2999999,
+    "high": 29820,
+    "mid": 7453,
+    "low": 1899
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vjunffdfa": {
+   "title": "Nordic Beach Rock Formation",
+   "url": "https://www.fab.com/listings/3e207240-a1ac-4c50-8c16-89d8c8f1aa49",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 998468,
+    "high": 18287,
+    "mid": 4570,
+    "low": 4285
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uk3lcj2ga": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/20511447-48da-4e2f-ac45-6b6a4041ef84",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1499999,
+    "high": 13646,
+    "mid": 7640,
+    "low": 830
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uk3nceuva": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/ed508b3f-ed52-4dd5-a3f1-26c840915f04",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999996,
+    "high": 11838,
+    "mid": 6628,
+    "low": 1278
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uk3ndfyga": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/03f94e72-44b1-49aa-a3b9-0b82679402e4",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1999996,
+    "high": 14404,
+    "mid": 8064,
+    "low": 1748
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uknnfet": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/1fe912e9-c04b-47cf-9dca-4562febf3a2c",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 4830,
+    "mid": 1206,
+    "low": 164
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uknodgn": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/fe4d1f6b-dda4-410b-a959-9968a93f41cd",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 2974,
+    "mid": 1040,
+    "low": 224
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uknoehp": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/448785d4-aca1-40cb-884d-93a39c2df19c",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999994,
+    "high": 4874,
+    "mid": 1218,
+    "low": 166
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ukxmdhuga": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/f1f19dbc-5d86-42b6-bc68-481daf95ebe5",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1499999,
+    "high": 12026,
+    "mid": 6734,
+    "low": 1430
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulkjbe1va": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/2cd9b7f9-011c-4db6-bd33-75e46705fb5f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999996,
+    "high": 7058,
+    "mid": 1630,
+    "low": 368
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ullndifga": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/79a5a7e1-f08c-4fe3-9cef-6fa167b721c9",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999996,
+    "high": 5860,
+    "mid": 1248,
+    "low": 316
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulzhchwfa": {
+   "title": "Small Stone",
+   "url": "https://www.fab.com/listings/8895d8ff-0bbb-4ea1-bbd8-1536eea2238d",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 6180,
+    "mid": 1626,
+    "low": 146
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vb1mcicfa": {
+   "title": "Nordic Beach Boulder",
+   "url": "https://www.fab.com/listings/3f7f7603-438d-498d-9418-157efc60219b",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999996,
+    "high": 11888,
+    "mid": 3398,
+    "low": 2416
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vbumba2fa": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/6629b596-5925-4ffb-a69e-c10e8672c8a8",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999999,
+    "high": 7276,
+    "mid": 1298,
+    "low": 304
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vgjicivmw": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/9e45e1f5-0df9-433c-8fc7-ccd03041074a",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 4850,
+    "mid": 1438,
+    "low": 162
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vgjjbfvmw": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/2a43ca10-7196-4a33-8508-514e395ae343",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 5250,
+    "mid": 1312,
+    "low": 126
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulznddxva": {
+   "title": "Nordic Beach Rocks",
+   "url": "https://www.fab.com/listings/80de6243-15d8-4a4e-892b-c8223df27330",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 16073,
+    "mid": 3130,
+    "low": 2941
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vbokechga": {
+   "title": "Nordic Beach Rocks",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "vbwrfhhga": {
+   "title": "Nordic Beach Rocks",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "ukoncdamw": {
+   "title": "Nordic Beach Rocky Ground",
+   "url": "https://www.fab.com/listings/bf174f5d-26b1-4360-85a4-c7d897402bce",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000000,
+    "high": 19603,
+    "mid": 6859,
+    "low": 7451
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ve3qdhmqx": {
+   "title": "Nordic Beach Rocky Ground",
+   "url": "https://www.fab.com/listings/da9798c3-bc5c-4232-83c0-a45433015675",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999999,
+    "high": 20679,
+    "mid": 5169,
+    "low": 5370
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vf5pajccb": {
+   "title": "Nordic Beach Rocky Ground",
+   "url": "https://www.fab.com/listings/4a6cf0ef-005e-4c42-ac12-18526274658c",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1999999,
+    "high": 19041,
+    "mid": 8395,
+    "low": 8272
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulmkce0va": {
+   "title": "Nordic Beach Rock",
+   "url": "https://www.fab.com/listings/1bb4203d-b0c4-4999-bb1b-6abd23740e6d",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999996,
+    "high": 5488,
+    "mid": 1568,
+    "low": 188
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulmiccava": {
+   "title": "Nordic Coastal Cliff",
+   "url": "https://www.fab.com/listings/35d695d8-ac00-4ac5-8bba-1d46e973af68",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1999999,
+    "high": 9903,
+    "mid": 4779,
+    "low": 2135
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulujfanga": {
+   "title": "Large Nordic Coastal Cliff",
+   "url": "https://www.fab.com/listings/12b1fa1e-51d9-43cd-b77f-5b310ccbbcd2",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000000,
+    "high": 27025,
+    "mid": 15131,
+    "low": 3099
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ueinbaiva": {
+   "title": "Old Roman Coin",
+   "url": "https://www.fab.com/listings/b93666a0-9132-4723-93cd-b12274e1f769",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1078102,
+    "high": 4641,
+    "mid": 2548,
+    "low": 108
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ricaS": {
+   "title": "Old Wood Boards",
+   "url": "https://www.fab.com/listings/06e08a3f-2172-4bf6-92c6-d03930f35e2a",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2499980,
+    "high": 18000,
+    "mid": 10124,
+    "low": 3796
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vkgrchzga": {
+   "title": "Old Wooden Crate",
+   "url": "https://www.fab.com/listings/ce324dba-e701-4ded-8018-9c2b0393c235",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000000,
+    "high": 31050,
+    "mid": 7762,
+    "low": 2420
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uflvddofa": {
+   "title": "Old Wooden Door",
+   "url": "https://www.fab.com/listings/fe64c608-c6fa-41ee-8f49-74aeaf9cf9a8",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000074,
+    "high": 30284,
+    "mid": 10446,
+    "low": 3074
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ueqfdi0ga": {
+   "title": "Historic Bazaar Pole Bundle Wood Old 01",
+   "url": "https://www.fab.com/listings/8980415b-6145-4a89-84e3-29ff404bf0a8",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2000110,
+    "high": 27260,
+    "mid": 15264,
+    "low": 10684
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uc1ufamhx": {
+   "title": "Pile Of Chains",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "ub5tefsda": {
+   "title": "Quarry Cliff",
+   "url": "https://www.fab.com/listings/daf32fe5-c0b9-494c-ab44-d2eb661b6793",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 3999291,
+    "high": 22913,
+    "mid": 12830,
+    "low": 3100
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ubhubhyda": {
+   "title": "Quarry Cliff",
+   "url": "https://www.fab.com/listings/97662b16-c6f6-48c9-9cbc-25b1ccf7b7f6",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1998143,
+    "high": 26774,
+    "mid": 14991,
+    "low": 3099
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ubhvccfda": {
+   "title": "Quarry Cliff",
+   "url": "https://www.fab.com/listings/c47f6376-20c4-4631-a6d6-82f626652691",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 3996469,
+    "high": 20001,
+    "mid": 11200,
+    "low": 3099
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ubjuddqda": {
+   "title": "Quarry Cliff",
+   "url": "https://www.fab.com/listings/c88f7f3b-bb08-4e38-8ee5-67e120e99ae1",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1998143,
+    "high": 23196,
+    "mid": 9278,
+    "low": 3100
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ubjxdipda": {
+   "title": "Quarry Cliff",
+   "url": "https://www.fab.com/listings/9e52f6bd-d89d-4b1b-a1ec-825d169ca787",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 2998462,
+    "high": 23503,
+    "mid": 10527,
+    "low": 2792
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uchofe0fa": {
+   "title": "Quarry Cliff",
+   "url": "https://www.fab.com/listings/b1becdbe-4c8e-4a18-91fc-000313c3ae2e",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1998772,
+    "high": 18715,
+    "mid": 10480,
+    "low": 3100
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vefhef2ga": {
+   "title": "Nordic Beach Rocky Ground",
+   "url": "https://www.fab.com/listings/54cc5252-8ca0-4bd7-9aa1-41916c3cd6c2",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 12268,
+    "mid": 3128,
+    "low": 2784
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wj3keakqx": {
+   "title": "Roman Column",
+   "url": "https://www.fab.com/listings/131312aa-d269-4f63-8255-2a1a59a99b64",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999996,
+    "high": 15454,
+    "mid": 3862,
+    "low": 362
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wj3kdjqqx": {
+   "title": "Roman Stone Coffin",
+   "url": "https://www.fab.com/listings/259f150c-c092-4030-b580-17e190f11038",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1017398,
+    "high": 19318,
+    "mid": 4826,
+    "low": 1530
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vcsoddfs": {
+   "title": "Rope Coil",
+   "url": "https://www.fab.com/listings/8ec7aab4-8be8-442e-95ab-840a8fa32932",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 15030,
+    "mid": 4462,
+    "low": 1556
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wcwsfgudw": {
+   "title": "Rusty Hanging Chain",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "rlms3": {
+   "title": "Scatter Mushroom Set",
+   "url": "https://www.fab.com/listings/b487aa43-7c30-4fdb-952e-164691c326b4",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999982,
+    "high": 25506,
+    "mid": 14346,
+    "low": 3100
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wk5iect": {
+   "title": "Skull",
+   "url": "https://www.fab.com/listings/cad88eea-1afc-417f-a364-a32d874c6c63",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000066,
+    "high": 25000,
+    "mid": 6274,
+    "low": 5064
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tl2effiva": {
+   "title": "Stakes and Wedges Pack",
+   "url": "https://www.fab.com/listings/0a46f8a1-62cb-4063-826e-63c4d3e17eac",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 5388808,
+    "high": 19300,
+    "mid": 9090,
+    "low": 714
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "scnv2": {
+   "title": "Stone Structure",
+   "url": "https://www.fab.com/listings/8c60a16f-04e7-4c59-bef5-68ec948bbda6",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999897,
+    "high": 16274,
+    "mid": 10413,
+    "low": 816
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uitlbiaga": {
+   "title": "Sword",
+   "url": "https://www.fab.com/listings/5fe82d66-eaac-48e0-899d-1fedacdf409a",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000000,
+    "high": 13880,
+    "mid": 7772,
+    "low": 302
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vhnofbds": {
+   "title": "Tangled Rope",
+   "url": "https://www.fab.com/listings/1c93b9d5-611f-42af-84c0-fb453a70811c",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999999,
+    "high": 16805,
+    "mid": 6048,
+    "low": 2265
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "pbbau": {
+   "title": "Tree Branch",
+   "url": "https://www.fab.com/listings/a34471cd-3e64-4f1f-aaab-a0aaaa6f1667",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999994,
+    "high": 10832,
+    "mid": 2708,
+    "low": 676
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "pcsvQ": {
+   "title": "Tree Branch",
+   "url": "https://www.fab.com/listings/7309c3c0-65fe-4265-9a71-2c647aae0dff",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999996,
+    "high": 11790,
+    "mid": 2946,
+    "low": 996
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "pdww2": {
+   "title": "White Button Mushroom",
+   "url": "https://www.fab.com/listings/1763bdb6-8157-454b-89d9-678832204ac3",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999976,
+    "high": 13958,
+    "mid": 3488,
+    "low": 872
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tbfpbbhr": {
+   "title": "Willowherb",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "tmgmfeefa": {
+   "title": "Wooden Barrel",
+   "url": "https://www.fab.com/listings/73bbaba5-7df1-49b0-8fbc-c8b687f93663",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999996,
+    "high": 12220,
+    "mid": 6842,
+    "low": 468
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vemgdcmbw": {
+   "title": "Wooden Boat",
+   "url": "https://www.fab.com/listings/44ddaeb1-fe4c-4db5-bdec-fa58d5e82622",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1001594,
+    "high": 28079,
+    "mid": 6988,
+    "low": 3186
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vemjce3aw": {
+   "title": "Wooden Oar",
+   "url": "https://www.fab.com/listings/a5184235-c5d0-46f0-ba6d-5336d6e25c23",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999994,
+    "high": 30031,
+    "mid": 7506,
+    "low": 692
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulzrcgoaw": {
+   "title": "Wooden Table",
+   "url": "https://www.fab.com/listings/bbe48321-fab8-41df-8e19-b6423845aa09",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 1000002,
+    "high": 19957,
+    "mid": 4990,
+    "low": 1092
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tgmsdc0fa": {
+   "title": "Worn Wooden Beam",
+   "url": "https://www.fab.com/listings/b97043f2-a550-4836-a7f8-178ffa49ea4e",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999992,
+    "high": 7502,
+    "mid": 2624,
+    "low": 362
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tgnhcaafa": {
+   "title": "Historic Medieval Beam Wood Worn 01",
+   "url": "https://www.fab.com/listings/ea6efdd5-3fe6-4c3e-aaf9-93fdbd11bded",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 999992,
+    "high": 9766,
+    "mid": 3418,
+    "low": 1366
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "sezrfcg": {
+   "title": "Concrete Crack",
+   "url": "https://www.fab.com/listings/1dc63304-e3f3-4628-813b-5f5ef4ab5291",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "sf2moag": {
+   "title": "Industrial Decal Concrete Crack 01",
+   "url": "https://www.fab.com/listings/3c36623d-b765-4e40-bff9-b23e3909359f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tk3jefoc": {
+   "title": "Concrete Leakage",
+   "url": "https://www.fab.com/listings/46238fc6-bfb5-4416-ab1c-1488b35984c6",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tk3jfbec": {
+   "title": "Concrete Leakage",
+   "url": "https://www.fab.com/listings/919a15e5-66aa-4d29-aa40-c0bda19b3f0f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tbqmbg3r": {
+   "title": "Damaged Concrete Pothole",
+   "url": "https://www.fab.com/listings/449b022e-fa07-451a-8471-3672487bd50d",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "phlvmjp2": {
+   "title": "Debris",
+   "url": "https://www.fab.com/listings/b195fccf-08c3-4cfe-8dcf-a00cd543e67d",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ub3aderka": {
+   "title": "Road Debris",
+   "url": "https://www.fab.com/listings/e7bd6dc2-2e84-4f29-8233-46b6ccc886eb",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "uckkddkka": {
+   "title": "Coarse Road Debris",
+   "url": "https://www.fab.com/listings/4cd858ab-eea4-4642-8b4d-1bcd20055464",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "sf2kpzh": {
+   "title": "Dry Grass",
+   "url": "https://www.fab.com/listings/92073002-aee8-478f-af56-02a65c0b853b",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "skkvdgfc": {
+   "title": "Industrial Decal Leak 18",
+   "url": "https://www.fab.com/listings/9dab0186-2ae3-4dad-9337-1c7b221f58b7",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tdcafitc": {
+   "title": "Leakage",
+   "url": "https://www.fab.com/listings/67af749b-5275-420b-9b8f-b172fb5c6b18",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ui2lcaufw": {
+   "title": "Rock Patch",
+   "url": "https://www.fab.com/listings/b88aedf8-0c7e-4c96-a235-3363b2b6b6d8",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wdpmebr": {
+   "title": "Beach Cliff",
+   "url": "https://www.fab.com/listings/31fd1009-fcb1-4cdf-9e94-dd33045b2a9a",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xdhicfv": {
+   "title": "Beach Cliff",
+   "url": "https://www.fab.com/listings/cda0efb9-0659-49fb-905e-812e51085c86",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "smlmnnn": {
+   "title": "Burnt Grass",
+   "url": "https://www.fab.com/listings/133f54e5-5c06-411b-ac7b-3f2ef5d6da6c",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wdunfjf": {
+   "title": "Canyon Sandy Mud",
+   "url": "https://www.fab.com/listings/29c6056c-e5b6-4722-9c90-3b0333b7e857",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vi0maebg": {
+   "title": "Gravel Ground",
+   "url": "https://www.fab.com/listings/c19d425f-4957-4238-b1d7-34c984e9867f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ubulehofw": {
+   "title": "Layered Rock Cliff",
+   "url": "https://www.fab.com/listings/31cdea72-2995-4d10-85cc-06e52122017e",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ue2pfetc": {
+   "title": "Limestone",
+   "url": null,
+   "note": "no listing carries this ID",
+   "publisher": "Quixel Megascans",
+   "checked": "2026-12-22",
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "not confirmed",
+   "noai_checked": "2026-12-22"
+  },
+  "vb2qdgwew": {
+   "title": "Rocky Soil Ground",
+   "url": "https://www.fab.com/listings/88799a6d-17b6-4f49-a5a6-2b7d5454045f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "thsjdfxq": {
+   "title": "Roman Stone Floor",
+   "url": "https://www.fab.com/listings/7beab933-dd26-47f0-8e39-2795a9ab3551",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tjylcjvn": {
+   "title": "Rusty Metal Sheet",
+   "url": "https://www.fab.com/listings/ddb434e1-2f6f-4e97-a1d1-6bd33b38a7bb",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ueupcenew": {
+   "title": "Seaweed",
+   "url": "https://www.fab.com/listings/a03f5cc3-149b-48f4-bc33-faf019fbdb56",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "xdhhdhl": {
+   "title": "Soil Ground",
+   "url": "https://www.fab.com/listings/1e20f0ed-b2ce-46db-8aaa-54d10f56e975",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "ulztacqs": {
+   "title": "Three Strand Manila Rope",
+   "url": "https://www.fab.com/listings/b15d6fa0-856b-4014-8e84-6c4fe506a12c",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "gltf",
+   "tiers": {
+    "raw": null,
+    "high": null,
+    "mid": null,
+    "low": null
+   },
+   "licence": "fab-standard",
+   "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "rhDso": {
+   "title": "Common Fern",
+   "url": "https://www.fab.com/listings/082e031b-c83b-47d6-b099-fcacc7792878",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 55664,
+    "high": 533,
+    "mid": 258,
+    "low": 258
+   },
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wmqlahuqx": {
+   "title": "Bilberry",
+   "url": "https://www.fab.com/listings/0fe0b0f0-c39a-4162-808a-4aafea7a1d7b",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 728680,
+    "high": 97923,
+    "mid": 48797,
+    "low": 13929
+   },
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "rkEit": {
+   "title": "English Ivy",
+   "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 281516,
+    "high": 6047,
+    "mid": 2775,
+    "low": 1241
+   },
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "tjmkcfela": {
+   "title": "Cobblestone Pack",
+   "url": "https://www.fab.com/listings/40cccaea-1179-4102-a561-c235b24d4db0",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 6382840,
+    "high": 26485,
+    "mid": 12704,
+    "low": 684
+   },
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "sgmgo": {
+   "title": "Castle Floor Structure",
+   "url": "https://www.fab.com/listings/9840ccbe-7e54-4c6a-8f98-2ebcc16a189a",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 998275,
+    "high": 10765,
+    "mid": 6887,
+    "low": 1184
+   },
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "sgyvB": {
+   "title": "Castle Floor Stone",
+   "url": "https://www.fab.com/listings/f2aa3bd1-1940-405f-ae2e-10867f4a135a",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 998707,
+    "high": 17848,
+    "mid": 11420,
+    "low": 1143
+   },
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "wdvlditia": {
+   "title": "Lady Fern",
+   "url": "https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 323840,
+    "high": 11218,
+    "mid": 1551,
+    "low": 576
+   },
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "qmCkL": {
+   "title": "Weeds",
+   "url": "https://www.fab.com/listings/d90d5d15-aaf6-4468-aa4d-df0e187ee68f",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 12747,
+    "high": 216,
+    "mid": 108,
+    "low": 108
+   },
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "vdknafgha": {
+   "title": "Dead Shrubs",
+   "url": "https://www.fab.com/listings/d8fbec55-5d03-41ba-bce3-1c7ee42512a4",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal and Professional)",
+   "checked": "2026-12-22",
+   "format": "fbx",
+   "tiers": {
+    "raw": 105076,
+    "high": 1853,
+    "mid": 1105,
+    "low": 1105
+   },
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  }
+ },
+ "packs": {
+  "/Game/EuropeanHornbeam/": {
+   "title": "European Hornbeam",
+   "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal, Professional)",
+   "checked": "2026-12-22",
+   "format": "unreal-engine",
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "/Game/RuralAustralia/": {
+   "title": "Rural Australia",
+   "url": "https://www.fab.com/listings/1c1467ce-a2f5-4be1-8988-9069f90a8571",
+   "publisher": "Andrew Svanberg Hamilton",
+   "price": "free (UE Marketplace License)",
+   "checked": "2026-12-22",
+   "format": "unreal-engine",
+   "licence": "epic-content",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "/Game/Megaplant_Library/Tree_Japanese_Medlar/": {
+   "title": "Megaplants: Japanese Medlar",
+   "url": "https://www.fab.com/listings/cda29265-b74d-4210-82e0-b5e9ed28809d",
+   "publisher": "Quixel Megaplants",
+   "price": "free (Personal, Professional)",
+   "checked": "2026-12-22",
+   "format": "unreal-engine",
+   "licence": "fab-standard",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "/Game/CustomAssets/": {
+   "title": "Dark Ruins Megascans Sample",
+   "url": "https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal, Professional)",
+   "checked": "2026-12-22",
+   "format": "unreal-engine",
+   "licence": "fab-standard",
+   "note": "probably from this sample project; not confirmed",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  },
+  "/Game/MS/": {
+   "title": "Dark Ruins Megascans Sample",
+   "url": "https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "publisher": "Quixel Megascans",
+   "price": "free (Personal, Professional)",
+   "checked": "2026-12-22",
+   "format": "unreal-engine",
+   "licence": "fab-standard",
+   "note": "probably from this sample project; not confirmed",
+   "noai": "no",
+   "noai_checked": "2026-12-22"
+  }
+ }
+}

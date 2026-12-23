@@ -1,0 +1,15 @@
+{
+  // One area that is dressed fully, found from the pack's masks. area: "focus" builds only that, "world" dresses everything.
+  "area": "focus",
+  "size": 300,
+  // Metres and shares that count as enough. The best window is the one that is rich in all of them at once.
+  "want": { "cliffM2": 7000, "cliffSlope": 48, "riverM": 190, "greenShare": 0.42, "greenSlope": 28, "relief": 70 },
+  "forest": ["biome_pine_valley", "biome_green_lowland", "needles", "meadow", "moss", "leaf_litter"],
+  "avoid": ["dirt_road", "cobbles"],
+  // Rock towers stand on ground gentler than slope (degrees), at the foot of steep rock, in groups that keep apart (metres).
+  "towers": { "groups": 11, "apart": 34, "slope": 30 },
+  // What the ground turns into where the area is dressed: amount of the layers in "from" that goes over to those in "onto", in these shares. elsewhere: the amount outside the area, above the beaches.
+  "floor": { "amount": 0.9, "elsewhere": 0.75, "from": ["red_soil", "dry_soil", "sand", "mud"], "onto": { "leaf_litter": 0.4, "moss": 0.35, "meadow": 0.35 } },
+  // Heights of the sun in degrees that may be tried. The search sees the terrain and no trees, so a lower sun leaves the valley floor in shade. The direction and height that light the views best are used where config/sky.json says "auto".
+  "sun": { "pitch": [38, 44] }
+}

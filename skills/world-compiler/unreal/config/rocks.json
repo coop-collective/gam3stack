@@ -1,0 +1,32 @@
+{
+  // Pack model -> what to draw. scans: Poly Haven models in the art source.
+  // blend: cm over which the ground climbs onto the rock. cover: how much of it gathers on upward faces.
+  // This stage proves the pipeline and the ground blend. A rock dressing stage that replaces it should be called "rocks" too.
+  "models": {
+    "rocks_mossy": { "scans": ["rock_moss_set_02"], "tint": [0.8, 0.84, 0.76], "saturation": 0.7, "blend": 34, "cover": 0.5 },
+    "rocks_warm":  { "scans": ["rock_moss_set_01"], "tint": [0.86, 0.78, 0.7], "saturation": 0.55, "blend": 34, "cover": 0.3 },
+    "boulder":     { "scans": ["boulder_01"], "tint": [0.85, 0.86, 0.84], "saturation": 0.7, "blend": 60, "cover": 0.5 },
+    "boulder_dry": { "scans": ["namaqualand_boulder_04"], "tint": [0.74, 0.7, 0.66], "saturation": 0.4, "blend": 70, "cover": 0.3 },
+    "boulders_dry": { "scans": ["namaqualand_boulder_02"], "tint": [0.74, 0.7, 0.66], "saturation": 0.4, "blend": 55, "cover": 0.3 }
+  },
+  // Cliffs and towers over the area of config/focus.json, built from one rock_set of the asset kit. Without the kit they are left out.
+  // albedo: average colour in linear light. detail: ground layer whose scan gives the close-up grain. moss: what grows on upward faces, 0 to 1.
+  // skip: scans of the set that do not fit. ubhubhyda carries a strip of ground at its foot, which sticks out of a slope as a thin sheet.
+  // node: settings of World Pack Formations, cm and degrees.
+  "formations": {
+    "kit": ["cliff_large"], "rockSet": "quarry_grey", "skip": ["ubhubhyda"], "albedo": [0.125, 0.115, 0.098], "saturation": 0.55, "blend": 120, "cover": 0.6, "match": 0.15, "moss": 0.85, "mossLayer": "moss", "detail": "cliff", "detailTile": 2.6, "detailBump": 0.8,
+    "node": { "wall_slope": 45, "wall_step": 400, "bedding": 11, "big_scale_min": 2.4, "big_scale_max": 5.2, "wall_drift": 16, "wall_scale_min": 0.7, "wall_scale_max": 3.0, "small_scale_min": 0.3, "small_scale_max": 0.9, "wall_overlap": 0.5, "wall_inset": 0.3, "wall_turn": 32, "step_back": 14,
+      "group_spacing": 6000, "group_chance": 0.85, "towers_min": 3, "towers_max": 6, "tiers_max": 4, "tower_gap": 1100, "tower_scale_min": 0.45, "tower_scale_max": 1.45, "avoid": "water,dirt_road,cobbles,clearing" }
+  },
+  // Loose rock around them, from big to small. kit: roles of the manifest. sets: rock sets that may be mixed, since albedo gives them one colour.
+  "scatter": {
+    "boulders": { "kit": ["boulder"], "sets": ["quarry_grey"], "albedo": [0.125, 0.115, 0.098], "saturation": 0.5, "blend": 22, "cover": 0.5, "match": 0.25, "moss": 0.7,
+      "node": { "spacing": 420, "density_from": "formation_foot,talus", "minus": "formation,water,dirt_road,cobbles,clearing", "chance": 0.55, "clump": 1700, "slope_max": 46, "scale_min": 0.7, "scale_max": 3.4, "lean": 0.7, "sink": 18, "footprint": 80 } },
+    "rubble":   { "kit": ["boulder"], "sets": ["quarry_grey", "nordic_grey"], "albedo": [0.125, 0.115, 0.098], "saturation": 0.5, "blend": 9, "cover": 0.4, "match": 0.3, "moss": 0.5,
+      "node": { "spacing": 150, "density_from": "formation_foot,talus", "minus": "formation,water,dirt_road,cobbles", "chance": 0.6, "clump": 1100, "slope_max": 48, "scale_min": 0.18, "scale_max": 0.8, "lean": 0.9, "sink": 9, "footprint": 60 } },
+    "stones":   { "kit": ["rock_small"], "sets": ["nordic_grey"], "albedo": [0.12, 0.112, 0.097], "saturation": 0.12, "blend": 3, "cover": 0.1, "match": 0.3, "moss": 0.2,
+      "node": { "spacing": 62, "density_from": "formation_foot,talus,riverbank", "minus": "formation", "chance": 0.5, "clump": 700, "slope_max": 48, "scale_min": 0.5, "scale_max": 1.9, "lean": 1, "sink": 3 } }
+  },
+  // sinkCm is for a rock of size 1.
+  "alignToSlope": 0.55, "sinkCm": 24
+}

@@ -1,0 +1,22 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.9",
+	"Category": "",
+	"Description": "Renders world packs from the world compiler. Generated: see skills/world-compiler/unreal.",
+	"Modules": [ { "Name": "World", "Type": "Runtime", "LoadingPhase": "Default" } ],
+	"Plugins": [
+		{ "Name": "WorldCompiler", "Enabled": true },
+		{ "Name": "PythonScriptPlugin", "Enabled": true },
+		{ "Name": "EditorScriptingUtilities", "Enabled": true },
+		{ "Name": "GeometryScripting", "Enabled": true },
+		{ "Name": "PCG", "Enabled": true },
+		{ "Name": "PCGGeometryScriptInterop", "Enabled": true },
+		{ "Name": "PCGPythonInterop", "Enabled": true },
+		{ "Name": "PCGBiomeCore", "Enabled": true },
+		{ "Name": "PCGBiomeSample", "Enabled": true },
+		{ "Name": "ProceduralVegetationEditor", "Enabled": true },
+		{ "Name": "DynamicWind", "Enabled": true },
+		{ "Name": "Water", "Enabled": true },
+		{ "Name": "Fab", "Enabled": false }
+	]
+}
