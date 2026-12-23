@@ -167,15 +167,35 @@ the references and prints a handoff for the coding agent. The agent writes `mode
 - Use `--quick` to export geometry without rendering a preview. An animated build saves a pristine `bind.glb`.
   Use `assets rekey DIR --rig` for a changed rig or `assets rekey DIR` for new rigid-part keyframes. If the
   geometry changes, run a fresh build. Add `"loop":true` to `motion.json` to check the seam on export.
-- Direct models and local references need no media account. New images and video send the brief to
-  ggstore’s Account Worker. It runs Workers AI and routes partner models through Cloudflare AI Gateway.
-  Standalone generation needs a tasks-scoped `GGSTORE_APP_TOKEN`. Use `GGSTORE_ACCOUNT_URL` for a local
-  account backend. The receipt records estimates and contains no tokens or media URLs.
+- Direct models and local references need no media account. New images and video need a
+  [media service you connect](#connect-an-image-or-video-service). The receipt records estimates and contains no
+  tokens or media URLs.
 - `cheapest` uses FLUX.1 Schnell at four steps.
   `seedream` selects Seedream 5.5 at 1K. `nano-banana` has variable token charges. Video defaults to 480p on
   cheapest or 720p otherwise. Override with `--resolution`. A saved default lives in `.gam3/asset-tier`.
 - For an existing video use `/animate` with `--reference clip.mp4`. The sheet samples the first five seconds.
   The agent infers and keys the motion. Skeletal capture and retargeting require a separate rigging workflow.
+
+#### Connect an image or video service
+
+gam3stack does not include one. Set `GAM3_ASSET_ADAPTER` to the path of your own JavaScript module. The CLI runs
+that file, so only point it at code you trust. Every export is optional.
+
+```js
+// Called with no body to list models, then once for each approved request.
+export async function media(body) {
+  if (!body) return [{ id: '@cf/black-forest-labs/flux-1-schnell', type: 'image', estimate: 0.0006 }];
+  const { mime, bytes } = await callYourProvider(body.model, body.prompt);
+  return { mime, bytes };
+}
+```
+
+- Return the model IDs in [asset-plan.mjs](core/asset-plan.mjs) for the tiers you support. `estimate` is in USD. A video
+  entry has `type: 'video'` and a `resolution` of `480p` or `720p`.
+- Images can be PNG, JPEG or WebP and videos MP4 or WebM, up to 32 MiB. Requests are never retried.
+- A host app can also export `world(action, args)` to run `world-prepare`, `world-edit` and `world-test` in its own
+  editor, and `worldNotes` to add instructions to the world brief.
+- Set `GAM3_FFMPEG` if ffmpeg is not on your path.
 
 ### Build a world in one change
 

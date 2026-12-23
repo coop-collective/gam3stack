@@ -7,32 +7,12 @@ import { mediaRequests } from './asset-plan.mjs';
 import { checkRig } from './asset-rig.mjs';
 import { runBob } from './asset-bob.mjs';
 
-// The desktop supplies a signed-in native bridge. Only standalone CLI runs use an app token.
-export async function accountMedia(body, fetcher = fetch, token = process.env.GGSTORE_APP_TOKEN) {
-  const url = new URL('/api/assets/' + (body ? 'generate' : 'catalog'),
-    process.env.GGSTORE_ACCOUNT_URL || 'https://gamejam.coopcollective.dev');
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)))
-    throw Error('Use HTTPS for the ggstore account service.');
-  if (body && !token) throw Error('Sign in to ggstore or supply a GGSTORE_APP_TOKEN with tasks access.');
-  const res = await fetcher(url.href, { signal: AbortSignal.timeout(body ? 300000 : 15000), redirect: 'error',
-    ...(body ? { method: 'POST', body: JSON.stringify(body),
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` } } : {}) });
-  if (!res.ok) {
-    const detail = await res.json().catch(() => null);
-    throw Error(detail?.error || `ggstore returned HTTP ${res.status}. Check your account and generation settings.`);
-  }
-  if (!body) return res.json();
-  const chunks = [];
-  let total = 0;
-  for await (const chunk of res.body) {
-    total += chunk.length;
-    if (total > 32 * 1024 * 1024) throw Error('Reference exceeds 32 MiB.');
-    chunks.push(chunk);
-  }
-  return { mime: res.headers.get('content-type')?.split(';')[0], bytes: Buffer.concat(chunks) };
+// Image and video services are supplied by an adapter. None is built in.
+export async function noMedia() {
+  throw Error('Connect an image or video service with GAM3_ASSET_ADAPTER, or supply your own file with --reference.');
 }
 
-export async function quoteAsset(plan, media = accountMedia) {
+export async function quoteAsset(plan, media = noMedia) {
   if (!plan.brief) throw Error('Describe what to make.');
   if (plan.from || (!plan.image && !plan.video)) return [];
   return mediaRequests(plan, await media());
@@ -43,7 +23,7 @@ async function generate({ body, label, estimate }, media, dir, index) {
   const video = !!body.resolution;
   const ext = (video ? { 'video/mp4': 'mp4', 'video/webm': 'webm' } :
     { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })[result.mime];
-  if (!ext) throw Error('Unexpected format from ggstore.');
+  if (!ext) throw Error('Unexpected format from the media service.');
   const name = `reference-${index}.${ext}`;
   const bytes = result.bytes || Buffer.from(result.base64, 'base64');
   if (!bytes.length || bytes.length > 32 * 1024 * 1024) throw Error('Expected a nonempty reference up to 32 MiB.');
@@ -51,7 +31,7 @@ async function generate({ body, label, estimate }, media, dir, index) {
   return { label, name, type: video ? 'video' : 'image', model: body.model, estimate };
 }
 
-const ffmpeg = () => process.env.GGSTORE_FFMPEG || ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(p => existsSync(p)) || 'ffmpeg';
+const ffmpeg = () => process.env.GAM3_FFMPEG || ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(p => existsSync(p)) || 'ffmpeg';
 const runVideo = async (args, cwd) => {
   try { await promisify(execFile)(ffmpeg(), args, { cwd, timeout: 30000 }); }
   catch (e) { throw Error(e.code === 'ENOENT' ? 'Install ffmpeg for motion analysis.' : `ffmpeg failed. ${e.message.slice(-600)}`); }
@@ -59,7 +39,7 @@ const runVideo = async (args, cwd) => {
 
 // Each run gets a new directory. A provider call is never retried, including
 // after a partially completed style set or a failed agent turn.
-export async function prepareAsset(plan, dir, { media = accountMedia, bob = runBob,
+export async function prepareAsset(plan, dir, { media = noMedia, bob = runBob,
   video = runVideo, reference, checkQuote, progress = async () => {}, onFile = async () => {} } = {}) {
   if (!plan.brief) throw Error('Describe what to make.');
   if (Boolean(plan.from) !== Boolean(reference)) throw Error('The selected reference is unavailable.');
@@ -97,8 +77,8 @@ export async function prepareAsset(plan, dir, { media = accountMedia, bob = runB
   return files;
 }
 
-export function authorBrief(plan, dir, files, tool) {
-  if (plan.world) return worldBrief(dir, tool);
+export function authorBrief(plan, dir, files, tool, notes) {
+  if (plan.world) return worldBrief(dir, tool, notes);
   const steps = [`Create the requested asset in ${dir}. Keep the sources editable and use only this workflow's supplied references. Never call a paid provider or generate additional references.`];
   if (files.length) steps.push(`Inspect these local files first: ${files.map(f => f.name).join(', ')}. Keep the originals and workflow.json.`);
   if (plan.id === 'styles') steps.push('Compare the three directions for readability, silhouette and palette in a short style guide. Do not make a 3D model yet.');
@@ -124,7 +104,8 @@ export function authorBrief(plan, dir, files, tool) {
   return steps.join('\n');
 }
 
-export function worldBrief(dir, tool) {
+// notes carries host instructions for building, editing and testing the level.
+export function worldBrief(dir, tool, notes) {
   const path = JSON.stringify(dir);
   return [
     'Build and playtest one complete world. You own the asset review. Keep the layout, art and fixes in one task. No per-prop subtasks or human approvals. Do not buy media. Use the supplied concept if present.',
@@ -135,9 +116,9 @@ export function worldBrief(dir, tool) {
       'The desktop will build world.glb from your sources after the turn. If it is missing, return the sources first and defer import until the next turn. Do not claim success yet.',
     'Import world.glb into a playable level in this game. Set up terrain, collision, camera, spawn and objective. Inspect player views, traverse the route and exercise the interaction. Correct problems and retest. Keep the actual scene and required resources in the project.',
     'For Unity and Unreal write one exact named gameplay test. Reload the saved scene, drive the real player through normal controls and collision, verify each interaction and assert the final state. Never grant the reward or teleport to force a pass. Use --objective Exact.Dotted.TestName on world-review for these engines.',
-    'In a local ggstore task ask the runner to build Unreal C++ before the first fork editor run with ggs-fork-editor build. After saving, run ggs-fork-editor objective <scene> <exact.dotted.test> for Unity or Unreal. For Unreal 5.9 use world-edit <file.py> or edit_world for incremental Python edits in the same task editor. Save changes explicitly. Reuse the loaded level between edits. Only changed build inputs require rebuilding and reopening. Each objective is a preview. ggstore independently checks the saved revision in a fresh editor. Fix failures in this fork until green or the runner exhausts its retry budget.',
+    notes,
     tool ? 'After verifying in game run ' + tool + ' world-review ' + path + ' --scene <project-relative-level> [--objective Exact.Dotted.TestName] --visual "<specific observations>" --playtest "<path, action and result>". Rerun after edits. Never invent a check.' :
       'Record world-review.json in the same folder with revision from world-report.json, scene (project-relative), sceneHash (SHA-256 of the scene), visual and playtest observations and for Unity or Unreal the exact objective test name in objective. Never invent a check.',
     'Summarize the playable outcome and unresolved blockers, not a list of props. Follow project proof and landing requirements.',
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }

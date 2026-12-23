@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assetCommand, parseAsset, suggestAsset, mediaRequests, workflows } from '../core/asset-plan.mjs';
-import { accountMedia, authorBrief, prepareAsset } from '../core/asset-workflow.mjs';
+import { authorBrief, prepareAsset, quoteAsset, worldBrief } from '../core/asset-workflow.mjs';
 import { animateBob, readBob } from '../core/asset-motion.mjs';
 import { validateRig } from '../core/asset-rig.mjs';
 import { buildBob, rekeyBob } from '../core/asset-bob.mjs';
@@ -54,7 +54,7 @@ test('both installed plugins expose the catalog and persist per-project preferen
   }
 });
 
-test('cheapest uses the ggstore draft tier, explicit tiers win, no silent substitution', () => {
+test('cheapest uses the draft tier, explicit tiers win, no silent substitution', () => {
   const requests = mediaRequests(parseAsset('/styles --tier cheapest fox', 'nano-banana'), catalog);
   assert.equal(requests.length, 3);
   assert.equal(new Set(requests.map(r => r.body.prompt)).size, 3);
@@ -68,19 +68,12 @@ test('cheapest uses the ggstore draft tier, explicit tiers win, no silent substi
   assert.equal(banana.estimate, null);
 });
 
-function provider(post, mime = 'image/webp', token = 'private') {
-  return body => accountMedia(body, async (path, init) => {
-    assert.equal(init.redirect, 'error');
-    if (!body) {
-      assert.ok(path.endsWith('/api/assets/catalog'));
-      assert.equal(init.headers, undefined);
-      return Response.json(catalog);
-    }
-    assert.ok(path.endsWith('/api/assets/generate'));
-    assert.equal(init.headers.authorization, 'Bearer private');
-    post(JSON.parse(init.body));
-    return new Response(body.resolution ? 'clip' : 'image', { headers: { 'content-type': mime } });
-  }, token);
+function provider(post, mime = 'image/webp') {
+  return async body => {
+    if (!body) return catalog;
+    post(body);
+    return { mime, bytes: Buffer.from(body.resolution ? 'clip' : 'image') };
+  };
 }
 
 test('style generation persists references and receipts without credentials, URLs or duplicate billing', async t => {
@@ -101,7 +94,8 @@ test('preflight checks before spending, no retry on unexpected format', async t 
   let count = 0;
   const options = { media: provider(() => count++, 'text/html') };
   await assert.rejects(prepareAsset(parseAsset('/concept-to-3d hat'), dir, { ...options, bob: () => { throw Error('no bob'); } }), /no bob/);
-  await assert.rejects(prepareAsset(parseAsset('/concept hat'), dir + '-auth', { media: provider(assert.fail, 'image/png', '') }), /GGSTORE_APP_TOKEN/);
+  await assert.rejects(prepareAsset(parseAsset('/concept hat'), dir + '-none'), /GAM3_ASSET_ADAPTER/);
+  await assert.rejects(readFile(join(dir + '-none', 'workflow.json')), { code: 'ENOENT' });
   assert.equal(count, 0);
   await assert.rejects(prepareAsset(parseAsset('/styles hat'), dir, options), /Unexpected format/);
   assert.equal(count, 1);
@@ -206,4 +200,34 @@ test('rig is local and requires a valid chain and a usable bend axis', () => {
   assert.equal(validateRig(rig).joints, 7);
   for (const patch of [{step: [0,0,0]}, {bend:'x'}, {seconds:0}, {fixed:{}}, {phase:Infinity}, {angle:91}, {joints:0}])
     assert.throws(() => validateRig({ ...rig, ...patch }), /rig.json/);
+});
+
+test('without a media service only paid requests are refused', async () => {
+  for (const command of ['/concept hat', '/styles hat', '/motion leap'])
+    await assert.rejects(quoteAsset(parseAsset(command)), /GAM3_ASSET_ADAPTER/);
+  assert.deepEqual(await quoteAsset(parseAsset('/model hat')), []);
+});
+
+test('an adapter supplies media, world commands and notes to both installed plugins', async t => {
+  const root = await temp(t);
+  const adapter = join(root, 'my adapter.mjs');
+  await writeFile(adapter, `
+    export const worldNotes = 'Use the host editor.';
+    export const media = async body => body ? { mime: 'image/png', bytes: Buffer.from('pixels') } :
+      [{ id: '@cf/black-forest-labs/flux-1-schnell', type: 'image', estimate: 0.5 }];
+    export const world = (action, args) => console.log(JSON.stringify([action, ...args]));`);
+  for (const engine of ['unity', 'unreal']) {
+    const file = fileURLToPath(new URL(`../plugins/${engine}/scripts/gam3.mjs`, import.meta.url));
+    const cwd = await temp(t);
+    const cli = (path, ...args) => execFileSync(process.execPath, [file, ...args], { cwd, encoding: 'utf8', stdio: 'pipe',
+      env: { ...process.env, GAM3_ASSET_ADAPTER: path } });
+    assert.equal(JSON.parse(cli(adapter, '/concept', 'hat')).requests[0].estimateUSD, 0.5);
+    cli(adapter, '/concept', 'hat', '--out', 'Art/Hat', '--apply');
+    assert.equal(await readFile(join(cwd, 'Art/Hat/reference-1.png'), 'utf8'), 'pixels');
+    assert.match(cli(adapter, '/world', 'an island', '--out', 'Art/Isle', '--apply'), /Use the host editor\./);
+    assert.deepEqual(JSON.parse(cli(adapter, 'assets', 'world-edit', '-c', 'print(1)')), ['world-edit', '-c', 'print(1)']);
+    assert.throws(() => cli('', 'assets', 'world-test', 'A.umap', 'Game.A'), /world-test needs a host adapter/);
+    assert.throws(() => cli(join(root, 'missing.mjs'), '/concept', 'hat'), /Could not load the asset adapter/);
+  }
+  assert.doesNotMatch(worldBrief('Art/Isle', 'gam3 assets'), /undefined|Use the host/);
 });

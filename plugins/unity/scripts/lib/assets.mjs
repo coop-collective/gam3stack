@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -9,26 +8,25 @@ import { buildWorld, recordReview } from './asset-world.mjs';
 import { setupRig } from './asset-rig.mjs';
 import { authorBrief, prepareAsset, quoteAsset } from './asset-workflow.mjs';
 
-// Forward only structured fork operations. The runner selects the active
-// task and owns the slot, native MCP session and clean verification.
-export function worldEditorArgs(action, args, env) {
-  if (!env.GGSTORE_TASK || !env.GGSTORE_TASKS_TOKEN_FILE)
-    throw Error('Run this command in a local ggstore world task. Outside ggstore use your engine’s build and test commands.');
-  if (action === 'world-test' && args.length === 2) return ['objective', ...args];
-  if (action === 'world-prepare' && !args.length) return ['build'];
-  if (action === 'world-edit') {
-    if (env.GGSTORE_ENGINE !== 'unreal' || env.GGSTORE_WORLD_TURN !== '1')
-      throw Error('world-edit requires a local ggstore Unreal world turn.');
-    if ((args.length === 1 && !args[0].startsWith('-') && args[0].endsWith('.py')) ||
-        (args.length === 2 && args[0] === '-c' && args[1].trim())) return ['py', ...args];
-  }
-  throw Error('Use world-prepare, world-edit <file.py> | -c "code", or world-test <scene> <exact.dotted.test>.');
+const worldActions = ['world-prepare', 'world-edit', 'world-test'];
+
+// An adapter is a local module that connects gam3stack to a host. Every export is optional.
+//   media(body)          no body returns the model catalog, a body returns { mime, bytes }
+//   world(action, args)  runs world-prepare, world-edit and world-test in the host's editor
+//   worldNotes           text added to the world brief
+export async function loadAdapter(path = process.env.GAM3_ASSET_ADAPTER) {
+  if (!path) return {};
+  const file = resolve(path);
+  try { return await import(pathToFileURL(file).href); }
+  catch (e) { throw Error(`Could not load the asset adapter ${file}. ${e.message}`); }
 }
 
-export async function assets(argv) {
+export async function assets(argv, adapter) {
   const [action, ...args] = argv;
-  if (['world-prepare', 'world-edit', 'world-test'].includes(action)) {
-    return execFileSync('ggs-fork-editor', worldEditorArgs(action, args, process.env), { stdio: 'inherit' });
+  adapter ??= await loadAdapter();
+  if (worldActions.includes(action)) {
+    if (!adapter.world) throw Error(`${action} needs a host adapter. Without one use your engine’s own build, editor and test commands.`);
+    return adapter.world(action, args);
   }
   if (action === 'world-build' || action === 'world-review') {
     const { values, positionals } = parseArgs({ args, allowPositionals: true, options: action === 'world-build' ? {} : {
@@ -67,15 +65,15 @@ export async function assets(argv) {
   if (!plan) throw Error('Unknown asset workflow. Run gam3 assets list.');
   const dir = values.out || join('Art', 'Generated', plan.id);
   if (!values.apply) {
-    const requests = await quoteAsset(plan);
+    const requests = await quoteAsset(plan, adapter.media);
     console.log(JSON.stringify({ workflow: plan.title, dir, requests: requests.map(r => ({ model: r.body.model,
       estimateUSD: r.estimate ?? 'variable (tokens)', label: r.label })), next: 'Add --apply to start this workflow.' }, null, 2));
     return;
   }
   await mkdir(dirname(dir), { recursive: true });
-  const files = await prepareAsset(plan, dir, { reference, progress: console.log });
+  const files = await prepareAsset(plan, dir, { reference, media: adapter.media, progress: console.log });
   console.log(JSON.stringify(files, null, 2));
-  console.log(authorBrief(plan, dir, files, `node ${JSON.stringify(fileURLToPath(import.meta.url))}`));
+  console.log(authorBrief(plan, dir, files, `node ${JSON.stringify(fileURLToPath(import.meta.url))}`, adapter.worldNotes));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
