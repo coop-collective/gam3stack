@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>Art gallery</title>
+<style>body{margin:0;background:#9fb0bd;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// Shows each model's variants left to right and its levels of detail front to back. ?models=fir,oak&cell=8
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { prepareMaterial } from '/viewer/foliage.mjs';
+const q = new URLSearchParams(location.search);
+const index = await (await fetch('/art/index.json')).json();
+const names = (q.get('models') ?? Object.keys(index.models).join(',')).split(',');
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement);
+renderer.toneMapping = THREE.AgXToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fb0bd');
+const sky = await new HDRLoader().loadAsync('/art/sky.hdr'); sky.mapping = THREE.EquirectangularReflectionMapping; scene.environment = sky; scene.environmentIntensity = .8;
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .01, 500);
+const loader = new GLTFLoader();
+let x = 0, tall = 0;
+for (const name of names) {
+  const gltf = await loader.loadAsync(`/art/${name}.glb`), info = index.models[name];
+  for (let v = 0; v < Math.min(info.variants.length, Number(q.get('variants') ?? 9)); v++) {
+    const w = Math.max(info.variants[v].radius * 2, info.variants[v].height * .5) * 1.1;
+    for (let l = 0; l < info.variants[v].tris.length; l++) {
+      const node = gltf.scene.getObjectByName(`v${v}_l${l}`); if (!node) continue;
+      const holder = new THREE.Group(); holder.add(node); holder.position.x = x + w / 2; x += w; scene.add(holder);
+      node.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; prepareMaterial(o.material); } });
+    }
+    tall = Math.max(tall, info.variants[v].height);
+  }
+}
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7b776a' })); ground.receiveShadow = true; scene.add(ground);
+const sun = new THREE.DirectionalLight('#fff0d8', 3.2); const s = Math.max(x, tall) * .7; sun.position.set(x / 2 - s * .7, s * 1.2, s); sun.target.position.set(x / 2, 0, 0);
+Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, far: s * 4 }); sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = .02; sun.castShadow = true; scene.add(sun, sun.target);
+const zoom = Number(q.get('zoom') ?? 1), at = Number(q.get('at') ?? .5);
+const d = Math.max(x / 2 / Math.tan(camera.fov / 2 * Math.PI / 180) / camera.aspect, tall / 2 / Math.tan(camera.fov / 2 * Math.PI / 180)) * 1.08 / zoom;
+camera.position.set(x * at, tall * .55 + d * .08, d + tall * .2); camera.lookAt(x * at, tall * Number(q.get('up') ?? .47), 0);
+renderer.render(scene, camera); await new Promise(r => setTimeout(r, 300)); renderer.render(scene, camera); window.ready = true;
+</script>

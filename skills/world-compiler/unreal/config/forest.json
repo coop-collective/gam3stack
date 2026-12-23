@@ -1,0 +1,48 @@
+{
+  // Plants in layers, tall to low, over the area of config/focus.json. A layer whose role has no asset is skipped and named in build.json, so a role
+  // can be filled later by the kit alone. kit: roles, in order of preference: the first one with assets is used. only: parts of asset names to use.
+  // plants: packs of config/plants.json that come before the kit when this machine has them. when: other node settings if a pack is there.
+  // scans: models of the art source. on: "ground" (default), "ledges" (tops and shelves of the formations) or "faces" (their sides). node: settings of World Pack Scatter, cm.
+  // component: properties of every instanced mesh component, which a layer may override with its own "component". Leaves stay out of the distance fields that
+  // Lumen traces: a crown is a solid lump there, and everything under it turns black.
+  // Wind would redraw every shadow each frame, most of the cost of a frame. RIGID keeps them: only a plant that is moved redraws its shadow.
+  "component": { "affect_distance_field_lighting": false, "shadow_cache_invalidation_behavior": "RIGID" },
+  // Materials of the kit plants. The first row whose base material and part of the name match is used. ordinaryTextures: maps that must not be virtual.
+  "leaves": [
+    { "base": "MA_Foliage", "only": ["TwoSided"], "switches": { "ColorVariations": true, "PerInstanceRandom": true },
+      "scalars": { "LightInfluence Subsurface Strength": 0.5, "Specular Leaves": 1.2 },
+      "vectors": { "Translucency Controls": [1.0, 0.9, 1.6, 0], "Color Variation": [0.36, 0.4, 0.1, 0], "Random Color Variation": [0.6, 0.5, 0.14, 0] } },
+    { "base": "MA_Foliage", "only": ["Tileable", "Decoration"], "vectors": { "Albedo Tint": [0.46, 0.47, 0.44, 1], "Albedo Controls": [0.8, 0.4, 1, 0] } },
+    { "base": "M_FabPlant", "only": ["Bilberry"], "ordinaryTextures": true, "scalars": { "Translucency": 0.6 }, "vectors": { "Tint": [0.8, 1.15, 0.7, 1] } },
+    { "base": "M_FabPlant", "only": ["MI_"], "ordinaryTextures": true, "scalars": { "Translucency": 0.5 }, "vectors": { "Tint": [0.72, 0.78, 0.66, 1] } }
+  ],
+  "layers": {
+    "canopy":     { "when": [{ "plants": "spruce", "node": { "density_from": "lowland,waterside" } }], "kit": ["tree_conifer", "tree_broadleaf"], "only": ["Hornbeam_Forest_02", "Hornbeam_Forest_03", "Hornbeam_Forest_04", "Hornbeam_Forest_08", "Spruce", "Baltic_Pine", "Baltic", "Fir"],
+      "node": { "spacing": 560, "density_from": "dress", "minus": "formation,water,dirt_road,cobbles,clearing,cliff", "chance": 1.25, "clump": 5200, "slope_max": 38, "scale_min": 0.75, "scale_max": 1.25, "lean": 0.05, "sink": 25, "footprint": 60 } },
+    "spruce":     { "plants": ["spruce"], "component": { "affect_distance_field_lighting": false, "shadow_cache_invalidation_behavior": "STATIC" },
+      "node": { "spacing": 620, "density_from": "upland", "minus": "formation,water,dirt_road,cobbles,clearing", "chance": 1.3, "clump": 4300, "slope_max": 48, "scale_min": 0.45, "scale_max": 1.05, "lean": 0.03, "sink": 25, "footprint": 60 } },
+    "bracken":    { "plants": ["bracken"],
+      "node": { "spacing": 120, "density_from": "dress,clearing", "minus": "formation,water,dirt_road,cobbles", "chance": 0.85, "clump": 1500, "slope_max": 48, "scale_min": 0.6, "scale_max": 1.15, "lean": 0.35, "sink": 2 } },
+    "understory": { "kit": ["tree_broadleaf"], "only": ["Hornbeam_Forest_09", "Hornbeam_Forest_10"],
+      "node": { "spacing": 430, "density_from": "dress", "minus": "formation,water,dirt_road,cobbles,clearing", "chance": 0.9, "clump": 3100, "slope_max": 42, "scale_min": 0.6, "scale_max": 1.2, "lean": 0.1, "sink": 12, "footprint": 40 } },
+    "saplings":   { "kit": ["sapling"],
+      "node": { "spacing": 210, "density_from": "dress", "minus": "formation,water,dirt_road,cobbles,clearing", "chance": 0.8, "clump": 1900, "slope_max": 46, "scale_min": 0.6, "scale_max": 1.5, "lean": 0.2, "sink": 4 } },
+    "ferns":      { "when": [{ "plants": "bracken", "node": { "chance": 0.12 } }], "kit": ["fern"],
+      "node": { "spacing": 95, "density_from": "dress", "minus": "formation,water,dirt_road,cobbles", "chance": 0.6, "clump": 1300, "slope_max": 50, "scale_min": 0.6, "scale_max": 1.25, "lean": 0.6, "sink": 2 } },
+    "low":        { "kit": ["ground_cover"],
+      "node": { "spacing": 66, "density_from": "dress", "minus": "formation,water,dirt_road,cobbles", "chance": 1.0, "clump": 900, "slope_max": 52, "scale_min": 0.8, "scale_max": 1.7, "lean": 0.8, "sink": 1 } },
+    "bushes":     { "scans": ["shrub_04", "nettle_plant"], "plant": true, "tint": [0.7, 0.85, 0.55], "scalars": { "RootCm": 12 },
+      "node": { "spacing": 230, "density_from": "dress", "minus": "formation,water,dirt_road,cobbles", "chance": 0.75, "clump": 1600, "slope_max": 52, "scale_min": 0.7, "scale_max": 1.8, "lean": 0.4, "sink": 3 } },
+    "flowers":    { "scans": ["celandine_01", "periwinkle_plant", "shrub_sorrel_01"], "plant": true, "tint": [0.75, 0.9, 0.65], "scalars": { "RootCm": 6 },
+      "node": { "spacing": 85, "density_from": "dress", "minus": "formation,water,dirt_road,cobbles", "chance": 0.6, "clump": 700, "slope_max": 46, "scale_min": 0.8, "scale_max": 1.9, "lean": 0.8, "sink": 1 } },
+    "logs":       { "scans": ["dead_tree_trunk", "dead_tree_trunk_02", "tree_stump_01"], "tint": [0.6, 0.58, 0.54], "scalars": { "BlendHeight": 12, "CoverUpward": 0.5, "Moss": 0.8 },
+      "node": { "spacing": 1500, "density_from": "dress", "minus": "formation,water,dirt_road,cobbles,clearing", "chance": 0.55, "clump": 2600, "slope_max": 34, "scale_min": 0.6, "scale_max": 1.3, "lean": 1, "sink": 10 } },
+    "dead":       { "kit": ["shrub"],
+      "node": { "spacing": 420, "density_from": "dress", "minus": "formation,water,dirt_road,cobbles", "chance": 0.35, "clump": 1500, "slope_max": 50, "scale_min": 0.8, "scale_max": 1.7, "lean": 0.6, "sink": 2 } },
+    "ledge_trees":  { "kit": ["tree_broadleaf"], "only": ["Hornbeam_Forest_09", "Hornbeam_Forest_10"], "on": "ledges", "node": { "spacing": 420, "chance": 0.02, "clump": 1500, "scale_min": 0.45, "scale_max": 1.0, "lean": 0.1, "sink": 25 } },
+    "ledge_shrubs": { "kit": ["sapling"], "on": "ledges", "node": { "spacing": 130, "chance": 0.12, "clump": 900, "scale_min": 0.6, "scale_max": 1.6, "lean": 0.3, "sink": 6 } },
+    "ledge_ferns":  { "kit": ["fern"], "on": "ledges", "node": { "spacing": 70, "chance": 0.4, "clump": 700, "scale_min": 0.45, "scale_max": 1.0, "lean": 0.7, "sink": 3 } },
+    "ledge_low":    { "kit": ["ground_cover"], "on": "ledges", "node": { "spacing": 40, "chance": 0.5, "clump": 500, "scale_min": 0.8, "scale_max": 1.5, "lean": 0.9, "sink": 1 } },
+    "ivy":          { "kit": ["ivy"], "on": "faces", "node": { "spacing": 110, "chance": 0.35, "clump": 800, "scale_min": 0.9, "scale_max": 2.2, "face_out": true, "lean": 1, "inset": 4, "sink": 30 } }
+  }
+}

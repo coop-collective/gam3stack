@@ -1,0 +1,46 @@
+{
+  // A different world from the same compiler: ringed peaks, autumn woods, one hill town and a block-style quarry.
+  "seed": 4, "size": 2048, "cell": 1,
+
+  "terrain": [
+    { "op": "island", "radius": 0.8, "rise": 30, "floor": -30, "coast": 0.24, "scale": 520, "bluff": 40, "cliffs": 0.4 },
+    { "op": "noise", "type": "fbm", "scale": 420, "amp": 24, "warp": 0.3 },
+    { "op": "range", "at": [0, -0.42], "length": 0.55, "angle": 12, "width": 0.3, "height": 280 },
+    { "op": "range", "at": [0.45, 0.3], "length": 0.25, "angle": 70, "width": 0.22, "height": 130 },
+    { "op": "drainage" }, { "op": "shore", "cliffs": 0.4 }, { "op": "talus" }, { "op": "strata" }
+  ],
+  // Steep, tilted beds in the north and rounded wooded hills in the south.
+  "rock": { "base": "hills", "regions": [ { "type": "folded", "at": [0.1, -0.44], "radius": 0.5 }, { "type": "alpine", "at": [-0.2, -0.45], "radius": 0.24 } ] },
+  "rivers": { "count": 2, "width": [2.5, 9], "depth": 1.7, "valley": 24, "minLength": 380 },
+  "climate": { "wind": [1, 0.35], "rain": 0.55, "shadow": 0.6, "warmth": 0.62, "lapse": 0.0042, "northSouth": 0.14 },
+
+  "towns": {
+    "hilltown": { "mode": "dynamic", "radius": 120, "population": 260, "style": "timber_frontier", "buildings": 30,
+      "where": { "slope": [null, 12], "height": [12, 80], "coast": [120, null] } }
+  },
+  "landmarks": { "beacon": { "kind": "watchtower", "radius": 14, "prefer": "high", "apart": 300, "where": { "height": [35, 110, 15], "slope": [null, 18], "coast": [60, null] } } },
+  "roads": { "width": 4.5, "maxGrade": 0.15, "links": { "beacon_road": ["hilltown", "beacon"] }, "overrides": { "beacon_road": { "maxGrade": 0.22 } } },
+  "voxels": { "quarry": { "radius": 6, "length": 50, "chamber": 1, "cell": 2, "mesh": "cubic", "facing": [-0.6, 0.8], "where": { "slope": [28, null], "height": [8, 90] } } },
+
+  "biomes": {
+    "pine_valley": { "extends": "pine_valley", "where": { "temperature": [null, 0.42, 0.12] } },
+    "autumn_wood": { "extends": "autumn_wood", "where": { "temperature": [0.4, null, 0.12] }, "weight": 1.15, "expect": [0.25, 0.9] },
+    "shore": { "extends": "shore", "where": { "height": [null, 3.2, 2], "coast": [null, 26, 12] }, "weight": 1.7 }
+  },
+  // Shift a scanned surface toward the look of this world.
+  "surfaces": {
+    "meadow": { "tint": [0.52, 0.72, 0.34] }, "moss": { "tint": [0.9, 1, 0.8] }, "needles": { "tint": [0.8, 0.8, 0.72] }, "mud": { "tint": [0.8, 0.82, 0.75] },
+    "cliff": { "tint": [0.8, 0.88, 0.94], "tileM": 10 }, "cliff_mossy": { "tint": [0.8, 0.9, 0.82] }, "cliff_dry": { "tint": [0.92, 0.86, 0.8], "tileM": 12 },
+    "dry_soil": { "tint": [0.8, 0.86, 0.86], "tileM": 5.5 }, "red_soil": { "tint": [0.8, 0.8, 0.8], "tileM": 5 }, "sand": { "tint": [1.35, 1.28, 1.12] }, "dirt_road": { "tint": [0.82, 0.76, 0.66] }
+  },
+  // Painted over every biome, in order.
+  "ground": [
+    { "surface": "sand", "where": { "height": [null, 1.4, 1.2], "rock": [null, 0.25, 0.3] } },
+    { "surface": "pebbles", "where": { "river": [null, 1.2, 2.5], "height": [0.2, null, 0.5] }, "amount": 0.95 },
+    { "surface": "dirt_road", "where": { "road": [null, 0.2, 1.4] } },
+    { "surface": "dirt_road", "where": { "lived": [null, 0.8, 2.5] }, "noise": { "scale": 5, "cover": 0.7 }, "amount": 0.7 },
+    { "surface": "dirt_road", "where": { "paved": [null, 0.4, 1.2] } },
+    { "surface": "cobbles", "where": { "paved": [null, 0.3, 0.7], "moisture": [0.42, null] } }
+  ],
+  "views": [ "aerial", "low", "biome:autumn_wood", "town:hilltown", "river", "beacon", "cave" ]
+}

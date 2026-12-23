@@ -1,0 +1,5 @@
+{
+  // Per metre. Absorption removes red first; scattering gives the water its own colour.
+  "sea": { "absorption": [0.42, 0.075, 0.045], "scattering": [0.006, 0.022, 0.026], "waveHeight": 0.75, "waveLength": 38, "wind": [1, 0.35], "roughness": 0.06, "foam": 1 },
+  "river": { "absorption": [0.62, 0.28, 0.34], "scattering": [0.03, 0.04, 0.026], "speed": 1.1, "roughness": 0.07, "foam": 1 }
+}

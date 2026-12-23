@@ -1,0 +1,17 @@
+{
+  "size": [1920, 1080],
+  "settleFrames": 120,
+  // Every place in the pack gets a view as well, named after it.
+  "views": {
+    "aerial":   { "kind": "aerial" },
+    "mountain": { "kind": "mountain" },
+    "coast":    { "kind": "coast" },
+    "river":    { "kind": "river" },
+    "pine":     { "kind": "eye", "of": ["biome_pine_valley", "needles"], "salt": 1 },
+    "lowland":  { "kind": "eye", "of": ["biome_green_lowland", "meadow"], "salt": 2 },
+    "scrub":    { "kind": "eye", "of": ["biome_dry_scrub", "red_soil"], "salt": 3 },
+    "shore":    { "kind": "eye", "of": ["biome_shore", "sand"], "salt": 4 },
+    "cliff":    { "kind": "eye", "of": ["cliff", "cliff_mossy", "cliff_dry"], "minSlope": 12, "maxSlope": 34, "distance": 40, "salt": 5 },
+    "ground":   { "kind": "near", "of": ["dry_soil", "red_soil"] }
+  }
+}

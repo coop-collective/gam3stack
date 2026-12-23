@@ -1,0 +1,17 @@
+{
+  // yaw is the direction the light travels, in Unreal degrees (0 = +X, pack x; 90 = +Y, pack z). pitch below zero points down.
+  // "auto" (both): the direction and height that light the views of the focus area best, found by lib/focus.mjs from the shape of the ground.
+  // "focus+N" turns it N degrees from the way the eye level view looks.
+  "sun": { "pitch": "auto", "yaw": "auto", "lux": 95000, "kelvin": 5900, "angle": 0.54, "cloudShadow": 0.55 },
+  "sky": { "intensity": 1.6, "mie": 0.004, "rayleigh": 1.0, "haze": 6, "groundAlbedo": [0.28, 0.3, 0.24] },
+  // coverage: 0 is broken cloud, below is clearer, above is closed. density: how solid they are. scaleKm: size of the pattern.
+  "clouds": { "bottomKm": 1.6, "heightKm": 3.6, "coverage": -0.12, "density": 0.018, "scale": 170, "material": "/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst" },
+  // Fog is for the air near the ground. Distance haze comes from the atmosphere (sky.haze): fog laid over the sky darkens the horizon.
+  "fog": { "density": 0.022, "falloff": 0.1, "cutoffM": 4000, "secondDensity": 0, "secondFalloff": 0.02, "startM": 0, "volumetric": true, "scattering": 0.6, "albedo": [0.78, 0.88, 1.0], "distanceM": 1500 },
+  // Exposure in EV100. The range is kept narrow, so that shade stays darker than sun.
+  "exposure": { "min": 11.8, "max": 14.4, "bias": -0.2 },
+  "look": { "contrast": 1.1, "saturation": 0.9, "bloom": 0.35, "vignette": 0.4, "sharpen": 0.5, "localHighlights": 0.68, "localShadows": 0.62 },
+  "lumen": { "scene": 1.5, "gather": 2, "reflections": 2, "viewDistanceM": 1200,
+    // Sky light that still reaches a point which finds no open sky, as light through many leaves does, and the distance in metres at which all of it does.
+    "leak": 0.06, "leakM": 12 }
+}

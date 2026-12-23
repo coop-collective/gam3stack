@@ -1,0 +1,29 @@
+{
+  "ground": { "base": "needles", "rules": [
+    { "surface": "moss", "where": { "soil": [0.5, null, 0.25] }, "noise": { "scale": 26, "cover": 0.5 }, "amount": 0.85 },
+    { "surface": "meadow", "where": { "shade": [null, 0.22] }, "noise": { "scale": 40, "cover": 0.62 }, "amount": 0.9 },
+    { "surface": "leaf_litter", "where": { "moisture": [0.6, null] }, "noise": { "scale": 18, "cover": 0.35 }, "amount": 0.7 },
+    { "surface": "pebbles", "where": { "talus": [0.45, null, 0.3] }, "amount": 0.9 },
+    { "surface": "cliff", "where": { "rock": [0.34, null, 0.2] }, "amount": 0.97 },
+    { "surface": "cliff_mossy", "where": { "rock": [0.34, null, 0.2], "slope": [null, 46, 6], "moisture": [0.66, null, 0.08] }, "noise": { "scale": 14, "cover": 0.35 }, "amount": 0.45 }
+  ] },
+  "trees": [
+    { "model": "fir", "perHa": 330, "size": [0.62, 1.25], "spacing": 3.4, "crown": 3, "where": { "soil": [0.3, null, 0.25], "moisture": [0.3, null, 0.12] }, "clump": { "scale": 95, "cover": 0.74 } },
+    { "model": "pine", "perHa": 120, "size": [0.6, 1.05], "spacing": 4, "crown": 3.4, "tint": [0.86, 1.02, 0.74], "where": { "soil": [0.3, null, 0.15] }, "clump": { "scale": 120, "cover": 0.55 } },
+    { "model": "fir_young", "perHa": 210, "size": [0.35, 1], "spacing": 2.2, "crown": 1.8, "where": { "soil": [0.26, null, 0.25], "moisture": [0.34, null, 0.12] }, "clump": { "scale": 45, "cover": 0.42 } }
+  ],
+  "rocks": [
+    { "model": "rocks_mossy", "perHa": 26, "size": [0.6, 2.1], "spacing": 2, "where": { "slope": [null, 34] }, "clump": { "scale": 34, "cover": 0.4 } },
+    { "model": "log", "perHa": 9, "size": [1, 2], "spacing": 2, "where": { "slope": [null, 20] } },
+    { "model": "stump", "perHa": 8, "size": [0.7, 1.2], "spacing": 2, "where": { "slope": [null, 25] } },
+    { "model": "cliff_mossy", "perHa": 16, "size": [1.4, 3.4], "spacing": 3, "where": { "slope": [34, 48] } }
+  ],
+  "shrubs": [
+    { "model": "fern", "perHa": 2600, "size": [1.1, 2.6], "where": { "slope": [null, 34] }, "clump": { "scale": 14, "cover": 0.55 } },
+    { "model": "shrub_leafy", "perHa": 260, "size": [1.5, 3], "clump": { "scale": 22, "cover": 0.3 } }
+  ],
+  "cover": [
+    { "model": "grass_green", "perHa": 5600, "size": [1, 1.9], "tint": [0.82, 0.92, 0.72], "where": { "slope": [null, 36], "shade": [null, 0.75] }, "clump": { "scale": 13, "cover": 0.66 } },
+    { "model": "sorrel", "perHa": 4000, "size": [1.4, 2.6], "clump": { "scale": 5, "cover": 0.4 } }
+  ]
+}

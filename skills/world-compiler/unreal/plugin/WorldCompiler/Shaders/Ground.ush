@@ -1,0 +1,150 @@
+// The ground: picks the three strongest layers at a point, samples only those from the texture arrays, and blends them
+// by height. Everything tunable is in the Table texture, built from config/ground.json, so tuning compiles no shader.
+#pragma once
+
+#define WC_MAX 16
+#define WC_PICK 3
+
+// One column for each layer.  Row 0: tile m, height contrast, spin, 1 = triplanar.  Row 1: tint, saturation.
+// Row 2: roughness scale, roughness offset, normal strength, displacement m.  Row 3: rock layer for steep ground, darkening when wet,
+// macro strength, colour contrast.  Row 4: second tint, its strength.
+// Rows 5 and 6 are global, one column each: see WCGlobal.
+struct FWCLayer { float Tile, Contrast, Spin, Tri; float3 Tint; float Sat; float RoughScale, RoughAdd, Bump, Lift; int Rock; float WetDark, Macro, Punch; float3 Alt; float AltAmount; };
+FWCLayer WCLayer(Texture2D T, int I)
+{
+	float4 A = T.Load(int3(I, 0, 0)), B = T.Load(int3(I, 1, 0)), C = T.Load(int3(I, 2, 0)), D = T.Load(int3(I, 3, 0)), E = T.Load(int3(I, 4, 0)); FWCLayer L;
+	L.Tile = A.x; L.Contrast = A.y; L.Spin = A.z; L.Tri = A.w; L.Tint = B.xyz; L.Sat = B.w; L.RoughScale = C.x; L.RoughAdd = C.y; L.Bump = C.z; L.Lift = C.w; L.Rock = (int)round(D.x); L.WetDark = D.y; L.Macro = D.z; L.Punch = D.w; L.Alt = E.xyz; L.AltAmount = E.w; return L;
+}
+// 0 blend depth, weight noise, noise scale m, -   1 slope start, slope end (degrees), slope noise, mask rock gain   2 macro scales m x3, hue drift
+// 3 shore wet height m, wet roughness, puddle amount, river wet gain   4 cavity dark, crest light, flow dark, -   5 strata height m, strata strength, rock macro tile, rock macro strength
+// 6 displacement range m, fade start m, fade end m, -   7 talus layer, talus gain, -, -
+float4 WCGlobal(Texture2D T, int I) { return T.Load(int3(I, 5, 0)); }
+
+float WCHash(float2 P) { float3 Q = frac(P.xyx * .1031); Q += dot(Q, Q.yzx + 33.33); return frac((Q.x + Q.y) * Q.z); }
+float2 WCHash2(float2 P) { float3 Q = frac(P.xyx * float3(.1031, .1030, .0973)); Q += dot(Q, Q.yzx + 33.33); return frac((Q.xx + Q.yz) * Q.zy); }
+float WCNoise(float2 P) { float2 I = floor(P), F = frac(P); F = F * F * F * (F * (F * 6 - 15) + 10); return lerp(lerp(WCHash(I), WCHash(I + float2(1, 0)), F.x), lerp(WCHash(I + float2(0, 1)), WCHash(I + float2(1, 1)), F.x), F.y); }
+float WCFbm(float2 P) { float S = 0, A = .5; for (int I = 0; I < 4; I++) { S += A * WCNoise(P); P = float2(P.x * .8 - P.y * .6, P.x * .6 + P.y * .8) * 2.03 + 17.3; A *= .5; } return S / .9375; }
+
+struct FWCPick { int I[WC_PICK]; float W[WC_PICK]; float Wet, Cavity, Flow, Steep; };
+
+// Masks: R wetness, G flow, B cavity, A river bank.  Extra: R rock, G talus, B wear, A deposit.
+FWCPick WCPick(Texture2D Table, float3 P, float3 N, float4 Wa, float4 Wb, float4 Wc, float4 Wd, float4 Masks, float4 Extra)
+{
+	float W[WC_MAX] = { Wa.x, Wa.y, Wa.z, Wa.w, Wb.x, Wb.y, Wb.z, Wb.w, Wc.x, Wc.y, Wc.z, Wc.w, Wd.x, Wd.y, Wd.z, Wd.w }; FWCPick R;
+	float4 G0 = WCGlobal(Table, 0), G1 = WCGlobal(Table, 1), G3 = WCGlobal(Table, 3), G7 = WCGlobal(Table, 7);
+	float Rough = WCFbm(P.xy / G0.z), Fine = WCFbm(P.xy / (G0.z * .23) + 9.1);
+	// Steep ground turns to the rock that belongs to each soil.
+	float Degrees = acos(saturate(N.z)) * 57.29578; float Rock = smoothstep(G1.x, G1.y, Degrees + (Rough + Fine - 1) * G1.z); Rock = max(Rock, saturate(Extra.r * G1.w * (.55 + .9 * Fine) - .1));
+	float Moved[WC_MAX]; int K; for (K = 0; K < WC_MAX; K++) Moved[K] = W[K];
+	for (K = 0; K < WC_MAX; K++) if (W[K] > .004) { int To = (int)round(Table.Load(int3(K, 3, 0)).x); if (To != K) { float Part = W[K] * Rock; Moved[K] -= Part; Moved[To] += Part; } }
+	if (G7.x >= 0) { float Talus = saturate(Extra.g * G7.y * (.4 + 1.2 * Fine)) * (1 - Rock); for (K = 0; K < WC_MAX; K++) Moved[K] *= 1 - Talus; Moved[(int)G7.x] += Talus; }
+	// The pack is coarser than a boot print: break its soft edges up before the height blend sharpens them.
+	for (K = 0; K < WC_MAX; K++) { float V = Moved[K], Edge = V * (1 - V) * 4; Moved[K] = max(0, V + Edge * G0.y * (WCNoise(P.xy / (G0.z * .11) + K * 7.7) + Fine - 1)); }
+	for (int S = 0; S < WC_PICK; S++) { int Best = 0; float Top = -1; for (K = 0; K < WC_MAX; K++) if (Moved[K] > Top) { Top = Moved[K]; Best = K; } R.I[S] = Best; R.W[S] = max(0, Top); Moved[Best] = -2; }
+	float Sum = max(1e-4, R.W[0] + R.W[1] + R.W[2]); R.W[0] /= Sum; R.W[1] /= Sum; R.W[2] /= Sum;
+	float Shore = 1 - smoothstep(G3.x * .35, G3.x, P.z + (Rough - .5) * G3.x * .7); R.Wet = saturate(max(Shore, max(Masks.a * G3.w, Masks.r * .8)) * (.75 + .5 * Rough)); R.Cavity = Masks.b * 2 - 1; R.Flow = Masks.g; R.Steep = Rock; return R;
+}
+
+void WCHeightBlend(inout FWCPick R, float3 Heights, float3 Contrast, float Depth)
+{
+	float3 V = float3(R.W[0], R.W[1], R.W[2]); float3 H = V + Heights * Contrast * saturate(V * 6); H *= V > .002; float Top = max(H.x, max(H.y, H.z)) - Depth; float3 B = max(H - Top, 0) * saturate(V * 40); B /= max(1e-4, B.x + B.y + B.z); R.W[0] = B.x; R.W[1] = B.y; R.W[2] = B.z;
+}
+
+// Three randomly turned and shifted copies on a hexagonal grid hide the repeat of a scan.
+void WCHex(float2 Uv, out float3 W, out float2 A, out float2 B, out float2 C)
+{
+	float2 S = float2(Uv.x - .57735027 * Uv.y, 1.15470054 * Uv.y) * 1.15; float2 Base = floor(S); float3 T = float3(frac(S), 0); T.z = 1 - T.x - T.y; float Q = step(0, -T.z), Q2 = 2 * Q - 1;
+	W = float3(-T.z * Q2, Q - T.y * Q2, Q - T.x * Q2); A = Base + float2(Q, Q); B = Base + float2(Q, 1 - Q); C = Base + float2(1 - Q, Q);
+}
+
+struct FWCTexel { float4 Color; float2 Bump; float Rough, AO; };
+
+FWCTexel WCTiled(Texture2DArray ColorMap, SamplerState ColorS, Texture2DArray SurfaceMap, SamplerState SurfaceS, float2 Uv, float2 Dx, float2 Dy, int I, float Spin)
+{
+	FWCTexel O = (FWCTexel)0; float3 W; float2 Id[3]; WCHex(Uv, W, Id[0], Id[1], Id[2]); W = pow(W, 5); W /= W.x + W.y + W.z; float Sum = 0;
+	for (int K = 0; K < 3; K++)
+	{
+		if (W[K] < .02) continue; float2 R = WCHash2(Id[K] + 3.1); float Angle = (R.x - .5) * 6.2831853 * Spin, C = cos(Angle), S = sin(Angle); float2x2 M = float2x2(C, -S, S, C);
+		float3 At = float3(mul(M, Uv) + R * 7.31, I); float2 X = mul(M, Dx), Y = mul(M, Dy); float4 Col = ColorMap.SampleGrad(ColorS, At, X, Y), Sur = SurfaceMap.SampleGrad(SurfaceS, At, X, Y);
+		float V = W[K] * (.25 + Col.a); O.Color += Col * V; O.Bump += mul(Sur.xy * 2 - 1, M) * V; O.Rough += Sur.z * V; O.AO += Sur.w * V; Sum += V;
+	}
+	Sum = 1 / max(Sum, 1e-4); O.Color *= Sum; O.Bump *= Sum; O.Rough *= Sum; O.AO *= Sum; return O;
+}
+
+struct FWCGround { float3 Color, Normal; float Rough, AO, Height, Wet; };
+
+FWCGround WCGround(Texture2DArray ColorMap, SamplerState ColorS, Texture2DArray SurfaceMap, SamplerState SurfaceS, Texture2D Table, float3 P, float3 Dx, float3 Dy, float3 N, FWCPick R)
+{
+	float4 G2 = WCGlobal(Table, 2), G3 = WCGlobal(Table, 3), G4 = WCGlobal(Table, 4), G5 = WCGlobal(Table, 5); float Blend = WCGlobal(Table, 0).x;
+	float M1 = WCFbm(P.xy / G2.x), M2 = WCFbm(P.xy / G2.y + 5.3), M3 = WCNoise(P.xy / G2.z + 2.7); float Macro = (M1 * .45 + M2 * .35 + M3 * .2) * 2 - 1;
+	float3 Colors[WC_PICK], Bends[WC_PICK]; float Roughs[WC_PICK], AOs[WC_PICK], Darks[WC_PICK]; float3 Heights = 0, Contrast = 1;
+	for (int K = 0; K < WC_PICK; K++)
+	{
+		Colors[K] = Bends[K] = 0; Roughs[K] = AOs[K] = 1; Darks[K] = 0; if (R.W[K] < .004) continue; const int I = R.I[K]; const FWCLayer L = WCLayer(Table, I); FWCTexel T = (FWCTexel)0; float3 Bend = 0; const float Inv = 1 / L.Tile;
+		if (L.Tri < .5 && N.z > .88) { T = WCTiled(ColorMap, ColorS, SurfaceMap, SurfaceS, P.xy * Inv, Dx.xy * Inv, Dy.xy * Inv, I, L.Spin); Bend = float3(T.Bump, 0); }
+		else
+		{
+			// Loose layers come here on banks, where a map laid from above would be drawn out into streaks.
+			float3 A = pow(abs(N), 5); A /= A.x + A.y + A.z; A *= A > .06; A /= A.x + A.y + A.z; const float Cliff = step(.5, L.Tri);
+			for (int Q = 0; Q < 3; Q++) if (A[Q] > 0)
+			{
+				float2 Uv = Q == 0 ? float2(P.y, -P.z) : Q == 1 ? float2(P.x, -P.z) : P.xy, X = Q == 0 ? float2(Dx.y, -Dx.z) : Q == 1 ? float2(Dx.x, -Dx.z) : Dx.xy, Y = Q == 0 ? float2(Dy.y, -Dy.z) : Q == 1 ? float2(Dy.x, -Dy.z) : Dy.xy;
+				FWCTexel V = WCTiled(ColorMap, ColorS, SurfaceMap, SurfaceS, (Uv + Q * 3.3) * Inv, X * Inv, Y * Inv, I, L.Spin); T.Color += V.Color * A[Q]; T.Rough += V.Rough * A[Q]; T.AO += V.AO * A[Q];
+				float3 Turn = Q == 0 ? float3(0, V.Bump.x, -V.Bump.y) : Q == 1 ? float3(V.Bump.x, 0, -V.Bump.y) : float3(V.Bump, 0);
+				// The same rock again, much larger, carries the shapes that a cliff shows from a distance.
+				float Big = Inv / G5.z; float3 Far = float3((Uv + 11.7) * Big, I); float4 Wide = SurfaceMap.SampleGrad(SurfaceS, Far, X * Big, Y * Big); float2 Wb = (Wide.xy * 2 - 1) * G5.w * Cliff; Turn += Q == 0 ? float3(0, Wb.x, -Wb.y) : Q == 1 ? float3(Wb.x, 0, -Wb.y) : float3(Wb, 0);
+				float4 WideC = ColorMap.SampleGrad(ColorS, Far, X * Big, Y * Big); T.Color.rgb *= lerp(1, .55 + WideC.a * .9, G5.w * A[Q] * Cliff); Bend += Turn * A[Q];
+			}
+			float Band = WCNoise(float2((P.z + (M2 - .5) * G5.x * 3) / G5.x, 3.3)) * .65 + WCNoise(float2((P.z + (M2 - .5) * G5.x * 3) / (G5.x * .27), 8.1)) * .35; T.Color.rgb *= 1 + (Band - .5) * 2 * G5.y * Cliff;
+			T.Color.rgb *= 1 - .35 * Cliff * smoothstep(.25, .8, R.Flow) * M3;
+		}
+		float3 C = T.Color.rgb; float Grey = dot(C, float3(.3, .59, .11)); C = lerp(Grey, C, L.Sat) * L.Tint; C *= lerp(1, .55 + T.Color.a * .9, L.Punch);
+		C = lerp(C, C * L.Alt, saturate(smoothstep(.36, .68, M2 * .6 + M3 * .4) * L.AltAmount)); C *= 1 + Macro * L.Macro; C *= 1 + float3(1, 0, -1) * (M1 - .5) * G2.w * L.Macro;
+		Colors[K] = C; Bends[K] = Bend * L.Bump; Roughs[K] = saturate(T.Rough * L.RoughScale + L.RoughAdd); AOs[K] = T.AO; Heights[K] = T.Color.a; Contrast[K] = L.Contrast; Darks[K] = L.WetDark;
+	}
+	// Where a pixel covers more than a stone, the height maps say nothing any more: widen the blend, or far layers meet in hard blots.
+	float Print = max(length(Dx), length(Dy)); WCHeightBlend(R, Heights, Contrast, lerp(Blend, .9, smoothstep(.01, .25, Print))); FWCGround O; float3 Bend = 0; float Dark = 0; O.Color = 0; O.Rough = O.AO = O.Height = 0;
+	for (int J = 0; J < WC_PICK; J++) { float V = R.W[J]; O.Color += Colors[J] * V; Bend += Bends[J] * V; O.Rough += Roughs[J] * V; O.AO += AOs[J] * V; O.Height += Heights[J] * V; Dark += Darks[J] * V; }
+	O.Color *= 1 - G4.x * saturate(R.Cavity * 2) + G4.y * saturate(-R.Cavity * 2); O.Color *= 1 - G4.z * smoothstep(.3, .9, R.Flow); O.AO *= 1 - .4 * saturate(R.Cavity * 1.6);
+	// Water darkens porous ground, smooths it, and stands in the low spots.
+	float Wet = saturate(R.Wet * 1.25 - O.Height * .25), Pool = saturate((R.Wet - .55) * 3) * saturate((.42 - O.Height) * 5) * G3.z * saturate((N.z - .9) * 12);
+	O.Color = lerp(O.Color, pow(max(O.Color, 1e-4), 1.18) * .62, Wet * Dark); O.Rough = lerp(O.Rough, G3.y, Wet * .85); O.Rough = lerp(O.Rough, .06, Pool); Bend *= 1 - Pool * .92;
+	Bend -= N * dot(N, Bend); O.Normal = normalize(N + Bend); O.Wet = Wet; return O;
+}
+
+// Displacement runs in the Nanite tessellator, which has no screen derivatives, so the mip comes from the distance.
+float WCHeightTap(Texture2DArray M, SamplerState S, float2 Uv, int I, float Spin, float Mip)
+{
+	float3 W; float2 Id[3]; WCHex(Uv, W, Id[0], Id[1], Id[2]); W = pow(W, 5); W /= W.x + W.y + W.z; float Sum = 0, H = 0;
+	for (int K = 0; K < 3; K++) { if (W[K] < .02) continue; float2 R = WCHash2(Id[K] + 3.1); float A = (R.x - .5) * 6.2831853 * Spin, C = cos(A), Q = sin(A); float V = M.SampleLevel(S, float3(mul(float2x2(C, -Q, Q, C), Uv) + R * 7.31, I), Mip).a, G = W[K] * (.25 + V); H += V * G; Sum += G; }
+	return H / max(Sum, 1e-4);
+}
+float WCDisplace(Texture2DArray ColorMap, SamplerState S, Texture2D Table, float3 P, float3 N, FWCPick R, float Distance)
+{
+	float4 G6 = WCGlobal(Table, 6); /* Steep faces are pulled along the slope into walls and holes, so they stay flat. */ float Fade = (1 - smoothstep(G6.y, G6.z, Distance)) * smoothstep(.62, .82, N.z); if (Fade <= 0) return .5; float3 H = 0, Contrast = 1, Lift = 0; float Size = 2048;
+	for (int K = 0; K < WC_PICK; K++)
+	{
+		if (R.W[K] < .004) continue; const FWCLayer L = WCLayer(Table, R.I[K]); float Mip = clamp(log2(max(Distance, 1) * .0011 * Size / L.Tile), 0, 9), V = 0;
+		if (L.Tri < .5) V = WCHeightTap(ColorMap, S, P.xy / L.Tile, R.I[K], L.Spin, Mip);
+		else { float3 A = pow(abs(N), 5); A /= A.x + A.y + A.z; A *= A > .06; A /= A.x + A.y + A.z; for (int Q = 0; Q < 3; Q++) if (A[Q] > 0) { float2 Uv = Q == 0 ? float2(P.y, -P.z) : Q == 1 ? float2(P.x, -P.z) : P.xy; V += WCHeightTap(ColorMap, S, (Uv + Q * 3.3) / L.Tile, R.I[K], L.Spin, Mip) * A[Q]; } }
+		H[K] = V; Contrast[K] = L.Contrast; Lift[K] = L.Lift;
+	}
+	WCHeightBlend(R, H, Contrast, WCGlobal(Table, 0).x); float D = 0; for (int J = 0; J < WC_PICK; J++) D += R.W[J] * (H[J] - .5) * Lift[J]; return saturate(.5 + D / G6.x * Fade);
+}
+
+// A rock mesh up close: the grain of a ground layer from all sides, and moss with its own relief on what faces up.
+float3 WCRockSkin(Texture2DArray ColorMap, SamplerState ColorS, Texture2DArray SurfaceMap, SamplerState SurfaceS, Texture2D Table, float3 P, float3 Dx, float3 Dy, float3 Base, float3 N, float Rough, int Grain, float Tile, float Bump, int MossLayer, float Moss, out float3 NormalOut, out float RoughOut, out float AO)
+{
+	float3 A = pow(abs(N), 4); A /= A.x + A.y + A.z; float3 Bend = 0; float High = 0, Shade = 0, Inv = 1 / Tile;
+	for (int Q = 0; Q < 3; Q++) if (A[Q] > .05)
+	{
+		float2 Uv = Q == 0 ? float2(P.y, -P.z) : Q == 1 ? float2(P.x, -P.z) : P.xy, X = Q == 0 ? float2(Dx.y, -Dx.z) : Q == 1 ? float2(Dx.x, -Dx.z) : Dx.xy, Y = Q == 0 ? float2(Dy.y, -Dy.z) : Q == 1 ? float2(Dy.x, -Dy.z) : Dy.xy;
+		float4 S = SurfaceMap.SampleGrad(SurfaceS, float3(Uv * Inv, Grain), X * Inv, Y * Inv); float2 B = S.xy * 2 - 1; Bend += (Q == 0 ? float3(0, B.x, -B.y) : Q == 1 ? float3(B.x, 0, -B.y) : float3(B, 0)) * A[Q]; Shade += S.w * A[Q];
+		High += ColorMap.SampleGrad(ColorS, float3(Uv * Inv, Grain), X * Inv, Y * Inv).a * A[Q];
+	}
+	float3 C = Base * lerp(1, .5 + High, saturate(Bump)); N = normalize(N + (Bend - N * dot(N, Bend)) * Bump); AO = lerp(1, Shade, saturate(Bump));
+	// Streaks of damp and lichen break up the large faces.
+	float Streak = WCFbm(float2(P.x * .9 + P.y * .7, P.z * .13)), Patch = WCFbm(P.xy * .21 + P.z * .17); C *= lerp(.68, 1.16, smoothstep(.25, .7, Streak * .55 + Patch * .45));
+	const FWCLayer L = WCLayer(Table, MossLayer); float2 Um = P.xy / L.Tile; float4 M = ColorMap.SampleGrad(ColorS, float3(Um, MossLayer), Dx.xy / L.Tile, Dy.xy / L.Tile); float3 Green = lerp(dot(M.rgb, float3(.3, .59, .11)), M.rgb, L.Sat) * L.Tint * lerp(.75, 1.1, Patch);
+	float Grown = smoothstep(.42, .72, N.z + (Patch - .5) * .7 + (High - .5) * .35 - (1 - Moss) * .6) * saturate(Moss * 2); NormalOut = normalize(lerp(N, float3(0, 0, 1), Grown * .25)); RoughOut = lerp(saturate(Rough), .95, Grown); return lerp(C, Green, Grown);
+}

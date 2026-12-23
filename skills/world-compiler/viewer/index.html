@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>World compiler</title>
+<style>
+html,body{margin:0;height:100%;background:#0f1a22;overflow:hidden;font:14px/1.45 system-ui,sans-serif;color:#eef3f5}canvas{display:block;outline:0}
+#hud{position:fixed;left:16px;bottom:16px;right:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#hud button,#hud label{background:#0f1a22d9;color:inherit;border:1px solid #ffffff2e;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}#hud button:hover,#hud button:focus-visible{background:#29424f}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#0f1a22}#error{color:#ffb3a0;max-width:60ch;white-space:pre-wrap}.bare #hud{display:none}
+</style>
+<div id="load"><div id="stage">Reading the world file</div><div id="error"></div></div><div id="hud"></div>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module" src="/viewer/main.mjs"></script></html>

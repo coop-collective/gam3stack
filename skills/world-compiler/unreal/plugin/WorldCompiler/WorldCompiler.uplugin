@@ -1,0 +1,12 @@
+{
+	"FileVersion": 3, "Version": 1, "VersionName": "1.0",
+	"FriendlyName": "World Compiler",
+	"Description": "Reads world packs: import helpers for the build script, PCG nodes for pack data, ground shaders and the shoot command.",
+	"Category": "World", "CanContainContent": false, "EnabledByDefault": true,
+	"Modules": [
+		{ "Name": "WorldCompilerShaders", "Type": "Runtime", "LoadingPhase": "PostConfigInit" },
+		{ "Name": "WorldCompiler", "Type": "Runtime", "LoadingPhase": "Default" },
+		{ "Name": "WorldCompilerEditor", "Type": "Editor", "LoadingPhase": "Default" }
+	],
+	"Plugins": [ { "Name": "PCG", "Enabled": true } ]
+}

@@ -1,0 +1,3582 @@
+{
+ "about": "Asset kit for world building agents. Ask by role; entries are in order of preference.",
+ "written": "2026-12-22",
+ "engine": "5.9",
+ "units": "metres; triangles are Nanite source triangles where Nanite is on",
+ "project": ".gam3/unreal-kit/WorldKit.uproject",
+ "grades": {
+  "aaa": "holds up at eye level",
+  "good": "holds up from about 3 m",
+  "passable": "background, or until something better is downloaded",
+  "unviewed": "present and measured, but nobody has judged a lit picture yet"
+ },
+ "rock_sets": {
+  "quarry_grey": "pale grey-beige, layered, vertical block faces: closest to the Electric Dreams pillars",
+  "nordic_grey": "darker grey with green lichen, jagged",
+  "quarry_brown": "pink-brown, tall straight columns; does not match the other two in colour"
+ },
+ "roles": {
+  "cliff_large": [
+   {
+    "asset": "/Game/MS/3D/Quarry_Cliff_ubjuddqda/Smart/SM_ubjuddqda_Smart_00_N1",
+    "size_m": [
+     12.897,
+     3.501,
+     13.218
+    ],
+    "min_m": [
+     -6.414,
+     -1.75,
+     -0.179
+    ],
+    "pivot": "at the base, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 23196,
+    "exposed_face": {
+     "axis": "+Y",
+     "yaw_deg": 90.7,
+     "strength": 0.57
+    },
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "desert",
+     "dry_hills",
+     "quarry",
+     "mountain"
+    ],
+    "rock_set": "quarry_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "ubjuddqda",
+     "title": "Quarry Cliff",
+     "url": "https://www.fab.com/listings/c88f7f3b-bb08-4e38-8ee5-67e120e99ae1",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1998143,
+      "high": 23196,
+      "mid": 9278,
+      "low": 3100
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Quarry_Cliff_ubjuddqda/Smart/SM_ubjuddqda_Smart_00_N1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/3D/Quarry_Cliff_ubjuddqda/Smart/SM_ubjuddqda_Smart_01_N1",
+    "size_m": [
+     12.84,
+     5.212,
+     13.218
+    ],
+    "min_m": [
+     -6.366,
+     -3.462,
+     -0.179
+    ],
+    "pivot": "at the base, off centre (min corner -6.366, -3.462 m)",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 45124,
+    "exposed_face": {
+     "axis": null,
+     "why": "closed or low shape, all sides can be seen"
+    },
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "desert",
+     "dry_hills",
+     "quarry",
+     "mountain"
+    ],
+    "rock_set": "quarry_grey",
+    "note": "closed block, good on every side: use it as the free-standing pillar",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "ubjuddqda",
+     "title": "Quarry Cliff",
+     "url": "https://www.fab.com/listings/c88f7f3b-bb08-4e38-8ee5-67e120e99ae1",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1998143,
+      "high": 23196,
+      "mid": 9278,
+      "low": 3100
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Quarry_Cliff_ubjuddqda/Smart/SM_ubjuddqda_Smart_01_N1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/3D/Quarry_Cliff_ubhubhyda/Smart/SM_ubhubhyda_Smart_N1",
+    "size_m": [
+     13.843,
+     5.564,
+     6.613
+    ],
+    "min_m": [
+     -7.02,
+     -2.847,
+     -0.109
+    ],
+    "pivot": "at the base, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 26774,
+    "exposed_face": {
+     "axis": "+Y",
+     "yaw_deg": 83.5,
+     "strength": 0.53
+    },
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "mountain",
+     "temperate_forest"
+    ],
+    "rock_set": "quarry_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "ubhubhyda",
+     "title": "Quarry Cliff",
+     "url": "https://www.fab.com/listings/97662b16-c6f6-48c9-9cbc-25b1ccf7b7f6",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1998143,
+      "high": 26774,
+      "mid": 14991,
+      "low": 3099
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Quarry_Cliff_ubhubhyda/Smart/SM_ubhubhyda_Smart_N1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/3D/Huge_Nordic_Coastal_Cliff_venrdcgga/SM_Huge_Nordic_Coastal_Cliff_venrdcgga_03_N1",
+    "size_m": [
+     12.749,
+     5.801,
+     8.613
+    ],
+    "min_m": [
+     -6.48,
+     -2.554,
+     0.402
+    ],
+    "pivot": "0.402 m below the lowest point, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 32552,
+    "exposed_face": {
+     "axis": null,
+     "why": "closed or low shape, all sides can be seen"
+    },
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "mountain"
+    ],
+    "rock_set": "nordic_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "venrdcgga",
+     "title": "Huge Nordic Coastal Cliff",
+     "url": "https://www.fab.com/listings/b8f36286-30a9-4ed9-a770-bf27023505c1",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1999999,
+      "high": 44486,
+      "mid": 15569,
+      "low": 2000
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Huge_Nordic_Coastal_Cliff_venrdcgga/SM_Huge_Nordic_Coastal_Cliff_venrdcgga_03_N1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/3D/Quarry_Cliff_ubhvccfda/Smart/SM_ubhvccfda_Smart_00_N1",
+    "size_m": [
+     13.456,
+     9.249,
+     14.253
+    ],
+    "min_m": [
+     -6.803,
+     -4.6,
+     -0.325
+    ],
+    "pivot": "at the base, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 20001,
+    "exposed_face": {
+     "axis": "+Y",
+     "yaw_deg": 121.3,
+     "strength": 0.45
+    },
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "desert",
+     "dry_hills",
+     "quarry"
+    ],
+    "note": "thin shell, open at the back: sink it into the ground or put rock behind it",
+    "rock_set": "quarry_brown",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "ubhvccfda",
+     "title": "Quarry Cliff",
+     "url": "https://www.fab.com/listings/c47f6376-20c4-4631-a6d6-82f626652691",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 3996469,
+      "high": 20001,
+      "mid": 11200,
+      "low": 3099
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Quarry_Cliff_ubhvccfda/Smart/SM_ubhvccfda_Smart_00_N1"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "cliff_medium": [
+   {
+    "asset": "/Game/MS/3D/Cracked_Nordic_Beach_Cliff_ulypfbkqa/SM_Cracked_Nordic_Beach_Cliff_ulypfbkqa_01_N1",
+    "size_m": [
+     3.228,
+     5.682,
+     1.022
+    ],
+    "min_m": [
+     -1.569,
+     -2.831,
+     -0.005
+    ],
+    "pivot": "at the base, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 25374,
+    "exposed_face": {
+     "axis": null,
+     "why": "closed or low shape, all sides can be seen"
+    },
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore"
+    ],
+    "rock_set": "nordic_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "ulypfbkqa",
+     "title": "Cracked Nordic Beach Cliff",
+     "url": "https://www.fab.com/listings/c524bf16-444e-4ac2-963b-05faf2c32f9e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1998320,
+      "high": 25374,
+      "mid": 14207,
+      "low": 5281
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Cracked_Nordic_Beach_Cliff_ulypfbkqa/SM_Cracked_Nordic_Beach_Cliff_ulypfbkqa_01_N1"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "boulder": [
+   {
+    "asset": "/Game/MS/3D/Beach_Boulder_uisjbbis/SM_Beach_Boulder_uisjbbis_01_N1",
+    "size_m": [
+     1.194,
+     0.783,
+     0.524
+    ],
+    "min_m": [
+     -0.597,
+     -0.387,
+     -0.018
+    ],
+    "pivot": "at the base, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 15492,
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "mountain",
+     "temperate_forest"
+    ],
+    "rock_set": "nordic_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "uisjbbis",
+     "title": "Beach Boulder",
+     "url": "https://www.fab.com/listings/68f9ba85-e186-4f62-a6f6-153ae6100c2a",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1000000,
+      "high": 15492,
+      "mid": 3954,
+      "low": 1376
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Beach_Boulder_uisjbbis/SM_Beach_Boulder_uisjbbis_01_N1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/3D/Beach_Boulder_ukopeess/SM_Beach_Boulder_ukopeess_01_N1",
+    "size_m": [
+     1.803,
+     1.838,
+     1.046
+    ],
+    "min_m": [
+     -0.901,
+     -0.919,
+     -0.101
+    ],
+    "pivot": "0.101 m above the lowest point, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 20640,
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "mountain"
+    ],
+    "rock_set": "quarry_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "ukopeess",
+     "title": "Beach Boulder",
+     "url": "https://www.fab.com/listings/57150ce5-9e47-4aad-a996-a3ef8ee3271f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 2000000,
+      "high": 20640,
+      "mid": 4660,
+      "low": 2456
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Beach_Boulder_ukopeess/SM_Beach_Boulder_ukopeess_01_N1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/3D/Beach_Boulder_ukopeijs/SM_Beach_Boulder_ukopeijs_01_N1",
+    "size_m": [
+     1.962,
+     1.688,
+     1.192
+    ],
+    "min_m": [
+     -0.967,
+     -0.923,
+     -0.132
+    ],
+    "pivot": "0.132 m above the lowest point, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 18734,
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "desert",
+     "dry_hills",
+     "quarry",
+     "rocky_shore",
+     "temperate_forest"
+    ],
+    "rock_set": "quarry_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "ukopeijs",
+     "title": "Beach Boulder",
+     "url": "https://www.fab.com/listings/8b2ec333-f6a8-43aa-ba52-03f1e05139b3",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 2000000,
+      "high": 18734,
+      "mid": 4432,
+      "low": 1838
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Beach_Boulder_ukopeijs/SM_Beach_Boulder_ukopeijs_01_N1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/3D/Beach_Rock_wenobjws/SM_Beach_Rock_wenobjws_01_N1",
+    "size_m": [
+     0.658,
+     0.551,
+     0.361
+    ],
+    "min_m": [
+     -0.299,
+     -0.358,
+     -0.066
+    ],
+    "pivot": "0.066 m above the lowest point, off centre (min corner -0.299, -0.358 m)",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 1966,
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "mountain",
+     "temperate_forest"
+    ],
+    "rock_set": "nordic_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "wenobjws",
+     "title": "Beach Rock",
+     "url": "https://www.fab.com/listings/52551f6b-5221-4106-9315-9afacb26dbb9",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1000000,
+      "high": 9456,
+      "mid": 3318,
+      "low": 654
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Beach_Rock_wenobjws/SM_Beach_Rock_wenobjws_01_N1"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "rock_small": [
+   {
+    "asset": "/Game/MS/3D/Nordic_Beach_Rock_uknnfet/SM_Nordic_Beach_Rock_uknnfet_02_N1",
+    "size_m": [
+     0.2,
+     0.172,
+     0.128
+    ],
+    "min_m": [
+     -0.1,
+     -0.086,
+     -0.064
+    ],
+    "pivot": "at the middle height, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 602,
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "river"
+    ],
+    "rock_set": "nordic_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "uknnfet",
+     "title": "Nordic Beach Rock",
+     "url": "https://www.fab.com/listings/1fe912e9-c04b-47cf-9dca-4562febf3a2c",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1000000,
+      "high": 4830,
+      "mid": 1206,
+      "low": 164
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Nordic_Beach_Rock_uknnfet/SM_Nordic_Beach_Rock_uknnfet_02_N1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/3D/Nordic_Beach_Rock_vgjicivmw/SM_Nordic_Beach_Rock_vgjicivmw_01_N1",
+    "size_m": [
+     0.274,
+     0.194,
+     0.168
+    ],
+    "min_m": [
+     -0.138,
+     -0.095,
+     -0.004
+    ],
+    "pivot": "at the base, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 746,
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "river"
+    ],
+    "rock_set": "nordic_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "vgjicivmw",
+     "title": "Nordic Beach Rock",
+     "url": "https://www.fab.com/listings/9e45e1f5-0df9-433c-8fc7-ccd03041074a",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1000000,
+      "high": 4850,
+      "mid": 1438,
+      "low": 162
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Nordic_Beach_Rock_vgjicivmw/SM_Nordic_Beach_Rock_vgjicivmw_01_N1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/3D/Nordic_Beach_Rock_vgjjbfvmw/SM_Nordic_Beach_Rock_vgjjbfvmw_01_N1",
+    "size_m": [
+     0.243,
+     0.208,
+     0.152
+    ],
+    "min_m": [
+     -0.121,
+     -0.104,
+     -0.076
+    ],
+    "pivot": "at the middle height, centred",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 656,
+    "kind": "solid",
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "river"
+    ],
+    "rock_set": "nordic_grey",
+    "viewed": true,
+    "source": {
+     "site": "Fab",
+     "id": "vgjjbfvmw",
+     "title": "Nordic Beach Rock",
+     "url": "https://www.fab.com/listings/2a43ca10-7196-4a33-8508-514e395ae343",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 1000000,
+      "high": 5250,
+      "mid": 1312,
+      "low": 126
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/3D/Nordic_Beach_Rock_vgjjbfvmw/SM_Nordic_Beach_Rock_vgjjbfvmw_01_N1"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "fern": [
+   {
+    "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarH_LOD0",
+    "size_m": [
+     1.29,
+     1.6,
+     0.84
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 1267,
+    "kind": "plant",
+    "viewed": true,
+    "grade": "aaa",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "source": {
+     "site": "Fab",
+     "id": "wdvlditia",
+     "title": "Lady Fern",
+     "url": "https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 323840,
+      "high": 11218,
+      "mid": 1551,
+      "low": 576
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarH_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarG_LOD0",
+    "size_m": [
+     1.29,
+     1.4,
+     0.61
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 1377,
+    "kind": "plant",
+    "viewed": true,
+    "grade": "aaa",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "source": {
+     "site": "Fab",
+     "id": "wdvlditia",
+     "title": "Lady Fern",
+     "url": "https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 323840,
+      "high": 11218,
+      "mid": 1551,
+      "low": 576
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarG_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarI_LOD0",
+    "size_m": [
+     0.99,
+     1.06,
+     0.65
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 744,
+    "kind": "plant",
+    "viewed": true,
+    "grade": "aaa",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "source": {
+     "site": "Fab",
+     "id": "wdvlditia",
+     "title": "Lady Fern",
+     "url": "https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 323840,
+      "high": 11218,
+      "mid": 1551,
+      "low": 576
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarI_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarA_LOD0",
+    "size_m": [
+     1.9,
+     1.95,
+     1.02
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 3064,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey",
+    "source": {
+     "site": "Fab",
+     "id": "wdvlditia",
+     "title": "Lady Fern",
+     "url": "https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 323840,
+      "high": 11218,
+      "mid": 1551,
+      "low": 576
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarA_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarE_LOD0",
+    "size_m": [
+     1.6,
+     1.77,
+     0.9
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 2787,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey",
+    "source": {
+     "site": "Fab",
+     "id": "wdvlditia",
+     "title": "Lady Fern",
+     "url": "https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 323840,
+      "high": 11218,
+      "mid": 1551,
+      "low": 576
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarE_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarF_LOD0",
+    "size_m": [
+     1.36,
+     1.34,
+     0.85
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 2181,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey",
+    "source": {
+     "site": "Fab",
+     "id": "wdvlditia",
+     "title": "Lady Fern",
+     "url": "https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 323840,
+      "high": 11218,
+      "mid": 1551,
+      "low": 576
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarF_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarB_LOD0",
+    "size_m": [
+     0.88,
+     0.64,
+     0.43
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 517,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey",
+    "source": {
+     "site": "Fab",
+     "id": "wdvlditia",
+     "title": "Lady Fern",
+     "url": "https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 323840,
+      "high": 11218,
+      "mid": 1551,
+      "low": 576
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarB_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarC_LOD0",
+    "size_m": [
+     0.84,
+     0.89,
+     0.45
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 340,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey",
+    "source": {
+     "site": "Fab",
+     "id": "wdvlditia",
+     "title": "Lady Fern",
+     "url": "https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 323840,
+      "high": 11218,
+      "mid": 1551,
+      "low": 576
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Lady_Fern/Lady_Fern_wdvlditia_Mid_wdvlditia_VarC_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Common_Fern/Common_Fern_rhDso_Mid_rhDso_VarA_LOD0",
+    "size_m": [
+     1.39,
+     1.47,
+     0.69
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 360,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey",
+    "source": {
+     "site": "Fab",
+     "id": "rhDso",
+     "title": "Common Fern",
+     "url": "https://www.fab.com/listings/082e031b-c83b-47d6-b099-fcacc7792878",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 55664,
+      "high": 533,
+      "mid": 258,
+      "low": 258
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Common_Fern/Common_Fern_rhDso_Mid_rhDso_VarA_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Common_Fern/Common_Fern_rhDso_Mid_rhDso_VarB_LOD0",
+    "size_m": [
+     1.77,
+     1.49,
+     0.71
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 516,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey",
+    "source": {
+     "site": "Fab",
+     "id": "rhDso",
+     "title": "Common Fern",
+     "url": "https://www.fab.com/listings/082e031b-c83b-47d6-b099-fcacc7792878",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 55664,
+      "high": 533,
+      "mid": 258,
+      "low": 258
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Common_Fern/Common_Fern_rhDso_Mid_rhDso_VarB_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Common_Fern/Common_Fern_rhDso_Mid_rhDso_VarC_LOD0",
+    "size_m": [
+     1.65,
+     1.7,
+     0.75
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 384,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey",
+    "source": {
+     "site": "Fab",
+     "id": "rhDso",
+     "title": "Common Fern",
+     "url": "https://www.fab.com/listings/082e031b-c83b-47d6-b099-fcacc7792878",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 55664,
+      "high": 533,
+      "mid": 258,
+      "low": 258
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Common_Fern/Common_Fern_rhDso_Mid_rhDso_VarC_LOD0"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "ground_cover": [
+   {
+    "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarA_LOD0",
+    "size_m": [
+     0.92,
+     1.03,
+     0.48
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 75552,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover",
+    "source": {
+     "site": "Fab",
+     "id": "wmqlahuqx",
+     "title": "Bilberry",
+     "url": "https://www.fab.com/listings/0fe0b0f0-c39a-4162-808a-4aafea7a1d7b",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 728680,
+      "high": 97923,
+      "mid": 48797,
+      "low": 13929
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarA_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarF_LOD0",
+    "size_m": [
+     0.93,
+     0.96,
+     0.43
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 65996,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover",
+    "source": {
+     "site": "Fab",
+     "id": "wmqlahuqx",
+     "title": "Bilberry",
+     "url": "https://www.fab.com/listings/0fe0b0f0-c39a-4162-808a-4aafea7a1d7b",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 728680,
+      "high": 97923,
+      "mid": 48797,
+      "low": 13929
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarF_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarB_LOD0",
+    "size_m": [
+     0.71,
+     0.76,
+     0.48
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 49447,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover",
+    "source": {
+     "site": "Fab",
+     "id": "wmqlahuqx",
+     "title": "Bilberry",
+     "url": "https://www.fab.com/listings/0fe0b0f0-c39a-4162-808a-4aafea7a1d7b",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 728680,
+      "high": 97923,
+      "mid": 48797,
+      "low": 13929
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarB_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarC_LOD0",
+    "size_m": [
+     0.5,
+     0.5,
+     0.27
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 23635,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover",
+    "source": {
+     "site": "Fab",
+     "id": "wmqlahuqx",
+     "title": "Bilberry",
+     "url": "https://www.fab.com/listings/0fe0b0f0-c39a-4162-808a-4aafea7a1d7b",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 728680,
+      "high": 97923,
+      "mid": 48797,
+      "low": 13929
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarC_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarE_LOD0",
+    "size_m": [
+     0.51,
+     0.51,
+     0.26
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 22888,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover",
+    "source": {
+     "site": "Fab",
+     "id": "wmqlahuqx",
+     "title": "Bilberry",
+     "url": "https://www.fab.com/listings/0fe0b0f0-c39a-4162-808a-4aafea7a1d7b",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 728680,
+      "high": 97923,
+      "mid": 48797,
+      "low": 13929
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarE_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarG_LOD0",
+    "size_m": [
+     0.48,
+     0.46,
+     0.23
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 18453,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover",
+    "source": {
+     "site": "Fab",
+     "id": "wmqlahuqx",
+     "title": "Bilberry",
+     "url": "https://www.fab.com/listings/0fe0b0f0-c39a-4162-808a-4aafea7a1d7b",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 728680,
+      "high": 97923,
+      "mid": 48797,
+      "low": 13929
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarG_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarD_LOD0",
+    "size_m": [
+     0.32,
+     0.35,
+     0.35
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 9257,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; whole plants modelled leaf by leaf; dense, use for full ground cover",
+    "source": {
+     "site": "Fab",
+     "id": "wmqlahuqx",
+     "title": "Bilberry",
+     "url": "https://www.fab.com/listings/0fe0b0f0-c39a-4162-808a-4aafea7a1d7b",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 728680,
+      "high": 97923,
+      "mid": 48797,
+      "low": 13929
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Bilberry/Bilberry_wmqlahuqx_Mid_wmqlahuqx_VarD_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Weeds/Weeds_qmCkL_Mid_qmCkL_VarB_LOD0",
+    "size_m": [
+     0.56,
+     0.61,
+     0.1
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 216,
+    "kind": "plant",
+    "viewed": true,
+    "grade": "good",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "meadow",
+     "path"
+    ],
+    "note": "flat rosettes, 10 cm high at most",
+    "source": {
+     "site": "Fab",
+     "id": "qmCkL",
+     "title": "Weeds",
+     "url": "https://www.fab.com/listings/d90d5d15-aaf6-4468-aa4d-df0e187ee68f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 12747,
+      "high": 216,
+      "mid": 108,
+      "low": 108
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Weeds/Weeds_qmCkL_Mid_qmCkL_VarB_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Weeds/Weeds_qmCkL_Mid_qmCkL_VarA_LOD0",
+    "size_m": [
+     0.38,
+     0.36,
+     0.06
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 192,
+    "kind": "plant",
+    "viewed": true,
+    "grade": "good",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "meadow",
+     "path"
+    ],
+    "note": "flat rosettes, 10 cm high at most",
+    "source": {
+     "site": "Fab",
+     "id": "qmCkL",
+     "title": "Weeds",
+     "url": "https://www.fab.com/listings/d90d5d15-aaf6-4468-aa4d-df0e187ee68f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 12747,
+      "high": 216,
+      "mid": 108,
+      "low": 108
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Weeds/Weeds_qmCkL_Mid_qmCkL_VarA_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Weeds/Weeds_qmCkL_Mid_qmCkL_VarC_LOD0",
+    "size_m": [
+     0.31,
+     0.28,
+     0.07
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 88,
+    "kind": "plant",
+    "viewed": true,
+    "grade": "good",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "meadow",
+     "path"
+    ],
+    "note": "flat rosettes, 10 cm high at most",
+    "source": {
+     "site": "Fab",
+     "id": "qmCkL",
+     "title": "Weeds",
+     "url": "https://www.fab.com/listings/d90d5d15-aaf6-4468-aa4d-df0e187ee68f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 12747,
+      "high": 216,
+      "mid": 108,
+      "low": 108
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Weeds/Weeds_qmCkL_Mid_qmCkL_VarC_LOD0"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "ivy": [
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarC_LOD0",
+    "size_m": [
+     1.28,
+     0.13,
+     1.11
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 5410,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins",
+     "rocky_shore"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarC_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarA_LOD0",
+    "size_m": [
+     1.28,
+     0.12,
+     0.95
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 2753,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins",
+     "rocky_shore"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarA_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarD_LOD0",
+    "size_m": [
+     1.05,
+     0.1,
+     0.62
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 1704,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins",
+     "rocky_shore"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarD_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarE_LOD0",
+    "size_m": [
+     0.99,
+     0.1,
+     0.67
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 1386,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins",
+     "rocky_shore"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarE_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarI_LOD0",
+    "size_m": [
+     1.32,
+     0.15,
+     0.28
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 1606,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins",
+     "rocky_shore"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarI_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarF_LOD0",
+    "size_m": [
+     0.84,
+     0.06,
+     0.57
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 776,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins",
+     "rocky_shore"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarF_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarG_LOD0",
+    "size_m": [
+     0.64,
+     0.07,
+     0.55
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 514,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins",
+     "rocky_shore"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarG_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarH_LOD0",
+    "size_m": [
+     0.48,
+     0.16,
+     0.54
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 540,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins",
+     "rocky_shore"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; flat sheet for walls and cliffs: thin along Y, so press that side to the rock",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarH_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarB_LOD0",
+    "size_m": [
+     0.07,
+     0.05,
+     0.62
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 360,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; single hanging strand",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarB_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarJ_LOD0",
+    "size_m": [
+     0.14,
+     0.11,
+     1.02
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 500,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river",
+     "ruins"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; single hanging strand",
+    "source": {
+     "site": "Fab",
+     "id": "rkEit",
+     "title": "English Ivy",
+     "url": "https://www.fab.com/listings/3b14e8ce-d4fe-4efa-af61-16335108b36f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 281516,
+      "high": 6047,
+      "mid": 2775,
+      "low": 1241
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/English_Ivy/English_Ivy_rkEit_Mid_rkEit_VarJ_LOD0"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "shrub": [
+   {
+    "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarG_LOD0",
+    "size_m": [
+     1.24,
+     1.07,
+     0.69
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 2124,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "dry_hills",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead",
+    "source": {
+     "site": "Fab",
+     "id": "vdknafgha",
+     "title": "Dead Shrubs",
+     "url": "https://www.fab.com/listings/d8fbec55-5d03-41ba-bce3-1c7ee42512a4",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 105076,
+      "high": 1853,
+      "mid": 1105,
+      "low": 1105
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarG_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarC_LOD0",
+    "size_m": [
+     0.83,
+     0.75,
+     0.46
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 1200,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "dry_hills",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead",
+    "source": {
+     "site": "Fab",
+     "id": "vdknafgha",
+     "title": "Dead Shrubs",
+     "url": "https://www.fab.com/listings/d8fbec55-5d03-41ba-bce3-1c7ee42512a4",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 105076,
+      "high": 1853,
+      "mid": 1105,
+      "low": 1105
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarC_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarH_LOD0",
+    "size_m": [
+     0.93,
+     0.65,
+     0.55
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 605,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "dry_hills",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead",
+    "source": {
+     "site": "Fab",
+     "id": "vdknafgha",
+     "title": "Dead Shrubs",
+     "url": "https://www.fab.com/listings/d8fbec55-5d03-41ba-bce3-1c7ee42512a4",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 105076,
+      "high": 1853,
+      "mid": 1105,
+      "low": 1105
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarH_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarF_LOD0",
+    "size_m": [
+     0.74,
+     0.63,
+     0.55
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 563,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "dry_hills",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead",
+    "source": {
+     "site": "Fab",
+     "id": "vdknafgha",
+     "title": "Dead Shrubs",
+     "url": "https://www.fab.com/listings/d8fbec55-5d03-41ba-bce3-1c7ee42512a4",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 105076,
+      "high": 1853,
+      "mid": 1105,
+      "low": 1105
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarF_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarE_LOD0",
+    "size_m": [
+     0.72,
+     0.6,
+     0.5
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 438,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "dry_hills",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead",
+    "source": {
+     "site": "Fab",
+     "id": "vdknafgha",
+     "title": "Dead Shrubs",
+     "url": "https://www.fab.com/listings/d8fbec55-5d03-41ba-bce3-1c7ee42512a4",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 105076,
+      "high": 1853,
+      "mid": 1105,
+      "low": 1105
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarE_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarD_LOD0",
+    "size_m": [
+     0.43,
+     0.41,
+     0.35
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 248,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "dry_hills",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead",
+    "source": {
+     "site": "Fab",
+     "id": "vdknafgha",
+     "title": "Dead Shrubs",
+     "url": "https://www.fab.com/listings/d8fbec55-5d03-41ba-bce3-1c7ee42512a4",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 105076,
+      "high": 1853,
+      "mid": 1105,
+      "low": 1105
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarD_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarA_LOD0",
+    "size_m": [
+     0.3,
+     0.37,
+     0.3
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 243,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "dry_hills",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead",
+    "source": {
+     "site": "Fab",
+     "id": "vdknafgha",
+     "title": "Dead Shrubs",
+     "url": "https://www.fab.com/listings/d8fbec55-5d03-41ba-bce3-1c7ee42512a4",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 105076,
+      "high": 1853,
+      "mid": 1105,
+      "low": 1105
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarA_LOD0"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarB_LOD0",
+    "size_m": [
+     0.27,
+     0.3,
+     0.26
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 274,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "dry_hills",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "not seen in a render with its textures yet; the shape was seen in plain grey; dead",
+    "source": {
+     "site": "Fab",
+     "id": "vdknafgha",
+     "title": "Dead Shrubs",
+     "url": "https://www.fab.com/listings/d8fbec55-5d03-41ba-bce3-1c7ee42512a4",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "fbx",
+     "tiers": {
+      "raw": 105076,
+      "high": 1853,
+      "mid": 1105,
+      "low": 1105
+     },
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Fab/Dead_Shrubs/Dead_Shrubs_vdknafgha_Mid_vdknafgha_VarB_LOD0"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "tree_broadleaf": [
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_02_PP",
+    "size_m": [
+     14.8,
+     12.12,
+     15.21
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 1368525,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_02_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_03_PP",
+    "size_m": [
+     7.72,
+     7.42,
+     14.8
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 1099940,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_03_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_04_PP",
+    "size_m": [
+     8.85,
+     7.31,
+     15.56
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 681636,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_04_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_08_PP",
+    "size_m": [
+     10.63,
+     9.39,
+     11.39
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 973295,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_08_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_09_PP",
+    "size_m": [
+     6.23,
+     5.72,
+     6.44
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 290891,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_09_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_10_PP",
+    "size_m": [
+     3.27,
+     3.98,
+     5.02
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 95953,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Forest_10_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Field_03_PP",
+    "size_m": [
+     13.06,
+     12.21,
+     15.29
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 1781919,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "meadow",
+     "temperate_forest"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Field_03_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Field_04_PP",
+    "size_m": [
+     12.65,
+     11.32,
+     11.93
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 1810954,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "meadow",
+     "temperate_forest"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Field_04_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_C",
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 477661,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet; skeletal mesh, needs the Procedural Vegetation Editor plugin; size not measured",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/Megaplant_Library/Tree_Japanese_Medlar/",
+     "title": "Megaplants: Japanese Medlar",
+     "url": "https://www.fab.com/listings/cda29265-b74d-4210-82e0-b5e9ed28809d",
+     "publisher": "Quixel Megaplants",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_C"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_D",
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 614027,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet; skeletal mesh, needs the Procedural Vegetation Editor plugin; size not measured",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/Megaplant_Library/Tree_Japanese_Medlar/",
+     "title": "Megaplants: Japanese Medlar",
+     "url": "https://www.fab.com/listings/cda29265-b74d-4210-82e0-b5e9ed28809d",
+     "publisher": "Quixel Megaplants",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_D"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_A",
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 1767992,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet; skeletal mesh, needs the Procedural Vegetation Editor plugin; size not measured",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/Megaplant_Library/Tree_Japanese_Medlar/",
+     "title": "Megaplants: Japanese Medlar",
+     "url": "https://www.fab.com/listings/cda29265-b74d-4210-82e0-b5e9ed28809d",
+     "publisher": "Quixel Megaplants",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_A"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_B",
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "none",
+    "triangles": 3136254,
+    "kind": "tree",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet; skeletal mesh, needs the Procedural Vegetation Editor plugin; size not measured",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/Megaplant_Library/Tree_Japanese_Medlar/",
+     "title": "Megaplants: Japanese Medlar",
+     "url": "https://www.fab.com/listings/cda29265-b74d-4210-82e0-b5e9ed28809d",
+     "publisher": "Quixel Megaplants",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/Megaplant_Library/Tree_Japanese_Medlar/Tree_Japanese_Medlar_01/Tree_Japanese_Medlar_01_B"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "sapling": [
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_03_PP",
+    "size_m": [
+     2.03,
+     1.8,
+     1.78
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 58938,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_03_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_04_PP",
+    "size_m": [
+     1.34,
+     1.76,
+     1.46
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 34394,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_04_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_05_PP",
+    "size_m": [
+     1.23,
+     1.42,
+     1.41
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 40937,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_05_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_08_PP",
+    "size_m": [
+     1.14,
+     1.13,
+     0.98
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 16530,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Sapling_08_PP"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Seedling_01_PP",
+    "size_m": [
+     1.09,
+     1.02,
+     0.99
+    ],
+    "pivot": "not measured",
+    "nanite": true,
+    "collision": "simple",
+    "triangles": 20358,
+    "kind": "plant",
+    "viewed": false,
+    "grade": "unviewed",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "not seen in a render yet",
+    "source": {
+     "site": "Fab",
+     "id": "/Game/EuropeanHornbeam/",
+     "title": "European Hornbeam",
+     "url": "https://www.fab.com/listings/c6f917b6-ffcb-4b86-9d9f-5274ba7f6a8e",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal, Professional)",
+     "checked": "2026-12-22",
+     "format": "unreal-engine",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/EuropeanHornbeam/Geometry/PivotPainter/SM_EuropeanHornbeam_Seedling_01_PP"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "ground_rock": [
+   {
+    "asset": "/Game/MS/Surfaces/Beach_Cliff_xdhicfv/MI_Beach_Cliff_xdhicfv_1",
+    "textures": {
+     "color": "/Game/MS/Surfaces/Beach_Cliff_xdhicfv/T_Beach_Cliff_xdhicfv_D",
+     "normal": "/Game/MS/Surfaces/Beach_Cliff_xdhicfv/T_Beach_Cliff_xdhicfv_N",
+     "arm": "/Game/MS/Surfaces/Beach_Cliff_xdhicfv/T_BeachCliff_xdhicfv_ORDp"
+    },
+    "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+    "normalFormat": "DX",
+    "tile_m": 2,
+    "grade": "good",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore"
+    ],
+    "viewed": true,
+    "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0",
+    "source": {
+     "site": "Fab",
+     "id": "xdhicfv",
+     "title": "Beach Cliff",
+     "url": "https://www.fab.com/listings/cda0efb9-0659-49fb-905e-812e51085c86",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "gltf",
+     "tiers": {
+      "raw": null,
+      "high": null,
+      "mid": null,
+      "low": null
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/Surfaces/Beach_Cliff_xdhicfv/MI_Beach_Cliff_xdhicfv_1"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Kit/CC0/Surfaces/mossy_rock/MI_mossy_rock",
+    "textures": {
+     "color": "/Game/Kit/CC0/Surfaces/mossy_rock/T_mossy_rock_color",
+     "normal": "/Game/Kit/CC0/Surfaces/mossy_rock/T_mossy_rock_normal",
+     "arm": "/Game/Kit/CC0/Surfaces/mossy_rock/T_mossy_rock_arm",
+     "height": "/Game/Kit/CC0/Surfaces/mossy_rock/T_mossy_rock_height"
+    },
+    "armChannels": "red occlusion, green roughness, blue metal",
+    "normalFormat": "DX",
+    "tile_m": 5,
+    "grade": "aaa",
+    "biomes": [
+     "nordic_coast",
+     "mountain",
+     "temperate_forest"
+    ],
+    "note": "lichen-covered bedrock; the cracks repeat from afar, blend with a second surface",
+    "viewed": true,
+    "source": {
+     "site": "Poly Haven",
+     "url": "https://polyhaven.com/a/mossy_rock",
+     "price": "free, no account",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "noai_note": "CC0; the site has no such flag"
+    },
+    "licence": "cc0"
+   }
+  ],
+  "ground_pebble": [
+   {
+    "asset": "/Game/MS/Surfaces/Gravel_Ground_vi0maebg/MI_Gravel_Ground_vi0maebg",
+    "textures": {
+     "color": "/Game/MS/Surfaces/Gravel_Ground_vi0maebg/T_Gravel_Ground_vi0maebg_D",
+     "normal": "/Game/MS/Surfaces/Gravel_Ground_vi0maebg/T_Gravel_Ground_vi0maebg_N",
+     "arm": "/Game/MS/Surfaces/Gravel_Ground_vi0maebg/T_GravelGround_vi0maebg_ORDp"
+    },
+    "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+    "normalFormat": "DX",
+    "tile_m": 2,
+    "grade": "good",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "river",
+     "path"
+    ],
+    "viewed": true,
+    "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0",
+    "source": {
+     "site": "Fab",
+     "id": "vi0maebg",
+     "title": "Gravel Ground",
+     "url": "https://www.fab.com/listings/c19d425f-4957-4238-b1d7-34c984e9867f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "gltf",
+     "tiers": {
+      "raw": null,
+      "high": null,
+      "mid": null,
+      "low": null
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/Surfaces/Gravel_Ground_vi0maebg/MI_Gravel_Ground_vi0maebg"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/MS/Surfaces/Rocky_Soil_Ground_vb2qdgwew/MI_Rocky_Soil_Ground_vb2qdgwew",
+    "textures": {
+     "color": "/Game/MS/Surfaces/Rocky_Soil_Ground_vb2qdgwew/T_Rocky_Soil_Ground_vb2qdgwew_D",
+     "normal": "/Game/MS/Surfaces/Rocky_Soil_Ground_vb2qdgwew/T_Rocky_Soil_Ground_vb2qdgwew_N",
+     "arm": "/Game/MS/Surfaces/Rocky_Soil_Ground_vb2qdgwew/T_RockySoilGround_vb2qdgwew_ORDp"
+    },
+    "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+    "normalFormat": "DX",
+    "tile_m": 2,
+    "grade": "good",
+    "biomes": [
+     "river",
+     "rocky_shore"
+    ],
+    "viewed": true,
+    "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0",
+    "source": {
+     "site": "Fab",
+     "id": "vb2qdgwew",
+     "title": "Rocky Soil Ground",
+     "url": "https://www.fab.com/listings/88799a6d-17b6-4f49-a5a6-2b7d5454045f",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "gltf",
+     "tiers": {
+      "raw": null,
+      "high": null,
+      "mid": null,
+      "low": null
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/Surfaces/Rocky_Soil_Ground_vb2qdgwew/MI_Rocky_Soil_Ground_vb2qdgwew"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "ground_soil": [
+   {
+    "asset": "/Game/MS/Surfaces/Soil_Ground_xdhhdhl/MI_Soil_Ground_xdhhdhl",
+    "textures": {
+     "color": "/Game/MS/Surfaces/Soil_Ground_xdhhdhl/T_Soil_Ground_xdhhdhl_D",
+     "normal": "/Game/MS/Surfaces/Soil_Ground_xdhhdhl/T_Soil_Ground_xdhhdhl_N",
+     "arm": "/Game/MS/Surfaces/Soil_Ground_xdhhdhl/T_SoilGround_xdhhdhl_ORDp"
+    },
+    "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+    "normalFormat": "DX",
+    "tile_m": 2,
+    "grade": "good",
+    "biomes": [
+     "dry_hills",
+     "path"
+    ],
+    "viewed": true,
+    "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0",
+    "source": {
+     "site": "Fab",
+     "id": "xdhhdhl",
+     "title": "Soil Ground",
+     "url": "https://www.fab.com/listings/1e20f0ed-b2ce-46db-8aaa-54d10f56e975",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "gltf",
+     "tiers": {
+      "raw": null,
+      "high": null,
+      "mid": null,
+      "low": null
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/Surfaces/Soil_Ground_xdhhdhl/MI_Soil_Ground_xdhhdhl"
+    },
+    "licence": "fab-standard"
+   },
+   {
+    "asset": "/Game/Kit/CC0/Surfaces/forest_ground_04/MI_forest_ground_04",
+    "textures": {
+     "color": "/Game/Kit/CC0/Surfaces/forest_ground_04/T_forest_ground_04_color",
+     "normal": "/Game/Kit/CC0/Surfaces/forest_ground_04/T_forest_ground_04_normal",
+     "arm": "/Game/Kit/CC0/Surfaces/forest_ground_04/T_forest_ground_04_arm",
+     "height": "/Game/Kit/CC0/Surfaces/forest_ground_04/T_forest_ground_04_height"
+    },
+    "armChannels": "red occlusion, green roughness, blue metal",
+    "normalFormat": "DX",
+    "tile_m": 2.4,
+    "grade": "good",
+    "biomes": [
+     "temperate_forest",
+     "dry_hills",
+     "path"
+    ],
+    "note": "dry earth with small stones, no litter",
+    "viewed": true,
+    "source": {
+     "site": "Poly Haven",
+     "url": "https://polyhaven.com/a/forest_ground_04",
+     "price": "free, no account",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "noai_note": "CC0; the site has no such flag"
+    },
+    "licence": "cc0"
+   }
+  ],
+  "ground_mud": [
+   {
+    "asset": "/Game/MS/Surfaces/Dry_Sandy_Mud_wdunfjf/MI_Dry_Sandy_Mud_wdunfjf_1",
+    "textures": {
+     "color": "/Game/MS/Surfaces/Dry_Sandy_Mud_wdunfjf/T_Dry_Sandy_Mud_wdunfjf_D",
+     "normal": "/Game/MS/Surfaces/Dry_Sandy_Mud_wdunfjf/T_Dry_Sandy_Mud_wdunfjf_N",
+     "arm": "/Game/MS/Surfaces/Dry_Sandy_Mud_wdunfjf/T_DrySandyMud_wdunfjf_ORDp"
+    },
+    "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+    "normalFormat": "DX",
+    "tile_m": 2,
+    "grade": "good",
+    "biomes": [
+     "river",
+     "rocky_shore",
+     "desert"
+    ],
+    "viewed": true,
+    "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0",
+    "source": {
+     "site": "Fab",
+     "id": "wdunfjf",
+     "title": "Canyon Sandy Mud",
+     "url": "https://www.fab.com/listings/29c6056c-e5b6-4722-9c90-3b0333b7e857",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "gltf",
+     "tiers": {
+      "raw": null,
+      "high": null,
+      "mid": null,
+      "low": null
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/Surfaces/Dry_Sandy_Mud_wdunfjf/MI_Dry_Sandy_Mud_wdunfjf_1"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "ground_cobble": [
+   {
+    "asset": "/Game/MS/Surfaces/Roman_Stone_Floor_thsjdfxq/MI_Roman_Stone_Floor_thsjdfxq_1",
+    "textures": {
+     "color": "/Game/MS/Surfaces/Roman_Stone_Floor_thsjdfxq/T_Roman_Stone_Floor_thsjdfxq_D",
+     "normal": "/Game/MS/Surfaces/Roman_Stone_Floor_thsjdfxq/T_Roman_Stone_Floor_thsjdfxq_N",
+     "arm": "/Game/MS/Surfaces/Roman_Stone_Floor_thsjdfxq/T_RomanStoneFloor_thsjdfxq_ORDp"
+    },
+    "armChannels": "red occlusion, green roughness, blue displacement (not metal)",
+    "normalFormat": "DX",
+    "tile_m": 2,
+    "grade": "good",
+    "biomes": [
+     "town",
+     "ruins"
+    ],
+    "viewed": true,
+    "note": "its own material renders too shiny, probably because it reads the blue displacement channel as metal: use the textures in a ground material with metal at 0",
+    "source": {
+     "site": "Fab",
+     "id": "thsjdfxq",
+     "title": "Roman Stone Floor",
+     "url": "https://www.fab.com/listings/7beab933-dd26-47f0-8e39-2795a9ab3551",
+     "publisher": "Quixel Megascans",
+     "price": "free (Personal and Professional)",
+     "checked": "2026-12-22",
+     "format": "gltf",
+     "tiers": {
+      "raw": null,
+      "high": null,
+      "mid": null,
+      "low": null
+     },
+     "also_in": "probably the free Dark Ruins Megascans Sample project, https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "path": "/Game/MS/Surfaces/Roman_Stone_Floor_thsjdfxq/MI_Roman_Stone_Floor_thsjdfxq_1"
+    },
+    "licence": "fab-standard"
+   }
+  ],
+  "ground_grass": [
+   {
+    "asset": "/Game/Kit/CC0/Surfaces/forrest_ground_01/MI_forrest_ground_01",
+    "textures": {
+     "color": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_color",
+     "normal": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_normal",
+     "arm": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_arm",
+     "height": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_height"
+    },
+    "armChannels": "red occlusion, green roughness, blue metal",
+    "normalFormat": "DX",
+    "tile_m": 2.6,
+    "grade": "good",
+    "biomes": [
+     "temperate_forest",
+     "meadow"
+    ],
+    "note": "short grass, twigs and leaf litter",
+    "viewed": true,
+    "source": {
+     "site": "Poly Haven",
+     "url": "https://polyhaven.com/a/forrest_ground_01",
+     "price": "free, no account",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "noai_note": "CC0; the site has no such flag"
+    },
+    "licence": "cc0"
+   },
+   {
+    "asset": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/MI_aerial_grass_rock",
+    "textures": {
+     "color": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/T_aerial_grass_rock_color",
+     "normal": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/T_aerial_grass_rock_normal",
+     "arm": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/T_aerial_grass_rock_arm",
+     "height": "/Game/Kit/CC0/Surfaces/aerial_grass_rock/T_aerial_grass_rock_height"
+    },
+    "armChannels": "red occlusion, green roughness, blue metal",
+    "normalFormat": "DX",
+    "tile_m": 6,
+    "grade": "passable",
+    "biomes": [
+     "mountain",
+     "moor",
+     "nordic_coast"
+    ],
+    "note": "yellow-green turf with rock; repeats visibly from afar, use under scattered grass",
+    "viewed": true,
+    "source": {
+     "site": "Poly Haven",
+     "url": "https://polyhaven.com/a/aerial_grass_rock",
+     "price": "free, no account",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "noai_note": "CC0; the site has no such flag"
+    },
+    "licence": "cc0"
+   }
+  ],
+  "ground_forest_floor": [
+   {
+    "asset": "/Game/Kit/CC0/Surfaces/forrest_ground_01/MI_forrest_ground_01",
+    "textures": {
+     "color": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_color",
+     "normal": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_normal",
+     "arm": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_arm",
+     "height": "/Game/Kit/CC0/Surfaces/forrest_ground_01/T_forrest_ground_01_height"
+    },
+    "armChannels": "red occlusion, green roughness, blue metal",
+    "normalFormat": "DX",
+    "tile_m": 2.6,
+    "grade": "good",
+    "biomes": [
+     "temperate_forest"
+    ],
+    "viewed": true,
+    "source": {
+     "site": "Poly Haven",
+     "url": "https://polyhaven.com/a/forrest_ground_01",
+     "price": "free, no account",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "noai_note": "CC0; the site has no such flag"
+    },
+    "licence": "cc0"
+   },
+   {
+    "asset": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/MI_brown_mud_leaves_01",
+    "textures": {
+     "color": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/T_brown_mud_leaves_01_color",
+     "normal": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/T_brown_mud_leaves_01_normal",
+     "arm": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/T_brown_mud_leaves_01_arm",
+     "height": "/Game/Kit/CC0/Surfaces/brown_mud_leaves_01/T_brown_mud_leaves_01_height"
+    },
+    "armChannels": "red occlusion, green roughness, blue metal",
+    "normalFormat": "DX",
+    "tile_m": 2.6,
+    "grade": "good",
+    "biomes": [
+     "temperate_forest",
+     "river"
+    ],
+    "note": "brown soil with green clover and leaves",
+    "viewed": true,
+    "source": {
+     "site": "Poly Haven",
+     "url": "https://polyhaven.com/a/brown_mud_leaves_01",
+     "price": "free, no account",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "noai_note": "CC0; the site has no such flag"
+    },
+    "licence": "cc0"
+   }
+  ],
+  "ground_sand": [
+   {
+    "asset": "/Game/Kit/CC0/Surfaces/coast_sand_01/MI_coast_sand_01",
+    "textures": {
+     "color": "/Game/Kit/CC0/Surfaces/coast_sand_01/T_coast_sand_01_color",
+     "normal": "/Game/Kit/CC0/Surfaces/coast_sand_01/T_coast_sand_01_normal",
+     "arm": "/Game/Kit/CC0/Surfaces/coast_sand_01/T_coast_sand_01_arm",
+     "height": "/Game/Kit/CC0/Surfaces/coast_sand_01/T_coast_sand_01_height"
+    },
+    "armChannels": "red occlusion, green roughness, blue metal",
+    "normalFormat": "DX",
+    "tile_m": 3.2,
+    "grade": "good",
+    "biomes": [
+     "nordic_coast",
+     "rocky_shore",
+     "desert"
+    ],
+    "note": "sand with grit and seaweed scraps",
+    "viewed": true,
+    "source": {
+     "site": "Poly Haven",
+     "url": "https://polyhaven.com/a/coast_sand_01",
+     "price": "free, no account",
+     "noai": "no",
+     "noai_checked": "2026-12-22",
+     "noai_note": "CC0; the site has no such flag"
+    },
+    "licence": "cc0"
+   }
+  ]
+ },
+ "to_claim": {
+  "tree_conifer": [
+   {
+    "title": "Megaplants: Norway Spruce",
+    "url": "https://www.fab.com/listings/f87364c9-10a2-4834-8566-a0291c717758",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "spruce in several ages; the listing says 40 skeletal meshes, Nanite, wind",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Baltic Pine",
+    "url": "https://www.fab.com/listings/a2b04e81-5075-479f-a9d2-4940022f330a",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "tall coastal pine",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Nordmann Fir (Holiday Edition)",
+    "url": "https://www.fab.com/listings/6fa638b3-ebe7-4ebb-b560-07c6d73138c7",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "dense fir",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Dead Pine",
+    "url": "https://www.fab.com/listings/bc9e4e89-fcf4-4be6-b0f0-8b37395a72de",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "standing dead pine",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "tree_broadleaf": [
+   {
+    "title": "Megaplants: English Oak",
+    "url": "https://www.fab.com/listings/83642c38-7661-4df1-8629-0422e1898d26",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "oak",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Silver Birch",
+    "url": "https://www.fab.com/listings/94262633-61ed-4f4b-993e-dbc24af3e6ba",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "birch",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: European Beech",
+    "url": "https://www.fab.com/listings/cefe5722-9c31-4aa2-9ee2-e5426610d5e6",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "beech",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "sapling": [
+   {
+    "title": "Megaplants: Baltic Pine Saplings",
+    "url": "https://www.fab.com/listings/ae732b47-14db-422e-b11d-c93537cb5165",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "young pines",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: European Beech Saplings",
+    "url": "https://www.fab.com/listings/6867d008-fc3a-404e-9e53-087eccdcd722",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "young beech",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Rowan Saplings",
+    "url": "https://www.fab.com/listings/af446386-b634-4879-9323-365ea8ba7272",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "young rowan",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "grass": [
+   {
+    "title": "Cock's-foot Grass",
+    "url": "https://www.fab.com/listings/237bfa58-1039-4835-8970-be9505d47e07",
+    "publisher": "Quixel Megascans",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "tall tufts",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Marram Grass",
+    "url": "https://www.fab.com/listings/963ec97c-0674-422f-b003-a9b4f30c6319",
+    "publisher": "Quixel Megascans",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "dune and coast grass",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Rough Meadow Grass",
+    "url": "https://www.fab.com/listings/82b4a272-5e9a-4113-a393-e513772da73f",
+    "publisher": "Quixel Megascans",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "rough meadow",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "fern": [
+   {
+    "title": "Megaplants: Bracken Fern",
+    "url": "https://www.fab.com/listings/4d60e635-7a49-4f19-818c-d018046be39f",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "bracken, 19 skeletal meshes, Nanite",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "flower": [
+   {
+    "title": "Megaplants: Common Dandelion",
+    "url": "https://www.fab.com/listings/720ef8df-a878-4675-a4ab-abc63dcdd5b2",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "dandelion",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Wood Anemone",
+    "url": "https://www.fab.com/listings/636348cc-22c5-49ea-b93c-ff60af8384c7",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "wood anemone",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "ground_cover": [
+   {
+    "title": "Megaplants: Common Heather",
+    "url": "https://www.fab.com/listings/5d88b60a-524c-4774-a9d7-7e1cd4510be6",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "heather for moor and coast",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Lingonberry",
+    "url": "https://www.fab.com/listings/9c7557e5-2104-424e-902c-fccd9adbeb59",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "lingonberry",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Stinging Nettle",
+    "url": "https://www.fab.com/listings/7b5e8db0-e9fa-499b-a16f-3bb3e130e92e",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "stinging nettle",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "shrub": [
+   {
+    "title": "Megaplants: Common Hazel",
+    "url": "https://www.fab.com/listings/27ded0d2-8bb2-4e44-a795-3a35725af218",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "hazel",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Elder",
+    "url": "https://www.fab.com/listings/fe7a58b3-19fe-4249-b496-2214b32650b3",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "elder",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Megaplants: Utah Juniper",
+    "url": "https://www.fab.com/listings/a61404da-1613-47ec-b76f-ad1a9bf0e202",
+    "publisher": "Quixel Megaplants",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "juniper",
+    "seen": "listing only, not rendered here"
+   }
+  ],
+  "house": [
+   {
+    "title": "Medieval Village",
+    "url": "https://www.fab.com/listings/15337624-a56a-48db-9157-3fbdfbec1cb0",
+    "publisher": "Anatolii Umanets",
+    "price": "Personal SGD 52.01, Professional SGD 260.13 before tax",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "complete timber and stone houses in its pictures; 367 meshes; lists Unreal 5.5 to 5.8, not 5.9",
+    "seen": "listing only, not rendered here"
+   },
+   {
+    "title": "Medieval Village Megascans Sample",
+    "url": "https://www.fab.com/listings/2e11a225-a6ea-4781-a3e1-fe975b461894",
+    "publisher": "Quixel Megascans",
+    "price": "free (Personal, Professional)",
+    "checked": "2026-12-22",
+    "noai": "no",
+    "noai_checked": "2026-12-22",
+    "why": "complete project for 5.3 to 5.9; pictures show fences, a well, forest and a burning hut, not intact houses",
+    "seen": "listing only, not rendered here"
+   }
+  ]
+ }
+}

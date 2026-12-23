@@ -1,0 +1,36 @@
+{
+  "textureSize": 2048,
+  // One entry for each ground layer a pack may name. An unknown layer falls back to "default".
+  // scan: a folder in the art source. kit: a role in kit/manifest.json, used first when the kit has it.
+  // tile: metres for one repeat. contrast: how strongly height decides the blend. spin: random turn of each copy, 0 for patterns with a direction.
+  // lift: displacement in metres from the lowest to the highest texel. rock: the layer that takes over where this one is steep.
+  // tint multiplies the scan, so aim for a real albedo: grass is near 0.07 0.10 0.03, dry soil 0.22 0.14 0.09, grey rock 0.16.
+  // tint2 and tint2Amount: a second colour that drifts in and out over tens of metres. punch: darkens the gaps between stones or blades.
+  "layers": {
+    "default":     { "scan": "forrest_ground_01", "tile": 2.6, "contrast": 0.5, "spin": 1, "lift": 0.05, "rock": "cliff", "tint": [0.5, 0.5, 0.5] },
+    "needles":     { "scan": "forest_ground_04", "tile": 2.4, "contrast": 0.5, "spin": 1, "tint": [0.8, 0.76, 0.68], "lift": 0.05, "macro": 0.3, "tint2": [1.15, 0.95, 0.72], "tint2Amount": 0.6, "rock": "cliff_mossy", "wet": 1, "punch": 0.4, "saturation": 0.85 },
+    "moss":        { "scan": "rocky_terrain_02", "tile": 4.2, "contrast": 0.6, "spin": 1, "tint": [0.8, 1.0, 0.75], "lift": 0.12, "macro": 0.32, "tint2": [1.08, 1.06, 0.88], "tint2Amount": 0.6, "rock": "cliff_mossy", "wet": 1, "punch": 0.4, "saturation": 0.65 },
+    "meadow":      { "scan": "forrest_ground_01", "tile": 2.6, "contrast": 0.5, "spin": 1, "tint": [0.25, 0.38, 0.36], "lift": 0.06, "macro": 0.34, "tint2": [1.55, 1.2, 1.1], "tint2Amount": 0.6, "rock": "cliff_mossy", "wet": 1, "punch": 0.5, "saturation": 1 },
+    "leaf_litter": { "scan": "brown_mud_leaves_01", "tile": 2.6, "contrast": 0.5, "spin": 1, "tint": [0.55, 0.57, 0.5], "saturation": 0.45, "lift": 0.05, "macro": 0.3, "rock": "cliff_mossy", "wet": 1, "punch": 0.4 },
+    "cliff":       { "scan": "rock_face_03", "tile": 7, "contrast": 0.9, "spin": 0, "triplanar": true, "tint": [0.42, 0.45, 0.45], "lift": 0.35, "bump": 1.2, "macro": 0.3, "wet": 0.8, "punch": 0.35, "saturation": 0.35 },
+    "cliff_mossy": { "scan": "mossy_rock", "tile": 5, "contrast": 0.9, "spin": 0, "triplanar": true, "tint": [0.82, 0.88, 0.8], "lift": 0.3, "bump": 1.2, "macro": 0.3, "wet": 0.8, "punch": 0.35, "saturation": 0.75 },
+    "cliff_dry":   { "scan": "marble_cliff_03", "tile": 9, "contrast": 0.9, "spin": 0, "triplanar": true, "tint": [0.33, 0.34, 0.32], "lift": 0.35, "bump": 1.2, "macro": 0.3, "wet": 0.8, "punch": 0.35, "saturation": 0.25 },
+    "mud":         { "scan": "brown_mud_02", "tile": 2.5, "contrast": 0.4, "spin": 1, "tint": [0.8, 0.8, 0.74], "lift": 0.05, "macro": 0.2, "rock": "cliff_mossy", "wet": 1 },
+    "dry_soil":    { "scan": "forrest_ground_01", "tile": 2.9, "contrast": 0.6, "spin": 1, "tint": [0.22, 0.255, 0.27], "lift": 0.07, "macro": 0.32, "tint2": [1.15, 1.02, 0.78], "tint2Amount": 0.6, "rock": "cliff_dry", "wet": 0.9, "punch": 0.45, "saturation": 0.45 },
+    "red_soil":    { "scan": "sandy_gravel_02", "tile": 3.2, "contrast": 0.6, "spin": 1, "tint": [0.36, 0.37, 0.33], "lift": 0.05, "macro": 0.32, "tint2": [1.1, 1.04, 0.95], "tint2Amount": 0.7, "rock": "cliff_dry", "wet": 0.9, "punch": 0.3, "saturation": 0.34 },
+    "pebbles":     { "scan": "ganges_river_pebbles", "tile": 2.2, "contrast": 0.9, "spin": 1, "tint": [0.74, 0.74, 0.7], "lift": 0.08, "macro": 0.22, "rock": "cliff_mossy", "wet": 0.75, "punch": 0.6 },
+    "sand":        { "scan": "coast_sand_01", "tile": 3.2, "contrast": 0.35, "spin": 0.35, "tint": [1.25, 1.2, 1.14], "lift": 0.04, "macro": 0.16, "rock": "cliff_dry", "wet": 1, "saturation": 0.85 },
+    "dirt_road":   { "scan": "rocky_trail", "tile": 2.8, "contrast": 0.6, "spin": 1, "tint": [0.62, 0.59, 0.55], "lift": 0.05, "macro": 0.22, "rock": "cliff_dry", "wet": 1, "punch": 0.3, "saturation": 0.8 },
+    "cobbles":     { "scan": "cobblestone_floor_04", "tile": 2.4, "contrast": 0.8, "spin": 0, "tint": [0.62, 0.62, 0.62], "lift": 0.05, "macro": 0.16, "rock": "cliff", "wet": 0.8, "punch": 0.4, "saturation": 0.7 }
+  },
+  "blend": { "depth": 0.2, "noise": 0.5, "noiseScale": 9 },
+  "slope": { "start": 33, "end": 44, "noise": 16, "maskGain": 1.2 },
+  "macro": { "scales": [420, 90, 17], "hue": 0.25 },
+  "wet": { "shoreHeight": 0.9, "roughness": 0.22, "puddles": 0.9, "river": 1 },
+  "relief": { "cavity": 0.45, "crest": 0.2, "flow": 0 },
+  "rock": { "strataHeight": 5, "strata": 0.26, "macroTile": 4.6, "macro": 0.85 },
+  "displacement": { "range": 1.2, "fadeStart": 60, "fadeEnd": 160 },
+  "talus": { "layer": "pebbles", "gain": 0.9 },
+  // Runtime virtual textures over the whole landscape, read by rocks, grass and anything else that meets the ground.
+  "rvt": { "tileCount": 11, "tileSize": 2, "tileBorder": 2 }
+}

@@ -1,0 +1,33 @@
+// Sea and river surfaces. Positions are metres, time is seconds.
+#pragma once
+#include "/WorldCompiler/Ground.ush"
+
+// A tiling normal map. Ray hit shaders have no derivatives, so they read a middle mip.
+float2 WCRipple(Texture2D T, SamplerState S, float2 UV)
+{
+#if RAYHITGROUPSHADER || COMPUTESHADER
+	return UnpackNormalMap(T.SampleLevel(S, UV, 3)).xy;
+#else
+	return UnpackNormalMap(T.Sample(S, UV)).xy;
+#endif
+}
+
+// Sum of five trochoidal waves. Shallow water damps them. Returns the offset; Slope receives dz/dx and dz/dy.
+float3 WCSwell(float2 P, float Time, float Depth, float Height, float Length, float2 Wind, out float2 Slope)
+{
+	float3 O = 0; Slope = 0; float Damp = saturate(Depth / 9) * .92 + .08 * saturate(Depth * 2); float Base = atan2(Wind.y, Wind.x);
+	const float Turn[5] = { 0, .55, -.7, 1.25, -1.5 }, Scale[5] = { 1, .61, .37, .23, .14 };
+	for (int I = 0; I < 5; I++)
+	{
+		float L = Length * Scale[I], K = 6.2831853 / L, W = sqrt(9.81 * K), A = Height * .5 * Scale[I] * Damp; float2 D = float2(cos(Base + Turn[I]), sin(Base + Turn[I])); float F = K * dot(D, P) - W * Time + I * 1.7;
+		O.xy -= D * A * .75 * sin(F); O.z += A * cos(F); Slope -= D * A * K * sin(F);
+	}
+	return O;
+}
+
+// Lines of broken water that run up the beach, plus a wet lace at the very edge.
+float WCShoreFoam(float2 P, float Time, float Depth)
+{
+	float N = WCFbm(P * .22), Fine = WCFbm(P * 1.9 + Time * .12), Lace = WCFbm(P * 5.3 - Time * .2); float Line = sin(Depth * 4.2 + Time * .8 + N * 9);
+	float F = smoothstep(.55, 1, Line) * smoothstep(1.7, .25, Depth) * smoothstep(.36, .62, Fine); F += smoothstep(.22, .02, Depth) * smoothstep(.3, .55, Lace); return saturate(F) * smoothstep(-.05, .03, Depth);
+}

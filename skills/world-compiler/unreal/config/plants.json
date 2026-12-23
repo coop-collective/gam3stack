@@ -1,0 +1,12 @@
+{
+  // Plant packs that some machines have and others do not. Layers of config/forest.json and config/cover.json name them under "plants" and fall back
+  // to the kit or to CC0 scans without them. Sources are only read; nothing of them may go into this skill.
+  // native: Unreal assets in the Fab library (--fab), cloned under the same /Game path. pack: how its folder name starts. assets: folder with the skeletal plants.
+  // fbx: a folder of that name among the downloads (--downloads). maps: files for colour, normal, roughness and opacity.
+  "packs": {
+    "bracken": { "kind": "native", "pack": "Megaplants_ Bracken Fern", "assets": "Megaplant_Library/Plant_Bracken_Fern/Plant_Bracken_Fern_01" },
+    "spruce": { "kind": "native", "pack": "Megaplants_ Norway Spruce", "assets": "Megaplant_Library/Tree_Norway_Spruce/Tree_Norway_Spruce_01" },
+    "rough_meadow_grass_skfjj_high": { "kind": "fbx", "files": "*_LOD0.fbx", "size": 2048, "rootCm": 14, "tint": [0.62, 0.86, 0.5],
+      "maps": { "color": "*_4K_BaseColor.jpg", "normal": "*High_4K_Normal.jpg", "roughness": "*_4K_Roughness.jpg", "opacity": "*High_4K_Opacity.jpg" } }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  // Cheap dressing for the hills around the area of config/focus.json, so that its views do not end in bare ground: large rock on steep slopes,
+  // trees and bushes on the rest, no small plants. Nothing is set when that area is the whole world.
+  // ring: edge length in metres of the square that is covered, around the middle of the area.
+  "ring": 1700,
+  // Settings of World Pack Formations that differ from config/rocks.json. Only very large pieces are used.
+  "rocks": { "wall_slope": 43, "wall_step": 420, "wall_drift": 12, "big_scale_min": 2.6, "big_scale_max": 8, "wall_scale_max": 0, "small_scale_max": 0, "avoid": "dress,water,dirt_road,cobbles" },
+  // Layers as in config/forest.json. "raised" is the clearing around the raised camera.
+  "layers": {
+    "spruce":  { "plants": ["spruce"], "node": { "spacing": 900, "density_from": "", "minus": "dress,far_formation,water,dirt_road,cobbles,clearing,sand,beds", "chance": 1.2, "clump": 9000, "slope_max": 42, "scale_min": 0.5, "scale_max": 1.1, "sink": 30, "min_height": 300 } },
+    "trees":   { "kit": ["tree_broadleaf"], "only": ["Hornbeam_Forest_09", "Hornbeam_Forest_10"], "node": { "spacing": 850, "density_from": "", "minus": "dress,far_formation,water,dirt_road,cobbles,clearing,sand,beds", "chance": 1.1, "clump": 7000, "slope_max": 38, "scale_min": 1.0, "scale_max": 2.2, "sink": 25, "min_height": 200 } },
+    "bushes":  { "kit": ["sapling"], "node": { "spacing": 640, "density_from": "", "minus": "dress,far_formation,water,dirt_road,cobbles,clearing,sand,beds", "chance": 0.9, "clump": 4000, "slope_max": 52, "scale_min": 0.8, "scale_max": 2.4, "sink": 10, "min_height": 150 } }
+  },
+  "component": { "affect_distance_field_lighting": false, "shadow_cache_invalidation_behavior": "STATIC" }
+}
